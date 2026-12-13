@@ -8,6 +8,7 @@ import { formatTaskValue } from '@/features/analytics/format';
 import { useAnalytics } from '@/features/data/hooks';
 import { t } from '@/i18n';
 import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
+import { formatHour } from '@/utils/time';
 
 const REASONS = [
   'interrupted',
@@ -98,6 +99,14 @@ export default function Result() {
                   </Text>
                 )}
                 {s.quality === 'limited' ? <Tag label={t('quality.limited')} /> : null}
+                {isTodaysScored && task.todayTimeOfDay?.status === 'ok' && task.todayTimeOfDay.unusual ? (
+                  <Text variant="caption" tone="tertiary">
+                    {t('timeOfDay.unusual', {
+                      hour: formatHour(task.todayTimeOfDay.hour),
+                      usual: formatHour(task.todayTimeOfDay.typicalHour),
+                    })}
+                  </Text>
+                ) : null}
               </View>
             </View>
           );

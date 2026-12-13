@@ -5,6 +5,7 @@ import type {
   TimingReport,
   TrialRecord,
 } from '@/core/assessment-engine/types';
+import type { Adherence, ExperimentRecord, ExperimentStatus } from '@/core/experiments';
 import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
 
 import { getDb } from './db';
@@ -221,6 +222,8 @@ export const sessionsRepo = {
     const db = await getDb();
     await db.runAsync('DELETE FROM assessment_sessions WHERE is_demo = 1');
     await db.runAsync('DELETE FROM lifestyle_logs WHERE is_demo = 1');
+    await db.runAsync('DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1)');
+    await db.runAsync('DELETE FROM personal_experiments WHERE is_demo = 1');
   },
 
   async countDemo(): Promise<number> {
@@ -323,6 +326,95 @@ export const baselineEventsRepo = {
   },
 };
 
+interface ExperimentRow {
+  id: string;
+  kind: string;
+  duration_days: number;
+  reference_start: string;
+  start_date: string;
+  end_date: string;
+  status: ExperimentStatus;
+  created_at_utc: string;
+  ended_at_utc: string | null;
+  is_demo: number;
+}
+
+const rowToExperiment = (r: ExperimentRow): ExperimentRecord => ({
+  id: r.id,
+  kind: r.kind,
+  durationDays: r.duration_days,
+  referenceStart: r.reference_start,
+  startDate: r.start_date,
+  endDate: r.end_date,
+  status: r.status,
+  createdAtUtc: r.created_at_utc,
+  endedAtUtc: r.ended_at_utc,
+  isDemo: r.is_demo === 1,
+});
+
+export interface ExperimentDay {
+  experimentId: string;
+  date: string;
+  adherence: Adherence;
+}
+
+export const experimentsRepo = {
+  async list(opts: { isDemo: boolean }): Promise<ExperimentRecord[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<ExperimentRow>(
+      'SELECT * FROM personal_experiments WHERE is_demo = ? ORDER BY created_at_utc DESC',
+      opts.isDemo ? 1 : 0,
+    );
+    return rows.map(rowToExperiment);
+  },
+  async get(id: string): Promise<ExperimentRecord | null> {
+    const db = await getDb();
+    const r = await db.getFirstAsync<ExperimentRow>('SELECT * FROM personal_experiments WHERE id = ?', id);
+    return r ? rowToExperiment(r) : null;
+  },
+  async create(e: ExperimentRecord): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT INTO personal_experiments
+        (id, kind, duration_days, reference_start, start_date, end_date, status, created_at_utc, ended_at_utc, is_demo)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      e.id,
+      e.kind,
+      e.durationDays,
+      e.referenceStart,
+      e.startDate,
+      e.endDate,
+      e.status,
+      e.createdAtUtc,
+      e.endedAtUtc,
+      e.isDemo ? 1 : 0,
+    );
+  },
+  async setStatus(id: string, status: ExperimentStatus, endedAtUtc: string | null): Promise<void> {
+    const db = await getDb();
+    await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
+  },
+  async days(experimentId: string): Promise<ExperimentDay[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ experiment_id: string; local_date: string; adherence: Adherence }>(
+      'SELECT experiment_id, local_date, adherence FROM experiment_days WHERE experiment_id = ? ORDER BY local_date',
+      experimentId,
+    );
+    return rows.map((r) => ({ experimentId: r.experiment_id, date: r.local_date, adherence: r.adherence }));
+  },
+  async setDay(experimentId: string, date: string, adherence: Adherence, atUtc: string): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT INTO experiment_days (experiment_id, local_date, adherence, updated_at_utc) VALUES (?,?,?,?)
+       ON CONFLICT (experiment_id, local_date) DO UPDATE SET adherence = excluded.adherence, updated_at_utc = excluded.updated_at_utc`,
+      experimentId,
+      date,
+      adherence,
+      atUtc,
+    );
+  },
+};
+
 export const profileRepo = {
   async get(): Promise<UserProfile | null> {
     const db = await getDb();
@@ -384,6 +476,10 @@ export async function exportAll(): Promise<Record<string, unknown>> {
     sessions: sessions.map((s) => ({ ...s, trials: bySession.get(s.id) ?? [] })),
     lifestyleLogs: await lifestyleRepo.list({ isDemo: false }),
     baselineEvents: await baselineEventsRepo.list(),
+    experiments: await experimentsRepo.list({ isDemo: false }),
+    experimentDays: await db.getAllAsync(
+      `SELECT d.* FROM experiment_days d JOIN personal_experiments e ON e.id = d.experiment_id WHERE e.is_demo = 0`,
+    ),
     consentRecords: await db.getAllAsync('SELECT * FROM consent_records'),
   };
 }

@@ -11,7 +11,8 @@
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
 | Baseline | Practice effect only reported (Theil–Sen slope), not corrected. | By design until evidence supports a correction |
 | Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. | Documented in SCORING_SPEC |
-| Reminders | Notification reminders not implemented (no control shown). | Planned |
-| Experiments | Personal experiments not implemented yet (engine function exists). | Milestone 4 |
+| Reminders | Daily local reminder implemented (expo-notifications) but not verified on a device; web cannot schedule notifications and says so. | 🟡 needs device run |
+| Experiments | Before/after comparison does not adjust for practice effects or trends; shown as a caveat next to results. Adherence is self-reported and not used in the comparison. | By design (documented) |
+| Time of day | Sessions far from the usual hour are flagged, not adjusted; baseline is not stratified by time of day. | Planned evaluation |
 | Sync/AI/Billing | Supabase, AI insights, RevenueCat not implemented. | Milestones 5–7 |
-| i18n | English only; Turkish planned once English copy is stable. | Planned |
+| i18n | English and Turkish. Turkish copy was machine-assisted and needs a native-speaker review before release. The n-back letters are language-neutral consonants; no verbal tasks exist yet. | Needs review |

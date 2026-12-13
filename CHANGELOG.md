@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Personal experiments: five templates (less short-form video, consistent sleep schedule, less
+  late-night screen time, more reading, focused work), 7–28 days, automatic reference period,
+  daily yes/partly/no check-in, before/after comparison with limitations; Today and Insights entry
+  points; a labelled sample experiment in demo mode.
+- Turkish translation and a Language setting (System / English / Türkçe), applied immediately.
+- Daily check-in reminder (local notification, off by default, time 06:00–22:00).
+- Time-of-day note when a session is ≥ 4 h from your usual testing hour (scoring `score-1.1.0`).
+- Fix: tab bar labels clipped their descenders (g, y, ç).
+- Schema v2: experiment duration, demo isolation, daily experiment check-ins.
 - Fix: task responses on web did not register for real pointer input (Pressable `onPressIn` is not
   delivered by react-native-web for physical taps). Task targets now respond on the earliest input
   event (`touchstart` native, `pointerdown` web) via `ResponseSurface`.

@@ -36,19 +36,19 @@ export function formatLifestyle(variable: LifestyleVariable, v: number): string 
   }
 }
 
-/** Lower-case noun phrase used inside insight sentences ("On days with more {variable}…"). */
-export const LIFESTYLE_NOUN: Record<LifestyleVariable, string> = {
-  sleepHours: 'sleep',
-  sleepQuality: 'reported sleep quality',
-  stress: 'reported stress',
-  shortVideoMin: 'short-form video',
-  longVideoMin: 'long-form video',
-  screenTimeMin: 'screen time',
-  workHours: 'study or work time',
-  activityMin: 'physical activity',
-  caffeineCups: 'caffeine',
-  fatigue: 'reported mental fatigue',
-};
+/** i18n key of the lower-case noun phrase used inside insight sentences ("On days with more {variable}…"). */
+export const LIFESTYLE_NOUN = {
+  sleepHours: 'insights.nouns.sleepHours',
+  sleepQuality: 'insights.nouns.sleepQuality',
+  stress: 'insights.nouns.stress',
+  shortVideoMin: 'insights.nouns.shortVideoMin',
+  longVideoMin: 'insights.nouns.longVideoMin',
+  screenTimeMin: 'insights.nouns.screenTimeMin',
+  workHours: 'insights.nouns.workHours',
+  activityMin: 'insights.nouns.activityMin',
+  caffeineCups: 'insights.nouns.caffeineCups',
+  fatigue: 'insights.nouns.fatigue',
+} as const satisfies Record<LifestyleVariable, string>;
 
 /** i18n key of each lifestyle variable's label. */
 export const LIFESTYLE_LABEL = {

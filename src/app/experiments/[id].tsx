@@ -1,0 +1,244 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import type { Adherence, ExperimentAnalysis } from '@/core/experiments';
+import { median } from '@/core/statistics';
+import { CloseAction } from '@/components/CloseAction';
+import {
+  Button,
+  ConfirmSheet,
+  Divider,
+  ErrorState,
+  LoadingState,
+  Row,
+  Screen,
+  Section,
+  Segmented,
+  Text,
+  space,
+} from '@/design-system';
+import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
+import { useAnalytics, useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
+import { DemoBadge } from '@/features/demo/DemoBadge';
+import { buildExperimentView, zToPoints } from '@/features/experiments/buildExperimentView';
+import { isExperimentKind, templateFor } from '@/features/experiments/templates';
+import { formatDate, formatNumber, t } from '@/i18n';
+import { experimentsRepo } from '@/services/database/repositories';
+import { usePreferences } from '@/stores/preferences';
+import { todayLocal } from '@/utils/time';
+
+const signed = (n: number) => t('experiments.difference', { sign: n > 0 ? '+' : n < 0 ? '−' : '±', n: Math.abs(n) });
+
+function Comparison({ analysis, asIndex }: { analysis: ExperimentAnalysis; asIndex: boolean }) {
+  const c = analysis.comparison;
+  if (c.status === 'insufficient') {
+    return (
+      <Text variant="bodySm" tone="secondary">
+        {t('experiments.insufficient', { pre: c.nPre, during: c.nDuring, need: c.required })}
+      </Text>
+    );
+  }
+  const fmt = (z: number) => (asIndex ? formatNumber(100 + zToPoints(z)) : signed(zToPoints(z)));
+  const overlap =
+    c.rankBiserial >= 0.5 ? 'overlapHigh' : c.rankBiserial <= -0.5 ? 'overlapLow' : 'overlapMixed';
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text variant="metric">{signed(zToPoints(c.difference))}</Text>
+      <Text variant="body">{t('experiments.medians', { during: fmt(c.duringMedian), pre: fmt(c.preMedian) })}</Text>
+      <Text variant="bodySm" tone="secondary">
+        {t(`experiments.${overlap}`)}
+      </Text>
+      <Text variant="caption" tone="tertiary">
+        {t('experiments.details', { r: formatNumber(c.rankBiserial, 2), nPre: c.nPre, nDuring: c.nDuring })}
+      </Text>
+    </View>
+  );
+}
+
+export default function ExperimentDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const qc = useQueryClient();
+  const demo = usePreferences((s) => s.demoMode);
+  const today = todayLocal();
+  const exp = useQuery({ queryKey: ['experiment', id], queryFn: () => experimentsRepo.get(id ?? '') });
+  const days = useExperimentDays(id);
+  const logs = useLifestyleLogs();
+  const { data: a, isError } = useAnalytics();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const e = exp.data ?? null;
+  const view = e && a && days.data ? buildExperimentView(e, a, days.data, today) : null;
+
+  // A finished experiment is closed once, when first viewed after its last day.
+  useEffect(() => {
+    if (!demo && e && view && view.progress.phase === 'finished' && e.status === 'active') {
+      void experimentsRepo.setStatus(e.id, 'completed', new Date().toISOString()).then(() => qc.invalidateQueries());
+    }
+  }, [demo, e, view, qc]);
+
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <DemoBadge />
+      <CloseAction />
+    </View>
+  );
+
+  if (exp.isLoading || days.isLoading || (!a && !isError)) {
+    return <Screen title={t('experiments.title')} accessory={header}><LoadingState /></Screen>;
+  }
+  if (exp.isError || isError || !e || !view || !isExperimentKind(e.kind)) {
+    return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => void exp.refetch()} /></Screen>;
+  }
+
+  const p = view.progress;
+  const phaseText =
+    p.phase === 'reference'
+      ? t('experiments.phase.reference', { n: p.daysUntilStart ?? 0 })
+      : p.phase === 'running'
+        ? t('experiments.phase.running', { n: p.day ?? 0, m: p.total })
+        : t(`experiments.phase.${p.phase}`);
+
+  const setToday = async (v: Adherence) => {
+    if (demo) return;
+    setBusy(true);
+    try {
+      await experimentsRepo.setDay(e.id, today, v, new Date().toISOString());
+      await qc.invalidateQueries();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Exposure the user logged themselves, summarised per period (descriptive only).
+  const variable = templateFor(e.kind)?.variable ?? null;
+  const exposure = (() => {
+    if (!variable || !logs.data) return null;
+    const refEnd = e.startDate;
+    const pick = (from: string, to: string, inclusiveTo: boolean) =>
+      logs.data
+        .filter((l) => l.localDate >= from && (inclusiveTo ? l.localDate <= to : l.localDate < to))
+        .map((l) => l[variable])
+        .filter((v): v is number => v !== null);
+    const pre = median(pick(e.referenceStart, refEnd, false));
+    const during = median(pick(e.startDate, e.endDate, true));
+    if (pre === null && during === null) return null;
+    const show = (v: number | null) => (v === null ? '—' : formatLifestyle(variable, v));
+    return t('experiments.medians', { during: show(during), pre: show(pre) });
+  })();
+
+  const active = p.phase === 'reference' || p.phase === 'running';
+
+  return (
+    <Screen title={t(`experiments.kinds.${e.kind}.title`)} kicker={phaseText} accessory={header}>
+      <Text variant="body" tone="secondary">
+        {t(`experiments.kinds.${e.kind}.body`)}
+      </Text>
+      <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
+        {`${formatDate(e.startDate)} – ${formatDate(e.endDate)}`}
+      </Text>
+
+      {p.phase === 'reference' ? (
+        <Section title={t('experiments.planTitle')}>
+          <Text variant="body" tone="secondary" style={{ paddingVertical: space.sm }}>
+            {t('experiments.referenceNote')}
+          </Text>
+        </Section>
+      ) : null}
+
+      {p.phase === 'running' ? (
+        <Section title={t('experiments.todayQuestion')}>
+          <View style={{ gap: space.sm, paddingVertical: space.sm }}>
+            <Text variant="body">{t(`experiments.kinds.${e.kind}.question`)}</Text>
+            <Segmented<Adherence>
+              accessibilityLabel={t(`experiments.kinds.${e.kind}.question`)}
+              value={view.todayAdherence}
+              onChange={(v) => (busy ? undefined : void setToday(v))}
+              options={(['yes', 'partly', 'no'] as const).map((v) => ({ value: v, label: t(`experiments.adherence.${v}`) }))}
+            />
+            <Text variant="caption" tone="tertiary">
+              {t('experiments.adherenceSummary', { ...view.adherence })}
+            </Text>
+          </View>
+        </Section>
+      ) : p.phase !== 'reference' && view.adherence.logged > 0 ? (
+        <Text variant="caption" tone="tertiary" style={{ marginTop: space.sm }}>
+          {t('experiments.adherenceSummary', { ...view.adherence })}
+        </Text>
+      ) : null}
+
+      {p.phase !== 'reference' ? (
+        <>
+          <Section title={p.phase === 'running' ? t('experiments.results') : t('experiments.resultsFinal')}>
+            <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+              <Text variant="label" tone="secondary">
+                {t('experiments.overall')}
+              </Text>
+              <Comparison analysis={view.overall} asIndex />
+              {view.overall.comparison.status === 'ok' ? (
+                <Text variant="caption" tone="tertiary">
+                  {t('experiments.practiceNote')}
+                </Text>
+              ) : null}
+            </View>
+          </Section>
+          <Section title={t('experiments.byTask')}>
+            {view.domains.map((d, i) => {
+              const c = d.analysis.comparison;
+              return (
+                <View key={d.domain}>
+                  {i > 0 ? <Divider /> : null}
+                  <Row
+                    label={t(`domains.${d.domain}`)}
+                    detail={
+                      c.status === 'ok'
+                        ? t(`experiments.${c.rankBiserial >= 0.5 ? 'overlapHigh' : c.rankBiserial <= -0.5 ? 'overlapLow' : 'overlapMixed'}`)
+                        : t('experiments.insufficient', { pre: c.nPre, during: c.nDuring, need: c.required })
+                    }
+                    value={c.status === 'ok' ? signed(zToPoints(c.difference)) : '—'}
+                  />
+                </View>
+              );
+            })}
+          </Section>
+        </>
+      ) : null}
+
+      {exposure && variable ? (
+        <Section title={t('experiments.related', { variable: t(LIFESTYLE_LABEL[variable]) })}>
+          <Text variant="body" style={{ paddingVertical: space.sm }}>
+            {exposure}
+          </Text>
+        </Section>
+      ) : null}
+
+      <Section title={t('experiments.limitsTitle')}>
+        <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
+          {t('experiments.limits')}
+        </Text>
+      </Section>
+
+      {active && !demo ? (
+        <Button kind="quiet" label={t('experiments.cancel')} onPress={() => setConfirm(true)} style={{ marginTop: space.md }} />
+      ) : null}
+
+      <ConfirmSheet
+        visible={confirm}
+        title={t('experiments.cancelTitle')}
+        body={t('experiments.cancelBody')}
+        confirmLabel={t('experiments.cancel')}
+        cancelLabel={t('common.cancel')}
+        onCancel={() => setConfirm(false)}
+        onConfirm={() => {
+          setConfirm(false);
+          void experimentsRepo
+            .setStatus(e.id, 'cancelled', new Date().toISOString())
+            .then(() => qc.invalidateQueries())
+            .then(() => router.back());
+        }}
+      />
+    </Screen>
+  );
+}

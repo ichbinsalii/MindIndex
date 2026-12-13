@@ -5,6 +5,7 @@ import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { buildAssociations } from '@/features/analytics/associations';
 import {
   baselineEventsRepo,
+  experimentsRepo,
   lifestyleRepo,
   sessionsRepo,
 } from '@/services/database/repositories';
@@ -15,7 +16,22 @@ export const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
   baselineEvents: ['baselineEvents'] as const,
+  experiments: (demo: boolean) => ['experiments', demo] as const,
+  experimentDays: (id: string) => ['experimentDays', id] as const,
 };
+
+export function useExperiments() {
+  const demo = usePreferences((s) => s.demoMode);
+  return useQuery({ queryKey: qk.experiments(demo), queryFn: () => experimentsRepo.list({ isDemo: demo }) });
+}
+
+export function useExperimentDays(id: string | undefined) {
+  return useQuery({
+    queryKey: qk.experimentDays(id ?? ''),
+    queryFn: () => experimentsRepo.days(id ?? ''),
+    enabled: !!id,
+  });
+}
 
 export function useSessions() {
   const demo = usePreferences((s) => s.demoMode);

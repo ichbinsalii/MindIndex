@@ -1,6 +1,7 @@
 import { getLocales } from 'expo-localization';
 
 import { en, type Dictionary } from './en';
+import { tr } from './tr';
 
 /**
  * Minimal, dependency-free i18n.
@@ -14,20 +15,43 @@ type Leaves<T, P extends string = ''> = {
 
 export type TKey = Leaves<Dictionary>;
 
-const dictionaries: Record<string, Dictionary> = { en };
+export const LANGUAGES = ['en', 'tr'] as const;
+export type Language = (typeof LANGUAGES)[number];
+export type LanguagePreference = 'system' | Language;
 
-function resolveLocale(): string {
-  const tag = getLocales()[0]?.languageCode ?? 'en';
-  return tag in dictionaries ? tag : 'en';
+const dictionaries: Record<Language, Dictionary> = { en, tr };
+
+function systemLanguage(): Language {
+  const code = getLocales()[0]?.languageCode ?? 'en';
+  return (LANGUAGES as readonly string[]).includes(code) ? (code as Language) : 'en';
 }
 
-const activeLang = resolveLocale();
-let active: Dictionary = dictionaries[activeLang] ?? en;
+let activeLang: Language = systemLanguage();
+let active: Dictionary = dictionaries[activeLang];
+
 /**
  * Formatting locale = active UI language + device region, so an English UI on a Turkish-region
  * phone shows "Monday, 14 December" (not Turkish month names) with local number conventions.
  */
-export const localeTag: string = `${activeLang}-${getLocales()[0]?.regionCode ?? 'US'}`;
+export function localeTag(): string {
+  return `${activeLang}-${getLocales()[0]?.regionCode ?? (activeLang === 'tr' ? 'TR' : 'US')}`;
+}
+
+export function currentLanguage(): Language {
+  return activeLang;
+}
+
+/** Applies a language preference. Callers re-render the tree afterwards (root layout keys on it). */
+export function setLanguage(pref: LanguagePreference): Language {
+  activeLang = pref === 'system' ? systemLanguage() : pref;
+  active = dictionaries[activeLang];
+  return activeLang;
+}
+
+/** Locale-aware lower-casing (Turkish dotted/dotless i: "İşlem" → "işlem", not "i̇şlem"). */
+export function lower(s: string): string {
+  return s.toLocaleLowerCase(activeLang);
+}
 
 export function t(key: TKey, params?: Record<string, string | number>): string {
   let node: unknown = active;
@@ -47,11 +71,11 @@ export function __setDictionary(d: Dictionary) {
 }
 
 export function formatNumber(n: number, maximumFractionDigits = 0): string {
-  return new Intl.NumberFormat(localeTag, { maximumFractionDigits }).format(n);
+  return new Intl.NumberFormat(localeTag(), { maximumFractionDigits }).format(n);
 }
 
 export function formatDate(isoDate: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
   // isoDate is a local calendar date (YYYY-MM-DD). Render at noon UTC to avoid TZ day shifts.
   const d = new Date(`${isoDate}T12:00:00Z`);
-  return new Intl.DateTimeFormat(localeTag, { ...opts, timeZone: 'UTC' }).format(d);
+  return new Intl.DateTimeFormat(localeTag(), { ...opts, timeZone: 'UTC' }).format(d);
 }

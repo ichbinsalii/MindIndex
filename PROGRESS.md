@@ -34,8 +34,16 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 - ✅ Baseline calibration status reflects data; no score before baseline
 - 🟡 SQLCipher encryption, persistence across restart on device
 
+## Milestone 4 — Advanced analytics ✅ (web-verified) / 🟡 reminders on device
+- ✅ Longitudinal trends, data-sufficiency rules, lifestyle associations, quality states (M1–3)
+- ✅ Personal experiments: `src/core/experiments` (tested), schema v2, list / new / detail screens,
+  Today + Insights entry points, demo sample. Web-verified: create → reference phase → stop.
+- ✅ Turkish (`src/i18n/tr.ts`) + runtime language setting; web-verified switching both ways.
+- 🟡 Daily reminder (expo-notifications): code + permission flow; needs a device to verify.
+- ✅ Time-of-day context marker (`timeOfDayContext`, tested); score-1.1.0.
+
 ## Verification evidence
-- `npm run check`: typecheck clean, 198 tests passing (2026-12-14).
+- `npm run check`: typecheck clean, 212 tests passing (2026-12-14).
 - Web E2E (2026-12-14): full daily battery ran to the result screen; unscored reasons shown per
   task. Found and fixed: responses never registered for real pointer input on web (D-015), onset
   race produced false starts (D-016). Verified after fix: real click and pointer events record
@@ -46,7 +54,7 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 
 ## Next up
 1. ESLint config (expo lint) and add it to CI.
-2. Milestone 4: personal experiments UI, reminders (expo-notifications), Turkish strings,
-   time-of-day handling.
-3. Device run (needs Xcode or Android SDK): SQLCipher, SecureStore, timing, a scored battery.
-4. Remove the dev-only `globalThis.__mindindexRunner` hook once a proper E2E harness (Maestro) exists.
+2. Native-speaker review of Turkish copy (docs/KNOWN_ISSUES.md).
+3. Device run (needs Xcode or Android SDK): SQLCipher, SecureStore, timing, reminders, a scored battery.
+4. Weekly personal summary (directive §17), then Milestone 5 (Supabase sync) — needs credentials.
+5. Remove the dev-only `globalThis.__mindindexRunner` hook once a proper E2E harness (Maestro) exists.

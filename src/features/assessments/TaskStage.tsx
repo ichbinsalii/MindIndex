@@ -242,7 +242,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
   switch (id) {
     case 'reaction_time':
       return (
-        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1 }}>
             <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
               <Text variant="label" tone="tertiary">
@@ -261,7 +261,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
       );
     case 'sustained_attention':
       return (
-        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <View style={{ height: 96, justifyContent: 'center' }}>
               <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.accent }} />
@@ -279,7 +279,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
     case 'working_memory_nback': {
       const seq = ['K', 'R', 'K'];
       return (
-        <View style={{ marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={{ marginTop: space.xl }} aria-hidden>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.xl }}>
             {seq.map((l, i) => (
               <View key={i} style={{ alignItems: 'center', gap: space.xs }}>
@@ -298,7 +298,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
       return mapping ? (
         <View style={{ marginTop: space.xl, gap: space.md }}>
           <SymbolKey mapping={mapping} />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg }} accessibilityElementsHidden>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg }} aria-hidden>
             <Glyph index={0} size={40} color={color.text} />
             <Text variant="figureSm">{mapping[0]}</Text>
             <Text variant="label" tone="signal">

@@ -7,6 +7,7 @@ import {
   dataState,
   firstSessionPerDay,
   relativeScore,
+  timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
   type BaselineConfig,
   type BaselinePoint,
@@ -14,6 +15,7 @@ import {
   type CompositeResult,
   type DataState,
   type RelativeScore,
+  type TimeOfDayContext,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
 
@@ -36,6 +38,8 @@ export interface TaskAnalytics {
   todaySession: StoredSession | null;
   todayScore: RelativeScore | null;
   todayState: DataState;
+  /** Today's session hour vs. the usual hour of earlier scored sessions (context only). */
+  todayTimeOfDay: TimeOfDayContext | null;
 }
 
 export interface DayComposite {
@@ -113,8 +117,16 @@ export function buildAnalytics(
       cfg,
     );
 
+    const hourById = new Map(own.map((s) => [s.id, s.localHour]));
+    const historyHours = points
+      .filter((p) => p.localDate < today)
+      .map((p) => hourById.get(p.sessionId))
+      .filter((h): h is number => h !== undefined);
+    const todayTimeOfDay = todaySession ? timeOfDayContext(historyHours, todaySession.localHour) : null;
+
     tasks[id] = {
       assessmentId: id,
+      todayTimeOfDay,
       domain: ASSESSMENT_DOMAIN[id],
       variant,
       baseline,

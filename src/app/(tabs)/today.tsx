@@ -17,9 +17,10 @@ import {
 } from '@/design-system';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { DemoBadge } from '@/features/demo/DemoBadge';
+import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
 import { useAnalytics, useAssociations, useLifestyleLogs } from '@/features/data/hooks';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
-import { formatDate, t } from '@/i18n';
+import { formatDate, lower, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
 import { LIFESTYLE_VARIABLES } from '@/types/lifestyle';
 import { addDays, greetingKey } from '@/utils/time';
@@ -135,12 +136,14 @@ export default function Today() {
           const task = a.tasks[id];
           const s = task.todaySession;
           const value = s && s.status === 'completed' ? s.metrics[TASK_SCORING[id].primaryMetric] : undefined;
-          const detail =
+          const base =
             task.todayScore && task.todayState !== 'calibrating'
               ? t(`today.bands.${task.todayScore.band}`)
               : s
                 ? t(`quality.${task.todayState}`)
                 : t(`domainUnits.${task.domain}`);
+          const tod = task.todayTimeOfDay;
+          const detail = tod?.status === 'ok' && tod.unusual ? `${base} · ${t('timeOfDay.unusualShort')}` : base;
           return (
             <Row
               key={id}
@@ -163,6 +166,8 @@ export default function Today() {
           />
         </Section>
       ) : null}
+
+      <ActiveExperimentRow />
 
       <Section
         title={t('today.lifestyle')}
@@ -202,8 +207,8 @@ export default function Today() {
         <Section title={t('today.insight')}>
           <Text variant="body" style={{ paddingVertical: space.xs }}>
             {t(`insights.pattern.${topPattern.direction}`, {
-              variable: LIFESTYLE_NOUN[topPattern.variable as keyof typeof LIFESTYLE_NOUN] ?? topPattern.variable,
-              domain: t(`domains.${topPattern.domain}`).toLowerCase(),
+              variable: topPattern.variable in LIFESTYLE_NOUN ? t(LIFESTYLE_NOUN[topPattern.variable as keyof typeof LIFESTYLE_NOUN]) : topPattern.variable,
+              domain: lower(t(`domains.${topPattern.domain}`)),
             })}
           </Text>
           <Text variant="caption" tone="tertiary">

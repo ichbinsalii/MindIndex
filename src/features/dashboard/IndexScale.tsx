@@ -12,7 +12,7 @@ export function IndexScale({ value }: { value: number }) {
   const { color } = useTheme();
   const pos = (v: number) => `${((v - COMPOSITE_MIN) / (COMPOSITE_MAX - COMPOSITE_MIN)) * 100}%` as const;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ marginTop: space.md }}>
+    <View aria-hidden style={{ marginTop: space.md }}>
       <View style={{ height: 22, justifyContent: 'center' }}>
         <View style={{ height: 1, backgroundColor: color.outline }} />
         <View style={{ position: 'absolute', left: pos(90), width: '25%', height: 10, top: 6, backgroundColor: color.band }} />

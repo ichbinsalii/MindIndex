@@ -63,6 +63,7 @@ export async function wipeAllUserData(): Promise<void> {
       DELETE FROM assessment_sessions;
       DELETE FROM lifestyle_logs;
       DELETE FROM baseline_events;
+      DELETE FROM experiment_days;
       DELETE FROM personal_experiments;
       DELETE FROM consent_records;
       DELETE FROM user_profile;

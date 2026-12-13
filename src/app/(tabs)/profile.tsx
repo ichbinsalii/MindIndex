@@ -10,12 +10,14 @@ import {
   Screen,
   Section,
   Segmented,
+  Stepper,
   Text,
   ToggleRow,
   space,
 } from '@/design-system';
 import { seedDemo } from '@/features/demo/seedDemo';
-import { t } from '@/i18n';
+import { t, type LanguagePreference } from '@/i18n';
+import { ensureReminderPermission, formatTime, parseTime, remindersSupported } from '@/services/notifications/reminders';
 import { wipeAllUserData } from '@/services/database/db';
 import { shareExport } from '@/services/database/exportFile';
 import { baselineEventsRepo } from '@/services/database/repositories';
@@ -30,6 +32,20 @@ export default function Profile() {
   const [confirm, setConfirm] = useState<null | 'delete' | 'recalibrate'>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reminderNote, setReminderNote] = useState<string | null>(null);
+
+  const toggleReminder = async (on: boolean) => {
+    setReminderNote(null);
+    if (!on) return prefs.setReminders({ ...prefs.reminders, enabled: false });
+    if (!remindersSupported) return setReminderNote(t('reminders.unsupported'));
+    const granted = await ensureReminderPermission();
+    if (!granted) return setReminderNote(t('reminders.denied'));
+    prefs.setReminders({ ...prefs.reminders, enabled: true });
+  };
+  const reminderMinutes = (() => {
+    const { hour, minute } = parseTime(prefs.reminders.time);
+    return hour * 60 + minute;
+  })();
 
   const run = async (fn: () => Promise<void>, done?: string) => {
     setBusy(true);
@@ -76,6 +92,54 @@ export default function Profile() {
             ]}
           />
         </View>
+      </Section>
+
+      <Section title={t('profile.language')}>
+        <View style={{ paddingVertical: space.sm }}>
+          <Segmented<LanguagePreference>
+            accessibilityLabel={t('profile.language')}
+            value={prefs.language}
+            onChange={prefs.setLanguage}
+            options={[
+              { value: 'system', label: t('profile.languageSystem') },
+              // Language names are always shown in their own language.
+              { value: 'en', label: 'English' },
+              { value: 'tr', label: 'Türkçe' },
+            ]}
+          />
+        </View>
+      </Section>
+
+      <Section title={t('profile.remindersSection')}>
+        <ToggleRow
+          label={t('profile.reminders')}
+          detail={t('profile.remindersBody')}
+          value={prefs.reminders.enabled}
+          onChange={(v) => void toggleReminder(v)}
+        />
+        {prefs.reminders.enabled ? (
+          <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+            <Text variant="label" tone="secondary">
+              {t('reminders.time')}
+            </Text>
+            <Stepper
+              label={t('reminders.time')}
+              value={reminderMinutes}
+              onChange={(v) => prefs.setReminders({ ...prefs.reminders, time: formatTime(v ?? reminderMinutes) })}
+              step={30}
+              min={6 * 60}
+              max={22 * 60}
+              initial={9 * 60}
+              emptyLabel={prefs.reminders.time}
+              format={formatTime}
+            />
+          </View>
+        ) : null}
+        {reminderNote ? (
+          <Text variant="bodySm" tone="secondary" accessibilityLiveRegion="polite" style={{ paddingBottom: space.sm }}>
+            {reminderNote}
+          </Text>
+        ) : null}
       </Section>
 
       <Section title={t('profile.baseline')}>

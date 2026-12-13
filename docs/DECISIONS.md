@@ -66,6 +66,20 @@ response was lost). Screen-reader activation uses `onAccessibilityTap`.
 If the onset frame is late (> 50 ms after emission) or not yet confirmed when the response arrives,
 the trial is `timing_unstable`, excluded from RT statistics, and never scored as a false start.
 
+## D-017 Personal experiments are before/after comparisons of the user's own data
+One experiment at a time; reference window chosen automatically (look back if enough data, else
+reference first). Results use the existing daily scores and `compareExperimentPeriods`; no new
+statistics. Templates exclude anything about sleep restriction, medication or testing more often.
+
+## D-018 Runtime language switching by re-keying the root stack
+`t()` reads strings at render time. Changing the language applies the dictionary and re-keys the
+root `Stack`, so every screen re-renders in the new language while expo-router keeps the URL.
+Language names are always shown in their own language.
+
+## D-019 Time of day is context, not a correction
+Sessions ≥ 4 h from the user's usual hour are labelled as less comparable. No adjustment is made
+until there is evidence for a correction model (SCORING_SPEC §8.1).
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

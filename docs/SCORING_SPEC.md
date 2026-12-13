@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.0.1` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.1.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -280,6 +280,19 @@ The first matching rule wins:
 No confidence intervals or confidence percentages are produced. The current method does not support
 a formal interval for a single session.
 
+### 8.1 Time-of-day context (`timeOfDayContext`, since `score-1.1.0`)
+
+Descriptive only; it never changes a value, score, baseline or validity.
+
+- History = local start hours of the task's earlier scored day-sessions (before today).
+- With fewer than `minHistory` = **5** valid hours → `insufficient`.
+- Typical hour = circular medoid: the observed hour with the smallest summed circular distance
+  to all others (so 23:00 and 01:00 give midnight, not noon); ties → earliest hour.
+- A session is `unusual` when its circular distance from the typical hour is ≥ `shiftHours` =
+  **4** h. The UI then says the session is less comparable with the baseline.
+- Engineering assumptions, not validated thresholds. Time of day is not yet modelled in the
+  baseline itself (no stratification or adjustment).
+
 ## 9. Longitudinal analytics
 
 ### 9.1 Daily series (`buildDailySeries`)
@@ -342,6 +355,15 @@ to…", "more observations are needed").
   period, and Mann–Whitney U of during vs pre (positive rank-biserial = during tends higher).
 - This is an observational before/after comparison, **not a randomized trial**. Expectation
   effects, practice effects, seasonality and regression to the mean are not controlled.
+- **Windows (`src/core/experiments`).** `planExperiment` uses the `durationDays` before today as
+  the reference when it already holds ≥ `minPerPeriod` days with a composite; otherwise a reference
+  period of `durationDays` starts today and the experiment follows it. Reference = `[referenceStart,
+  startDate − 1]`, experiment = `[startDate, endDate]`, all inclusive local dates.
+- **Inputs.** Overall: the daily composite `zMean` on days where the composite is `ok`. Per task:
+  the day z of `usable` first-of-day sessions. Displayed in MindIndex points (`10 × z`).
+- **Wording.** `|r_rb| ≥ 0.5` → "most experiment days were above/below most reference days";
+  otherwise "the two periods overlap a lot". Daily adherence (yes / partly / no) is shown as a
+  count only and is not used in the comparison.
 
 ## 10. Versioning policy
 

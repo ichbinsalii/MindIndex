@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Divider, LoadingState, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
+import { router } from 'expo-router';
+
+import { Divider, LoadingState, Row, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
 import { useAssociations } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
-import { formatNumber, t } from '@/i18n';
+import { formatNumber, lower, t } from '@/i18n';
 
 export default function Insights() {
   const assoc = useAssociations();
@@ -36,7 +38,7 @@ export default function Insights() {
             <Text variant="bodySm" tone="secondary">
               {t('insights.needMoreBody', { n: assoc.minPairs, have: assoc.pairedDays })}
             </Text>
-            <View style={{ flexDirection: 'row', gap: 3, marginTop: space.sm }} accessibilityElementsHidden>
+            <View style={{ flexDirection: 'row', gap: 3, marginTop: space.sm }} aria-hidden>
               {Array.from({ length: assoc.minPairs }, (_, i) => (
                 <View key={i} style={{ flex: 1, height: 3, borderRadius: 1.5 }}>
                   <ProgressCell filled={i < assoc.pairedDays} />
@@ -59,8 +61,8 @@ export default function Insights() {
                 <Tag label={t(`insights.strength.${r.strength}`)} tone="accent" />
                 <Text variant="body">
                   {t(`insights.pattern.${r.direction}`, {
-                    variable: LIFESTYLE_NOUN[r.variable as keyof typeof LIFESTYLE_NOUN] ?? r.variable,
-                    domain: t(`domains.${r.domain}`).toLowerCase(),
+                    variable: r.variable in LIFESTYLE_NOUN ? t(LIFESTYLE_NOUN[r.variable as keyof typeof LIFESTYLE_NOUN]) : r.variable,
+                    domain: lower(t(`domains.${r.domain}`)),
                   })}
                 </Text>
                 <Text variant="metricSm" tone="tertiary">
@@ -73,6 +75,14 @@ export default function Insights() {
             </View>
           ))
         )}
+      </Section>
+
+      <Section title={t('insights.experiments')}>
+        <Row
+          label={t('insights.experimentsCta')}
+          detail={t('insights.experimentsBody')}
+          onPress={() => router.push('/experiments')}
+        />
       </Section>
 
       <Section>

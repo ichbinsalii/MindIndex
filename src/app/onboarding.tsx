@@ -310,7 +310,7 @@ function PairedTraces() {
     </View>
   );
   return (
-    <View style={{ marginTop: space.xl, gap: space.sm }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ marginTop: space.xl, gap: space.sm }} aria-hidden>
       <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.textTertiary, i))}</View>
       <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.signal, i))}</View>
     </View>
@@ -321,7 +321,7 @@ function PairedTraces() {
 function CalibrationTally() {
   const { color } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 10, marginTop: space.xl }} accessibilityElementsHidden>
+    <View style={{ flexDirection: 'row', gap: 10, marginTop: space.xl }} aria-hidden>
       {Array.from({ length: 7 }, (_, i) => (
         <View
           key={i}

@@ -81,3 +81,11 @@ export {
   daysBetween,
   parseUtc,
 } from './dates';
+
+export {
+  timeOfDayContext,
+  typicalHour,
+  hourDistance,
+  DEFAULT_TIME_OF_DAY_CONFIG,
+} from './time-of-day';
+export type { TimeOfDayConfig, TimeOfDayContext } from './time-of-day';

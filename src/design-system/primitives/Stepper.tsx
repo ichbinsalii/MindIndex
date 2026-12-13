@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space } from '../tokens/space';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 interface StepperProps {
   label: string;
@@ -27,7 +28,7 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${dir < 0 ? 'Decrease' : 'Increase'} ${label}`}
+        accessibilityLabel={t(dir < 0 ? 'common.decrease' : 'common.increase', { label })}
         disabled={disabled || (dir < 0 && value === null)}
         onPress={() => {
           if (value === null) return onChange(initial);

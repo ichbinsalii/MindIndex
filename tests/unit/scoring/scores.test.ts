@@ -9,7 +9,7 @@ import {
 
 describe('SCORING_VERSION and TASK_SCORING', () => {
   it('version is pinned', () => {
-    expect(SCORING_VERSION).toBe('score-1.0.1');
+    expect(SCORING_VERSION).toBe('score-1.1.0');
   });
   it('maps tasks to domains/metrics/directions', () => {
     expect(TASK_SCORING.reaction_time).toMatchObject({ domain: 'reaction', primaryMetric: 'rt_median_ms', higherIsBetter: false });

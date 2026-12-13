@@ -1,4 +1,10 @@
 /** Local calendar helpers. `localDate` strings are YYYY-MM-DD in the user's current timezone. */
+
+/** "HH:00" for a clock hour (24-hour, used for time-of-day notes). */
+export function formatHour(h: number): string {
+  return `${String(h).padStart(2, '0')}:00`;
+}
+
 export function toLocalDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');

@@ -7,7 +7,7 @@ export function Divider({ inset = 0, style }: { inset?: number; style?: ViewStyl
   const { color } = useTheme();
   return (
     <View
-      accessibilityElementsHidden
+      aria-hidden
       importantForAccessibility="no"
       style={[{ height: 1, backgroundColor: color.hairline, marginLeft: inset }, style]}
     />

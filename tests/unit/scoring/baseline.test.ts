@@ -231,13 +231,13 @@ describe('baselineFingerprint', () => {
     const fp = baselineFingerprint(a);
     expect(fp).toBe(baselineFingerprint(computeBaseline(pts)));
     expect(fp.startsWith(`${SCORING_VERSION}:`)).toBe(true);
-    expect(fp).toMatch(/^score-1\.0\.1:[0-9a-f]{16}$/);
+    expect(fp).toMatch(/^score-1\.1\.0:[0-9a-f]{16}$/);
     expect(baselineFingerprint(computeBaseline(pts, { ...DEFAULT_BASELINE_CONFIG, rollingWindow: 5 }))).not.toBe(fp);
     const renamed = pts.map((p, i) => (i === 3 ? { ...p, sessionId: 'other' } : p));
     expect(baselineFingerprint(computeBaseline(renamed))).not.toBe(fp);
   });
 
   it('works for calibrating results', () => {
-    expect(baselineFingerprint(computeBaseline([]))).toMatch(/^score-1\.0\.1:[0-9a-f]{16}$/);
+    expect(baselineFingerprint(computeBaseline([]))).toMatch(/^score-1\.1\.0:[0-9a-f]{16}$/);
   });
 });

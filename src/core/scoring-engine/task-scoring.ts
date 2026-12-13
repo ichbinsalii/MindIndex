@@ -5,7 +5,7 @@ import type { AssessmentId, DomainId, MetricKey } from '@/core/assessment-engine
  * stored or displayed number (formula, threshold, exclusion rule, rounding).
  * See docs/SCORING_SPEC.md § Versioning.
  */
-export const SCORING_VERSION = 'score-1.0.1';
+export const SCORING_VERSION = 'score-1.1.0';
 
 export type SessionQuality = 'usable' | 'limited' | 'invalid';
 

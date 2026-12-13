@@ -1,11 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Activity, CircleUserRound, Lightbulb, Sun, Timer } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 
 export default function TabsLayout() {
   const { color } = useTheme();
+  const insets = useSafeAreaInsets();
   const icon =
     (Icon: typeof Sun) =>
     ({ color: c, focused }: { color: unknown; focused: boolean }) => (
@@ -22,8 +24,12 @@ export default function TabsLayout() {
           borderTopColor: color.hairline,
           borderTopWidth: 1,
           elevation: 0,
+          // Explicit height: the default clips descenders (g, y, ç) of the labels on some platforms.
+          height: 62 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: Math.max(insets.bottom, 4),
         },
-        tabBarLabelStyle: { fontFamily: fontFamily.uiMedium, fontSize: 11, fontWeight: '500' },
+        tabBarLabelStyle: { fontFamily: fontFamily.uiMedium, fontSize: 11, lineHeight: 15, fontWeight: '500' },
         sceneStyle: { backgroundColor: color.bg },
       }}
     >

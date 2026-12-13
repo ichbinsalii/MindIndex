@@ -100,6 +100,20 @@ const MIGRATIONS: string[] = [
     at_utc TEXT NOT NULL
   );
   `,
+  // v2 — personal experiments: duration, end time, demo isolation, daily adherence check-ins
+  `
+  ALTER TABLE personal_experiments ADD COLUMN duration_days INTEGER NOT NULL DEFAULT 14;
+  ALTER TABLE personal_experiments ADD COLUMN ended_at_utc TEXT;
+  ALTER TABLE personal_experiments ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0,1));
+
+  CREATE TABLE experiment_days (
+    experiment_id TEXT NOT NULL REFERENCES personal_experiments(id) ON DELETE CASCADE,
+    local_date TEXT NOT NULL,
+    adherence TEXT NOT NULL CHECK (adherence IN ('yes','partly','no')),
+    updated_at_utc TEXT NOT NULL,
+    PRIMARY KEY (experiment_id, local_date)
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

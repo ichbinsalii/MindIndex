@@ -12,6 +12,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider, useTheme } from '@/design-system';
+import { setLanguage } from '@/i18n';
+import { applyReminder } from '@/services/notifications/reminders';
 import { usePreferences } from '@/stores/preferences';
 
 void SplashScreen.preventAutoHideAsync();
@@ -26,10 +28,20 @@ const queryClient = new QueryClient({
 
 function Navigator() {
   const { color, scheme } = useTheme();
+  // Strings are read at render time; applying the language before render and keying the
+  // navigator on it re-renders every screen in the new language.
+  const languagePref = usePreferences((s) => s.language);
+  const language = setLanguage(languagePref);
+  const reminders = usePreferences((s) => s.reminders);
+  // Keep the scheduled reminder in step with the preference (and its text with the language).
+  useEffect(() => {
+    void applyReminder(reminders).catch(() => undefined);
+  }, [reminders, language]);
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
+        key={language}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: color.bg },
@@ -42,6 +54,7 @@ function Navigator() {
         <Stack.Screen name="result/[batteryId]" options={{ animation: 'fade' }} />
         <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="about" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </>
   );
