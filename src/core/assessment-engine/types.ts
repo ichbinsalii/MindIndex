@@ -203,7 +203,21 @@ export interface TaskDefinition<TStim = unknown> {
   variantFor(mode: AssessmentMode): string;
   /** Build the full ordered trial plan (practice first) from a seed. */
   buildPlan(seed: number, mode: AssessmentMode): TrialPlan<TStim>;
+  /** Stable string form of a stimulus for storage. */
+  serializeStimulus(stimulus: TStim): string;
+  /**
+   * Deterministically classify a trial from the response (null = none within the window)
+   * and RT (ms from onset; negative = before onset).
+   */
+  classify(
+    trial: PlannedTrial<TStim>,
+    response: string | null,
+    rtMs: number | null,
+  ): { outcome: TrialOutcome; flags: TrialFlag[] };
 }
+
+/** RT below this is treated as anticipation, not a stimulus-driven response (engineering assumption). */
+export const ANTICIPATION_THRESHOLD_MS = 100;
 
 export interface PlannedTrial<TStim> {
   index: number;

@@ -1,0 +1,382 @@
+import type {
+  DeviceInfo,
+  MetricValues,
+  SessionRecord,
+  TimingReport,
+  TrialRecord,
+} from '@/core/assessment-engine/types';
+import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
+
+import { getDb } from './db';
+
+export type SessionQuality = 'usable' | 'limited' | 'invalid';
+
+/** A session as stored, with scoring outputs. Trials are loaded on demand. */
+export interface StoredSession extends Omit<SessionRecord, 'trials'> {
+  quality: SessionQuality;
+  timeLimitMs: number | null;
+  trials?: TrialRecord[];
+}
+
+interface SessionRow {
+  id: string;
+  assessment_id: string;
+  assessment_version: string;
+  variant: string;
+  mode: string;
+  battery_id: string | null;
+  seed: number;
+  started_at_utc: string;
+  ended_at_utc: string | null;
+  local_date: string;
+  utc_offset_min: number;
+  local_hour: number;
+  device_json: string;
+  status: string;
+  invalid_reasons_json: string;
+  interruption_count: number;
+  timing_json: string;
+  metrics_json: string;
+  quality: string;
+  scoring_version: string;
+  time_limit_ms: number | null;
+  is_demo: number;
+}
+
+interface TrialRow {
+  session_id: string;
+  idx: number;
+  practice: number;
+  stimulus: string;
+  expects_response: number | null;
+  response: string | null;
+  onset_ms: number;
+  response_ms: number | null;
+  rt_ms: number | null;
+  outcome: string;
+  flags_json: string;
+}
+
+function parse<T>(json: string, fallback: T): T {
+  try {
+    return JSON.parse(json) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function rowToSession(r: SessionRow): StoredSession {
+  return {
+    id: r.id,
+    assessmentId: r.assessment_id as StoredSession['assessmentId'],
+    assessmentVersion: r.assessment_version,
+    variant: r.variant,
+    mode: r.mode as StoredSession['mode'],
+    batteryId: r.battery_id,
+    seed: r.seed,
+    startedAtUtc: r.started_at_utc,
+    endedAtUtc: r.ended_at_utc,
+    localDate: r.local_date,
+    utcOffsetMin: r.utc_offset_min,
+    localHour: r.local_hour,
+    device: parse<DeviceInfo>(r.device_json, {
+      platform: 'unknown',
+      osVersion: null,
+      model: null,
+      deviceClass: 'unknown',
+      installId: 'unknown',
+    }),
+    status: r.status as StoredSession['status'],
+    invalidReasons: parse<string[]>(r.invalid_reasons_json, []),
+    interruptionCount: r.interruption_count,
+    timing: parse<TimingReport>(r.timing_json, {
+      clock: 'unknown',
+      frameIntervalMedianMs: null,
+      frameIntervalP95Ms: null,
+      longFrameRatio: null,
+      quality: 'fair',
+    }),
+    metrics: parse<MetricValues>(r.metrics_json, {}),
+    quality: r.quality as SessionQuality,
+    scoringVersion: r.scoring_version,
+    timeLimitMs: r.time_limit_ms,
+    isDemo: r.is_demo === 1,
+  };
+}
+
+function rowToTrial(r: TrialRow): TrialRecord {
+  return {
+    index: r.idx,
+    practice: r.practice === 1,
+    stimulus: r.stimulus,
+    expectsResponse: r.expects_response === null ? null : r.expects_response === 1,
+    response: r.response,
+    onsetMs: r.onset_ms,
+    responseMs: r.response_ms,
+    rtMs: r.rt_ms,
+    outcome: r.outcome as TrialRecord['outcome'],
+    flags: parse<TrialRecord['flags']>(r.flags_json, []),
+  };
+}
+
+export const sessionsRepo = {
+  /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
+  async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM assessment_trials WHERE session_id = ?', s.id);
+      await db.runAsync(
+        `INSERT OR REPLACE INTO assessment_sessions (
+          id, assessment_id, assessment_version, variant, mode, battery_id, seed,
+          started_at_utc, ended_at_utc, local_date, utc_offset_min, local_hour, device_json,
+          status, invalid_reasons_json, interruption_count, timing_json, metrics_json, quality,
+          scoring_version, time_limit_ms, is_demo
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        s.id,
+        s.assessmentId,
+        s.assessmentVersion,
+        s.variant,
+        s.mode,
+        s.batteryId,
+        s.seed,
+        s.startedAtUtc,
+        s.endedAtUtc,
+        s.localDate,
+        s.utcOffsetMin,
+        s.localHour,
+        JSON.stringify(s.device),
+        s.status,
+        JSON.stringify(s.invalidReasons),
+        s.interruptionCount,
+        JSON.stringify(s.timing),
+        JSON.stringify(s.metrics),
+        s.quality,
+        s.scoringVersion,
+        s.timeLimitMs,
+        s.isDemo ? 1 : 0,
+      );
+      const stmt = await db.prepareAsync(
+        `INSERT INTO assessment_trials (session_id, idx, practice, stimulus, expects_response, response,
+          onset_ms, response_ms, rt_ms, outcome, flags_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      );
+      try {
+        for (const tr of s.trials) {
+          await stmt.executeAsync(
+            s.id,
+            tr.index,
+            tr.practice ? 1 : 0,
+            tr.stimulus,
+            tr.expectsResponse === null ? null : tr.expectsResponse ? 1 : 0,
+            tr.response,
+            tr.onsetMs,
+            tr.responseMs,
+            tr.rtMs,
+            tr.outcome,
+            JSON.stringify(tr.flags),
+          );
+        }
+      } finally {
+        await stmt.finalizeAsync();
+      }
+    });
+  },
+
+  async list(opts: { isDemo: boolean }): Promise<StoredSession[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<SessionRow>(
+      'SELECT * FROM assessment_sessions WHERE is_demo = ? ORDER BY started_at_utc ASC',
+      opts.isDemo ? 1 : 0,
+    );
+    return rows.map(rowToSession);
+  },
+
+  async get(id: string, withTrials = true): Promise<StoredSession | null> {
+    const db = await getDb();
+    const row = await db.getFirstAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE id = ?', id);
+    if (!row) return null;
+    const s = rowToSession(row);
+    if (withTrials) s.trials = await this.trials(id);
+    return s;
+  },
+
+  async byBattery(batteryId: string): Promise<StoredSession[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<SessionRow>(
+      'SELECT * FROM assessment_sessions WHERE battery_id = ? ORDER BY started_at_utc ASC',
+      batteryId,
+    );
+    return rows.map(rowToSession);
+  },
+
+  async trials(sessionId: string): Promise<TrialRecord[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<TrialRow>(
+      'SELECT * FROM assessment_trials WHERE session_id = ? ORDER BY idx ASC',
+      sessionId,
+    );
+    return rows.map(rowToTrial);
+  },
+
+  async deleteDemo(): Promise<void> {
+    const db = await getDb();
+    await db.runAsync('DELETE FROM assessment_sessions WHERE is_demo = 1');
+  },
+};
+
+interface LifestyleRow {
+  local_date: string;
+  sleep_hours: number | null;
+  sleep_quality: number | null;
+  stress: number | null;
+  short_video_min: number | null;
+  long_video_min: number | null;
+  screen_time_min: number | null;
+  work_hours: number | null;
+  activity_min: number | null;
+  caffeine_cups: number | null;
+  fatigue: number | null;
+  updated_at_utc: string;
+  is_demo: number;
+}
+
+const rowToLog = (r: LifestyleRow): LifestyleLog => ({
+  localDate: r.local_date,
+  sleepHours: r.sleep_hours,
+  sleepQuality: r.sleep_quality,
+  stress: r.stress,
+  shortVideoMin: r.short_video_min,
+  longVideoMin: r.long_video_min,
+  screenTimeMin: r.screen_time_min,
+  workHours: r.work_hours,
+  activityMin: r.activity_min,
+  caffeineCups: r.caffeine_cups,
+  fatigue: r.fatigue,
+  updatedAtUtc: r.updated_at_utc,
+  isDemo: r.is_demo === 1,
+});
+
+export const lifestyleRepo = {
+  async upsert(l: LifestyleLog): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT OR REPLACE INTO lifestyle_logs (local_date, sleep_hours, sleep_quality, stress, short_video_min,
+        long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, updated_at_utc, is_demo)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      l.localDate,
+      l.sleepHours,
+      l.sleepQuality,
+      l.stress,
+      l.shortVideoMin,
+      l.longVideoMin,
+      l.screenTimeMin,
+      l.workHours,
+      l.activityMin,
+      l.caffeineCups,
+      l.fatigue,
+      l.updatedAtUtc,
+      l.isDemo ? 1 : 0,
+    );
+  },
+  async list(opts: { isDemo: boolean }): Promise<LifestyleLog[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<LifestyleRow>(
+      'SELECT * FROM lifestyle_logs WHERE is_demo = ? ORDER BY local_date ASC',
+      opts.isDemo ? 1 : 0,
+    );
+    return rows.map(rowToLog);
+  },
+  async get(localDate: string): Promise<LifestyleLog | null> {
+    const db = await getDb();
+    const r = await db.getFirstAsync<LifestyleRow>(
+      'SELECT * FROM lifestyle_logs WHERE local_date = ? AND is_demo = 0',
+      localDate,
+    );
+    return r ? rowToLog(r) : null;
+  },
+};
+
+export interface BaselineEvent {
+  id: string;
+  kind: 'recalibration';
+  atUtc: string;
+  note: string | null;
+}
+
+export const baselineEventsRepo = {
+  async list(): Promise<BaselineEvent[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ id: string; kind: string; at_utc: string; note: string | null }>(
+      'SELECT * FROM baseline_events ORDER BY at_utc ASC',
+    );
+    return rows.map((r) => ({ id: r.id, kind: 'recalibration', atUtc: r.at_utc, note: r.note }));
+  },
+  async add(e: BaselineEvent): Promise<void> {
+    const db = await getDb();
+    await db.runAsync('INSERT INTO baseline_events (id, kind, at_utc, note) VALUES (?,?,?,?)', e.id, e.kind, e.atUtc, e.note);
+  },
+};
+
+export const profileRepo = {
+  async get(): Promise<UserProfile | null> {
+    const db = await getDb();
+    const r = await db.getFirstAsync<{ goals_json: string; habits_json: string; created_at_utc: string }>(
+      'SELECT * FROM user_profile WHERE id = 1',
+    );
+    if (!r) return null;
+    return {
+      goals: parse<string[]>(r.goals_json, []),
+      habits: parse<UserProfile['habits']>(r.habits_json, {}),
+      createdAtUtc: r.created_at_utc,
+    };
+  },
+  async save(p: UserProfile): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      'INSERT OR REPLACE INTO user_profile (id, goals_json, habits_json, created_at_utc) VALUES (1, ?, ?, ?)',
+      JSON.stringify(p.goals),
+      JSON.stringify(p.habits),
+      p.createdAtUtc,
+    );
+  },
+};
+
+export const consentRepo = {
+  async record(kind: string, granted: boolean, policyVersion: string, id: string, atUtc: string) {
+    const db = await getDb();
+    await db.runAsync(
+      'INSERT INTO consent_records (id, kind, granted, policy_version, at_utc) VALUES (?,?,?,?,?)',
+      id,
+      kind,
+      granted ? 1 : 0,
+      policyVersion,
+      atUtc,
+    );
+  },
+};
+
+/** Full user export (GDPR-style portability). Includes raw trials. */
+export async function exportAll(): Promise<Record<string, unknown>> {
+  const db = await getDb();
+  const sessions = (await db.getAllAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE is_demo = 0')).map(
+    rowToSession,
+  );
+  const trials = await db.getAllAsync<TrialRow>(
+    `SELECT t.* FROM assessment_trials t JOIN assessment_sessions s ON s.id = t.session_id WHERE s.is_demo = 0
+     ORDER BY t.session_id, t.idx`,
+  );
+  const bySession = new Map<string, TrialRecord[]>();
+  for (const tr of trials) {
+    const list = bySession.get(tr.session_id) ?? [];
+    list.push(rowToTrial(tr));
+    bySession.set(tr.session_id, list);
+  }
+  return {
+    format: 'mindindex-export',
+    formatVersion: 1,
+    profile: await profileRepo.get(),
+    sessions: sessions.map((s) => ({ ...s, trials: bySession.get(s.id) ?? [] })),
+    lifestyleLogs: await lifestyleRepo.list({ isDemo: false }),
+    baselineEvents: await baselineEventsRepo.list(),
+    consentRecords: await db.getAllAsync('SELECT * FROM consent_records'),
+  };
+}

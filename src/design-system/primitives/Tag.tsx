@@ -1,0 +1,33 @@
+import { View } from 'react-native';
+
+import { useTheme } from '../themes/ThemeProvider';
+import { radius, space } from '../tokens/space';
+import { Text } from './Text';
+
+type TagTone = 'neutral' | 'accent' | 'signal' | 'warning';
+
+/** Small inline status label (e.g. "Demo data", "Calibrating"). Text first, colour second. */
+export function Tag({ label, tone = 'neutral' }: { label: string; tone?: TagTone }) {
+  const { color } = useTheme();
+  const map = {
+    neutral: { bg: color.surfaceAlt, fg: 'secondary' as const },
+    accent: { bg: color.accentSoft, fg: 'accent' as const },
+    signal: { bg: color.signalSoft, fg: 'signal' as const },
+    warning: { bg: color.warningSoft, fg: 'warning' as const },
+  }[tone];
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        backgroundColor: map.bg,
+        borderRadius: radius.sm,
+        paddingHorizontal: space.xs,
+        paddingVertical: 3,
+      }}
+    >
+      <Text variant="caption" tone={map.fg} style={{ fontWeight: '600' }}>
+        {label}
+      </Text>
+    </View>
+  );
+}

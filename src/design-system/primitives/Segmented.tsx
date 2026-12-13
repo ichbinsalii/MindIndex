@@ -1,0 +1,51 @@
+import { Pressable, View } from 'react-native';
+
+import { useTheme } from '../themes/ThemeProvider';
+import { radius, space } from '../tokens/space';
+import { Text } from './Text';
+
+interface SegmentedProps<T extends string> {
+  options: readonly { value: T; label: string }[];
+  value: T | null;
+  onChange: (v: T) => void;
+  accessibilityLabel: string;
+}
+
+export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
+  const { color } = useTheme();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+      style={{ flexDirection: 'row', backgroundColor: color.surfaceAlt, borderRadius: radius.md, padding: 3 }}
+    >
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            style={{
+              flex: 1,
+              minHeight: 40,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.sm + 2,
+              paddingHorizontal: space.xxs,
+              backgroundColor: selected ? color.surface : 'transparent',
+              borderWidth: selected ? 1 : 0,
+              borderColor: color.hairline,
+            }}
+          >
+            <Text variant="label" tone={selected ? 'primary' : 'secondary'} numberOfLines={1}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

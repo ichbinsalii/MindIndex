@@ -1,0 +1,40 @@
+import type { PropsWithChildren, ReactNode } from 'react';
+import { View, type ViewStyle } from 'react-native';
+
+import { space } from '../tokens/space';
+import { Divider } from './Divider';
+import { Text } from './Text';
+
+/**
+ * A titled block. Sections are separated by whitespace and a hairline — not boxed in cards.
+ */
+export function Section({
+  title,
+  accessory,
+  children,
+  divider = true,
+  style,
+}: PropsWithChildren<{ title?: string; accessory?: ReactNode; divider?: boolean; style?: ViewStyle }>) {
+  return (
+    <View style={[{ marginTop: space.xl }, style]}>
+      {divider ? <Divider /> : null}
+      {title ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingTop: space.md,
+            paddingBottom: space.xs,
+          }}
+        >
+          <Text variant="subheading" tone="secondary" accessibilityRole="header">
+            {title}
+          </Text>
+          {accessory}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
