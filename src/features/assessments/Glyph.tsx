@@ -22,7 +22,7 @@ export const GLYPH_COUNT = GLYPHS.length;
 export function Glyph({ index, size = 40, color }: { index: number; size?: number; color: string }) {
   const g = GLYPHS[index % GLYPHS.length]!;
   return (
-    <Svg width={size} height={size} viewBox="0 0 40 40" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
       <Path d={g.d} stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       {g.dot ? <Circle cx={g.dot[0]} cy={g.dot[1]} r={2.6} fill={color} /> : null}
     </Svg>

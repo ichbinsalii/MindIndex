@@ -16,7 +16,8 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 - ✅ AGENTS.md, README, docs/* (directive, product spec, architecture, roadmap, science, scoring spec,
   privacy, security, testing, decisions, known issues, research protocol), CHANGELOG, .env.example
 - ✅ Design tokens (dark + light), typography, primitives, charts
-- ⬜ ESLint config + GitHub Actions CI
+- ✅ GitHub Actions CI (typecheck + tests) — `.github/workflows/ci.yml`, not yet run on GitHub (no remote)
+- ⬜ ESLint config
 
 ## Milestone 1 — Product shell ✅ (web-verified)
 - ✅ Onboarding (7 steps), tabs, Today, Assess, Trends, Insights, Profile, About, light/dark
@@ -34,11 +35,18 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 - 🟡 SQLCipher encryption, persistence across restart on device
 
 ## Verification evidence
-- `npm run check`: typecheck clean, 194 tests passing (2026-12-14).
-- Web: onboarding → daily battery driven by a browser bot (see docs/TESTING.md).
+- `npm run check`: typecheck clean, 198 tests passing (2026-12-14).
+- Web E2E (2026-12-14): full daily battery ran to the result screen; unscored reasons shown per
+  task. Found and fixed: responses never registered for real pointer input on web (D-015), onset
+  race produced false starts (D-016). Verified after fix: real click and pointer events record
+  responses with plausible RTs; single-task runs reach the result screen.
+- Demo mode verified on Today / Trends / Insights (2 associations shown, labelled) in dark and light.
+- Not yet shown on web: a *scored* run. The browser pane throttles frames, so most trials become
+  `timing_unstable` and runs are correctly marked unscored. Needs a device or a foreground tab.
 
 ## Next up
-1. Finish web E2E verification of result → Today → Trends, fix defects found.
-2. UI polish pass (task intro illustrations, empty states), light theme review.
-3. ESLint + GitHub Actions CI.
-4. Milestone 4: personal experiments UI, reminders, Turkish strings.
+1. ESLint config (expo lint) and add it to CI.
+2. Milestone 4: personal experiments UI, reminders (expo-notifications), Turkish strings,
+   time-of-day handling.
+3. Device run (needs Xcode or Android SDK): SQLCipher, SecureStore, timing, a scored battery.
+4. Remove the dev-only `globalThis.__mindindexRunner` hook once a proper E2E harness (Maestro) exists.

@@ -17,6 +17,7 @@ import {
   space,
 } from '@/design-system';
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, formatNumber, t } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
@@ -43,7 +44,7 @@ export default function Trends() {
 
   if (isLoading || !a) {
     return (
-      <Screen title={t('trends.title')} bottomInset={false}>
+      <Screen title={t('trends.title')} accessory={<DemoBadge />} bottomInset={false}>
         {isError ? <ErrorState onRetry={refetch} /> : <LoadingState />}
       </Screen>
     );
@@ -81,7 +82,7 @@ export default function Trends() {
   })();
 
   return (
-    <Screen title={t('trends.title')} onRefresh={refetch} bottomInset={false}>
+    <Screen title={t('trends.title')} accessory={<DemoBadge />} onRefresh={refetch} bottomInset={false}>
       <Segmented
         accessibilityLabel={t('trends.title')}
         value={range}
@@ -96,14 +97,9 @@ export default function Trends() {
         />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.md }}>
-            <Text variant="caption" tone="tertiary">
-              {t('trends.sessionsInRange', { n: sessionsInRange })}
-            </Text>
-            <Text variant="caption" tone="tertiary">
-              {t('trends.gapNote')}
-            </Text>
-          </View>
+          <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
+            {`${t('trends.sessionsInRange', { n: sessionsInRange })} · ${t('trends.gapNote')}`}
+          </Text>
 
           {a.overallBaselineStatus !== 'calibrating' ? (
             <Section title={t('today.indexLabel')}>

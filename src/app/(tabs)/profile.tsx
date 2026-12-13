@@ -18,7 +18,7 @@ import { seedDemo } from '@/features/demo/seedDemo';
 import { t } from '@/i18n';
 import { wipeAllUserData } from '@/services/database/db';
 import { shareExport } from '@/services/database/exportFile';
-import { baselineEventsRepo, sessionsRepo } from '@/services/database/repositories';
+import { baselineEventsRepo } from '@/services/database/repositories';
 import { newId } from '@/services/device';
 import { usePreferences, type ThemePreference } from '@/stores/preferences';
 
@@ -47,7 +47,8 @@ export default function Profile() {
 
   const toggleDemo = (on: boolean) =>
     run(async () => {
-      if (on && (await sessionsRepo.countDemo()) === 0) await seedDemo();
+      // Rebuild on every switch-on so the sample stays anchored to today.
+      if (on) await seedDemo();
       prefs.setDemoMode(on);
     });
 

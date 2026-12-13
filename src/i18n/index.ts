@@ -21,8 +21,13 @@ function resolveLocale(): string {
   return tag in dictionaries ? tag : 'en';
 }
 
-let active: Dictionary = dictionaries[resolveLocale()] ?? en;
-export const localeTag: string = getLocales()[0]?.languageTag ?? 'en-US';
+const activeLang = resolveLocale();
+let active: Dictionary = dictionaries[activeLang] ?? en;
+/**
+ * Formatting locale = active UI language + device region, so an English UI on a Turkish-region
+ * phone shows "Monday, 14 December" (not Turkish month names) with local number conventions.
+ */
+export const localeTag: string = `${activeLang}-${getLocales()[0]?.regionCode ?? 'US'}`;
 
 export function t(key: TKey, params?: Record<string, string | number>): string {
   let node: unknown = active;

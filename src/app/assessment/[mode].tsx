@@ -10,7 +10,7 @@ import { NBACK_CONFIG } from '@/core/assessment-engine/tasks/workingMemory';
 import { symbolMapping } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId, AssessmentMode, TrialPlan } from '@/core/assessment-engine/types';
 import { Button, Divider, Text, gutter, space, useTheme } from '@/design-system';
-import { TaskStage } from '@/features/assessments/TaskStage';
+import { TaskIntroVisual, TaskStage } from '@/features/assessments/TaskStage';
 import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
@@ -263,17 +263,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
           <Text variant="body" tone="secondary">
             {intro ? t(`tasks.${plan.assessmentId}.instructions`) : t('tasks.practiceDoneBody')}
           </Text>
-          {intro && plan.assessmentId === 'working_memory_nback' ? (
-            <Text variant="metricSm" tone="tertiary" style={{ marginTop: space.xs }}>
-              {t('tasks.working_memory_nback.example')}
-            </Text>
-          ) : null}
-          {intro && plan.assessmentId === 'sustained_attention' ? <AttentionLegend /> : null}
-          {mapping && intro ? (
-            <View style={{ marginTop: space.lg }}>
-              <TaskStage id="symbol_match" mapping={mapping} snap={{ ...snap, stimulusVisible: false }} respond={() => {}} />
-            </View>
-          ) : null}
+          {intro ? <TaskIntroVisual id={plan.assessmentId} mapping={mapping} /> : null}
         </View>
         <View style={{ gap: space.xs }}>
           {intro ? (
@@ -307,22 +297,6 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
         </Text>
       </View>
       <TaskStage id={plan.assessmentId} mapping={mapping} snap={snap} respond={(r) => runner.respond(r)} />
-    </View>
-  );
-}
-
-function AttentionLegend() {
-  const { color } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: space.xl, marginTop: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: color.accent }} />
-        <Text variant="bodySm">{t('tasks.sustained_attention.goLabel')}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ width: 20, height: 20, borderWidth: 3, borderColor: color.text, transform: [{ rotate: '45deg' }], margin: 4 }} />
-        <Text variant="bodySm">{t('tasks.sustained_attention.nogoLabel')}</Text>
-      </View>
     </View>
   );
 }

@@ -59,6 +59,14 @@ describe('computeSessionMetrics — reaction_time', () => {
     expect(r.validity.reasons).toEqual(['low_valid_trial_ratio']);
   });
 
+  it('attributes a failed run with many timing-unstable trials to timing first', () => {
+    const trials = buildTrials([...rtHits(8), ...repeat({ outcome: 'hit', rtMs: 280, flags: ['timing_unstable'] }, 8)]);
+    const r = computeSessionMetrics(input('reaction_time', trials));
+    expect(r.validity.valid).toBe(false);
+    expect(r.validity.reasons[0]).toBe('timing_poor');
+    expect(r.validity.reasons).toContain('low_valid_trial_ratio');
+  });
+
   it('is invalid when false starts exceed 30%', () => {
     const trials = buildTrials([...rtHits(10), ...repeat({ outcome: 'false_start', rtMs: -20 }, 5)]);
     const r = computeSessionMetrics(input('reaction_time', trials));

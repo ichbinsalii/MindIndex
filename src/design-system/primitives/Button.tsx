@@ -72,14 +72,14 @@ export function Button({
         <ActivityIndicator color={isPrimary ? color.onAccent : color.text} />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
             {icon}
-            <Text variant="heading" tone={fg}>
+            <Text variant="heading" tone={fg} numberOfLines={2}>
               {label}
             </Text>
           </View>
           {meta ? (
-            <Text variant="label" tone={fg} style={{ opacity: 0.75 }}>
+            <Text variant="label" tone={fg} style={{ opacity: 0.75, marginLeft: space.md, flexShrink: 0 }}>
               {meta}
             </Text>
           ) : null}

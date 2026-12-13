@@ -9,6 +9,25 @@ import { useAnalytics } from '@/features/data/hooks';
 import { t } from '@/i18n';
 import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
 
+const REASONS = [
+  'interrupted',
+  'abandoned',
+  'too_few_valid_trials',
+  'timing_poor',
+  'too_many_false_starts',
+  'high_omission_rate',
+  'no_responses',
+  'high_error_rate',
+  'low_valid_trial_ratio',
+  'too_few_go_trials',
+  'too_few_nogo_trials',
+  'too_few_targets',
+  'too_few_nontargets',
+  'too_few_responses',
+  'no_duration',
+  'no_scored_trials',
+] as const;
+
 export default function Result() {
   const { batteryId } = useLocalSearchParams<{ batteryId: string }>();
   const q = useQuery({
@@ -56,9 +75,7 @@ export default function Result() {
           const task = a.tasks[s.assessmentId];
           const isTodaysScored = task.todaySession?.id === s.id;
           const reason = s.invalidReasons[0] ?? s.status;
-          const reasonKey = (
-            ['interrupted', 'abandoned', 'too_few_valid_trials', 'timing_poor', 'too_many_false_starts', 'high_omission_rate', 'no_responses', 'high_error_rate'] as const
-          ).find((k) => reason === k) ?? 'default';
+          const reasonKey = (REASONS as readonly string[]).includes(reason) ? (reason as (typeof REASONS)[number]) : 'default';
           return (
             <View key={s.id}>
               {i > 0 ? <Divider /> : null}

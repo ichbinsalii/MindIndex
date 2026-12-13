@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Divider, LoadingState, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
 import { useAssociations } from '@/features/data/hooks';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { formatNumber, t } from '@/i18n';
 
 export default function Insights() {
@@ -12,7 +13,7 @@ export default function Insights() {
 
   if (!assoc) {
     return (
-      <Screen title={t('insights.title')} bottomInset={false}>
+      <Screen title={t('insights.title')} accessory={<DemoBadge />} bottomInset={false}>
         <LoadingState />
       </Screen>
     );
@@ -23,7 +24,7 @@ export default function Insights() {
   const enough = assoc.pairedDays >= assoc.minPairs;
 
   return (
-    <Screen title={t('insights.title')} bottomInset={false}>
+    <Screen title={t('insights.title')} accessory={<DemoBadge />} bottomInset={false}>
       <Text variant="body" tone="secondary">
         {t('insights.intro')}
       </Text>

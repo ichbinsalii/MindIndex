@@ -1,4 +1,4 @@
-import type { PlannedTrial, TaskDefinition, TrialFlag, TrialPlan, TrialRecord } from './types';
+import { ANTICIPATION_THRESHOLD_MS, type PlannedTrial, type TaskDefinition, type TrialFlag, type TrialPlan, type TrialRecord } from './types';
 
 /**
  * Trial runner — a framework-free state machine that drives one task.
@@ -50,6 +50,9 @@ export interface RunnerOptions {
   isTimingUnstableAt?: (onsetMs: number) => boolean;
 }
 
+/** Commit + first frame normally take 1–2 frames; beyond this the onset timestamp is suspect. */
+export const ONSET_LAG_LIMIT_MS = 50;
+
 export class TaskRunner<T> {
   private snapshot: RunnerSnapshot<T>;
   private readonly records: TrialRecord[] = [];
@@ -57,6 +60,10 @@ export class TaskRunner<T> {
   private pos = 0;
   private onsetMs: number | null = null;
   private scheduledOnsetMs: number | null = null;
+  /** When the stimulus state was emitted (before the onset frame is confirmed). */
+  private stimShownMs: number | null = null;
+  /** The onset frame arrived well after the stimulus was emitted (render stall). */
+  private onsetLate = false;
   private responded = false;
   private timers = new Set<unknown>();
   private phaseTimer: unknown = null;
@@ -126,10 +133,13 @@ export class TaskRunner<T> {
     if (s.stage !== 'stim' || this.responded || !s.trial) return;
     this.responded = true;
     const now = this.scheduler.now();
-    // Response can race the onset frame callback by a few ms; treat onset as "now" then.
-    const onset = this.onsetMs ?? now;
+    // The response beat the onset-frame callback (frame stall, throttled rendering). Fall back to
+    // the moment the stimulus was emitted and mark the trial: its RT must not enter statistics,
+    // and it must never be scored as an anticipation because of our own timing failure.
+    const onsetPending = this.onsetMs === null;
+    const onset = this.onsetMs ?? this.stimShownMs ?? now;
     this.clearTrialTimers();
-    this.record(s.trial, response, now, now - onset, onset);
+    this.record(s.trial, response, now, now - onset, onset, onsetPending ? ['timing_unstable'] : []);
   }
 
   /** App backgrounded / focus lost. Stops everything; the session must not be scored. */
@@ -171,6 +181,8 @@ export class TaskRunner<T> {
     if (index === undefined) return this.endPhase();
     const trial = this.plan.trials[index]!;
     this.onsetMs = null;
+    this.stimShownMs = null;
+    this.onsetLate = false;
     this.responded = false;
     this.scheduledOnsetMs = this.scheduler.now() + trial.foreperiodMs;
     this.emit({ stage: 'fore', trial, stimulusVisible: false, feedback: null, timeLeftMs: this.timeLeft() });
@@ -178,10 +190,12 @@ export class TaskRunner<T> {
   }
 
   private showStimulus(trial: PlannedTrial<T>) {
+    this.stimShownMs = this.scheduler.now();
     this.emit({ stage: 'stim', stimulusVisible: true });
     this.scheduler.onNextFrame(() => {
       if (this.snapshot.trial !== trial || this.snapshot.stage !== 'stim' || this.responded) return;
       this.onsetMs = this.scheduler.now();
+      if (this.stimShownMs !== null && this.onsetMs - this.stimShownMs > ONSET_LAG_LIMIT_MS) this.onsetLate = true;
       this.after(trial.responseWindowMs, () => {
         if (this.responded) return;
         this.responded = true;
@@ -201,10 +215,20 @@ export class TaskRunner<T> {
     responseAbsMs: number | null,
     rtMs: number | null,
     onsetAbsMs: number | null,
+    extraFlags: TrialFlag[] = [],
   ) {
-    const { outcome, flags } = this.task.classify(trial, response, rtMs);
-    const allFlags: TrialFlag[] = [...flags];
-    if (onsetAbsMs !== null && this.options.isTimingUnstableAt?.(onsetAbsMs)) allFlags.push('timing_unstable');
+    const flagSet = new Set<TrialFlag>(extraFlags);
+    if (onsetAbsMs !== null && this.options.isTimingUnstableAt?.(onsetAbsMs)) flagSet.add('timing_unstable');
+    if (this.onsetLate) flagSet.add('timing_unstable');
+    const unstable = flagSet.has('timing_unstable');
+    let { outcome, flags } = this.task.classify(trial, response, rtMs);
+    // With an unreliable onset, "too fast" says nothing about the person: never turn it into a
+    // false start (responses before the stimulus was scheduled keep rt < 0 and stay false starts).
+    if (unstable && outcome === 'false_start' && rtMs !== null && rtMs >= 0) {
+      ({ outcome, flags } = this.task.classify(trial, response, ANTICIPATION_THRESHOLD_MS));
+    }
+    for (const f of flags) if (!(unstable && f === 'anticipation')) flagSet.add(f);
+    const allFlags: TrialFlag[] = [...flagSet];
     const onsetRel = (onsetAbsMs ?? this.scheduledOnsetMs ?? this.scheduler.now()) - this.originMs;
     this.records.push({
       index: trial.index,

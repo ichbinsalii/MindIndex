@@ -192,6 +192,9 @@ function scoreSymbolMatch(
  * record is preserved and inspectable) but such sessions get quality 'invalid'
  * and must not enter baselines or scores.
  */
+/** Share of timing-unstable trials above which a failed run is attributed to timing. */
+export const TIMING_UNSTABLE_REASON_SHARE = 0.25;
+
 export function computeSessionMetrics(input: SessionMetricsInput): SessionMetricsResult {
   const scored = input.trials.filter(isScoredTrial);
   const metrics: MetricValues = {
@@ -229,6 +232,19 @@ export function computeSessionMetrics(input: SessionMetricsInput): SessionMetric
     limited = true;
   }
   if (input.status === 'completed' && input.interruptionCount > 0) limited = true;
+
+  // Honest reason: when a run failed and a large share of its trials had unreliable timing,
+  // the device/timing is the primary explanation, not the person (affects the message only).
+  const unstableShare =
+    scored.length > 0 ? count(scored, (t) => t.flags.includes('timing_unstable')) / scored.length : 0;
+  if (
+    input.status === 'completed' &&
+    reasons.length > 0 &&
+    unstableShare >= TIMING_UNSTABLE_REASON_SHARE &&
+    !reasons.includes('timing_poor')
+  ) {
+    reasons.unshift('timing_poor');
+  }
 
   const valid = reasons.length === 0;
   const quality: SessionQuality = !valid ? 'invalid' : limited ? 'limited' : 'usable';

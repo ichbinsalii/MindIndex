@@ -46,6 +46,61 @@ class FakeScheduler implements Scheduler {
   }
 }
 
+describe('TaskRunner — onset race', () => {
+  it('a response before the onset frame is flagged timing_unstable, never a false start', () => {
+    const s = new FakeScheduler();
+    const plan = reactionTime.buildPlan(5, 'daily');
+    const r = new TaskRunner(reactionTime, plan, s, { earlyResponse: 'false_start', feedbackMs: 0 });
+    r.startScored();
+    for (let i = 0; i < 10_000 && r.getSnapshot().stage !== 'stim'; i++) s.advance(1);
+    expect(r.getSnapshot().stage).toBe('stim');
+    s.advance(5); // frame callback (16 ms) has not fired yet
+    r.respond('tap');
+    const rec = r.getRecords()[0]!;
+    expect(rec.outcome).toBe('hit');
+    expect(rec.flags).toContain('timing_unstable');
+    expect(rec.flags).not.toContain('anticipation');
+    expect(rec.rtMs).toBeCloseTo(5, 0);
+    r.dispose();
+  });
+});
+
+describe('TaskRunner — late onset frame', () => {
+  it('flags a late onset as timing_unstable once and never converts a fast RT into a false start', () => {
+    const s = new FakeScheduler();
+    // Frames stall: the onset callback arrives 200 ms after the stimulus was emitted.
+    s.onNextFrame = (fn: () => void) => {
+      s.setTimeout(fn, 200);
+    };
+    const plan = reactionTime.buildPlan(9, 'daily');
+    const r = new TaskRunner(reactionTime, plan, s, {
+      earlyResponse: 'false_start',
+      feedbackMs: 0,
+      isTimingUnstableAt: () => true,
+    });
+    r.startScored();
+    for (let i = 0; i < 10_000 && r.getSnapshot().stage !== 'stim'; i++) s.advance(1);
+    s.advance(240); // person responds 240 ms after the stimulus; onset stamped at +200
+    r.respond('tap');
+    const rec = r.getRecords()[0]!;
+    expect(rec.outcome).toBe('hit');
+    expect(rec.flags.filter((f) => f === 'timing_unstable')).toHaveLength(1);
+    expect(rec.flags).not.toContain('anticipation');
+    r.dispose();
+  });
+
+  it('a response during the foreperiod is still a false start', () => {
+    const s = new FakeScheduler();
+    const plan = reactionTime.buildPlan(9, 'daily');
+    const r = new TaskRunner(reactionTime, plan, s, { earlyResponse: 'false_start', feedbackMs: 0 });
+    r.startScored();
+    s.advance(200);
+    r.respond('tap');
+    expect(r.getRecords()[0]!.outcome).toBe('false_start');
+    r.dispose();
+  });
+});
+
 describe('TaskRunner — reaction time', () => {
   it('records RT from frame-aligned onset and runs practice → scored → done', () => {
     const s = new FakeScheduler();

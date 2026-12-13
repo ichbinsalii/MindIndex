@@ -35,7 +35,7 @@ export function generateDemo(today: string, days = 42): { sessions: (StoredSessi
     if (rng() < 0.16) continue; // missed day → gap
     const sleep = Math.round((7 + gauss(rng) * 0.9) * 2) / 2;
     const shortVideo = Math.max(0, Math.round((70 + gauss(rng) * 35) / 5) * 5);
-    const sleepEffect = (sleep - 7) * 0.45; // invented association, demo only
+    const sleepEffect = (sleep - 7) * 1.0; // invented association, demo only
     const hour = 8 + Math.floor(rng() * 3);
     BATTERY_ORDER.forEach((id, k) => {
       const b = BASE[id];

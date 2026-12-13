@@ -52,6 +52,7 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan]);
 
+  if (__DEV__) (globalThis as { __mindindexRunner?: unknown }).__mindindexRunner = runner;
   const [snap, setSnap] = useState<RunnerSnapshot<T>>(runner.getSnapshot());
   useEffect(() => runner.subscribe(setSnap), [runner]);
   useEffect(() => () => runner.dispose(), [runner]);

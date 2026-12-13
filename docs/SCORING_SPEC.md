@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.0.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.0.1` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -65,6 +65,13 @@ Applied by `computeSessionMetrics`:
 
 Accuracy counts (hits, misses, false alarms, correct rejections) use all scored trials. Timing
 flags affect RT precision, not whether a response occurred.
+
+**Unreliable onset (trial runner, since `score-1.0.1`).** A trial is flagged `timing_unstable` when
+(a) a long frame occurred within ±1 frame of onset, (b) the onset frame arrived more than
+`ONSET_LAG_LIMIT_MS` = 50 ms after the stimulus was emitted, or (c) the response arrived before the
+onset frame was confirmed (onset then falls back to the emission time). On such trials a fast
+response is never converted into a false start or flagged `anticipation`: the timing failure is the
+system's, not the person's. Responses during the foreperiod (RT < 0) remain false starts.
 
 ## 3. Per-task metrics and validity
 
@@ -155,6 +162,11 @@ can be inspected, but quality is `invalid` and the session never enters a baseli
    - Other tasks → no effect.
 4. `interruptionCount > 0` on a completed session → `limited`.
 5. Otherwise → `usable`.
+
+**Reason attribution (since `score-1.0.1`).** When a completed session is invalid and at least
+`TIMING_UNSTABLE_REASON_SHARE` = 25 % of its scored trials are `timing_unstable`, `timing_poor` is
+put first in the reasons, so the user sees the honest explanation (device timing) rather than
+"too many missed". Validity itself is unchanged by this rule.
 
 ## 5. Primary metrics and scale floors (`TASK_SCORING`)
 

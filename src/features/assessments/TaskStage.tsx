@@ -1,4 +1,4 @@
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import type { RunnerSnapshot } from '@/core/assessment-engine/runner';
 import type { AttentionStimulus } from '@/core/assessment-engine/tasks/sustainedAttention';
@@ -8,6 +8,7 @@ import { Text, radius, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 
 import { Glyph } from './Glyph';
+import { ResponseSurface } from './ResponseSurface';
 
 /**
  * Stimulus presentation for each task. Visual rules:
@@ -56,10 +57,9 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
   const { color } = useTheme();
   const lit = snap.stimulusVisible;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ResponseSurface
       accessibilityLabel={lit ? t('tasks.reaction_time.tapNow') : t('tasks.reaction_time.wait')}
-      onPressIn={() => respond('tap')}
+      onRespond={() => respond('tap')}
       style={{
         flex: 1,
         borderRadius: radius.lg,
@@ -87,7 +87,7 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
           {t('tasks.reaction_time.wait')}
         </Text>
       )}
-    </Pressable>
+    </ResponseSurface>
   );
 }
 
@@ -95,10 +95,9 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
   const { color } = useTheme();
   const stim = snap.stimulusVisible ? snap.trial?.stimulus : null;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ResponseSurface
       accessibilityLabel={stim === 'go' ? t('tasks.sustained_attention.goLabel') : stim === 'nogo' ? t('tasks.sustained_attention.nogoLabel') : '+'}
-      onPressIn={() => respond('tap')}
+      onRespond={() => respond('tap')}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}
     >
       <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
@@ -121,7 +120,7 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
         )}
       </View>
       <FeedbackLine snap={snap} />
-    </Pressable>
+    </ResponseSurface>
   );
 }
 
@@ -142,22 +141,20 @@ function NBackStage({ snap, respond }: StageProps<string>) {
         </View>
         <FeedbackLine snap={snap} />
       </View>
-      <Pressable
-        accessibilityRole="button"
+      <ResponseSurface
         accessibilityLabel={t('tasks.working_memory_nback.match')}
-        onPressIn={() => respond('match')}
-        style={({ pressed }) => ({
+        onRespond={() => respond('match')}
+        style={{
           minHeight: 88,
           borderRadius: radius.lg,
           borderWidth: 1.5,
-          borderColor: color.outline,
-          backgroundColor: pressed && accepting ? color.accentSoft : 'transparent',
+          borderColor: accepting ? color.outline : color.hairline,
           alignItems: 'center',
           justifyContent: 'center',
-        })}
+        }}
       >
         <Text variant="heading">{t('tasks.working_memory_nback.match')}</Text>
-      </Pressable>
+      </ResponseSurface>
     </View>
   );
 }
@@ -194,23 +191,21 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
   const { color } = useTheme();
   const stim = snap.stimulusVisible ? snap.trial?.stimulus : null;
   const btn = (label: string, value: string) => (
-    <Pressable
-      accessibilityRole="button"
+    <ResponseSurface
       accessibilityLabel={label}
-      onPressIn={() => respond(value)}
-      style={({ pressed }) => ({
+      onRespond={() => respond(value)}
+      style={{
         flex: 1,
         minHeight: 88,
         borderRadius: radius.lg,
         borderWidth: 1.5,
         borderColor: color.outline,
-        backgroundColor: pressed ? color.accentSoft : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
-      })}
+      }}
     >
       <Text variant="heading">{label}</Text>
-    </Pressable>
+    </ResponseSurface>
   );
   return (
     <View style={{ flex: 1 }}>
@@ -234,4 +229,83 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
       </View>
     </View>
   );
+}
+
+/** Static explanation drawn with the same shapes as the task itself (no stock illustration). */
+export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: number[] }) {
+  const { color } = useTheme();
+  const caption = (s: string) => (
+    <Text variant="caption" tone="tertiary" align="center" style={{ marginTop: space.xs }}>
+      {s}
+    </Text>
+  );
+  switch (id) {
+    case 'reaction_time':
+      return (
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={{ flex: 1 }}>
+            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="label" tone="tertiary">
+                {t('tasks.reaction_time.wait')}
+              </Text>
+            </View>
+            {caption('1–4 s')}
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.signal, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color.onAccent }} />
+            </View>
+            {caption(t('tasks.reaction_time.tapNow'))}
+          </View>
+        </View>
+      );
+    case 'sustained_attention':
+      return (
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ height: 96, justifyContent: 'center' }}>
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.accent }} />
+            </View>
+            {caption(t('tasks.sustained_attention.goLabel'))}
+          </View>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ height: 96, justifyContent: 'center' }}>
+              <View style={{ width: 48, height: 48, borderWidth: 4, borderColor: color.text, transform: [{ rotate: '45deg' }] }} />
+            </View>
+            {caption(t('tasks.sustained_attention.nogoLabel'))}
+          </View>
+        </View>
+      );
+    case 'working_memory_nback': {
+      const seq = ['K', 'R', 'K'];
+      return (
+        <View style={{ marginTop: space.xl }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.xl }}>
+            {seq.map((l, i) => (
+              <View key={i} style={{ alignItems: 'center', gap: space.xs }}>
+                <Text variant="figureSm" tone={i === 1 ? 'tertiary' : 'primary'}>
+                  {l}
+                </Text>
+                <View style={{ width: 28, height: 2, backgroundColor: i === 1 ? color.hairline : color.accent }} />
+              </View>
+            ))}
+          </View>
+          {caption(t('tasks.working_memory_nback.example'))}
+        </View>
+      );
+    }
+    case 'symbol_match':
+      return mapping ? (
+        <View style={{ marginTop: space.xl, gap: space.md }}>
+          <SymbolKey mapping={mapping} />
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg }} accessibilityElementsHidden>
+            <Glyph index={0} size={40} color={color.text} />
+            <Text variant="figureSm">{mapping[0]}</Text>
+            <Text variant="label" tone="signal">
+              {t('tasks.symbol_match.yes')}
+            </Text>
+          </View>
+        </View>
+      ) : null;
+  }
 }

@@ -16,6 +16,7 @@ import {
   space,
 } from '@/design-system';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { useAnalytics, useAssociations, useLifestyleLogs } from '@/features/data/hooks';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, t } from '@/i18n';
@@ -55,7 +56,7 @@ export default function Today() {
     <Screen
       kicker={kicker}
       title={t(`today.${greetingKey(now.getHours())}`)}
-      accessory={demo ? <Tag label={t('common.demoBadge')} tone="warning" /> : null}
+      accessory={<DemoBadge />}
       onRefresh={refetch}
       bottomInset={false}
     >

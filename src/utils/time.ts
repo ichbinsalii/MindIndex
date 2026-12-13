@@ -22,6 +22,7 @@ export function addDays(localDate: string, days: number): string {
 }
 
 export function greetingKey(hour: number): 'greetingMorning' | 'greetingAfternoon' | 'greetingEvening' {
+  if (hour < 5) return 'greetingEvening';
   if (hour < 12) return 'greetingMorning';
   if (hour < 18) return 'greetingAfternoon';
   return 'greetingEvening';

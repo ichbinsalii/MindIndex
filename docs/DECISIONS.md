@@ -56,6 +56,16 @@ Filled circle (go) vs outlined diamond (no-go), so colour vision is never requir
 ## D-013 Lifestyle PK is (local_date, is_demo)
 Demo data must never overwrite or mix with real logs; demo rows are stored apart and filtered.
 
+## D-015 Response targets bypass Pressable
+Timing-critical targets use raw `touchstart` (native) / `pointerdown` (web) through
+`ResponseSurface`, not Pressable. The responder system adds latency on native and, on
+react-native-web, `onPressIn` did not fire for physical input at all (found in web E2E: every
+response was lost). Screen-reader activation uses `onAccessibilityTap`.
+
+## D-016 Unreliable onset is the system's fault, never the person's
+If the onset frame is late (> 50 ms after emission) or not yet confirmed when the response arrives,
+the trial is `timing_unstable`, excluded from RT statistics, and never scored as a false start.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.
