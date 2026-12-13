@@ -1,41 +1,65 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# AGENTS.md — MINDINDEX persistent project rules
 
-## Expo has changed — do not trust your training data
+Read this file first in every session. Then read `PROGRESS.md` to see where work stopped.
+The full product directive lives in `docs/DIRECTIVE.md`; it is the contract.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Resuming work (usage limits, new sessions)
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+1. `cat PROGRESS.md` → the **Next up** section is the exact next task.
+2. `git log --oneline | head -20` → what has been committed.
+3. `git status` → uncommitted work from an interrupted session. Finish or revert it deliberately.
+4. Run `npm run check` (typecheck + tests) before changing anything, so you start from green.
+5. Update `PROGRESS.md` and commit at every meaningful step, so the next session can resume.
+
+## Product guardrails (non-negotiable)
+
+- Never claim to diagnose, measure brain health/damage, IQ, ADHD, dementia or a person's worth.
+- Scores are **task performance relative to the user's own baseline**. No population norms.
+- No score for a user without a calibrated baseline: show "Establishing your baseline".
+- LLMs never generate or modify scores. All numbers come from `src/core/scoring-engine`.
+- Lifestyle data never changes a performance score; it is only used for exploratory associations.
+- No causal language ("caused", "damaged", "because of"). Associations only, with limitations.
+- Missing days are shown as gaps, never interpolated. Demo data is labelled and isolated (`isDemo`).
+- No red "danger" colours for ordinary fluctuations. Warning colour is for technical issues only.
+- No streak-loss punishment, leaderboards, social comparison or fear-based copy.
+- Privacy controls, export and deletion are always free.
+
+## Engineering conventions
+
+- Expo SDK 58, React Native 0.88, React 19.3, TypeScript strict + `noUncheckedIndexedAccess`.
+- Always `npx expo install <pkg>` (SDK-compatible versions). Check `node_modules/<pkg>` types or
+  versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) before using an API — do not trust memory.
+- Routes live in `src/app/` (Expo Router). Non-route code lives elsewhere in `src/`.
+- Import alias: `@/` → `src/`.
+- `src/core/**` is pure TypeScript: no React, no React Native, no I/O, no `Date.now()` / `Math.random()`
+  inside scoring (pass time and seeds in). It must be fully unit-tested.
+- All user-facing strings go through `src/i18n` (`t('key')`). English is the source locale.
+- Colours, spacing, radii, type come from `src/design-system/tokens`. No hard-coded hex in components.
+- Design language: editorial and calm. Hairline dividers and typographic hierarchy over stacks of
+  cards. No gradients, glows, glassmorphism, emoji, purple, stock "AI" illustration, or
+  sparkle icons. Numbers use tabular figures. Display serif (Instrument Serif) only for large
+  figures and screen titles; system sans for everything else.
+- Every screen handles loading / empty / error / success. No dead buttons.
+- Accessibility: `accessibilityRole`/`accessibilityLabel` on interactive elements, 44pt targets,
+  respect Reduce Motion (`useReducedMotion`), support Dynamic Type (no fixed-height text boxes).
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npm run check        # typecheck + unit tests (must pass before commit)
+npm run typecheck
+npm test
+npx expo start --web # visual check in the browser (no Xcode/Android SDK on the dev machine yet)
+npx expo-doctor
 ```
 
-Run lint and typecheck before declaring any task done.
+## Files to keep current
 
-## Navigation & Routing
+`PROGRESS.md` (every session), `CHANGELOG.md` (every user-visible change), `docs/DECISIONS.md`
+(every architectural decision), `docs/KNOWN_ISSUES.md`, `docs/SCORING_SPEC.md` (every scoring change,
+bump `SCORING_VERSION`).
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+## Git
 
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+Commit at milestones with clear messages. Never commit `.env`, keys, or personal data.
+No destructive database operations without explicit owner approval.
