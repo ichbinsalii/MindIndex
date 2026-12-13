@@ -40,7 +40,8 @@ function Navigator() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom' }} />
         <Stack.Screen name="result/[batteryId]" options={{ animation: 'fade' }} />
-        <Stack.Screen name="lifestyle" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="about" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
       </Stack>
     </>
   );

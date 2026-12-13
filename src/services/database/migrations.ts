@@ -59,7 +59,7 @@ const MIGRATIONS: string[] = [
   );
 
   CREATE TABLE lifestyle_logs (
-    local_date TEXT PRIMARY KEY NOT NULL,
+    local_date TEXT NOT NULL,
     sleep_hours REAL CHECK (sleep_hours IS NULL OR (sleep_hours >= 0 AND sleep_hours <= 24)),
     sleep_quality INTEGER CHECK (sleep_quality IS NULL OR sleep_quality BETWEEN 1 AND 5),
     stress INTEGER CHECK (stress IS NULL OR stress BETWEEN 1 AND 5),
@@ -71,7 +71,8 @@ const MIGRATIONS: string[] = [
     caffeine_cups REAL CHECK (caffeine_cups IS NULL OR (caffeine_cups >= 0 AND caffeine_cups <= 20)),
     fatigue INTEGER CHECK (fatigue IS NULL OR fatigue BETWEEN 1 AND 5),
     updated_at_utc TEXT NOT NULL,
-    is_demo INTEGER NOT NULL DEFAULT 0
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (local_date, is_demo)
   );
 
   CREATE TABLE baseline_events (

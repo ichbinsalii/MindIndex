@@ -220,6 +220,13 @@ export const sessionsRepo = {
   async deleteDemo(): Promise<void> {
     const db = await getDb();
     await db.runAsync('DELETE FROM assessment_sessions WHERE is_demo = 1');
+    await db.runAsync('DELETE FROM lifestyle_logs WHERE is_demo = 1');
+  },
+
+  async countDemo(): Promise<number> {
+    const db = await getDb();
+    const r = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM assessment_sessions WHERE is_demo = 1');
+    return r?.n ?? 0;
   },
 };
 

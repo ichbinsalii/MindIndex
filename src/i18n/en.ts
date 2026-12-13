@@ -292,6 +292,21 @@ export const en = {
     saved: 'Saved',
     selfReported: 'Self-reported',
   },
+  about: {
+    title: 'How measurement works',
+    sections: {
+      whatTitle: 'What is measured',
+      what: 'Four short tasks measure how quickly and accurately you respond: simple reaction time, a go/no-go attention task, a 2-back working-memory task and a symbol–number matching task. They are inspired by research paradigms but are not validated clinical tests.',
+      baselineTitle: 'Your baseline',
+      baseline: 'After one familiarisation session, your next seven sessions on separate days form a provisional baseline (median and typical spread). It settles after fourteen sessions and then stays fixed, so slow change stays visible. You can start a new baseline any time.',
+      indexTitle: 'The MindIndex number',
+      index: 'An experimental summary: 100 is your own baseline and 10 points is about one typical day-to-day swing. It is not a percentage, a percentile, an IQ or a measure of brain health, and it is only shown when at least three tasks have a usable measurement.',
+      limitsTitle: 'Limitations',
+      limits: 'Phone screens and touch sensors add delays of tens of milliseconds that differ between devices, so results are compared only with your own earlier results, and device changes are marked. Sleep, time of day, caffeine, posture, distraction and simple practice all move results. One day says little; patterns over weeks say more.',
+      neverTitle: 'What MindIndex never does',
+      never: 'It never diagnoses a condition, never ranks you against other people, never sells or shares your results, and never lets an AI model create or change a score.',
+    },
+  },
   profile: {
     title: 'Profile',
     guest: 'Guest — stored on this device',
