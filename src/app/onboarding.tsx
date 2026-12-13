@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/BrandMark';
-import { Button, Divider, Segmented, Stepper, Text, gutter, radius, space, useTheme } from '@/design-system';
+import { Button, ChoiceChips, Divider, Stepper, Text, gutter, radius, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
@@ -162,7 +162,7 @@ export default function Onboarding() {
               <Text variant="label" tone="secondary">
                 {t('onboarding.habits.routine')}
               </Text>
-              <Segmented
+              <ChoiceChips
                 accessibilityLabel={t('onboarding.habits.routine')}
                 value={(habits.routine as (typeof ROUTINES)[number]) ?? null}
                 onChange={(v) => setHabits((h) => ({ ...h, routine: v }))}

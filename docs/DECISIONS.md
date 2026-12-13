@@ -1,0 +1,61 @@
+# Architectural decisions
+
+Each entry: context → decision → trade-offs. Newest last. Never delete; supersede.
+
+## D-001 Expo SDK 58 + Expo Router, routes in `src/app/`
+Directive mandates Expo/Expo Router. SDK 58's template puts routes in `src/app/`, keeping all
+source under `src/`. Deviation from the directive's `app/` folder is cosmetic.
+
+## D-002 Pure TypeScript core with injected time
+`src/core/**` (task modules, trial runner, statistics, scoring) has no React/RN/I/O and never reads
+the clock or `Math.random()`. The trial runner takes a `Scheduler` (now / setTimeout / onNextFrame).
+→ Identical logic in app and Jest; fake-clock tests cover timing behaviour. Cost: a thin React
+binding (`useTaskRunner`) is needed.
+
+## D-003 Deterministic seeded stimuli
+Every session stores its 31-bit seed; `buildPlan(seed, mode)` regenerates the exact stimulus
+sequence (mulberry32). Alternate forms come from fresh seeds per session.
+
+## D-004 SQLite on web needs cross-origin isolation
+expo-sqlite web uses wasm + SharedArrayBuffer → COOP/COEP headers in metro.config.js and the
+expo-router plugin. Web is a development preview only and is **not encrypted** (no SecureStore).
+
+## D-005 Local encryption with SQLCipher
+`useSQLCipher: true` in the expo-sqlite plugin. A random 256-bit key is generated on first launch
+and kept in Keychain/Keystore via expo-secure-store (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`). Requires a
+development build (not Expo Go). Losing the keychain entry makes the DB unreadable — acceptable for
+a local-first app; cloud sync (later) is the recovery path.
+
+## D-006 Light theme re-darkens accents
+The directive's dark accents (#8CB7FF etc.) fail contrast on light surfaces, so the light palette
+uses darker variants of the same hues on a warm paper background.
+
+## D-007 Editorial visual language instead of card stacks
+To avoid the generic "AI app" look: hairline dividers and typographic hierarchy, a display serif
+(Instrument Serif, OFL) for large figures/titles only, system sans elsewhere, no gradients/glass/
+emoji/sparkles. Index shown on a horizontal ruler, not a ring (rings read as "percent full").
+
+## D-008 MindIndex scale = 100 ± 10 per typical variation
+Composite = 100 + 10·mean(domain z), clamped 60–140, only with ≥3 usable domains. Centring on 100
+(not 0–100) avoids reading it as a percentage. Experimental; see SCORING_SPEC.md.
+
+## D-009 First valid session per day counts
+Only the first valid session of each local day enters baselines, trends and associations. This
+removes any incentive to re-test until a "good" number appears (anti-compulsive design).
+
+## D-010 Leakage-free daily scores
+A day's session is scored against a baseline built only from earlier days.
+
+## D-011 Symbol task uses match / no-match pairs
+Instead of a 9-digit keypad (DSST-like), each trial shows a glyph–digit pair to verify against
+the key. Two large buttons reduce motor and visual-search confounds on phones; glyphs are original.
+
+## D-012 Go/No-Go stimuli differ in shape and fill
+Filled circle (go) vs outlined diamond (no-go), so colour vision is never required.
+
+## D-013 Lifestyle PK is (local_date, is_demo)
+Demo data must never overwrite or mix with real logs; demo rows are stored apart and filtered.
+
+## D-014 TanStack Query over local SQLite
+Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
+Ready for server state when Supabase sync arrives.

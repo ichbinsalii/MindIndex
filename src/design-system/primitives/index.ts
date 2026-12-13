@@ -10,3 +10,4 @@ export * from './Tag';
 export * from './Text';
 export * from './Toggle';
 export * from './ConfirmSheet';
+export * from './ChoiceChips';
