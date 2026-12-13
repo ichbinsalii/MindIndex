@@ -1,0 +1,365 @@
+# MINDINDEX Scoring Specification
+
+**Scoring version:** `score-1.0.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+
+This document is the reference for every number MINDINDEX shows about task performance. The code in
+`src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
+language models never compute or change these numbers.
+
+> **Status of thresholds.** Every numeric threshold, window size and floor in this document is an
+> **engineering assumption that requires validation** (pilot reliability and usability data). None
+> of them is a scientifically established cut-off. They are kept in one place in the code so they
+> can be changed, and changing one requires a version bump (see [Versioning](#10-versioning-policy)).
+
+## 0. Principles
+
+- Scores describe **task performance relative to the user's own baseline**. There are no population
+  norms, percentiles or comparisons with other people.
+- Raw trials are always kept. Every metric can be recomputed from them.
+- Measurement quality (validity, timing, interruptions) is kept separate from performance. A
+  technical problem never counts as poor performance. The session is just not scored.
+- Lifestyle data never enters a performance score. It is used only in exploratory associations
+  (§8).
+- Determinism: the same input with the same `SCORING_VERSION` always gives the same output. Nothing
+  in `src/core` reads the clock or calls `Math.random()`. Seeds and times are passed in.
+- No function returns `NaN` or `±Infinity`. Non-finite inputs are dropped. If a statistic is
+  undefined, the function returns `null`, leaves the metric out, or returns a typed "insufficient"
+  result.
+
+## 1. Statistical primitives (`src/core/statistics`)
+
+| Function | Definition |
+|---|---|
+| `mean`, `sum` | Arithmetic mean over finite values (Kahan summation for bit-stable results). `null` if empty. |
+| `sampleSd` | √(Σ(x−x̄)²/(n−1)); `null` if n < 2. |
+| `median`, `quantile(p)` | Hyndman–Fan type 7 (linear interpolation, R/NumPy default); p ∈ [0, 1]. |
+| `mad` | Raw median absolute deviation, median(\|x − median(x)\|). |
+| `scaledMad` | `mad × 1.4826` (consistent estimator of σ under normality; Leys et al., 2013). |
+| `coefficientOfVariation` | sampleSd / mean, only for mean > 0 (RT use-case); else `null`. |
+| `iqr` | Q3 − Q1 (type 7). |
+| `ranks` | 1-based ranks, ties get the average rank. |
+| `pearson` | Product-moment r over complete finite pairs; `null` if n < 3 or a series has (numerically) zero variance. |
+| `spearman` | Pearson r of average ranks. |
+| `linearResiduals(y, x)` | OLS residuals y − (a + b·x), used for detrending. |
+| `theilSenSlope(y)` | Median of all pairwise slopes of y against index 0, 1, 2, … (Sen, 1968). Robust to outliers. |
+| `normCdf` | Hart (1968) / West (2005) double-precision algorithm. |
+| `invNormCdf` | Acklam's rational approximation plus one Halley refinement step. Accurate to about 1e-9 or better. |
+| `regularizedIncompleteBeta` | Continued fraction (modified Lentz), Lanczos ln Γ. |
+| `studentTCdf`, `correlationPValue(r, n)` | Two-sided p for H0: ρ = 0 via t = r√((n−2)/(1−r²)), df = n − 2. Computed as I₁₋ᵣ²((n−2)/2, ½). |
+| `benjaminiHochberg` | BH-adjusted p-values (q), monotone, capped at 1, in original order (Benjamini & Hochberg, 1995). Invalid p are treated as 1 and still count toward m. |
+| `dPrime` | z(H) − z(F) with the log-linear correction H = (hits+0.5)/(signal+1), F = (FA+0.5)/(noise+1) (Hautus, 1995). The correction is applied to every session so values stay comparable. `null` if either trial type has 0 trials. |
+| `mannWhitney(a, b)` | U for `a`, normal approximation with tie-corrected variance and 0.5 continuity correction, two-sided p. Rank-biserial = 2U/(n₁n₂) − 1, where positive means `a` tends to be larger. `null` if either n < 3. |
+| `mulberry32`, `hashStringToSeed` (FNV-1a), `shuffle` (Fisher–Yates, non-mutating), `randInt`, `pick` | Seeded deterministic randomness. Not cryptographic. |
+
+## 2. Trial exclusion rules
+
+Applied by `computeSessionMetrics`:
+
+1. **Practice trials** (`practice: true`) are never scored.
+2. Trials flagged **`interrupted`** are never scored.
+3. The **scored trials** are what remains. `scored_trial_count` = their number.
+4. **RT statistics** also exclude trials flagged `timing_unstable` or `anticipation`, trials with
+   RT < **100 ms** (engineering assumption), and trials with no or non-finite RT.
+5. `valid_trial_count` = scored trials with no exclusion condition (no timing/anticipation flag, not
+   a false start, and no RT that is below 100 ms or non-finite).
+
+Accuracy counts (hits, misses, false alarms, correct rejections) use all scored trials. Timing
+flags affect RT precision, not whether a response occurred.
+
+## 3. Per-task metrics and validity
+
+Reason codes are stable snake_case strings stored in `invalidReasons`.
+
+### 3.1 Reaction time (`reaction_time`, domain `reaction`)
+
+| Metric | Formula |
+|---|---|
+| `rt_median_ms` | median of valid RTs of `hit` trials |
+| `rt_mad_ms` | raw MAD of the same RTs |
+| `false_start_count` | scored trials with outcome `false_start` |
+| `lapse_count` | valid RTs > **500 ms** |
+
+Valid when all of these hold:
+- ≥ **8** valid RTs (`too_few_valid_trials`)
+- valid RTs ≥ **60%** of scored trials (`low_valid_trial_ratio`)
+- false starts ≤ **30%** of scored trials (`too_many_false_starts`)
+
+### 3.2 Sustained attention (`sustained_attention`, go/no-go, domain `attention`)
+
+`expectsResponse: true` = go, `false` = no-go.
+
+| Metric | Formula |
+|---|---|
+| `omission_rate` | go misses / go trials |
+| `commission_rate` | no-go false alarms / no-go trials |
+| `go_rt_median_ms` | median valid RT of go hits |
+| `go_rt_cv` | sampleSd / mean of valid go-hit RTs; only if ≥ **5** such RTs |
+| `dprime` | `dPrime(go hits, go misses, no-go FA, no-go CR)` |
+
+Valid when all of these hold:
+- ≥ **20** go trials (`too_few_go_trials`)
+- ≥ **5** no-go trials (`too_few_nogo_trials`)
+- omission rate < **0.5** (`high_omission_rate`)
+
+This is a go/no-go-*inspired* task. It is not a validated clinical continuous performance test.
+
+### 3.3 Working memory (`working_memory_nback`, domain `working_memory`)
+
+Targets are trials with `expectsResponse: true`.
+
+| Metric | Formula |
+|---|---|
+| `nback_hit_rate` | target hits / targets |
+| `nback_false_alarm_rate` | non-target FAs / non-targets |
+| `nback_accuracy` | (hits + correct rejections) / scored trials |
+| `nback_dprime` | `dPrime(hits, misses, FA, CR)` |
+| `nback_rt_median_ms` | median valid RT of target hits |
+
+Valid when all of these hold:
+- ≥ **5** targets (`too_few_targets`)
+- ≥ **10** non-targets (`too_few_nontargets`)
+- ≥ **1** response (`no_responses`)
+
+Baselines are never shared across difficulty variants (e.g. 1-back vs 2-back).
+
+### 3.4 Processing speed (`symbol_match`, domain `processing_speed`)
+
+| Metric | Formula |
+|---|---|
+| `correct_per_min` | correct / (timeLimitMs / 60 000). If there is no time limit, the span from the first scored stimulus onset to the last scored response is used. |
+| `error_rate` | incorrect / (correct + incorrect) |
+| `choice_rt_median_ms` | median valid RT of correct trials |
+
+Valid when all of these hold:
+- ≥ **10** responses (`too_few_responses`)
+- error rate ≤ **0.5** (`high_error_rate`)
+- a duration can be determined (`no_duration`)
+
+### 3.5 Session status
+
+If `status ≠ 'completed'`, the session is invalid and the status itself (`interrupted`,
+`abandoned`, `invalid`) is the first reason. Metrics are still computed from the raw trials so they
+can be inspected, but quality is `invalid` and the session never enters a baseline or score.
+
+## 4. Quality classification
+
+`quality` ∈ `usable | limited | invalid`:
+
+1. Any validity reason → `invalid`.
+2. Timing quality `poor`:
+   - `reaction_time` → invalid (`timing_poor`), because its primary metric is an RT.
+   - Other tasks → `limited`. Their primary metrics are accuracy-based, but RT-derived secondary
+     metrics are less reliable.
+3. Timing quality `fair`:
+   - `reaction_time` → `limited`.
+   - Other tasks → no effect.
+4. `interruptionCount > 0` on a completed session → `limited`.
+5. Otherwise → `usable`.
+
+## 5. Primary metrics and scale floors (`TASK_SCORING`)
+
+| Task | Domain | Primary metric | Direction | `minScale(median)` |
+|---|---|---|---|---|
+| reaction_time | reaction | `rt_median_ms` | lower is better | max(10 ms, 0.03 × median) |
+| sustained_attention | attention | `dprime` | higher is better | 0.15 |
+| working_memory_nback | working_memory | `nback_dprime` | higher is better | 0.15 |
+| symbol_match | processing_speed | `correct_per_min` | higher is better | max(1, 0.03 × median) |
+
+**Why a floor:** with a few very consistent sessions the MAD can be ~0, so a trivial change would
+produce a huge z. The floor is an **engineering guard, not a scientific constant**, and its values
+require validation.
+
+## 6. Personal baseline (`computeBaseline`, `computeTaskBaseline`)
+
+**Input.** `BaselinePoint`s (sessionId, startedAtUtc, localDate, value, installId, quality) for
+**one** assessmentId + variant. The caller excludes demo data (`isDemo`) and invalid sessions. Points
+with quality `limited` may be passed in.
+
+**Config** (`DEFAULT_BASELINE_CONFIG`, all engineering assumptions requiring validation):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `familiarizationSessions` | 1 | The first N usable day-sessions are excluded from the reference (familiarity and early practice effect). |
+| `minSessions` | 7 | Reference sessions needed before any baseline or score is shown. |
+| `referenceSessions` | 14 | Reference size at which the baseline is frozen. |
+| `rollingWindow` | 7 | Most recent day-sessions in the rolling window. |
+| `recalibratedAfterUtc` | — | Explicit recalibration instant. Only sessions strictly after it are used. |
+
+Invalid config values fall back to the defaults, and `referenceSessions` is raised to at least
+`minSessions`.
+
+**Algorithm.**
+
+1. Drop points that are `invalid`, have non-finite values, have an invalid `localDate`, or have a
+   `startedAtUtc` without an explicit zone. Offset-less timestamps are rejected because their
+   meaning depends on the device's time zone.
+2. **First session per day.** Sort by start time (ties broken by sessionId), then keep only the first
+   remaining session for each `localDate`. A later re-test on the same day can never replace an
+   earlier result. This removes any incentive to repeat tests until a "good" number appears
+   (anti-cherry-picking and anti-compulsive). If the first session of a day is `limited`, that day
+   gives no reference point; a later session the same day does not replace it.
+3. If `recalibratedAfterUtc` is set, keep only sessions strictly after it. If that value cannot be
+   parsed, the result is no data, never a silent fallback to the old history.
+4. Usable sessions = remaining sessions with quality `usable`. Reference = usable sessions
+   `[familiarizationSessions, familiarizationSessions + referenceSessions)`.
+5. If the reference has fewer than `minSessions` points → `{status:'calibrating', validSessions,
+   required = familiarization + minSessions, remaining}`.
+6. Otherwise:
+   - `reference.median` = median of the reference values.
+   - `reference.scale` = max(scaledMad, minScale(median)), always > 0.
+   - `status` = `provisional` while n < `referenceSessions`, and `established` once it is reached.
+   - **The reference is frozen once established.** Later sessions never move it, so long-term change
+     stays visible instead of being absorbed by a drifting baseline. Users can re-baseline only
+     through explicit recalibration, which is recorded and changes the fingerprint.
+   - `rolling` = median and n of the last `rollingWindow` day-sessions, `usable` **and `limited`**.
+     Recent performance is informative even when a session is only limited. `limited` sessions are
+     kept out of the reference so that it is built only from the cleanest data.
+   - `practiceSlopePerSession` = Theil–Sen slope of the reference values per session, or `null` if
+     n < 5. It is reported for transparency. **No practice-effect correction is applied.** The
+     directive allows one only when supported by evidence.
+   - `deviceChanged` = the latest day-session's `installId` is not (one of) the most frequent
+     installId(s) in the reference.
+7. `baselineFingerprint(result)` = `SCORING_VERSION:` + 64-bit hex (two FNV-1a passes) of the
+   version, status, config and reference session ids. Store it with each score for traceability.
+
+Not yet implemented, though the directive asks for it to be evaluated: time-of-day effects on the
+baseline. `localHour` is stored, so this can be added later.
+
+## 7. Relative score and composite
+
+### 7.1 `relativeScore(value, reference, higherIsBetter)`
+
+```
+z = (value − reference.median) / reference.scale
+z = −z            if lower is better        (so positive always = better than your own usual)
+z = clamp(z, −4, 4), rounded to 2 dp (half away from zero)
+band = above_usual if z ≥ 1, below_usual if z ≤ −1, else within_usual
+```
+
+The clamp exists because beyond ±4 the robust scale stops being a meaningful ruler, and one extreme
+session should not dominate a composite. `null` for non-finite inputs or scale ≤ 0. "Below usual"
+is an ordinary fluctuation, not a warning.
+
+### 7.2 Composite (`computeComposite`), EXPERIMENTAL
+
+- Only domains with quality **`usable`** count. `limited` does not.
+- If fewer than `minDomains` (default **3**) count →
+  `{status:'insufficient', reason:'too_few_usable_domains'}`. No composite is forced from inadequate
+  data.
+- Otherwise: `zMean` = mean of the (re-clamped) domain z values, and
+  `index = clamp(round(100 + 10 × zMean), 60, 140)`.
+
+**Meaning:** 100 = your own reference baseline, and 10 points ≈ one typical session-to-session
+variation. This is an arbitrary product scale. **It is not a percentage, a percentile, an IQ, a
+measure of brain health, or a diagnosis**, and it is never compared between people. Domain results
+must always remain visible on their own. Whether combining domains is scientifically defensible is
+an open question (equal weighting is an assumption, and domains may correlate).
+
+## 8. Data-sufficiency state (`dataState`)
+
+The first matching rule wins:
+
+1. Session `interrupted` → **interrupted**. It is not scored and never penalised.
+2. Baseline missing or `calibrating` → **calibrating** ("Establishing your baseline").
+3. No session, non-completed session, or quality `invalid` → **insufficient_data**.
+4. Quality `limited` **or** baseline `provisional` → **limited**.
+5. Otherwise → **usable**.
+
+No confidence intervals or confidence percentages are produced. The current method does not support
+a formal interval for a single session.
+
+## 9. Longitudinal analytics
+
+### 9.1 Daily series (`buildDailySeries`)
+
+- Returns one entry per calendar date in [start, end].
+- `value` = the first valid (usable or limited) session of the day, or `null` for missing days.
+  Missing days are **never interpolated**.
+- Dates are `YYYY-MM-DD` labels, mapped to UTC midnights, so every day is exactly 24 h. This makes
+  the calculation immune to DST (tested on 2026-03-29 and 2026-10-25).
+- Ranges longer than 36 600 days, or with invalid input, return `[]`.
+
+### 9.2 Lifestyle associations (`analyzeAssociations`), exploratory only
+
+Defaults: `minPairs 14`, `alpha 0.10`, `minAbsRho 0.3` (engineering assumptions).
+
+For every lifestyle variable × domain pair:
+
+1. Complete pairs = days where both values are finite. Duplicate dates keep the first after
+   sorting, and invalid dates are dropped. If n < `minPairs`, the pair is untested with reason
+   `insufficient_pairs`.
+2. **Detrend** both series: take OLS residuals against days since the first day (calendar
+   distance, so gaps are respected). This controls for practice effects and slow drift, which would
+   otherwise make any two trending series look related. A series that is constant or perfectly
+   linear in time is untested with reason `no_variation`.
+3. Compute Spearman ρ on the residuals, and p from `correlationPValue(ρ, n)` (t approximation).
+4. Apply Benjamini–Hochberg q across **all tested pairs** of the call.
+5. Output, per pair: n, ρ (2 dp), p, q, direction (sign of ρ; ρ = 0 is labelled positive and is
+   never reportable), and strength (|ρ| < 0.3 weak, < 0.5 moderate, ≥ 0.5 strong).
+6. `reportable` = n ≥ minPairs **and** q < alpha **and** |ρ| ≥ minAbsRho. The thresholds use the
+   rounded ρ, so the displayed value agrees with the flag.
+
+Only data is returned. Wording lives in the UI and i18n layer, and must be non-causal ("tended
+to…", "more observations are needed").
+
+**Limitations:**
+- **Multiple comparisons.** BH controls the expected false discovery rate only among the pairs
+  tested in that call. Repeatedly re-running the analysis as data accumulates inflates false
+  discoveries further.
+- **Confounding.** Days differ in many unmeasured ways (illness, workload, mood, schedule). An
+  association is not an effect.
+- **Small n.** With 14–30 days, ρ estimates are very imprecise and the t approximation to
+  Spearman's p is rough.
+- **Autocorrelation.** Daily observations are not independent. Linear detrending removes only a
+  linear trend, so p-values are likely anti-conservative. The extra degree of freedom used by
+  detrending is also not subtracted.
+- **Self-report bias.** Lifestyle values are self-reported (recall, expectation and
+  social-desirability effects), and the user can see their own scores, which may influence what
+  they report.
+- **Reverse direction.** For example, poor performance could prompt different behaviour.
+- The method uses Spearman on linear residuals, which is a pragmatic hybrid. Non-linear trends are
+  not removed.
+
+### 9.3 Personal experiments (`compareExperimentPeriods`)
+
+- Inputs are the pre-period and during-period values. Pass sign-adjusted z values so that
+  positive = better.
+- If either period has fewer than `minPerPeriod` values (default **5**, never below 3) →
+  `{status:'insufficient', reason: too_few_pre | too_few_during | too_few_both}`.
+- Otherwise the result reports both medians, `difference = duringMedian − preMedian`, the n of each
+  period, and Mann–Whitney U of during vs pre (positive rank-biserial = during tends higher).
+- This is an observational before/after comparison, **not a randomized trial**. Expectation
+  effects, practice effects, seasonality and regression to the mean are not controlled.
+
+## 10. Versioning policy
+
+- `SCORING_VERSION` must be bumped for **any** change that can alter a stored or displayed output:
+  formulas, thresholds, exclusion rules, floors, rounding, defaults, or statistical approximations.
+  Refactors that provably keep outputs identical do not need a bump.
+- Every session stores the `scoringVersion` it was scored with. Old sessions **keep their stored
+  version and metrics**. They are re-scored only explicitly, from their raw trials, and that
+  operation records the new version.
+- Baselines are fingerprinted (`baselineFingerprint`), and the fingerprint includes
+  `SCORING_VERSION`.
+- Every change is documented here and in `CHANGELOG.md`, and architectural decisions go in
+  `docs/DECISIONS.md`.
+
+## 11. References
+
+- Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical and
+  powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B
+  (Methodological), 57*(1), 289–300.
+- Hautus, M. J. (1995). Corrections for extreme proportions and their biasing effects on estimated
+  values of d′. *Behavior Research Methods, Instruments, & Computers, 27*(1), 46–51.
+- Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. *The American
+  Statistician, 50*(4), 361–365.
+- Leys, C., Ley, C., Klein, O., Bernard, P., & Licata, L. (2013). Detecting outliers: Do not use
+  standard deviation around the mean, use absolute deviation around the median. *Journal of
+  Experimental Social Psychology, 49*(4), 764–766.
+- Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of the
+  American Statistical Association, 63*(324), 1379–1389.
+
+Numerical algorithms (implementation sources, not scientific claims): Hart's algorithm 5666 for the
+normal CDF as presented by G. West (2005); P. J. Acklam's inverse-normal approximation; the Lanczos
+approximation for ln Γ; and the modified Lentz continued fraction for the incomplete beta
+(Numerical Recipes). They are verified in `tests/unit/statistics` against known reference values.

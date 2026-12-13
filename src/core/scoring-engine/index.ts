@@ -1,0 +1,83 @@
+/**
+ * MINDINDEX deterministic scoring engine. The ONLY source of performance
+ * numbers in the app (LLMs never produce or modify scores). Every output is a
+ * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
+ */
+export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
+export type { SessionQuality, TaskScoring } from './task-scoring';
+
+export {
+  computeSessionMetrics,
+  isScoredTrial,
+  hasValidRt,
+  MIN_PLAUSIBLE_RT_MS,
+  LAPSE_THRESHOLD_MS,
+  VALIDITY_RULES,
+} from './session-metrics';
+export type { SessionMetricsInput, SessionMetricsResult } from './session-metrics';
+
+export {
+  computeBaseline,
+  baselineFingerprint,
+  firstSessionPerDay,
+  DEFAULT_BASELINE_CONFIG,
+} from './baseline';
+export type {
+  BaselinePoint,
+  BaselineConfig,
+  BaselineReference,
+  BaselineResult,
+  CalibratingBaseline,
+  ActiveBaseline,
+  MinScaleFn,
+} from './baseline';
+
+export {
+  computeTaskBaseline,
+  relativeScore,
+  computeComposite,
+  dataState,
+  Z_CLAMP,
+  BAND_THRESHOLD,
+  COMPOSITE_MIN,
+  COMPOSITE_MAX,
+  DEFAULT_COMPOSITE_CONFIG,
+} from './scores';
+export type {
+  RelativeScore,
+  RelativeBand,
+  CompositeConfig,
+  CompositeResult,
+  DataState,
+  DataStateInput,
+} from './scores';
+
+export {
+  buildDailySeries,
+  analyzeAssociations,
+  compareExperimentPeriods,
+  DEFAULT_ASSOCIATION_CONFIG,
+  DEFAULT_EXPERIMENT_CONFIG,
+  MAX_SERIES_DAYS,
+} from './analytics';
+export type {
+  DailySeriesEntry,
+  DailySeriesPoint,
+  AssociationDay,
+  AssociationConfig,
+  AssociationStrength,
+  TestedAssociation,
+  UntestedAssociation,
+  AssociationAnalysis,
+  ExperimentConfig,
+  ExperimentComparison,
+} from './analytics';
+
+export {
+  localDateToDayNumber,
+  dayNumberToLocalDate,
+  isValidLocalDate,
+  addDays,
+  daysBetween,
+  parseUtc,
+} from './dates';

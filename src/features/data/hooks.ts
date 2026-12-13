@@ -1,0 +1,71 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import { buildAnalytics } from '@/features/analytics/buildAnalytics';
+import { buildAssociations } from '@/features/analytics/associations';
+import {
+  baselineEventsRepo,
+  lifestyleRepo,
+  sessionsRepo,
+} from '@/services/database/repositories';
+import { usePreferences } from '@/stores/preferences';
+import { todayLocal } from '@/utils/time';
+
+export const qk = {
+  sessions: (demo: boolean) => ['sessions', demo] as const,
+  lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
+  baselineEvents: ['baselineEvents'] as const,
+};
+
+export function useSessions() {
+  const demo = usePreferences((s) => s.demoMode);
+  return useQuery({ queryKey: qk.sessions(demo), queryFn: () => sessionsRepo.list({ isDemo: demo }) });
+}
+
+export function useLifestyleLogs() {
+  const demo = usePreferences((s) => s.demoMode);
+  return useQuery({ queryKey: qk.lifestyle(demo), queryFn: () => lifestyleRepo.list({ isDemo: demo }) });
+}
+
+export function useBaselineEvents() {
+  return useQuery({ queryKey: qk.baselineEvents, queryFn: () => baselineEventsRepo.list() });
+}
+
+/**
+ * Everything the dashboards need, computed by the deterministic scoring engine.
+ * `today` is the demo dataset's anchor date in demo mode so the sample always looks current.
+ */
+export function useAnalytics() {
+  const sessions = useSessions();
+  const events = useBaselineEvents();
+  const demo = usePreferences((s) => s.demoMode);
+  const today = todayLocal();
+  const data = useMemo(() => {
+    if (!sessions.data || !events.data) return undefined;
+    const recal = demo ? [] : events.data.map((e) => e.atUtc);
+    return buildAnalytics(sessions.data, today, recal);
+  }, [sessions.data, events.data, today, demo]);
+  return {
+    data,
+    isLoading: sessions.isLoading || events.isLoading,
+    isError: sessions.isError || events.isError,
+    refetch: () => {
+      void sessions.refetch();
+      void events.refetch();
+    },
+  };
+}
+
+export function useInvalidateAll() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries();
+}
+
+export function useAssociations() {
+  const { data: analytics } = useAnalytics();
+  const logs = useLifestyleLogs();
+  return useMemo(
+    () => (analytics && logs.data ? buildAssociations(analytics, logs.data) : undefined),
+    [analytics, logs.data],
+  );
+}

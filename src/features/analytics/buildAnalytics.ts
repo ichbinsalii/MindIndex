@@ -1,0 +1,189 @@
+import { ASSESSMENT_DOMAIN, type AssessmentId, type DomainId } from '@/core/assessment-engine/types';
+import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
+import {
+  TASK_SCORING,
+  computeComposite,
+  computeTaskBaseline,
+  dataState,
+  firstSessionPerDay,
+  relativeScore,
+  DEFAULT_BASELINE_CONFIG,
+  type BaselineConfig,
+  type BaselinePoint,
+  type BaselineResult,
+  type CompositeResult,
+  type DataState,
+  type RelativeScore,
+} from '@/core/scoring-engine';
+import type { StoredSession } from '@/services/database/repositories';
+
+/**
+ * Glue between stored sessions and the pure scoring engine. Pure function of its inputs
+ * (no I/O, `today` passed in) so screens and tests get identical numbers.
+ *
+ * Leakage rule: a day's session is scored against a baseline built ONLY from earlier days.
+ */
+export interface TaskAnalytics {
+  assessmentId: AssessmentId;
+  domain: DomainId;
+  variant: string;
+  /** Baseline including every day up to and including today (for calibration progress). */
+  baseline: BaselineResult;
+  /** Scored points (first valid session per day), chronological. */
+  points: BaselinePoint[];
+  /** Per-day z vs. the baseline from earlier days only; null while calibrating. */
+  dailyScores: { date: string; sessionId: string; value: number; score: RelativeScore | null; quality: BaselinePoint['quality'] }[];
+  todaySession: StoredSession | null;
+  todayScore: RelativeScore | null;
+  todayState: DataState;
+}
+
+export interface DayComposite {
+  date: string;
+  composite: CompositeResult;
+}
+
+export interface Analytics {
+  tasks: Record<AssessmentId, TaskAnalytics>;
+  today: string;
+  todayComposite: CompositeResult | null;
+  /** True once every battery task has a completed session today. */
+  dailyDoneToday: boolean;
+  composites: DayComposite[];
+  /** Sessions-to-go until the first MindIndex can appear (max over tasks). */
+  calibrationRemaining: number;
+  calibrationRequired: number;
+  calibrationDone: number;
+  /** Earliest baseline status across tasks — the app is only as calibrated as its least-calibrated task. */
+  overallBaselineStatus: BaselineResult['status'];
+  totalSessions: number;
+  deviceChangeDates: string[];
+  versionChangeDates: string[];
+  recalibrationDates: string[];
+}
+
+const STATUS_RANK: Record<BaselineResult['status'], number> = { calibrating: 0, provisional: 1, established: 2 };
+
+export function toPoint(s: StoredSession): BaselinePoint | null {
+  if (s.status !== 'completed' || s.quality === 'invalid') return null;
+  const v = s.metrics[TASK_SCORING[s.assessmentId].primaryMetric];
+  if (v === undefined || !Number.isFinite(v)) return null;
+  return {
+    sessionId: s.id,
+    startedAtUtc: s.startedAtUtc,
+    localDate: s.localDate,
+    value: v,
+    installId: s.device.installId,
+    quality: s.quality,
+  };
+}
+
+export function buildAnalytics(
+  sessions: readonly StoredSession[],
+  today: string,
+  recalibrations: readonly string[] = [],
+): Analytics {
+  const recalibratedAfterUtc = recalibrations.length ? [...recalibrations].sort().at(-1) : undefined;
+  const cfg: BaselineConfig = { ...DEFAULT_BASELINE_CONFIG, ...(recalibratedAfterUtc ? { recalibratedAfterUtc } : {}) };
+  const tasks = {} as Record<AssessmentId, TaskAnalytics>;
+
+  for (const id of BATTERY_ORDER) {
+    const variant = TASKS[id].variantFor('daily');
+    const own = sessions.filter((s) => s.assessmentId === id && s.variant === variant);
+    const raw = own.map(toPoint).filter((p): p is BaselinePoint => p !== null);
+    const points = firstSessionPerDay(raw) as BaselinePoint[];
+    const baseline = computeTaskBaseline(id, points, cfg);
+    const higher = TASK_SCORING[id].higherIsBetter;
+
+    const dailyScores = points.map((p) => {
+      const prior = points.filter((q) => q.localDate < p.localDate);
+      const b = computeTaskBaseline(id, prior, cfg);
+      const score = b.status === 'calibrating' ? null : relativeScore(p.value, b.reference, higher);
+      return { date: p.localDate, sessionId: p.sessionId, value: p.value, score, quality: p.quality };
+    });
+
+    const todayAll = own.filter((s) => s.localDate === today).sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
+    const todayPoint = points.find((p) => p.localDate === today) ?? null;
+    const todaySession =
+      (todayPoint ? todayAll.find((s) => s.id === todayPoint.sessionId) : todayAll.at(-1)) ?? null;
+    const todayEntry = dailyScores.find((d) => d.date === today) ?? null;
+    const priorBaseline = computeTaskBaseline(
+      id,
+      points.filter((q) => q.localDate < today),
+      cfg,
+    );
+
+    tasks[id] = {
+      assessmentId: id,
+      domain: ASSESSMENT_DOMAIN[id],
+      variant,
+      baseline,
+      points,
+      dailyScores,
+      todaySession,
+      todayScore: todayEntry?.score ?? null,
+      todayState: dataState({
+        sessionStatus: todaySession?.status ?? null,
+        quality: todaySession?.quality ?? null,
+        baselineStatus: todaySession ? priorBaseline.status : baseline.status,
+      }),
+    };
+  }
+
+  // Composite per day: domains whose day score exists.
+  const dates = new Set<string>();
+  for (const id of BATTERY_ORDER) for (const d of tasks[id].dailyScores) if (d.score) dates.add(d.date);
+  const composites: DayComposite[] = [...dates].sort().map((date) => {
+    const domains: Partial<Record<DomainId, { z: number; quality: BaselinePoint['quality'] }>> = {};
+    for (const id of BATTERY_ORDER) {
+      const d = tasks[id].dailyScores.find((x) => x.date === date);
+      if (d?.score) domains[ASSESSMENT_DOMAIN[id]] = { z: d.score.z, quality: d.quality };
+    }
+    return { date, composite: computeComposite(domains) };
+  });
+
+  const remaining = BATTERY_ORDER.map((id) => {
+    const b = tasks[id].baseline;
+    return b.status === 'calibrating' ? b.remaining : 0;
+  });
+  const required = DEFAULT_BASELINE_CONFIG.familiarizationSessions + DEFAULT_BASELINE_CONFIG.minSessions;
+  const calibrationRemaining = Math.max(...remaining);
+  const overall = BATTERY_ORDER.map((id) => tasks[id].baseline.status).sort((a, b) => STATUS_RANK[a] - STATUS_RANK[b])[0]!;
+
+  // Context markers for charts.
+  const sorted = [...sessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
+  const deviceChangeDates: string[] = [];
+  const versionChangeDates: string[] = [];
+  const lastVersion = new Map<AssessmentId, string>();
+  let lastInstall: string | null = null;
+  for (const s of sorted) {
+    if (lastInstall !== null && s.device.installId !== lastInstall && !deviceChangeDates.includes(s.localDate)) {
+      deviceChangeDates.push(s.localDate);
+    }
+    lastInstall = s.device.installId;
+    const prev = lastVersion.get(s.assessmentId);
+    if (prev && prev !== s.assessmentVersion && !versionChangeDates.includes(s.localDate)) versionChangeDates.push(s.localDate);
+    lastVersion.set(s.assessmentId, s.assessmentVersion);
+  }
+
+  const todayComposite = composites.find((c) => c.date === today)?.composite ?? null;
+  const dailyDoneToday = BATTERY_ORDER.every((id) =>
+    sessions.some((s) => s.assessmentId === id && s.localDate === today && s.status === 'completed' && s.mode !== 'single'),
+  );
+
+  return {
+    tasks,
+    today,
+    todayComposite,
+    dailyDoneToday,
+    composites,
+    calibrationRemaining,
+    calibrationRequired: required,
+    calibrationDone: Math.max(0, required - calibrationRemaining),
+    overallBaselineStatus: overall,
+    totalSessions: sessions.length,
+    deviceChangeDates,
+    versionChangeDates,
+    recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
+  };
+}

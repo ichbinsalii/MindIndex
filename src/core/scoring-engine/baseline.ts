@@ -1,0 +1,234 @@
+/**
+ * Personal baseline: a frozen reference built from the user's own early valid
+ * sessions, plus a separate rolling window of recent performance.
+ *
+ * Every number in DEFAULT_BASELINE_CONFIG is an initial engineering assumption
+ * (the directive asks for ~7–14 sessions), NOT a validated threshold.
+ */
+import { hashStringToSeed, median, scaledMad, theilSenSlope } from '@/core/statistics';
+import { isValidLocalDate, parseUtc } from './dates';
+import { SCORING_VERSION, type SessionQuality } from './task-scoring';
+
+export interface BaselinePoint {
+  sessionId: string;
+  startedAtUtc: string;
+  /** User-local calendar date (YYYY-MM-DD) at session start. */
+  localDate: string;
+  /** Primary metric value of the session. */
+  value: number;
+  installId: string;
+  quality: SessionQuality;
+}
+
+export interface BaselineConfig {
+  /** First N usable day-sessions excluded from the reference (familiarisation / early practice effect). */
+  familiarizationSessions: number;
+  /** Minimum reference sessions before any baseline (and therefore any score) is shown. */
+  minSessions: number;
+  /** Reference size at which the baseline is frozen ('established'). */
+  referenceSessions: number;
+  /** Number of most recent day-sessions in the rolling window. */
+  rollingWindow: number;
+  /** ISO instant of an explicit recalibration; only sessions strictly after it are used. */
+  recalibratedAfterUtc?: string;
+}
+
+export const DEFAULT_BASELINE_CONFIG: Readonly<BaselineConfig> = Object.freeze({
+  familiarizationSessions: 1,
+  minSessions: 7,
+  referenceSessions: 14,
+  rollingWindow: 7,
+});
+
+export type MinScaleFn = (median: number) => number;
+
+/**
+ * Generic fallback floor used only when a caller does not pass a task-specific
+ * one (prefer `computeTaskBaseline`). Guarantees scale > 0 so z is finite.
+ */
+const FALLBACK_MIN_SCALE: MinScaleFn = (m) => Math.max(1e-6, 0.01 * Math.abs(m));
+
+export interface BaselineReference {
+  median: number;
+  /** max(scaled MAD, task minScale(median)); always > 0. */
+  scale: number;
+  n: number;
+  sessionIds: string[];
+  firstUtc: string;
+  lastUtc: string;
+}
+
+export interface CalibratingBaseline {
+  status: 'calibrating';
+  /** Usable first-of-day sessions so far (familiarisation sessions included). */
+  validSessions: number;
+  /** familiarizationSessions + minSessions. */
+  required: number;
+  remaining: number;
+  config: BaselineConfig;
+}
+
+export interface ActiveBaseline {
+  status: 'provisional' | 'established';
+  reference: BaselineReference;
+  rolling: { median: number; n: number } | null;
+  /** Theil–Sen slope of the reference values per session; null if reference n < 5. */
+  practiceSlopePerSession: number | null;
+  /** Latest session's installId is not (one of) the most frequent installId(s) in the reference. */
+  deviceChanged: boolean;
+  config: BaselineConfig;
+}
+
+export type BaselineResult = CalibratingBaseline | ActiveBaseline;
+
+interface ParsedPoint extends BaselinePoint {
+  t: number;
+}
+
+function sanitizeConfig(cfg: BaselineConfig): BaselineConfig {
+  const nonNegInt = (v: number, d: number) => (Number.isInteger(v) && v >= 0 ? v : d);
+  const posInt = (v: number, d: number) => (Number.isInteger(v) && v >= 1 ? v : d);
+  const minSessions = posInt(cfg.minSessions, DEFAULT_BASELINE_CONFIG.minSessions);
+  const out: BaselineConfig = {
+    familiarizationSessions: nonNegInt(
+      cfg.familiarizationSessions,
+      DEFAULT_BASELINE_CONFIG.familiarizationSessions,
+    ),
+    minSessions,
+    // A reference smaller than the minimum would never be shown; keep them consistent.
+    referenceSessions: Math.max(
+      minSessions,
+      posInt(cfg.referenceSessions, DEFAULT_BASELINE_CONFIG.referenceSessions),
+    ),
+    rollingWindow: posInt(cfg.rollingWindow, DEFAULT_BASELINE_CONFIG.rollingWindow),
+  };
+  if (cfg.recalibratedAfterUtc !== undefined) out.recalibratedAfterUtc = cfg.recalibratedAfterUtc;
+  return out;
+}
+
+/**
+ * Keeps, for each localDate, only the chronologically first session that is
+ * not invalid and has a finite value. Re-testing later the same day can
+ * therefore never replace a weaker result — this removes the incentive to
+ * repeat tests until a "good" number appears (anti-cherry-picking and
+ * anti-compulsive). Output is sorted by start time (ties: sessionId).
+ */
+export function firstSessionPerDay<T extends Omit<BaselinePoint, 'installId'>>(
+  points: readonly T[],
+): (T & { t: number })[] {
+  const parsed: (T & { t: number })[] = [];
+  for (const p of points) {
+    if (p.quality === 'invalid' || !Number.isFinite(p.value)) continue;
+    if (!isValidLocalDate(p.localDate)) continue;
+    const t = parseUtc(p.startedAtUtc);
+    if (t === null) continue;
+    parsed.push({ ...p, t });
+  }
+  parsed.sort((a, b) => a.t - b.t || (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0));
+  const seen = new Set<string>();
+  const out: (T & { t: number })[] = [];
+  for (const p of parsed) {
+    if (seen.has(p.localDate)) continue;
+    seen.add(p.localDate);
+    out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Builds the baseline from points of ONE assessmentId + variant. Callers must
+ * exclude demo data and invalid sessions; 'limited' points may be passed —
+ * they are excluded from the reference but included in the rolling window.
+ */
+export function computeBaseline(
+  points: readonly BaselinePoint[],
+  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
+  minScale: MinScaleFn = FALLBACK_MIN_SCALE,
+): BaselineResult {
+  const config = sanitizeConfig(cfg);
+  let daily: ParsedPoint[] = firstSessionPerDay(points);
+
+  if (config.recalibratedAfterUtc !== undefined) {
+    const cut = parseUtc(config.recalibratedAfterUtc);
+    // An unparseable recalibration instant must not silently fall back to the
+    // old history; treat it as "recalibrated at the end of time" (nothing yet).
+    daily = cut === null ? [] : daily.filter((p) => p.t > cut);
+  }
+
+  const usable = daily.filter((p) => p.quality === 'usable');
+  const required = config.familiarizationSessions + config.minSessions;
+  const afterFamiliarization = usable.slice(config.familiarizationSessions);
+  // The reference is the FIRST `referenceSessions` usable sessions after
+  // familiarisation. Later sessions never enter it, so long-term change stays
+  // visible instead of being absorbed by a drifting baseline.
+  const refPoints = afterFamiliarization.slice(0, config.referenceSessions);
+
+  if (refPoints.length < config.minSessions) {
+    return {
+      status: 'calibrating',
+      validSessions: usable.length,
+      required,
+      remaining: Math.max(0, required - usable.length),
+      config,
+    };
+  }
+
+  const values = refPoints.map((p) => p.value);
+  const med = median(values) as number;
+  const smad = scaledMad(values) ?? 0;
+  const floor = minScale(med);
+  const scale = Math.max(smad, Number.isFinite(floor) && floor > 0 ? floor : FALLBACK_MIN_SCALE(med));
+
+  const recent = daily.slice(-config.rollingWindow);
+  const rollingMedian = median(recent.map((p) => p.value));
+  const rolling = rollingMedian === null ? null : { median: rollingMedian, n: recent.length };
+
+  const installCounts = new Map<string, number>();
+  for (const p of refPoints) installCounts.set(p.installId, (installCounts.get(p.installId) ?? 0) + 1);
+  const maxCount = Math.max(...installCounts.values());
+  const latest = daily[daily.length - 1];
+  const deviceChanged = latest !== undefined && (installCounts.get(latest.installId) ?? 0) < maxCount;
+
+  const first = refPoints[0] as ParsedPoint;
+  const last = refPoints[refPoints.length - 1] as ParsedPoint;
+  return {
+    status: refPoints.length < config.referenceSessions ? 'provisional' : 'established',
+    reference: {
+      median: med,
+      scale,
+      n: refPoints.length,
+      sessionIds: refPoints.map((p) => p.sessionId),
+      firstUtc: first.startedAtUtc,
+      lastUtc: last.startedAtUtc,
+    },
+    rolling,
+    practiceSlopePerSession: refPoints.length >= 5 ? theilSenSlope(values) : null,
+    deviceChanged,
+    config,
+  };
+}
+
+/**
+ * Stable identifier of a baseline's inputs: reference session ids + config +
+ * SCORING_VERSION. Store it with each score so a displayed score can always be
+ * traced to the exact baseline it was computed against.
+ */
+export function baselineFingerprint(result: BaselineResult): string {
+  const c = result.config;
+  const parts = [
+    SCORING_VERSION,
+    result.status,
+    `fam=${c.familiarizationSessions}`,
+    `min=${c.minSessions}`,
+    `ref=${c.referenceSessions}`,
+    `roll=${c.rollingWindow}`,
+    `recal=${c.recalibratedAfterUtc ?? ''}`,
+    result.status === 'calibrating' ? `valid=${result.validSessions}` : result.reference.sessionIds.join(','),
+  ];
+  const canonical = parts.join('|');
+  // Two independent 32-bit FNV-1a passes (forward and reversed) → 64 bits,
+  // enough to make accidental collisions within one user's history negligible.
+  const h1 = hashStringToSeed(canonical).toString(16).padStart(8, '0');
+  const h2 = hashStringToSeed(canonical.split('').reverse().join('')).toString(16).padStart(8, '0');
+  return `${SCORING_VERSION}:${h1}${h2}`;
+}
