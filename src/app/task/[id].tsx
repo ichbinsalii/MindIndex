@@ -82,9 +82,12 @@ export default function TaskDetail() {
   const trials = trialsQ.data?.trials ? summarizeTrials(trialsQ.data.trials) : null;
   const fmt = (v: number) => formatTaskValue(taskId, v);
   const ms = (v: number) => t('common.ms', { n: formatNumber(v, 0) });
+  const title = t(`tasks.${taskId}.name`);
+  const domainLabel = t(`domains.${task.domain}`);
 
   return (
-    <Screen kicker={t(`domains.${task.domain}`)} title={t(`tasks.${taskId}.name`)} accessory={header}>
+    // In some languages the domain and the task share a name (tr: "İşlem hızı"); show it once.
+    <Screen kicker={domainLabel !== title ? domainLabel : undefined} title={title} accessory={header}>
       <Section title={t('task.history')}>
         <TrendChart
           points={series}
@@ -132,7 +135,12 @@ export default function TaskDetail() {
             </Text>
           }
         >
-          {trials ? (
+          {trials && trials.trials === 0 ? (
+            // Sample data and older sessions keep no per-trial records.
+            <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.xs }}>
+              {t('task.noTrials')}
+            </Text>
+          ) : trials ? (
             <View style={{ gap: space.sm, paddingVertical: space.xs }}>
               {trials.rts.length >= 3 && trials.rtP10 !== null && trials.rtP90 !== null && trials.rtMedian !== null ? (
                 <View style={{ gap: space.xs }}>

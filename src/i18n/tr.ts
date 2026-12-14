@@ -411,6 +411,7 @@ export const tr: Dictionary = {
     },
     latest: 'Son tur',
     trials: '{n} deneme',
+    noTrials: 'Bu oturum için deneme ayrıntıları tutulmuyor.',
     spread: 'Tepki süreleri',
     spreadCaption: 'Her çizgi doğru bir yanıt. Ortadaki %80, {lo} ile {hi} arasındaydı.',
     outcomes: {

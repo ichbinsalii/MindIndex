@@ -406,6 +406,7 @@ export const en = {
     },
     latest: 'Latest run',
     trials: '{n} trials',
+    noTrials: 'No trial-by-trial details are kept for this session.',
     spread: 'Response times',
     spreadCaption: 'Each mark is one correct response. The middle 80% fell between {lo} and {hi}.',
     outcomes: {
