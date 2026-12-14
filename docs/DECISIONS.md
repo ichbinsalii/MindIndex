@@ -150,6 +150,15 @@ surfaceAlt in both themes (lowest 4.65:1). Timed tasks draw stimuli from separat
 pinned to the earlier colours, so a palette change cannot alter what a task shows or break
 comparison with a baseline.
 
+## D-031 Geist for UI text
+The owner chose Geist (SIL OFL 1.1, bundled through `@expo-google-fonts/geist`) over Inter, Manrope,
+SF Pro and the paid Suisse Int'l, Söhne and Neue Montreal, after comparing samples on the design canvas
+(2026-12-15). It replaces the platform system font, so iOS, Android and web render the same face.
+Instrument Serif stays for large figures and titles. Each weight is its own face (`ui` 400,
+`uiMedium` 500, `uiSemiBold` 600) and styles no longer set `fontWeight`, which Android ignores for
+custom families. Geist covers Turkish (latin-ext) and has tabular figures. Sizes still scale with
+Dynamic Type. Cost: about 0.3 MB of font files for three faces.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

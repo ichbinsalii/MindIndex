@@ -38,7 +38,7 @@ The full product directive lives in `docs/DIRECTIVE.md`; it is the contract.
 - Design language: editorial and calm. Hairline dividers and typographic hierarchy over stacks of
   cards. No gradients, glows, glassmorphism, emoji, purple, stock "AI" illustration, or
   sparkle icons. Numbers use tabular figures. Display serif (Instrument Serif) only for large
-  figures and screen titles; system sans for everything else.
+  figures and screen titles; Geist (OFL) for everything else (D-031).
 - Every screen handles loading / empty / error / success. No dead buttons.
 - Accessibility: `accessibilityRole`/`accessibilityLabel` on interactive elements, 44pt targets,
   respect Reduce Motion (`useReducedMotion`), support Dynamic Type (no fixed-height text boxes).

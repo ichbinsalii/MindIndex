@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Interface text now uses Geist on every platform. Large figures and titles keep Instrument Serif.
 - New "trust blue" palette: a deeper blue for actions, sea green for status and the usual range,
   warm paper and blue-black night backgrounds. Task stimuli keep their earlier colours.
 - iOS: the status bar now follows the app theme. With a dark app theme on a light phone it was dark

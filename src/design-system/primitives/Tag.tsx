@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space } from '../tokens/space';
+import { fontFamily } from '../typography';
 import { Text } from './Text';
 
 type TagTone = 'neutral' | 'accent' | 'signal' | 'warning';
@@ -25,7 +26,7 @@ export function Tag({ label, tone = 'neutral' }: { label: string; tone?: TagTone
         paddingVertical: 3,
       }}
     >
-      <Text variant="caption" tone={map.fg} style={{ fontWeight: '600' }}>
+      <Text variant="caption" tone={map.fg} style={{ fontFamily: fontFamily.uiSemiBold }}>
         {label}
       </Text>
     </View>

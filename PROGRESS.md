@@ -77,6 +77,8 @@ DECISIONS D-020…D-024, SCORING_SPEC §9.4, KNOWN_ISSUES). Drafts in `docs/rele
 
 Palette (2026-12-15): "trust blue" tokens applied (D-030), task stimuli pinned to the earlier colours. Checked on web in both themes. The splash and icon PNGs were not regenerated.
 
+Typography (2026-12-15): Geist replaces the system font for UI text (D-031); Instrument Serif stays for figures and titles.
+
 ### Next up
 1. Owner: developer accounts, privacy policy contact/controller + lawyer review, hosting URL.
 2. Real-device timing check (`docs/release/DEVICE_TIMING_PROTOCOL.md`) — needs a physical iPhone/Android.

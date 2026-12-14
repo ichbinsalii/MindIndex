@@ -37,7 +37,7 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 4),
         },
-        tabBarLabelStyle: { fontFamily: fontFamily.uiMedium, fontSize: 11, lineHeight: 15, fontWeight: '500' },
+        tabBarLabelStyle: { fontFamily: fontFamily.uiMedium, fontSize: 11, lineHeight: 15 },
         sceneStyle: { backgroundColor: color.bg },
       }}
     >
