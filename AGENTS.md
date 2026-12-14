@@ -82,7 +82,9 @@ Claude Code and Codex may both be working in this repo at the same time, and eac
   `~/.local/bin/claude` and the other known locations (`resolve-claude-bin.mjs`). The CLI needs its
   own login: the owner runs `claude auth login` once. It is stored in the macOS Keychain, which the
   bridge can reach because it sets `USER`/`LOGNAME` when they are missing. `npm run test:bridge` tests the bridge
-  with a fake CLI.
+  with a fake CLI. The bridge opts the CLI child out of optional traffic, telemetry and error
+  reporting. Requests still send the prompt and required context to Claude. Keep credentials
+  and user records out of prompts. Restart the MCP server after changes to its startup code.
 - Whoever receives a task from the other agent follows this file, runs `npm run check`, and reports
   what it changed (files, result of the check) in its answer.
 - Do not let the two agents call each other in a loop: a request from the other agent is answered,

@@ -77,6 +77,15 @@ test('childEnv keeps USER/LOGNAME that are already set', () => {
   assert.equal(env.LOGNAME, 'b');
 });
 
+test('childEnv opts out of optional traffic without changing the parent environment', () => {
+  const base = Object.freeze({ USER: 'a', LOGNAME: 'a', DISABLE_TELEMETRY: '' });
+  const env = childEnv(base);
+  assert.equal(env.DISABLE_TELEMETRY, '1');
+  assert.equal(env.DISABLE_ERROR_REPORTING, '1');
+  assert.equal(env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC, '1');
+  assert.deepEqual(base, { USER: 'a', LOGNAME: 'a', DISABLE_TELEMETRY: '' });
+});
+
 /** Starts the bridge with a minimal PATH, no CLAUDE_BIN and a fake CLI in ~/.local/bin. */
 async function callBridgeWithFakeCli(fakeJson) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-bridge-test-'));
@@ -84,7 +93,11 @@ async function callBridgeWithFakeCli(fakeJson) {
     const bin = path.join(home, '.local', 'bin');
     fs.mkdirSync(bin, { recursive: true });
     const fake = path.join(bin, 'claude');
-    fs.writeFileSync(fake, `#!/bin/sh\necho '${JSON.stringify(fakeJson)}'\n`);
+    fs.writeFileSync(fake, `#!/bin/sh
+test "$DISABLE_TELEMETRY" = 1 || exit 71
+test "$DISABLE_ERROR_REPORTING" = 1 || exit 72
+test "$CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" = 1 || exit 73
+echo '${JSON.stringify(fakeJson)}'\n`);
     fs.chmodSync(fake, 0o755);
 
     const bridge = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claude-bridge-mcp.mjs');

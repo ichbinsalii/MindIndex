@@ -87,7 +87,14 @@ export function resolveClaudeBin({
  * from the OS account. No credentials are read or passed.
  */
 export function childEnv(base = process.env, userInfo = () => os.userInfo()) {
-  const env = { ...base, MINDEX_CALLED_BY: 'codex' };
+  // Scope these opt-outs to the headless CLI. Never alter the owner's interactive setup.
+  const env = {
+    ...base,
+    MINDEX_CALLED_BY: 'codex',
+    DISABLE_TELEMETRY: '1',
+    DISABLE_ERROR_REPORTING: '1',
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+  };
   if (!env.USER || !env.LOGNAME) {
     try {
       const name = userInfo().username;

@@ -137,6 +137,17 @@ trial queries respect demo mode. Historical runs cannot inherit the current dail
 - Pending native checks include SecureStore across restarts and share cancellation on iOS and
   Android. Claude Code confirmed a live call on the refreshed bridge.
 
+## Session 2026-12-14 — bridge privacy (Codex)
+
+A fresh bridge returned the expected repository head 83183fa. A separate review call was blocked
+by automatic approval review over uncertain third-party logging. The bridge now opts its child
+process out of optional traffic, telemetry and error reporting without changing the desktop app
+or the parent environment. The CLI still needs to communicate with Claude to answer a request.
+
+`npm run check` passed with 281 Jest tests and 12 bridge tests. A local fake executable verifies
+the environment received by the child. This is an offline test, not a network audit. Reload the
+MCP server in any clients still running the old bridge.
+
 ### Next up
 1. Accessibility blockers: a decision on how to name the Symbol Match glyphs, and a validated
    non-visual protocol. Done so far: the screen-reader notice before the timed tasks, and the
