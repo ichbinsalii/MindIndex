@@ -202,7 +202,8 @@ and 12 bridge tests, type checking, lint and both native JS exports. Web checks 
 Turkish onboarding, Today and Assess, the light demo and dark empty states, 320, 375 and
 390 px layouts and the launch transition. A wide-screen check led to a 540 px welcome
 page width limit. The standalone HTML preview includes replay and theme controls.
-The integration branch contains this change on top of a4bd388. The separate Desktop
+The integration branch contains this change on top of a4bd388. Claude Code reviewed it and
+fast-forwarded local main to ac0bc15 on 2026-12-15 (checks and SQLCipher probe green, not pushed). The separate Desktop
 checkout retains the earlier accessibility edits. Use only the matching cumulative patch.
 
 ## Session 2026-12-14 — Xcode simulator smoke check
