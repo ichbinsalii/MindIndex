@@ -205,6 +205,16 @@ page width limit. The standalone HTML preview includes replay and theme controls
 The integration branch contains this change on top of a4bd388. The separate Desktop
 checkout retains the earlier accessibility edits. Use only the matching cumulative patch.
 
+## Session 2026-12-14 — Xcode simulator smoke check
+
+Xcode 27.2 ran the existing Debug simulator build from the Desktop iOS workspace on
+iPhone 18 Pro, iOS 27.2. The local unshared scheme `MindIndex UI 72936f3` uses
+`-RCT_jsLocation 127.0.0.1:8116`. Start Metro from the integration checkout with
+`npx expo start --localhost --port 8116` for this scheme. Port 8081 serves an older copy.
+Confirmed the simulator process connected to 8116, displayed the monogram, and reached
+Today with the new count, task marks and tab indicator. No personal records were copied
+or cleared. This run did not assess animation timing, Reduce Motion or physical devices.
+
 ### Next up
 1. Check native splash handoff per docs/TESTING.md. Verify cold upgrade and accessibility on iOS and Android using disposable test data. Follow
    docs/release/ACCESSIBILITY_AUDIT.md for traversal, focus, spoken labels, save failures,
