@@ -7,18 +7,23 @@ import { Pressable, View } from 'react-native';
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
-import { Button, Divider, LoadingState, Screen, Section, Segmented, Text, space, touchTarget, useTheme } from '@/design-system';
+import { Button, Divider, ErrorState, LoadingState, Screen, Section, Segmented, Text, space, touchTarget, useTheme } from '@/design-system';
 import { useAnalytics, useExperiments } from '@/features/data/hooks';
 import { EXPERIMENT_TEMPLATES, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
+import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { newId } from '@/services/device';
 import { todayLocal } from '@/utils/time';
 
 export default function NewExperiment() {
+  return <PersonalOnly><NewExperimentContent /></PersonalOnly>;
+}
+
+function NewExperimentContent() {
   const { color } = useTheme();
   const qc = useQueryClient();
-  const { data: a } = useAnalytics();
+  const { data: a, isError, refetch } = useAnalytics();
   const existing = useExperiments();
   const today = todayLocal();
   const params = useLocalSearchParams<{ kind?: string }>();
@@ -64,7 +69,14 @@ export default function NewExperiment() {
     }
   };
 
-  if (!a || existing.isLoading) {
+  if (isError || existing.isError) {
+    return (
+      <Screen title={t('experiments.start')} accessory={<CloseAction />}>
+        <ErrorState onRetry={() => { refetch(); void existing.refetch(); }} />
+      </Screen>
+    );
+  }
+  if (!a || !existing.data) {
     return (
       <Screen title={t('experiments.start')} accessory={<CloseAction />}>
         <LoadingState />

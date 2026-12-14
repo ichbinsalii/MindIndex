@@ -62,10 +62,10 @@ export default function ExperimentDetail() {
   const qc = useQueryClient();
   const demo = usePreferences((s) => s.demoMode);
   const today = todayLocal();
-  const exp = useQuery({ queryKey: ['experiment', id], queryFn: () => experimentsRepo.get(id ?? '') });
-  const days = useExperimentDays(id);
+  const exp = useQuery({ queryKey: ['experiment', demo, id], queryFn: () => experimentsRepo.get(id ?? '', demo) });
+  const days = useExperimentDays(exp.data?.id);
   const logs = useLifestyleLogs();
-  const { data: a, isError } = useAnalytics();
+  const { data: a, isError, refetch } = useAnalytics();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -89,8 +89,8 @@ export default function ExperimentDetail() {
   if (exp.isLoading || days.isLoading || (!a && !isError)) {
     return <Screen title={t('experiments.title')} accessory={header}><LoadingState /></Screen>;
   }
-  if (exp.isError || isError || !e || !view || !isExperimentKind(e.kind)) {
-    return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => void exp.refetch()} /></Screen>;
+  if (exp.isError || days.isError || isError || !e || !view || !isExperimentKind(e.kind)) {
+    return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => { refetch(); void exp.refetch(); if (e) void days.refetch(); }} /></Screen>;
   }
 
   const p = view.progress;

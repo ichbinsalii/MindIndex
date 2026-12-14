@@ -8,16 +8,27 @@
 | tests/unit/scoring/* | Session metrics + validity per task, baseline calibration/freeze/recalibration/first-per-day, relative scores, composite, data states, daily series incl. DST dates, associations, experiments |
 | tests/unit/assessment/tasks.test.ts | Plan determinism, practice ordering, go/no-go constraints, n-back target correctness, symbol mapping, classification |
 | tests/unit/assessment/runner.test.ts | Fake-clock trial runner: RT measurement, false starts, misses, interruption, n-back visibility window, time-limited phase |
+| tests/unit/storage/* | Simulated key failures, real in-memory SQLite isolation and temporary export cleanup |
+| tests/screens/privacy.test.tsx | Startup retry, direct links, demo boundaries and matching results to their run |
+
+### Local integration checks
+
+- `npm run test:cipher` on macOS with clang compiles the SQLCipher source bundled with expo-sqlite.
+  A temporary synthetic v2 database is reopened without a key, with a wrong key and with the
+  correct key, upgraded to v3 and reopened again. This does not exercise SecureStore.
+- `npm run test:bridge` uses a fake CLI. Verify the signed-in bridge separately.
+- On both native platforms, check cold starts, lock/unlock, sharing cancellation and retry.
+  Use disposable test data only. Do not clear a user's key or database.
 
 ## Manual / exploratory (web preview)
 
 `npx expo start --web`, mobile viewport. A browser-console bot (pointer events) was used to drive a
 full daily battery end-to-end. Web timing is not representative of devices.
 
-## Not yet available on this machine
+## Before pilot
 
-iOS Simulator / Android emulator (no Xcode / Android SDK), Maestro E2E, screen-reader passes,
-Dynamic Type at largest sizes, physical-device timing evaluation. These are required before pilot.
+Repeat the changed flows on the iOS simulator and Android emulator. Check Maestro E2E,
+screen readers, large Dynamic Type and timing on physical devices.
 
 ## Directive QA list status
 

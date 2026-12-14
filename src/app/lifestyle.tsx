@@ -15,6 +15,7 @@ import {
   space,
 } from '@/design-system';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
+import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { lifestyleRepo } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog, type LifestyleVariable } from '@/types/lifestyle';
@@ -40,6 +41,10 @@ const unitLabel = (u: NumericSpec['unit']) =>
   u === 'h' ? t('lifestyle.hoursUnit') : u === 'min' ? t('lifestyle.minutesUnit') : t('lifestyle.cupsUnit');
 
 export default function LifestyleScreen() {
+  return <PersonalOnly><LifestyleScreenContent /></PersonalOnly>;
+}
+
+function LifestyleScreenContent() {
   const date = todayLocal();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['lifestyle-day', date], queryFn: () => lifestyleRepo.get(date) });

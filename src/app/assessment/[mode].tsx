@@ -5,11 +5,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CloseAction } from '@/components/CloseAction';
 import { TASKS, batteryFor } from '@/core/assessment-engine/registry';
 import { NBACK_CONFIG } from '@/core/assessment-engine/tasks/workingMemory';
 import { symbolMapping } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId, AssessmentMode, TrialPlan } from '@/core/assessment-engine/types';
-import { Button, Divider, Text, gutter, space, useTheme } from '@/design-system';
+import { Button, Divider, Screen, Text, gutter, space, useTheme } from '@/design-system';
 import { PreCheck } from '@/features/assessments/PreCheck';
 import { TaskIntroVisual, TaskStage } from '@/features/assessments/TaskStage';
 import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
@@ -19,6 +20,7 @@ import { useSessions } from '@/features/data/hooks';
 import { t } from '@/i18n';
 import { runChecksRepo, type CheckFocus, type CheckSetting } from '@/services/database/repositories';
 import { newId, randomSeed } from '@/services/device';
+import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
 type BatteryStage = 'check' | 'run' | 'interrupted' | 'saving' | 'error';
@@ -28,8 +30,22 @@ const TASK_IDS = Object.keys(TASKS) as AssessmentId[];
 
 export default function AssessmentScreen() {
   const params = useLocalSearchParams<{ mode: string; task?: string }>();
-  const mode: AssessmentMode = MODES.includes(params.mode as AssessmentMode) ? (params.mode as AssessmentMode) : 'daily';
+  const demo = usePreferences((s) => s.demoMode);
+  const mode = params.mode as AssessmentMode;
   const single = TASK_IDS.includes(params.task as AssessmentId) ? (params.task as AssessmentId) : undefined;
+  const valid = MODES.includes(mode) && (mode !== 'single' || !!single);
+  // A direct URL must respect the same boundary as the disabled buttons on Today and Assess.
+  if (demo || !valid) {
+    return (
+      <Screen title={t('assess.title')} accessory={<CloseAction />}>
+        <Text variant="body" tone="secondary">{t(demo ? 'common.demoNote' : 'common.errorBody')}</Text>
+      </Screen>
+    );
+  }
+  return <Battery key={mode === 'single' ? single : mode} mode={mode} single={single} />;
+}
+
+function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId }) {
   const order = useMemo(() => batteryFor(mode, single), [mode, single]);
   const [batteryId] = useState(() => (mode === 'single' ? null : newId()));
 
@@ -119,13 +135,13 @@ export default function AssessmentScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, height: 52, gap: space.sm }}>
-        {/* During the pre-check no task has started yet, so no task name or step is shown. */}
-        <Text variant="label" tone="secondary" style={{ flex: 1 }}>
-          {stage === 'check'
-            ? ''
-            : `${order.length > 1 ? `${t('common.of', { a: taskIdx + 1, b: order.length })} · ` : ''}${t(`tasks.${taskId}.name`)}`}
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, minHeight: 52, gap: space.sm, justifyContent: 'flex-end' }}>
+        {stage !== 'check' ? (
+          <Text variant="label" tone="secondary" style={{ flex: 1 }}>
+            {order.length > 1 ? `${t('common.of', { a: taskIdx + 1, b: order.length })} · ` : ''}
+            {t(`tasks.${taskId}.name`)}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('tasks.quit')}
@@ -136,11 +152,13 @@ export default function AssessmentScreen() {
           <X size={22} color={color.textSecondary} />
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: gutter }}>
-        {order.map((id, i) => (
-          <View key={id} style={{ flex: 1, height: 2, backgroundColor: stage !== 'check' && i <= taskIdx ? color.text : color.hairline }} />
-        ))}
-      </View>
+      {stage !== 'check' ? (
+        <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: gutter }}>
+          {order.map((id, i) => (
+            <View key={id} style={{ flex: 1, height: 2, backgroundColor: i <= taskIdx ? color.text : color.hairline }} />
+          ))}
+        </View>
+      ) : null}
 
       <View style={{ flex: 1, paddingHorizontal: gutter, paddingTop: space.md }}>
         {stage === 'check' ? (

@@ -34,11 +34,15 @@ Each threat from directive section 16 is listed with assets, mitigations (all pl
 
 ### T1. Unauthorized access (device or account)
 
+Implemented for local native storage only. Startup checks for SQLCipher and verifies schema access
+before migration. Tests cover the failure paths and a synthetic encrypted file on macOS.
+SecureStore lifecycle on physical devices and the remaining controls below still require testing.
+
 | Field | Detail |
 |---|---|
 | Threat | Someone reads data from a lost, shared or unlocked phone, or signs in to another person's account. |
 | Assets | Local database, key, session tokens, account. |
-| Mitigations (planned) | SQLCipher local DB with key in Keychain/Keystore via expo-secure-store. Optional app lock using device biometrics or passcode. Secure token storage (not AsyncStorage). Short-lived access tokens with refresh. Rate limiting and lockout on sign-in. Email verification. Sign-out and "sign out everywhere". No data in screenshots or app-switcher previews on sensitive screens (privacy blur). |
+| Mitigations (planned) | Optional app lock using device biometrics or passcode. Secure token storage (not AsyncStorage). Short-lived access tokens with refresh. Rate limiting and lockout on sign-in. Email verification. Sign-out and "sign out everywhere". No data in screenshots or app-switcher previews on sensitive screens (privacy blur). |
 | Residual risk | A rooted or compromised device, or an unlocked phone with the app open, defeats local protections. Weak user passwords. Keychain behaviour across backup and restore is untested. |
 | Tests required | Confirm DB file is not readable without key. Confirm key is absent from files, logs, and backups produced by the app. Token storage test. Auth rate-limit test. App-switcher blur test. Manual test on lost-key (reinstall, restore) path. |
 

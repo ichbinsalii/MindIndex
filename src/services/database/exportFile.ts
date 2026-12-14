@@ -16,18 +16,21 @@ export async function shareExport(): Promise<void> {
   if (Platform.OS === 'web') {
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
     return;
   }
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
-  file.create();
-  await file.write(json);
   try {
+    file.create();
+    await file.write(json);
     await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: name, UTI: 'public.json' });
   } finally {
     if (file.exists) file.delete();

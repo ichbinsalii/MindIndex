@@ -7,6 +7,7 @@ import { guide } from '@/content/guide';
 import { Button, Divider, EmptyState, Screen, Section, Text, space } from '@/design-system';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
 import { useAssociations } from '@/features/data/hooks';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { EvidenceTag, RefLine } from '@/features/guide/GuideBits';
 import { lower, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -30,6 +31,7 @@ export default function GuideDomain() {
 
   return (
     <Screen kicker={t('guide.title')} title={t(`domains.${domain}`)} accessory={<CloseAction />}>
+      <DemoBadge />
       <Section title={t('guide.measures')}>
         <Text variant="body" style={{ paddingVertical: space.xs }}>
           {d.measures}
@@ -54,7 +56,7 @@ export default function GuideDomain() {
                 {mine ? (
                   <View style={{ gap: 2, marginTop: space.xxs }}>
                     <Text variant="label" tone="secondary">
-                      {t('guide.yourData')}
+                      {t(demo ? 'guide.demoData' : 'guide.yourData')}
                     </Text>
                     <Text variant="bodySm">
                       {t(`insights.pattern.${mine.direction}`, {

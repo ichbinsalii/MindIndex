@@ -193,7 +193,7 @@ export const sessionsRepo = {
 
   async get(id: string, withTrials = true): Promise<StoredSession | null> {
     const db = await getDb();
-    const row = await db.getFirstAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE id = ?', id);
+    const row = await db.getFirstAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE id = ? AND is_demo = 0', id);
     if (!row) return null;
     const s = rowToSession(row);
     if (withTrials) s.trials = await this.trials(id);
@@ -203,7 +203,7 @@ export const sessionsRepo = {
   async byBattery(batteryId: string): Promise<StoredSession[]> {
     const db = await getDb();
     const rows = await db.getAllAsync<SessionRow>(
-      'SELECT * FROM assessment_sessions WHERE battery_id = ? ORDER BY started_at_utc ASC',
+      'SELECT * FROM assessment_sessions WHERE battery_id = ? AND is_demo = 0 ORDER BY started_at_utc ASC',
       batteryId,
     );
     return rows.map(rowToSession);
@@ -368,9 +368,9 @@ export const experimentsRepo = {
     );
     return rows.map(rowToExperiment);
   },
-  async get(id: string): Promise<ExperimentRecord | null> {
+  async get(id: string, isDemo: boolean): Promise<ExperimentRecord | null> {
     const db = await getDb();
-    const r = await db.getFirstAsync<ExperimentRow>('SELECT * FROM personal_experiments WHERE id = ?', id);
+    const r = await db.getFirstAsync<ExperimentRow>('SELECT * FROM personal_experiments WHERE id = ? AND is_demo = ?', id, isDemo ? 1 : 0);
     return r ? rowToExperiment(r) : null;
   },
   async create(e: ExperimentRecord): Promise<void> {
@@ -395,11 +395,13 @@ export const experimentsRepo = {
     const db = await getDb();
     await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
   },
-  async days(experimentId: string): Promise<ExperimentDay[]> {
+  async days(experimentId: string, isDemo: boolean): Promise<ExperimentDay[]> {
     const db = await getDb();
     const rows = await db.getAllAsync<{ experiment_id: string; local_date: string; adherence: Adherence }>(
-      'SELECT experiment_id, local_date, adherence FROM experiment_days WHERE experiment_id = ? ORDER BY local_date',
-      experimentId,
+      `SELECT d.experiment_id, d.local_date, d.adherence FROM experiment_days d
+       JOIN personal_experiments e ON e.id = d.experiment_id
+       WHERE d.experiment_id = ? AND e.is_demo = ? ORDER BY d.local_date`,
+      experimentId, isDemo ? 1 : 0,
     );
     return rows.map((r) => ({ experimentId: r.experiment_id, date: r.local_date, adherence: r.adherence }));
   },
@@ -447,7 +449,7 @@ const rowToCheck = (r: RunCheckRow): RunCheck => ({
 export const runChecksRepo = {
   async get(batteryId: string): Promise<RunCheck | null> {
     const db = await getDb();
-    const r = await db.getFirstAsync<RunCheckRow>('SELECT * FROM run_checks WHERE battery_id = ?', batteryId);
+    const r = await db.getFirstAsync<RunCheckRow>('SELECT * FROM run_checks WHERE battery_id = ? AND is_demo = 0', batteryId);
     return r ? rowToCheck(r) : null;
   },
   async save(c: RunCheck): Promise<void> {

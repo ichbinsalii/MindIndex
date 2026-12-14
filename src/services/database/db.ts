@@ -8,40 +8,44 @@ import { migrate } from './migrations';
 const DB_NAME = 'mindindex.db';
 const KEY_NAME = 'mindindex.db.key.v1';
 
-/**
- * Local encrypted database.
- *
- * Native: SQLCipher (enabled via the expo-sqlite config plugin) with a random 256-bit key
- * kept in the iOS Keychain / Android Keystore through expo-secure-store
- * (WHEN_UNLOCKED_THIS_DEVICE_ONLY → not included in backups, not migrated to other devices).
- *
- * Web: SecureStore is unavailable, so the web build (development preview only) is NOT
- * encrypted. See docs/KNOWN_ISSUES.md.
- */
-async function getOrCreateKey(): Promise<string | null> {
-  if (Platform.OS === 'web') return null;
-  const opts = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-  const existing = await SecureStore.getItemAsync(KEY_NAME, opts);
-  if (existing) return existing;
-  const bytes = await Crypto.getRandomBytesAsync(32);
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  await SecureStore.setItemAsync(KEY_NAME, hex, opts);
-  return hex;
+const KEY_OPTIONS = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+
+/** Verify the engine before sending it a key. Ordinary SQLite silently ignores PRAGMA key. */
+async function unlock(db: SQLiteDatabase): Promise<void> {
+  const engine = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
+  if (!engine?.cipher_version?.trim()) throw new Error('SQLCipher unavailable');
+
+  const existing = await SecureStore.getItemAsync(KEY_NAME, KEY_OPTIONS);
+  const key = existing ?? Array.from(await Crypto.getRandomBytesAsync(32), (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!/^[\da-f]{64}$/i.test(key)) throw new Error('Invalid storage key');
+
+  await db.execAsync(`PRAGMA key = "x'${key}'";`);
+  // Setting a key alone cannot establish that it unlocks an existing file. Read the schema
+  // before persisting a new key or allowing a migration. Never replace an unreadable database.
+  const schema = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM sqlite_master');
+  if (!schema || !Number.isSafeInteger(schema.n)) throw new Error('Unreadable storage');
+  if (existing === null) await SecureStore.setItemAsync(KEY_NAME, key, KEY_OPTIONS);
 }
 
 let dbPromise: Promise<SQLiteDatabase> | null = null;
 
 async function open(): Promise<SQLiteDatabase> {
-  const key = await getOrCreateKey();
-  const db = await openDatabaseAsync(DB_NAME);
-  if (key) {
-    // Must be the first statement on the connection. Key is hex → raw key syntax, no quoting issues.
-    await db.execAsync(`PRAGMA key = "x'${key}'";`);
+  const native = Platform.OS !== 'web';
+  let db: SQLiteDatabase | undefined;
+  try {
+    // Browser preview has no SecureStore. Keep that development path out of production.
+    if (!native && !__DEV__) throw new Error('Local preview only');
+    db = native ? await openDatabaseAsync(DB_NAME, { useNewConnection: true }) : await openDatabaseAsync(DB_NAME);
+    if (native) await unlock(db);
+    await db.execAsync('PRAGMA foreign_keys = ON;');
+    if (native) await db.execAsync('PRAGMA journal_mode = WAL;');
+    await migrate(db);
+    return db;
+  } catch {
+    if (db) await db.closeAsync().catch(() => undefined);
+    // The native exception may include SQL containing key material. Never forward or log it.
+    throw new Error('Local storage unavailable');
   }
-  await db.execAsync('PRAGMA foreign_keys = ON;');
-  if (Platform.OS !== 'web') await db.execAsync('PRAGMA journal_mode = WAL;');
-  await migrate(db);
-  return db;
 }
 
 export function getDb(): Promise<SQLiteDatabase> {

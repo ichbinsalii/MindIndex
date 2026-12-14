@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- The mobile app checks encrypted storage before accepting input. A failed open offers a retry
+  without replacing the database. Production web builds cannot open a personal database.
+- Demo links stay in the sample data. Task and guide screens distinguish samples from personal
+  records. Results show the daily index only for the run that supplied it.
+- The export sheet warns that the JSON contains unencrypted personal records. The app removes
+  its temporary copy even when creating, writing or sharing the file fails.
 - Accessibility (screen readers):
   - Today's task rows read their value, or "no result today".
   - Chart and baseline counts are spoken in the app language, with plural forms.

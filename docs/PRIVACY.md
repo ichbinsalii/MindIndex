@@ -59,7 +59,9 @@ Not collected: contacts, location, advertising identifier, precise screen-conten
 
 ## 5. Encryption at rest
 
-- Planned: local database encrypted with SQLCipher. The key is generated on the device and stored in the iOS Keychain or Android Keystore through expo-secure-store.
+- Native startup checks for SQLCipher before using a device-generated key from expo-secure-store.
+  A failed schema read blocks input and offers a retry. Device backup and restore require testing.
+  Browser development previews are unencrypted. Production web storage is disabled.
 - Key is not synced and is not in the code, logs or backups the app controls.
 - Limits to disclose: encryption at rest does not protect against a compromised, unlocked or rooted device, or malware with the user's rights. Keychain and Keystore behaviour with OS backups and device migration must be tested (whether the key survives a restore, and what happens if it does not).
 - Server side: provider encryption at rest. Details depend on the vendor and are to be confirmed.
@@ -68,7 +70,7 @@ Not collected: contacts, location, advertising identifier, precise screen-conten
 
 ### Export
 - User can export all their data in a machine-readable format (JSON and CSV planned), including raw trials, results, lifestyle logs and consent history.
-- Export is free. It is generated on the device. The file is the user's responsibility once saved; the app warns that exports are unencrypted unless the user chooses otherwise.
+- Export is free. It is generated on the device. The app warns before sharing an unencrypted JSON file of personal records, even in demo mode. The user controls saved copies.
 
 ### Deletion
 - Local: delete all data on the device, with a confirmation step. Also removes the local key.

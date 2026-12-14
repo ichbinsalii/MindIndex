@@ -32,7 +32,7 @@ import { usePreferences } from '@/stores/preferences';
 import { addDays } from '@/utils/time';
 
 const OUTCOME_ORDER: TrialOutcome[] = ['hit', 'correct', 'correct_rejection', 'miss', 'incorrect', 'false_alarm', 'false_start'];
-const isTask = (id: string | undefined): id is AssessmentId => !!id && id in TASKS;
+const isTask = (id: string | undefined): id is AssessmentId => typeof id === 'string' && Object.prototype.hasOwnProperty.call(TASKS, id);
 
 export default function TaskDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,16 +46,16 @@ export default function TaskDetail() {
     () =>
       taskId && sessions.data && a
         ? sessions.data
-            .filter((s) => s.assessmentId === taskId && s.localDate >= addDays(a.today, -29))
+            .filter((s) => s.assessmentId === taskId && s.localDate >= addDays(a.today, -29) && s.localDate <= a.today)
             .sort((x, y) => x.startedAtUtc.localeCompare(y.startedAtUtc))
         : [],
     [taskId, sessions.data, a],
   );
   const latest = [...own].reverse().find((s) => s.status === 'completed') ?? own.at(-1) ?? null;
   const trialsQ = useQuery({
-    queryKey: ['sessionTrials', latest?.id],
+    queryKey: ['sessionTrials', demo, latest?.id],
     queryFn: () => sessionsRepo.get(latest!.id, true),
-    enabled: !!latest,
+    enabled: !!latest && !demo,
   });
 
   const header = (
@@ -135,10 +135,10 @@ export default function TaskDetail() {
             </Text>
           }
         >
-          {trials && trials.trials === 0 ? (
+          {demo || (trialsQ.isSuccess && !trials?.trials) ? (
             // Sample data and older sessions keep no per-trial records.
             <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.xs }}>
-              {t('task.noTrials')}
+              {t(demo ? 'task.demoTrials' : 'task.noTrials')}
             </Text>
           ) : trials ? (
             <View style={{ gap: space.sm, paddingVertical: space.xs }}>

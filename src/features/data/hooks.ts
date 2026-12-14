@@ -15,9 +15,9 @@ import { todayLocal } from '@/utils/time';
 export const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
-  baselineEvents: ['baselineEvents'] as const,
+  baselineEvents: (demo: boolean) => ['baselineEvents', demo] as const,
   experiments: (demo: boolean) => ['experiments', demo] as const,
-  experimentDays: (id: string) => ['experimentDays', id] as const,
+  experimentDays: (id: string, demo: boolean) => ['experimentDays', demo, id] as const,
 };
 
 export function useExperiments() {
@@ -26,9 +26,10 @@ export function useExperiments() {
 }
 
 export function useExperimentDays(id: string | undefined) {
+  const demo = usePreferences((s) => s.demoMode);
   return useQuery({
-    queryKey: qk.experimentDays(id ?? ''),
-    queryFn: () => experimentsRepo.days(id ?? ''),
+    queryKey: qk.experimentDays(id ?? '', demo),
+    queryFn: () => experimentsRepo.days(id ?? '', demo),
     enabled: !!id,
   });
 }
@@ -44,7 +45,11 @@ export function useLifestyleLogs() {
 }
 
 export function useBaselineEvents() {
-  return useQuery({ queryKey: qk.baselineEvents, queryFn: () => baselineEventsRepo.list() });
+  const demo = usePreferences((s) => s.demoMode);
+  return useQuery({
+    queryKey: qk.baselineEvents(demo),
+    queryFn: async () => demo ? [] : baselineEventsRepo.list(),
+  });
 }
 
 /**

@@ -114,6 +114,13 @@ runs only on full windows, so the first score is not delayed and frozen referenc
 No development profile until `expo-dev-client` is added. No EAS project id or account ids are
 committed; the owner runs `eas init`.
 
+## D-027 Verify encrypted storage before accepting input
+A successful SQLite open does not establish that SQLCipher is available or that the key works.
+Check the cipher version, set the key and read the schema on a fresh native connection before
+saving a new key or migrating. On failure, close the connection and allow a retry. Never delete
+an unreadable file or silently continue in plaintext. Only a development browser may use
+unencrypted SQLite. Keep demo queries and navigation separate from personal records.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

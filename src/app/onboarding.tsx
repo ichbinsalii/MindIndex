@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/BrandMark';
 import { Button, ChoiceChips, Divider, Stepper, Text, gutter, radius, space, useTheme } from '@/design-system';
+import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
@@ -18,6 +19,10 @@ const ROUTINES = ['study', 'office', 'mixed', 'shift', 'other'] as const;
 const STEPS = 7;
 
 export default function Onboarding() {
+  return <PersonalOnly><OnboardingContent /></PersonalOnly>;
+}
+
+function OnboardingContent() {
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();

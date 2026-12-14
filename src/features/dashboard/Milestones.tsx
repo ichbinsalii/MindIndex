@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Divider, Section, Text, space } from '@/design-system';
 import { personalMilestones } from '@/features/analytics/milestones';
 import { useAnalytics, useSessions } from '@/features/data/hooks';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { formatDate, t } from '@/i18n';
 
 export function useMilestones() {
@@ -17,7 +18,7 @@ export function MilestonesSection() {
   const m = useMilestones();
   if (!m) return null;
   return (
-    <Section title={t('milestones.title')}>
+    <Section title={t('milestones.title')} accessory={<DemoBadge />}>
       {m.length === 0 ? (
         <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
           {t('milestones.empty')}

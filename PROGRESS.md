@@ -125,6 +125,18 @@ Max simulator with demo data on. The decimal separator follows the device region
 set was taken with region en_US. The simulator's input sometimes drops the first tap after a
 screenshot, so tap again when that happens.
 
+## Session 2026-12-14 — storage and demo boundaries (Codex)
+
+Integrated on top of the accessibility and bridge commits through 83183fa. No scoring changes.
+Native startup checks the cipher and schema before migration (D-027). Temporary export cleanup
+covers partial writes. Personal inputs and results are guarded against demo links. Experiment and
+trial queries respect demo mode. Historical runs cannot inherit the current daily index.
+
+- `npm run check` passed with 281 Jest tests in 23 suites and 11 bridge tests, plus types and lint.
+- `npm run test:cipher` passed on macOS with the bundled SQLCipher and synthetic records.
+- Pending native checks include SecureStore across restarts and share cancellation on iOS and
+  Android. Claude Code confirmed a live call on the refreshed bridge.
+
 ### Next up
 1. Accessibility blockers: a decision on how to name the Symbol Match glyphs, and a validated
    non-visual protocol. Done so far: the screen-reader notice before the timed tasks, and the

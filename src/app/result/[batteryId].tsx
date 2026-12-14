@@ -6,6 +6,7 @@ import { TASK_SCORING } from '@/core/scoring-engine';
 import { Button, Divider, ErrorState, LoadingState, Screen, Section, Tag, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { useAnalytics } from '@/features/data/hooks';
+import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
 import { formatHour } from '@/utils/time';
@@ -30,31 +31,56 @@ const REASONS = [
 ] as const;
 
 export default function Result() {
-  const { batteryId } = useLocalSearchParams<{ batteryId: string }>();
+  return <PersonalOnly><ResultContent /></PersonalOnly>;
+}
+
+function ResultContent() {
+  const params = useLocalSearchParams<{ batteryId: string }>();
+  const batteryId = typeof params.batteryId === 'string' ? params.batteryId : '';
   const q = useQuery({
     queryKey: ['battery', batteryId],
     queryFn: async (): Promise<StoredSession[]> => {
-      if (batteryId?.startsWith('session:')) {
+      if (!batteryId || batteryId === 'session:') return [];
+      if (batteryId.startsWith('session:')) {
         const s = await sessionsRepo.get(batteryId.slice('session:'.length), false);
         return s ? [s] : [];
       }
-      return sessionsRepo.byBattery(batteryId ?? '');
+      return sessionsRepo.byBattery(batteryId);
     },
   });
   const check = useQuery({
     queryKey: ['runCheck', batteryId],
-    queryFn: () => runChecksRepo.get(batteryId ?? ''),
+    queryFn: () => runChecksRepo.get(batteryId),
     enabled: !!batteryId && !batteryId.startsWith('session:'),
   });
-  const { data: a } = useAnalytics();
+  const { data: a, isError, refetch } = useAnalytics();
   const close = () => router.replace('/(tabs)/today');
 
-  if (q.isLoading || !a) return <Screen title={t('result.title')}><LoadingState /></Screen>;
-  if (q.isError || !q.data) return <Screen title={t('result.title')}><ErrorState onRetry={() => void q.refetch()} /></Screen>;
+  if (q.isError || isError) {
+    return (
+      <Screen title={t('result.title')}>
+        <ErrorState onRetry={() => { refetch(); void q.refetch(); }} />
+        <Button kind="quiet" label={t('common.close')} onPress={close} />
+      </Screen>
+    );
+  }
+  if (!q.data || !a) return <Screen title={t('result.title')}><LoadingState /></Screen>;
+  if (!q.data.length) {
+    return (
+      <Screen title={t('result.title')}>
+        <Text variant="body" tone="secondary">{t('result.unavailable')}</Text>
+        <Button label={t('common.close')} onPress={close} style={{ marginTop: space.lg }} />
+      </Screen>
+    );
+  }
 
   const sessions = q.data;
   const calibrating = a.overallBaselineStatus === 'calibrating';
-  const composite = a.todayComposite;
+  // Avoid attributing an earlier battery's index to a repeat, single task or historical link.
+  const belongsToRun = !batteryId.startsWith('session:') && Object.values(a.tasks).every((task) =>
+    !task.todayScore || task.todaySession?.batteryId === batteryId,
+  );
+  const composite = belongsToRun ? a.todayComposite : null;
 
   return (
     <Screen title={t('tasks.batteryDone')}>

@@ -13,6 +13,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider, useTheme } from '@/design-system';
+import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage } from '@/i18n';
 import { applyReminder } from '@/services/notifications/reminders';
 import { usePreferences } from '@/stores/preferences';
@@ -45,25 +46,27 @@ function Navigator() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        key={language}
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: color.bg },
-          animation: fade,
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="onboarding" />
-        <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: slide }} />
-        <Stack.Screen name="result/[batteryId]" options={{ animation: fade }} />
-        <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: slide }} />
-        <Stack.Screen name="about" options={{ presentation: "modal", animation: slide }} />
-        <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: slide }} />
-        <Stack.Screen name="task/[id]" />
-        <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
-        <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
-      </Stack>
+      <StorageGate>
+        <Stack
+          key={language}
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: color.bg },
+            animation: fade,
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: slide }} />
+          <Stack.Screen name="result/[batteryId]" options={{ animation: fade }} />
+          <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: slide }} />
+          <Stack.Screen name="about" options={{ presentation: "modal", animation: slide }} />
+          <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="task/[id]" />
+          <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
+        </Stack>
+      </StorageGate>
     </>
   );
 }
