@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0B1018",
+    "backgroundColor": "#F4F2ED",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.mindindex.client",
@@ -18,7 +18,7 @@
     "android": {
       "package": "app.mindindex.client",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1018",
+        "backgroundColor": "#F4F2ED",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -53,9 +53,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B1018",
+          "backgroundColor": "#F4F2ED",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#0B1018",
+            "image": "./assets/splash-icon-dark.png"
+          }
         }
       ],
       "expo-notifications"

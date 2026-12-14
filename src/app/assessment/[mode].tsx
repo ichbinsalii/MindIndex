@@ -119,9 +119,11 @@ export default function AssessmentScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, height: 52, gap: space.sm }}>
+        {/* During the pre-check no task has started yet, so no task name or step is shown. */}
         <Text variant="label" tone="secondary" style={{ flex: 1 }}>
-          {order.length > 1 ? `${t('common.of', { a: taskIdx + 1, b: order.length })} · ` : ''}
-          {t(`tasks.${taskId}.name`)}
+          {stage === 'check'
+            ? ''
+            : `${order.length > 1 ? `${t('common.of', { a: taskIdx + 1, b: order.length })} · ` : ''}${t(`tasks.${taskId}.name`)}`}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -135,7 +137,7 @@ export default function AssessmentScreen() {
       </View>
       <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: gutter }}>
         {order.map((id, i) => (
-          <View key={id} style={{ flex: 1, height: 2, backgroundColor: i <= taskIdx ? color.text : color.hairline }} />
+          <View key={id} style={{ flex: 1, height: 2, backgroundColor: stage !== 'check' && i <= taskIdx ? color.text : color.hairline }} />
         ))}
       </View>
 

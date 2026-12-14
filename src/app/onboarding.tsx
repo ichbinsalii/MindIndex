@@ -12,7 +12,8 @@ import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import type { UserProfile } from '@/types/lifestyle';
 
-const GOALS = ['focus', 'digital', 'performance', 'verbal', 'routine'] as const;
+// Only goals the tasks actually speak to (no verbal fluency: nothing here measures it).
+const GOALS = ['focus', 'digital', 'performance', 'routine'] as const;
 const ROUTINES = ['study', 'office', 'mixed', 'shift', 'other'] as const;
 const STEPS = 7;
 

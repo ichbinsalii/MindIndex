@@ -1,0 +1,99 @@
+# Store listing and release checklist (draft)
+
+Nothing here is submitted. Creating developer accounts, paying fees and submitting are owner
+decisions. Copy follows the product guardrails: no diagnosis, IQ, brain-health or causal claims,
+no fear or streak language. Character limits are checked by `scripts/check-store-copy.py`.
+
+## App Store (iOS)
+
+| Field | Limit | English | Türkçe |
+|---|---|---|---|
+| Name | 30 | MINDINDEX | MINDINDEX |
+| Subtitle | 30 | Track your own baseline | Kendi referansına göre takip |
+| Promotional text | 170 | Short daily tasks for reaction, attention, working memory and processing speed, compared only with your own usual range. Private, on-device, no account. | Tepki, dikkat, çalışma belleği ve işlem hızı için kısa günlük görevler. Yalnızca kendi olağan aralığınla karşılaştırılır. Cihazında kalır, hesap gerekmez. |
+| Keywords | 100 bytes | reaction time,attention,working memory,focus,cognitive,self tracking,n-back,routine,journal | tepki süresi,dikkat,çalışma belleği,odak,bilişsel,takip,günlük,rutin |
+| Category | | Primary: Health & Fitness · Secondary: Productivity (owner decision) | |
+| Age rating | | 4+ questionnaire answers: all "None" | |
+
+### Description — English
+
+MINDINDEX is a quiet way to see how your performance on a few short tasks moves from day to day —
+compared only with your own usual range, never with other people.
+
+A daily check-in takes about four minutes:
+• Reaction — how quickly you respond
+• Attention — responding to the right signal and holding back on the wrong one
+• Working memory — keeping recent items in mind
+• Processing speed — matching symbols quickly
+
+After a short calibration period, MINDINDEX shows whether today sits within, above or below your
+usual range, and how sure it can be. Days you skip stay as gaps; nothing is filled in.
+
+Optionally log sleep, stress or screen time and see which patterns tend to go together in your own
+data — shown as associations with their limits, not as causes. Plan small personal experiments and
+read an evidence-graded guide on what tends to affect each kind of task.
+
+Private by design: no account, no ads, no tracking. Your data stays on your phone in an encrypted
+database. Export or delete it any time, free.
+
+MINDINDEX is not a medical device. It does not diagnose any condition or measure intelligence or
+brain health.
+
+### Açıklama — Türkçe
+
+MINDINDEX, birkaç kısa görevdeki performansının günden güne nasıl değiştiğini sakin bir şekilde
+görmeni sağlar. Karşılaştırma yalnızca kendi olağan aralığınla yapılır, başkalarıyla asla.
+
+Günlük ölçüm yaklaşık dört dakika sürer:
+• Tepki — ne kadar hızlı yanıt verdiğin
+• Dikkat — doğru işarete yanıt verip yanlış olanda durabilmek
+• Çalışma belleği — son gördüklerini akılda tutmak
+• İşlem hızı — sembolleri hızlıca eşleştirmek
+
+Kısa bir referans döneminden sonra MINDINDEX, bugünün olağan aralığının içinde mi, üstünde mi,
+altında mı olduğunu ve bundan ne kadar emin olunabileceğini gösterir. Ölçüm yapmadığın günler boşluk
+olarak kalır; hiçbir şey uydurulmaz.
+
+İstersen uyku, stres ya da ekran süresini kaydedip kendi verinde hangi örüntülerin birlikte
+görüldüğüne bakabilirsin. Bunlar neden olarak değil, sınırlarıyla birlikte ilişki olarak gösterilir.
+Küçük kişisel deneyler planlayabilir, her görevi neyin etkileyebileceğine dair kanıt düzeyi
+belirtilmiş bir rehber okuyabilirsin.
+
+Gizlilik temel ilke: hesap yok, reklam yok, izleme yok. Verilerin telefonunda şifreli bir
+veritabanında durur. İstediğin zaman ücretsiz dışa aktarabilir ya da silebilirsin.
+
+MINDINDEX tıbbi bir cihaz değildir. Herhangi bir durumu teşhis etmez, zekâ ya da beyin sağlığı ölçmez.
+
+### App Privacy (nutrition label)
+
+"Data Not Collected" — true for 0.1.0: no network requests, no SDKs that transmit data
+(verified by code search 2026-12-14). Re-answer before adding analytics, crash reporting or sync.
+
+### Review notes (for Apple)
+
+No account or login. All data is local. Profile → "Show sample data" loads a labelled demo data set
+so reviewers can see trends, insights and the guide without a week of check-ins. The app shows task
+performance relative to the user's own baseline and makes no medical or diagnostic claim.
+
+## Google Play
+
+- Short description (80): see `check-store-copy.py` → EN "Short daily tasks, compared only with your own usual range. Private, on-device." / TR "Kısa günlük görevler, yalnızca kendi olağan aralığınla. Cihazında kalır."
+- Full description: same as above.
+- Data safety: "No data collected", "No data shared". Data encrypted at rest; user can request
+  deletion in app.
+- Content rating questionnaire: no violence, user content, gambling or location.
+- Target audience: 18+ (avoids Families policy); owner decision.
+
+## Release checklist
+
+- [ ] Developer accounts (Apple 99 USD/year, Google 25 USD one-time) — owner
+- [ ] Real-device timing check passes (`DEVICE_TIMING_PROTOCOL.md`)
+- [ ] Privacy policy reviewed by a lawyer, contact and controller filled in, hosted at a public URL
+- [ ] Turkish copy (app + guide) read by a native speaker
+- [ ] Screenshots: 6.9" iPhone + Android phone, light theme, sample data with the "Sample data" badge visible
+- [ ] EAS project + `eas.json` (build profiles), version/buildNumber policy
+- [ ] TestFlight / Play closed testing with 5–10 people for 1–2 weeks
+- [ ] Accessibility pass with VoiceOver / TalkBack and largest Dynamic Type
+- [x] App icon, adaptive icon, light/dark splash (2026-12-14)
+- [x] Unmeasured "verbal fluency" goal removed from onboarding
+- [x] Dead analytics switch hidden until an SDK exists

@@ -7,12 +7,15 @@
 | Web | Web build stores data unencrypted (no SecureStore). | Dev only |
 | Web | In a hidden/background browser tab, timers and animation frames are throttled; many trials become `timing_unstable` and runs are (correctly) not scored. | Dev only |
 | Accessibility | Screen-reader activation (`onAccessibilityTap`) works, but RTs from assistive input are not comparable with touch RTs and are not yet marked separately. | Planned |
-| Native | SQLCipher, SecureStore, haptics and AppState backgrounding not yet verified on a device: no Xcode/Android SDK on the dev machine. | 🟡 needs device run |
+| Native | Runs on the iOS simulator (2026-12-14): SQLCipher DB opens, onboarding, battery, demo data. Haptics, AppState backgrounding and timing still need a physical device (`docs/release/DEVICE_TIMING_PROTOCOL.md`). | 🟡 needs device run |
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
 | Baseline | Practice effect only reported (Theil–Sen slope), not corrected. | By design until evidence supports a correction |
 | Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. | Documented in SCORING_SPEC |
-| Reminders | Daily local reminder implemented (expo-notifications) but not verified on a device; web cannot schedule notifications and says so. | 🟡 needs device run |
+| Reminders | Permission prompt and daily scheduling verified on the iOS simulator (system log: request added). Delivery at the set time and Android not yet checked. | 🟡 partly verified |
 | Experiments | Before/after comparison does not adjust for practice effects or trends; shown as a caveat next to results. Adherence is self-reported and not used in the comparison. | By design (documented) |
 | Time of day | Sessions far from the usual hour are flagged, not adjusted; baseline is not stratified by time of day. | Planned evaluation |
 | Sync/AI/Billing | Supabase, AI insights, RevenueCat not implemented. | Milestones 5–7 |
 | i18n | English and Turkish. Turkish copy was machine-assisted and needs a native-speaker review before release. The n-back letters are language-neutral consonants; no verbal tasks exist yet. | Needs review |
+| Guide | Turkish guide copy needs a native-speaker read. Ciria et al. 2023 has a 2026 erratum not yet reviewed. Two references both render as "Scharfen et al. 2018" in short citations. | Needs review |
+| Analytics | Opt-in switch hidden: no analytics SDK exists. Restore both together with a privacy-policy update. | By design |
+| Release | Privacy policy and store copy are drafts (`docs/release/`), not legally reviewed. | Owner + lawyer |

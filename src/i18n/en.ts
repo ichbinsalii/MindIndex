@@ -56,7 +56,6 @@ export const en = {
       focus: 'Improve focus',
       digital: 'Understand my digital habits',
       performance: 'Track mental performance',
-      verbal: 'Improve verbal fluency',
       routine: 'Build a cognitive routine',
     },
     habitsTitle: 'A rough picture of your routine',

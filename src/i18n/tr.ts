@@ -59,7 +59,6 @@ export const tr: Dictionary = {
       focus: 'Odağımı geliştirmek',
       digital: 'Dijital alışkanlıklarımı anlamak',
       performance: 'Zihinsel performansımı izlemek',
-      verbal: 'Sözel akıcılığımı geliştirmek',
       routine: 'Bilişsel bir rutin oluşturmak',
     },
     habitsTitle: 'Rutinine kabaca bir bakış',

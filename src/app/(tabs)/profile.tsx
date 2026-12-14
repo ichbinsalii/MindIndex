@@ -159,12 +159,9 @@ export default function Profile() {
           detail={t('profile.exportBody')}
           onPress={busy ? undefined : () => void run(shareExport)}
         />
-        <ToggleRow
-          label={t('profile.analytics')}
-          detail={t('profile.analyticsBody')}
-          value={prefs.analyticsOptIn}
-          onChange={prefs.setAnalyticsOptIn}
-        />
+        {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
+            contradict the store privacy declaration ("Data Not Collected"). Restore it together
+            with the SDK (docs/PRIVACY.md §8). */}
         <ToggleRow
           label={t('profile.demo')}
           detail={t('profile.demoBody')}

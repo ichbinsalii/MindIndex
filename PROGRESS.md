@@ -69,11 +69,15 @@ Verified on iOS simulator (iPhone 18 Pro): onboarding TR, pre-check, Today greet
 permission + scheduling (system log "Added notification request"), demo mode, Last-week row, /week.
 Build: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --no-bundler --device <UDID>`.
 
+### Release prep (2026-12-14, later)
+Done: app icon + adaptive/monochrome + light/dark splash (`scripts/make-icons.py`), root background
+follows theme, verbal-fluency goal removed, dead analytics switch hidden, docs updated (CHANGELOG,
+DECISIONS D-020…D-024, SCORING_SPEC §9.4, KNOWN_ISSUES). Drafts in `docs/release/`: privacy policy
+(TR/EN), store listing + release checklist, device timing protocol; `scripts/check-store-copy.py`.
+
 ### Next up
-1. Simulator check: /guide, /guide/[domain], sources, /task/[id], Profile milestones (demo mode).
-2. Hide task label in assessment header during pre-check.
-3. Docs: CHANGELOG, DECISIONS (guide static/no expert line; pre-check context only; cumulative
-   milestones; ESLint), SCORING_SPEC §9.4 guide thresholds, KNOWN_ISSUES (dark splash, blank app icon,
-   verbal-fluency onboarding goal not measured, TR guide copy needs native review, Ciria 2023 erratum,
-   duplicate "Scharfen et al. 2018" labels, timing on real device).
-4. Open owner decision: test diversification (fixed core + optional modules) — do not implement yet.
+1. Owner: developer accounts, privacy policy contact/controller + lawyer review, hosting URL.
+2. Real-device timing check (`docs/release/DEVICE_TIMING_PROTOCOL.md`) — needs a physical iPhone/Android.
+3. Simulator check: /guide, /guide/[domain], sources, /task/[id], Profile milestones (demo mode).
+4. `eas.json` build profiles; screenshots; TestFlight / Play closed testing.
+5. Open owner decision: test diversification (fixed core + optional modules) — do not implement yet.

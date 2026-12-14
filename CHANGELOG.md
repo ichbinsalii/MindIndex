@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- App icon and splash: Instrument Serif "m" with one accent point; light paper splash with a dark
+  variant; Android adaptive + monochrome icon; native root background follows the theme.
+- Onboarding no longer offers "Improve verbal fluency" (no task measures it).
+- Profile: the analytics switch is hidden until an analytics SDK exists (it did nothing).
+- Guide: static, evidence-graded guide per task (English/Turkish) with sources; Today shows one
+  suggestion line when results were below usual on several recent days.
+- Weekly summary screen; task detail screen; personal milestones (cumulative, never reset).
+- Optional pre-test check (focus, setting) shown as context on the result; never changes a score.
+- The assessment header shows no task name or progress during the pre-check.
+- Fix: Turkish capitals (İ) in screen titles were clipped on iOS.
+- ESLint (expo config) runs in `npm run check` and CI.
 - Personal experiments: five templates (less short-form video, consistent sleep schedule, less
   late-night screen time, more reading, focused work), 7–28 days, automatic reference period,
   daily yes/partly/no check-in, before/after comparison with limitations; Today and Insights entry

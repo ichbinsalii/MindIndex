@@ -365,6 +365,14 @@ to…", "more observations are needed").
   otherwise "the two periods overlap a lot". Daily adherence (yes / partly / no) is shown as a
   count only and is not used in the comparison.
 
+### 9.4 Guide suggestion (`guideSuggestion`, display only)
+
+Not a score; it never changes a number. For each domain, look at the last `windowDays = 7` calendar
+days. Count usable scored days (`recent`) and days whose band is `below_usual` (`below`). Suggest the
+guide for a domain when `recent ≥ minScoredDays (4)`, `below ≥ minBelowDays (3)` and
+`2·below ≥ recent`. If several domains qualify, pick the one with the most below-usual days.
+Missing days are not counted as below. Shown as one line on Today; never a notification.
+
 ## 10. Versioning policy
 
 - `SCORING_VERSION` must be bumped for **any** change that can alter a stored or displayed output:
