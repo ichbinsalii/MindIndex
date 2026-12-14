@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
+import { formatNumber, t } from '@/i18n';
+import { ChartReadings } from './ChartReadings';
 import { useTheme } from '../themes/ThemeProvider';
 import { space } from '../tokens/space';
 import { Text } from '../primitives/Text';
@@ -32,7 +34,16 @@ interface TrendChartProps {
  * - Isolated days (no neighbour) still show as a dot.
  * - Touch and drag to inspect a day; the readout sits above the plot, not in a floating tooltip.
  */
-export function TrendChart({
+export function TrendChart(props: TrendChartProps) {
+  return (
+    <ChartReadings key={`${props.points[0]?.date}-${props.points.length}`} label={props.accessibilityLabel}
+      points={props.points} formatValue={props.formatValue} markers={props.markers} band={props.band}>
+      <Plot {...props} />
+    </ChartReadings>
+  );
+}
+
+function Plot({
   points,
   band,
   higherIsBetter = true,
@@ -101,7 +112,7 @@ export function TrendChart({
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.xs }}>
         <Text variant="metric">{readout?.value != null ? formatValue(readout.value) : '—'}</Text>
         <Text variant="metricSm" tone="secondary">
           {readout ? formatDate(readout.date) : ''}
@@ -133,7 +144,7 @@ export function TrendChart({
                 <Line x1={0} x2={width} y1={y(band.mid)} y2={y(band.mid)} stroke={color.outline} strokeDasharray="3 4" strokeWidth={1} />
               </>
             ) : null}
-            {markers.map((m) => {
+            {Array.from(new Set(markers)).map((m) => {
               const i = points.findIndex((p) => p.date === m);
               if (i < 0) return null;
               return <Line key={m} x1={x(i)} x2={x(i)} y1={0} y2={height} stroke={color.textTertiary} strokeWidth={1} strokeDasharray="1 3" />;
@@ -180,7 +191,15 @@ export function TrendChart({
  * Seven-day strip: one column per day; a dot's height is the day's value relative to the
  * band, an empty ring marks a day without a session. Used on Today.
  */
-export function WeekStrip({
+export function WeekStrip(props: Parameters<typeof WeekPlot>[0]) {
+  return (
+    <ChartReadings points={props.days} label={t('today.indexLabel')} formatValue={formatNumber} band={props.band}>
+      <WeekPlot {...props} />
+    </ChartReadings>
+  );
+}
+
+function WeekPlot({
   days,
   band,
   formatDay,

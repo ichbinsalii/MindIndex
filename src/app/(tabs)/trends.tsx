@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { TASK_SCORING, buildDailySeries } from '@/core/scoring-engine';
+import { TASK_SCORING, buildDailySeries, isValidLocalDate } from '@/core/scoring-engine';
 import {
   EmptyState,
   ErrorState,
@@ -17,6 +17,7 @@ import {
   space,
 } from '@/design-system';
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
+import { DayHistory } from '@/features/history/DayHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, formatNumber, t, tPlural } from '@/i18n';
@@ -25,7 +26,7 @@ import { addDays } from '@/utils/time';
 
 type Range = 'd7' | 'd30' | 'd90' | 'all';
 const RANGE_DAYS: Record<Exclude<Range, 'all'>, number> = { d7: 7, d30: 30, d90: 90 };
-const LIFESTYLE_CHOICES: LifestyleVariable[] = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'stress'];
+const LIFESTYLE_CHOICES = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'stress'] as const satisfies readonly LifestyleVariable[];
 
 export default function Trends() {
   const { data: a, isLoading, isError, refetch } = useAnalytics();
@@ -34,13 +35,17 @@ export default function Trends() {
   const [range, setRange] = useState<Range>('d30');
   const [lifeVar, setLifeVar] = useState<LifestyleVariable>('sleepHours');
 
+  const loggedDays = useMemo(() => new Map(
+    (logs.data ?? []).filter((log) => isValidLocalDate(log.localDate)).map((log) => [log.localDate, log]),
+  ), [logs.data]);
   const start = useMemo(() => {
     if (!a) return '';
     if (range !== 'all') return addDays(a.today, -(RANGE_DAYS[range] - 1));
     const firsts = BATTERY_ORDER.map((id) => a.tasks[id].points[0]?.localDate).filter((d): d is string => !!d);
+    for (const day of loggedDays.keys()) firsts.push(day);
     const first = firsts.sort()[0];
     return first && first < addDays(a.today, -6) ? first : addDays(a.today, -6);
-  }, [a, range]);
+  }, [a, range, loggedDays]);
 
   if (isLoading || !a) {
     return (
@@ -75,7 +80,7 @@ export default function Trends() {
   const lifeSeries = (() => {
     const out = [];
     for (let d = start; d <= a.today; d = addDays(d, 1)) {
-      const log = logs.data?.find((l) => l.localDate === d);
+      const log = loggedDays.get(d);
       out.push({ date: d, value: log ? log[lifeVar] : null });
     }
     return out;
@@ -83,6 +88,7 @@ export default function Trends() {
 
   return (
     <Screen title={t('trends.title')} accessory={<DemoBadge />} onRefresh={refetch} bottomInset={false}>
+      <DayHistory analytics={a} />
       <Segmented
         accessibilityLabel={t('trends.title')}
         value={range}
@@ -160,18 +166,20 @@ export default function Trends() {
           accessibilityLabel={t('trends.lifestyleHistory')}
           value={lifeVar}
           onChange={setLifeVar}
-          options={LIFESTYLE_CHOICES.map((v) => ({ value: v, label: t(LIFESTYLE_LABEL[v]).split(' ')[0]! }))}
+          options={LIFESTYLE_CHOICES.map((v) => ({ value: v, label: t(`chartText.${v}`) }))}
         />
-        <View style={{ marginTop: space.md }}>
-          <TrendChart
-            points={lifeSeries}
-            height={110}
-            formatValue={(v) => formatLifestyle(lifeVar, v)}
-            formatDate={fmtDate}
-            accessibilityLabel={t(LIFESTYLE_LABEL[lifeVar])}
-            emptyLabel={t('today.lifestyleEmpty')}
-          />
-        </View>
+        {logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : logs.isLoading ? <LoadingState /> : (
+          <View style={{ marginTop: space.md }}>
+            <TrendChart
+              points={lifeSeries}
+              height={110}
+              formatValue={(v) => formatLifestyle(lifeVar, v)}
+              formatDate={fmtDate}
+              accessibilityLabel={t(LIFESTYLE_LABEL[lifeVar])}
+              emptyLabel={t('today.lifestyleEmpty')}
+            />
+          </View>
+        )}
       </Section>
 
       <Section>

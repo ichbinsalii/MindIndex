@@ -72,12 +72,14 @@ int main(void) {
   check(number(db, "PRAGMA user_version") == 2, "reopen v2");
   apply(db, "upgrade.sql");
   execute(db, "INSERT INTO run_checks VALUES ('fixture','2026-12-14','focused',NULL,'2026-12-14',0);");
+  execute(db, "INSERT INTO research_question VALUES (1,'sleep');");
   check(exsqlite3_close(db) == SQLITE_OK, "upgrade close");
   db = connect_fixture(key);
-  check(number(db, "PRAGMA user_version") == 3, "reopen v3");
+  check(number(db, "PRAGMA user_version") == 4, "reopen v4");
   check(number(db, "SELECT count(*) FROM baseline_events WHERE note='synthetic-record'") == 1, "old record");
   check(number(db, "SELECT count(*) FROM run_checks WHERE setting IS NULL") == 1, "partial answer");
+  check(number(db, "SELECT count(*) FROM research_question WHERE question='sleep'") == 1, "retained pin");
   check(exsqlite3_close(db) == SQLITE_OK, "final close");
-  puts("SQLCipher cold opens, missing/wrong keys and v2 to v3 upgrade passed.");
+  puts("SQLCipher cold opens, missing/wrong keys and v2 to v4 upgrade passed.");
   return 0;
 }

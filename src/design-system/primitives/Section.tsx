@@ -22,6 +22,8 @@ export function Section({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
+            columnGap: space.xs,
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingTop: space.md,

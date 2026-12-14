@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Button, Segmented, Text, space } from '@/design-system';
 import { t } from '@/i18n';
@@ -17,7 +17,7 @@ export function PreCheck({
   const [focus, setFocus] = useState<CheckFocus | null>(null);
   const [setting, setSetting] = useState<CheckSetting | null>(null);
   return (
-    <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.lg }}>
       <View style={{ gap: space.xs }}>
         <Text variant="title">{t('check.title')}</Text>
         <Text variant="body" tone="secondary">
@@ -49,6 +49,6 @@ export function PreCheck({
         />
         <Button kind="quiet" label={t('check.skip')} onPress={() => onDone(null)} />
       </View>
-    </View>
+    </ScrollView>
   );
 }

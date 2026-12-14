@@ -121,6 +121,16 @@ saving a new key or migrating. On failure, close the connection and allow a retr
 an unreadable file or silently continue in plaintext. Only a development browser may use
 unencrypted SQLite. Keep demo queries and navigation separate from personal records.
 
+## D-028 A question selects an existing comparison
+Schema v4 stores one optional preset id in the local database. Export and deletion include it.
+Demo selections live in a separate in-memory query. Pinning a question only changes the display
+and field order. Counts and reportability come from the existing analysis across all comparisons.
+The reaction question names the task score explicitly because shorter times yield higher scores.
+
+Charts and the calendar read existing records. Trial detail is descriptive and loads on demand.
+The untimed examples use fixed prompts outside the runner. They collect no responses and cannot
+contribute to calibration or scores. A timed nonvisual protocol would need separate validation.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

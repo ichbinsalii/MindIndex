@@ -34,12 +34,34 @@ Labels pass:
 - **How it was checked.** On web, through the accessibility tree. Not yet with VoiceOver or
   TalkBack on a device.
 
-The remaining rows are still open, including both blockers. Open should-fix items:
-- the TrendChart text view;
-- the Stepper;
-- quit-overlay isolation on Android;
-- live announcements;
-- Dynamic Type caps and fixed heights.
+Second pass (2026-12-14, Claude Code). These are code changes only and have not been checked on a device:
+- **Stepper.** It is now one adjustable control. Its label is the field name, and its value is the
+  formatted value or the empty label. The +/− buttons are touch-only and hidden from screen
+  readers. Both inputs use `nextStepperValue`: + on an empty field sets `initial`, clamped to the
+  limits, and − on an empty field does nothing. Values are rounded to 2 dp and clamped. An action
+  is offered only when it would change the value. Covered by `tests/screens/accessibility.test.tsx`.
+- **Quit sheet.** It is now a native `Modal`, so Android traversal stays inside it, and the
+  Android back button closes it. When it opens, focus moves to its title, which is a header.
+  When it closes, focus goes back to the quit button.
+- **Announcements.** The interrupted and save-error states are announced once with
+  `announceForAccessibility`. Each state uses a polite live region, and its title is a header.
+- **Dynamic Type.** Body text has no scaling cap now. Display figures keep the 1.3× cap. Button
+  and Segmented labels wrap. The N-back and Symbol Match stimulus boxes and the feedback line use
+  `minHeight`. Task timings and scoring are unchanged.
+
+Integrated pass on 2026-12-14
+- The chart and weekly strip offer dated text rows. Gaps, zero values, reference ranges and
+  markers are represented. The calendar switches to weekly rows at compact widths or large text.
+- The task header can grow. The tab bar accounts for text scaling. Onboarding and preparation
+  screens allow text to wrap or scroll. Lifestyle and experiment save errors expose alerts.
+- Symbol pairs name both items in English and Turkish. All tasks offer a self-paced explanation
+  with no clock, data capture or score. This leaves the timed visual protocol unchanged.
+- Checked the Turkish mobile web preview for question selection and persistence, chart list
+  navigation and calendar layouts at 375 and 320 px. Automated tests exercise both languages.
+
+Open release checks include VoiceOver and TalkBack traversal, actual speech and timing, maximum
+text sizes, target bounds and modal focus. A validated nonvisual measurement is still missing.
+The findings and contrast table below record the original inspection before these changes.
 
 ## Findings
 

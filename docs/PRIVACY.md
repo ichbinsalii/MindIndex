@@ -27,6 +27,7 @@ Implementation status labels used below: **design** = decided in the directive o
 | Sessions | task id and version, start time (UTC and local date), valid trial count, timing quality, interruptions | Same | Scores, trends, data-quality states | Same | design |
 | Device info | device model class, OS and version, app version, frame-rate/timing quality | Same | Device-bias detection, "device changed" state | Same | design |
 | Derived results | domain z-scores, composite, baseline snapshots, score version | Same | Display, trends | Same | design |
+| Personal question | One optional preset id, no free text | Encrypted local database on mobile | Display an existing comparison and prioritize the matching field | Until removed, replaced or all data is deleted. Included in JSON export | implemented |
 | Lifestyle logs | sleep, stress, short-form video time, screen time, caffeine, activity, mental fatigue (all optional, self-reported) | Same | Exploratory within-person associations | Same | design |
 | Consent records | consent type, version, timestamp, granted or withdrawn | Device, and cloud if account | Prove and honour choices | Kept while the account exists, plus a legally advised period (to decide) | design |
 | Account data | email or auth identifier, auth provider | Cloud auth service (Supabase planned) | Sign-in, sync | Until account deletion | planned |

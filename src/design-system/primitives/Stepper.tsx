@@ -2,7 +2,7 @@ import { Minus, Plus } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
-import { radius, space } from '../tokens/space';
+import { minTarget, radius, space } from '../tokens/space';
 import { Text } from './Text';
 import { t } from '@/i18n';
 
@@ -19,32 +19,59 @@ interface StepperProps {
   emptyLabel: string;
 }
 
+interface StepperBounds {
+  step: number;
+  min: number;
+  max: number;
+  initial: number;
+}
+
+/**
+ * The one rule shared by the +/- buttons and the screen-reader increment/decrement actions.
+ * Empty: + sets `initial` (clamped), - does nothing. Otherwise step, round to 2 dp, clamp.
+ * Returns the current value when nothing changes.
+ */
+export function nextStepperValue(value: number | null, dir: -1 | 1, b: StepperBounds): number | null {
+  const clamp = (v: number) => Math.min(b.max, Math.max(b.min, v));
+  if (value === null) return dir > 0 ? clamp(b.initial) : null;
+  return clamp(Math.round((value + dir * b.step) * 100) / 100);
+}
+
 /** Numeric input with explicit empty state ("Not recorded" ≠ 0). */
 export function Stepper({ label, value, onChange, step, min, max, initial, format, emptyLabel }: StepperProps) {
   const { color } = useTheme();
+  const bounds = { step, min, max, initial };
+  const canStep = (dir: -1 | 1) => nextStepperValue(value, dir, bounds) !== value;
+  const apply = (dir: -1 | 1) => {
+    const next = nextStepperValue(value, dir, bounds);
+    if (next !== value) onChange(next);
+  };
+  const spoken = value === null ? emptyLabel : format(value);
+  const actions: { name: 'increment' | 'decrement' }[] = [];
+  if (canStep(1)) actions.push({ name: 'increment' });
+  if (canStep(-1)) actions.push({ name: 'decrement' });
+
   const btn = (dir: -1 | 1) => {
-    const disabled = value !== null && (dir < 0 ? value <= min : value >= max);
+    const disabled = !canStep(dir);
     const Icon = dir < 0 ? Minus : Plus;
     return (
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t(dir < 0 ? 'common.decrease' : 'common.increase', { label })}
-        disabled={disabled || (dir < 0 && value === null)}
-        onPress={() => {
-          if (value === null) return onChange(initial);
-          const next = Math.round((value + dir * step) * 100) / 100;
-          onChange(Math.min(max, Math.max(min, next)));
-        }}
+        // Touch-only: screen readers use the single adjustable control around these buttons.
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        disabled={disabled}
+        onPress={() => apply(dir)}
         hitSlop={4}
         style={({ pressed }) => ({
-          width: 44,
-          height: 44,
+          width: minTarget,
+          height: minTarget,
           borderRadius: radius.pill,
           borderWidth: 1,
           borderColor: color.outline,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled || (dir < 0 && value === null) ? 0.3 : pressed ? 0.6 : 1,
+          opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
         })}
       >
         <Icon size={18} color={color.text} />
@@ -53,20 +80,23 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
   };
   return (
     <View
-      accessibilityLabel={`${label}: ${value === null ? emptyLabel : format(value)}`}
+      accessible
+      focusable
       accessibilityRole="adjustable"
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => {
-        const cur = value ?? initial;
-        const dir = e.nativeEvent.actionName === 'increment' ? 1 : -1;
-        onChange(Math.min(max, Math.max(min, cur + dir * step)));
+      accessibilityLabel={label}
+      accessibilityValue={{ text: spoken }}
+      accessibilityHint={`${t('common.increase', { label })}, ${t('common.decrease', { label })}`}
+      accessibilityActions={actions}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'increment') apply(1);
+        if (nativeEvent.actionName === 'decrement') apply(-1);
       }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
     >
       {btn(-1)}
-      <View style={{ minWidth: 84, alignItems: 'center' }}>
-        <Text variant={value === null ? 'bodySm' : 'metric'} tone={value === null ? 'tertiary' : 'primary'}>
-          {value === null ? emptyLabel : format(value)}
+      <View style={{ minWidth: 84, flexShrink: 1, alignItems: 'center' }}>
+        <Text variant={value === null ? 'bodySm' : 'metric'} tone={value === null ? 'tertiary' : 'primary'} align="center">
+          {spoken}
         </Text>
       </View>
       {btn(1)}

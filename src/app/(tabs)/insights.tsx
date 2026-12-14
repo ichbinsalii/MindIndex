@@ -3,25 +3,28 @@ import { Pressable, View } from 'react-native';
 
 import { router } from 'expo-router';
 
-import { Divider, LoadingState, Row, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
+import { Divider, ErrorState, LoadingState, Row, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
-import { useAssociations } from '@/features/data/hooks';
+import { useAssociationQuery } from '@/features/data/hooks';
+import { QuestionSection } from '@/features/research/QuestionSection';
+import { useQuestion } from '@/features/research/useQuestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { formatNumber, lower, t } from '@/i18n';
 
 export default function Insights() {
-  const assoc = useAssociations();
+  const { data: assoc, isError, refetch } = useAssociationQuery();
+  const pin = useQuestion();
   const [showMethod, setShowMethod] = useState(false);
 
-  if (!assoc) {
+  if (!assoc || isError) {
     return (
       <Screen title={t('insights.title')} accessory={<DemoBadge />} bottomInset={false}>
-        <LoadingState />
+        {isError ? <ErrorState onRetry={refetch} /> : <LoadingState />}
       </Screen>
     );
   }
   const reportable = assoc.analysis.tested
-    .filter((x) => x.reportable)
+    .filter((x) => x.reportable && !(pin.selected?.domain === x.domain && pin.selected.variable === x.variable))
     .sort((a, b) => Math.abs(b.rho) - Math.abs(a.rho));
   const enough = assoc.pairedDays >= assoc.minPairs;
 
@@ -31,51 +34,58 @@ export default function Insights() {
         {t('insights.intro')}
       </Text>
 
-      <Section>
-        {!enough ? (
-          <View style={{ paddingVertical: space.md, gap: space.xs }}>
-            <Text variant="heading">{t('insights.needMore')}</Text>
-            <Text variant="bodySm" tone="secondary">
-              {t('insights.needMoreBody', { n: assoc.minPairs, have: assoc.pairedDays })}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 3, marginTop: space.sm }} aria-hidden>
-              {Array.from({ length: assoc.minPairs }, (_, i) => (
-                <View key={i} style={{ flex: 1, height: 3, borderRadius: 1.5 }}>
-                  <ProgressCell filled={i < assoc.pairedDays} />
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : reportable.length === 0 ? (
-          <View style={{ paddingVertical: space.md, gap: space.xs }}>
-            <Text variant="heading">{t('insights.noneFound')}</Text>
-            <Text variant="bodySm" tone="secondary">
-              {t('insights.noneFoundBody')}
-            </Text>
-          </View>
-        ) : (
-          reportable.map((r, i) => (
-            <View key={`${r.variable}-${r.domain}`}>
-              {i > 0 ? <Divider /> : null}
-              <View style={{ paddingVertical: space.md, gap: space.xs }}>
-                <Tag label={t(`insights.strength.${r.strength}`)} tone="accent" />
-                <Text variant="body">
-                  {t(`insights.pattern.${r.direction}`, {
-                    variable: r.variable in LIFESTYLE_NOUN ? t(LIFESTYLE_NOUN[r.variable as keyof typeof LIFESTYLE_NOUN]) : r.variable,
-                    domain: lower(t(`domains.${r.domain}`)),
-                  })}
-                </Text>
-                <Text variant="metricSm" tone="tertiary">
-                  {`ρ ${formatNumber(r.rho, 2)} · n ${r.n} · q ${formatNumber(r.q, 3)}`}
-                </Text>
-                <Text variant="caption" tone="tertiary">
-                  {t('insights.caveat', { n: r.n })}
-                </Text>
+      <QuestionSection key={String(pin.demo)} pin={pin} summary={assoc} />
+      {!pin.selected || reportable.length > 0 ? (
+        <Section title={pin.selected ? t('research.other') : undefined}>
+          {!enough ? (
+            <View style={{ paddingVertical: space.md, gap: space.xs }}>
+              <Text variant="heading">{t('insights.needMore')}</Text>
+              <Text variant="bodySm" tone="secondary">
+                {t('insights.needMoreBody', { n: assoc.minPairs, have: assoc.pairedDays })}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 3, marginTop: space.sm }} aria-hidden>
+                {Array.from({ length: assoc.minPairs }, (_, i) => (
+                  <View key={i} style={{ flex: 1, height: 3, borderRadius: 1.5 }}>
+                    <ProgressCell filled={i < assoc.pairedDays} />
+                  </View>
+                ))}
               </View>
             </View>
-          ))
-        )}
-      </Section>
+          ) : !assoc.analysis.tested.length ? (
+            <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.md }}>
+              {t(assoc.analysis.untested.some((item) => item.reason === 'no_variation') ? 'research.noVariablePairs' : 'research.noPairs')}
+            </Text>
+          ) : reportable.length === 0 ? (
+            <View style={{ paddingVertical: space.md, gap: space.xs }}>
+              <Text variant="heading">{t('insights.noneFound')}</Text>
+              <Text variant="bodySm" tone="secondary">
+                {t('insights.noneFoundBody')}
+              </Text>
+            </View>
+          ) : (
+            reportable.map((r, i) => (
+              <View key={`${r.variable}-${r.domain}`}>
+                {i > 0 ? <Divider /> : null}
+                <View style={{ paddingVertical: space.md, gap: space.xs }}>
+                  <Tag label={t(`insights.strength.${r.strength}`)} tone="accent" />
+                  <Text variant="body">
+                    {t(`insights.pattern.${r.direction}`, {
+                      variable: r.variable in LIFESTYLE_NOUN ? t(LIFESTYLE_NOUN[r.variable as keyof typeof LIFESTYLE_NOUN]) : r.variable,
+                      domain: lower(t(`domains.${r.domain}`)),
+                    })}
+                  </Text>
+                  <Text variant="metricSm" tone="tertiary">
+                    {`ρ ${formatNumber(r.rho, 2)} · n ${r.n} · q ${formatNumber(r.q, 3)}`}
+                  </Text>
+                  <Text variant="caption" tone="tertiary">
+                    {t('insights.caveat', { n: r.n })}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </Section>
+      ) : null}
 
       <Section title={t('guide.title')}>
         <Row label={t('guide.insightsRow')} detail={t('guide.insightsRowDetail')} onPress={() => router.push('/guide')} />

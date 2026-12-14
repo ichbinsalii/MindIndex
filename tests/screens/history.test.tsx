@@ -1,0 +1,119 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { buildAnalytics } from '@/features/analytics/buildAnalytics';
+import { generateDemo } from '@/features/demo/generateDemo';
+import { DayHistory } from '@/features/history/DayHistory';
+import { calendarPage, historyIndex, recordedTime } from '@/features/history/days';
+import { formatDate, setLanguage, t } from '@/i18n';
+import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
+import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+
+const today = '2026-12-14';
+const demo = generateDemo(today);
+let mockIsDemo: boolean;
+let mockSessions: StoredSession[];
+let mockLogs: LifestyleLog[];
+
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
+jest.mock('@/features/data/hooks', () => ({
+  useSessions: () => ({ data: mockSessions }),
+  useLifestyleLogs: () => ({ data: mockLogs }),
+}));
+jest.mock('@/stores/preferences', () => ({
+  usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
+}));
+jest.mock('@/services/database/repositories', () => ({ runChecksRepo: { get: jest.fn() } }));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockIsDemo = false;
+  mockSessions = [];
+  mockLogs = [];
+  setLanguage('en');
+});
+
+async function open() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const analytics = buildAnalytics(mockSessions.filter((s) => s.isDemo === mockIsDemo), today, []);
+  await render(<QueryClientProvider client={client}><DayHistory analytics={analytics} /></QueryClientProvider>);
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t('history.title')));
+}
+
+async function pick(date: string, recorded: boolean) {
+  const label = formatDate(date, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  await fireEvent.press(screen.getByLabelText(label + '. ' + t(recorded ? 'history.recorded' : 'history.empty')));
+}
+
+it('keeps missing days empty and does not present zero minutes as missing', async () => {
+  setLanguage('tr');
+  mockLogs = [{ ...emptyLog('2026-12-13', ''), shortVideoMin: 0, sleepHours: 8, screenTimeMin: 150 }];
+  await open();
+  expect(screen.getByText('0 dk')).toBeTruthy();
+  expect(screen.getByText('8 sa')).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.screenTime'))).toBeTruthy();
+  expect(screen.getByText(t('history.noSession'))).toBeTruthy();
+  await pick('2026-12-12', false);
+  expect(screen.getByText(t('history.empty'))).toBeTruthy();
+  expect(screen.queryByText('0 dk')).toBeNull();
+  await pick('2026-12-13', true);
+  expect(screen.getByText('0 dk')).toBeTruthy();
+});
+
+it('shows each task, check context and interrupted repeats with no new score', async () => {
+  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, batteryId: 'first', localDate: today }));
+  mockSessions = [...runs, { ...runs[0]!, id: 'one', batteryId: null, mode: 'single', startedAtUtc: today + 'T20:20:00Z', status: 'interrupted', quality: 'invalid' }];
+  jest.mocked(runChecksRepo.get).mockResolvedValueOnce({
+    batteryId: 'first', localDate: today, createdAtUtc: today, focus: 'focused', setting: 'quiet', isDemo: false,
+  });
+  await open();
+  expect(await screen.findByText(t('check.resultNote', {
+    items: [t('check.resultFocus.focused'), t('check.resultSetting.quiet')].join(', '),
+  }))).toBeTruthy();
+  for (const s of runs) expect(screen.getAllByText(t(`tasks.${s.assessmentId}.name`), { exact: false }).length).toBeGreaterThan(0);
+  expect(screen.getByText(t('history.repeat'), { exact: false })).toBeTruthy();
+  expect(screen.getByText(t('result.invalidReason.interrupted'))).toBeTruthy();
+  expect(screen.queryByText(t('today.indexLabel'), { exact: false })).toBeNull();
+  expect(runChecksRepo.get).toHaveBeenCalledTimes(1);
+});
+
+it('never reads a personal check or renders personal entries in demo', async () => {
+  mockIsDemo = true;
+  mockSessions = [...demo.sessions, { ...demo.sessions[0]!, id: 'private', isDemo: false, localDate: today, mode: 'single' }];
+  mockLogs = [{ ...emptyLog(today, ''), caffeineCups: 4 }];
+  await open();
+  expect(screen.getByText(t('history.mode.daily'))).toBeTruthy();
+  expect(screen.queryByText(t('history.mode.single'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it('aligns Mondays, handles leap days and never offers future dates', () => {
+  const page = calendarPage('2024-02-28', '2024-03-05', '2024-02-03', false);
+  expect(page.dates[3]).toBe('2024-02-01');
+  expect(page.dates).toContain('2024-02-29');
+  expect(page.previous).toBeNull();
+  expect(page.next).toBe('2024-03-01');
+  const week = calendarPage('2024-03-05', '2024-03-05', '2024-02-03', true);
+  expect(week.dates.filter(Boolean)).toEqual(['2024-03-04', '2024-03-05']);
+  expect(week.next).toBeNull();
+  expect(week.previous).toBe('2024-03-03');
+});
+
+it('preserves original local time and filters future or empty entries', () => {
+  const run = { ...demo.sessions[0]!, startedAtUtc: '2026-12-13T23:40:03Z', utcOffsetMin: 330 };
+  expect(recordedTime(run)).toBe('05:10');
+  const index = historyIndex(today, true, [{ ...run, localDate: '2026-12-15' }], [{ ...emptyLog(today, ''), isDemo: true }]);
+  expect(index.dates.size).toBe(0);
+});
+
+it('ignores impossible dates when choosing the first and last available day', () => {
+  const corrupt = { ...demo.sessions[0]!, localDate: '2026-02-30', isDemo: false };
+  const log = { ...emptyLog('0000-00-00', ''), stress: 3 };
+  const valid = { ...emptyLog('2026-01-10', ''), shortVideoMin: 0 };
+  const index = historyIndex(today, false, [corrupt], [log, valid]);
+  expect(index.earliest).toBe(valid.localDate);
+  expect(index.latest).toBe(valid.localDate);
+  expect(index.dates.size).toBe(1);
+});

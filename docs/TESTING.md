@@ -10,12 +10,17 @@
 | tests/unit/assessment/runner.test.ts | Fake-clock trial runner: RT measurement, false starts, misses, interruption, n-back visibility window, time-limited phase |
 | tests/unit/storage/* | Simulated key failures, real in-memory SQLite isolation and temporary export cleanup |
 | tests/screens/privacy.test.tsx | Startup retry, direct links, demo boundaries and matching results to their run |
+| tests/screens/question.test.tsx | Paired days, failed edits, demo isolation, chart lists, gaps and zero |
+| tests/screens/history.test.tsx | Calendar limits, offsets, repeated runs, missing records and invalid dates |
+| tests/screens/anatomy.test.tsx and tests/unit/analytics | Trial eligibility, outcomes, median positions and partial data |
+| tests/screens/accessibility.test.tsx and tests/screens/walkthrough.test.tsx | Adjustable controls, localized symbol names and all four untimed examples |
 
 ### Local integration checks
 
 - `npm run test:cipher` on macOS with clang compiles the SQLCipher source bundled with expo-sqlite.
   A temporary synthetic v2 database is reopened without a key, with a wrong key and with the
-  correct key, upgraded to v3 and reopened again. This does not exercise SecureStore.
+  correct key, upgraded through v3 to v4 and reopened again. Check the old row, partial run check
+  and selected question. This does not exercise SecureStore.
 - `npm run test:bridge` uses a fake CLI. Verify the signed-in bridge separately.
 - On both native platforms, check cold starts, lock/unlock, sharing cancellation and retry.
   Use disposable test data only. Do not clear a user's key or database.

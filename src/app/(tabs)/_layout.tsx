@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Activity, CircleUserRound, Lightbulb, Sun, Timer } from 'lucide-react-native';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, useTheme } from '@/design-system';
@@ -7,6 +8,7 @@ import { t } from '@/i18n';
 
 export default function TabsLayout() {
   const { color } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const icon = (Icon: typeof Sun) => {
     function TabIcon({ color: c, focused }: { color: unknown; focused: boolean }) {
@@ -26,7 +28,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           elevation: 0,
           // Explicit height: the default clips descenders (g, y, ç) of the labels on some platforms.
-          height: 62 + insets.bottom,
+          height: 62 + insets.bottom + Math.ceil(Math.max(0, fontScale - 1) * 30),
           paddingTop: 4,
           paddingBottom: Math.max(insets.bottom, 4),
         },

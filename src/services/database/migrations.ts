@@ -125,6 +125,13 @@ const MIGRATIONS: string[] = [
     is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0,1))
   );
   `,
+  // v4 — one optional shortcut to a pre-defined exploratory comparison.
+  `
+  CREATE TABLE research_question (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    question TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

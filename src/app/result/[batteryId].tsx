@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { TASK_SCORING } from '@/core/scoring-engine';
 import { Button, Divider, ErrorState, LoadingState, Screen, Section, Tag, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
+import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
 import { useAnalytics } from '@/features/data/hooks';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
@@ -112,7 +113,7 @@ function ResultContent() {
             <View key={s.id}>
               {i > 0 ? <Divider /> : null}
               <View style={{ paddingVertical: space.md, gap: space.xxs }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm }}>
                   <Text variant="body">{t(`domains.${task.domain}`)}</Text>
                   <Text variant="metric" tone={scored ? 'primary' : 'tertiary'}>
                     {scored && v !== undefined ? formatTaskValue(s.assessmentId, v) : t('result.invalidTask')}
@@ -138,6 +139,7 @@ function ResultContent() {
                     })}
                   </Text>
                 ) : null}
+                <MeasurementAnatomy session={s} />
               </View>
             </View>
           );

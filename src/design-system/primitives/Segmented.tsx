@@ -41,7 +41,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               borderColor: color.hairline,
             }}
           >
-            <Text variant="label" tone={selected ? 'primary' : 'secondary'} numberOfLines={1}>
+            <Text variant="label" tone={selected ? 'primary' : 'secondary'}>
               {o.label}
             </Text>
           </Pressable>

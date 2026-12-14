@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Pin one of four questions in Insights. See how many days have both records and find the matching
+  field first in the daily log. Changing the question leaves previous records intact.
+- Open a valid personal result to inspect trial outcomes and the response times behind the median.
+- Review earlier dates in Trends. The calendar switches to a week of rows on narrow displays or at
+  larger font sizes. Chart lists include missing days, units, change markers and reference ranges.
+- Explore each task at your own pace with unscored examples. Symbol pairs have spoken names in
+  English and Turkish. Headers and onboarding adapt to larger text. Save failures have alert roles.
 - The mobile app checks encrypted storage before accepting input. A failed open offers a retry
   without replacing the database. Production web builds cannot open a personal database.
 - Demo links stay in the sample data. Task and guide screens distinguish samples from personal
@@ -14,6 +21,14 @@
   - Guide cards stay readable when expanded.
   - The confirmation sheet's backdrop is hidden from screen readers. Cancel stays.
 - New `tPlural()` for count strings.
+- Accessibility, second pass:
+  - Steppers are one adjustable control that reads the current value. Its actions and the +/−
+    buttons follow the same limits.
+  - The quit sheet is a true modal on Android. Focus moves to its title, then back to the quit
+    button when it closes.
+  - "Paused" and save errors during a task are announced.
+  - Text in shared controls scales without a cap, and labels wrap.
+  - Task stimulus areas grow with the text instead of clipping it.
 - Accessibility: when VoiceOver or TalkBack is on, each task's intro says, before Start, that the
   tasks are visual and timed and that results may not reflect the usual. It offers "Leave for
   now" (en/tr).

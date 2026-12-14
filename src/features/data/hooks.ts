@@ -82,11 +82,16 @@ export function useInvalidateAll() {
   return () => qc.invalidateQueries();
 }
 
-export function useAssociations() {
-  const { data: analytics } = useAnalytics();
+export function useAssociationQuery() {
+  const { data: analytics, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
-  return useMemo(
+  const data = useMemo(
     () => (analytics && logs.data ? buildAssociations(analytics, logs.data) : undefined),
     [analytics, logs.data],
   );
+  return { data, isError: isError || logs.isError, refetch: () => { refetch(); void logs.refetch(); } };
+}
+
+export function useAssociations() {
+  return useAssociationQuery().data;
 }

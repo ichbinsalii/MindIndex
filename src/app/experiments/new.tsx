@@ -171,7 +171,7 @@ function NewExperimentContent() {
       </Section>
 
       {error ? (
-        <Text variant="bodySm" tone="warning" style={{ marginTop: space.sm }}>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginTop: space.sm }}>
           {t('common.errorBody')}
         </Text>
       ) : null}

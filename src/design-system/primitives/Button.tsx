@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Platform, Pressable, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space, touchTarget } from '../tokens/space';
@@ -36,6 +36,8 @@ export function Button({
   block = true,
 }: ButtonProps) {
   const { color } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stack = !!meta && (fontScale > 1.15 || width < 360);
   const isPrimary = kind === 'primary';
   const bg = isPrimary ? color.accent : 'transparent';
   const fg = isPrimary ? 'onAccent' : kind === 'secondary' ? 'primary' : 'accent';
@@ -60,9 +62,10 @@ export function Button({
           backgroundColor: bg,
           borderWidth: kind === 'secondary' ? 1 : 0,
           borderColor: color.outline,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: meta ? 'space-between' : 'center',
+          flexDirection: stack ? 'column' : 'row',
+          alignItems: stack ? 'flex-start' : 'center',
+          paddingVertical: space.xs,
+          justifyContent: meta && !stack ? 'space-between' : 'center',
           opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
         },
         style,
@@ -74,12 +77,12 @@ export function Button({
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
             {icon}
-            <Text variant="heading" tone={fg} numberOfLines={2}>
+            <Text variant="heading" tone={fg}>
               {label}
             </Text>
           </View>
           {meta ? (
-            <Text variant="label" tone={fg} style={{ opacity: 0.75, marginLeft: space.md, flexShrink: 0 }}>
+            <Text variant="label" tone={fg} style={{ opacity: 0.75, marginLeft: stack ? 0 : space.md, flexShrink: 1 }}>
               {meta}
             </Text>
           ) : null}

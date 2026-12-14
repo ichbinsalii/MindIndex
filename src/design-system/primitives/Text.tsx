@@ -26,7 +26,9 @@ export function Text({ variant = 'body', tone = 'primary', align, style, ...rest
   const { color } = useTheme();
   return (
     <RNText
-      maxFontSizeMultiplier={variant.startsWith('figure') ? 1.3 : 2}
+      // Body copy scales without a cap (0 = no limit). Large display figures keep 1.3× so they
+      // stay on screen; they are already 2–4× body size.
+      maxFontSizeMultiplier={variant.startsWith('figure') ? 1.3 : 0}
       style={[textVariants[variant], { color: color[toneToToken[tone]], textAlign: align }, style]}
       {...rest}
     />

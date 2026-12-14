@@ -15,6 +15,7 @@ import {
   space,
 } from '@/design-system';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
+import { useQuestion } from '@/features/research/useQuestion';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { lifestyleRepo } from '@/services/database/repositories';
@@ -46,6 +47,10 @@ export default function LifestyleScreen() {
 
 function LifestyleScreenContent() {
   const date = todayLocal();
+  const { selected } = useQuestion();
+  const fields = selected
+    ? [...FIELDS].sort((a, b) => Number(b.key === selected.variable) - Number(a.key === selected.variable))
+    : FIELDS;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['lifestyle-day', date], queryFn: () => lifestyleRepo.get(date) });
   // Edits start from the stored log (or an empty one) once it has loaded; no effect needed.
@@ -93,14 +98,17 @@ function LifestyleScreenContent() {
         q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : <LoadingState />
       ) : (
         <View style={{ marginTop: space.lg }}>
-          {FIELDS.map(({ key, spec }, i) => (
+          {fields.map(({ key, spec }, i) => (
             <View key={key}>
               {i > 0 ? <Divider /> : null}
+              {key === selected?.variable ? (
+                <Text variant="label" tone="accent">{t('research.priority')}</Text>
+              ) : null}
               <View style={{ paddingVertical: space.md, gap: space.sm }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text variant="body">{t(LIFESTYLE_LABEL[key])}</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Text variant="body" style={{ flexShrink: 1 }}>{t(LIFESTYLE_LABEL[key])}</Text>
                   {log[key] !== null ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${t('lifestyle.clear')} ${t(LIFESTYLE_LABEL[key])}`} onPress={() => set(key, null)} hitSlop={10}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t('lifestyle.clear')} ${t(LIFESTYLE_LABEL[key])}`} onPress={() => set(key, null)} style={{ minHeight: 44, justifyContent: 'center' }}>
                       <Text variant="caption" tone="tertiary">
                         {t('lifestyle.clear')}
                       </Text>
@@ -144,7 +152,7 @@ function LifestyleScreenContent() {
             </View>
           ))}
           {error ? (
-            <Text variant="bodySm" tone="warning" style={{ marginBottom: space.sm }}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginBottom: space.sm }}>
               {t('common.errorBody')}
             </Text>
           ) : null}

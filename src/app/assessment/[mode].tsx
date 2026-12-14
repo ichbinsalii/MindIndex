@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseAction } from '@/components/CloseAction';
@@ -11,6 +11,7 @@ import { NBACK_CONFIG } from '@/core/assessment-engine/tasks/workingMemory';
 import { symbolMapping } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId, AssessmentMode, TrialPlan } from '@/core/assessment-engine/types';
 import { Button, Divider, Screen, Text, gutter, space, useTheme } from '@/design-system';
+import { Walkthrough } from '@/features/assessments/Walkthrough';
 import { PreCheck } from '@/features/assessments/PreCheck';
 import { TaskIntroVisual, TaskStage } from '@/features/assessments/TaskStage';
 import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
@@ -23,6 +24,7 @@ import { newId, randomSeed } from '@/services/device';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
+type HostRef = React.ComponentRef<typeof View>;
 type BatteryStage = 'check' | 'run' | 'interrupted' | 'saving' | 'error';
 
 const MODES: AssessmentMode[] = ['daily', 'full', 'single'];
@@ -60,6 +62,25 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
   const [plan, setPlan] = useState<TrialPlan<unknown> | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const savedIds = useRef<string[]>([]);
+  const quitButtonRef = useRef<HostRef>(null);
+  const quitTitleRef = useRef<HostRef>(null);
+  const quitWasOpen = useRef(false);
+
+  // Quit sheet focus: move to its title on open, back to the quit button on close.
+  useEffect(() => {
+    const target = !confirmQuit && quitWasOpen.current ? quitButtonRef.current : null;
+    quitWasOpen.current = confirmQuit;
+    if (!target) return;
+    const id = setTimeout(() => AccessibilityInfo.sendAccessibilityEvent(target, 'focus'), 0);
+    return () => clearTimeout(id);
+  }, [confirmQuit]);
+
+  // Interruption and save-failure screens replace the task without navigation: announce once.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    if (stage === 'interrupted') AccessibilityInfo.announceForAccessibility(t('tasks.paused'));
+    else if (stage === 'error') AccessibilityInfo.announceForAccessibility(t('common.errorTitle'));
+  }, [stage]);
 
   const taskId = order[taskIdx];
 
@@ -143,6 +164,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
           </Text>
         ) : null}
         <Pressable
+          ref={quitButtonRef}
           accessibilityRole="button"
           accessibilityLabel={t('tasks.quit')}
           onPress={() => setConfirmQuit(true)}
@@ -176,8 +198,8 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
             quitRequested={confirmQuit}
           />
         ) : stage === 'interrupted' ? (
-          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }}>
-            <Text variant="title">{t('tasks.paused')}</Text>
+          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+            <Text variant="title" accessibilityRole="header">{t('tasks.paused')}</Text>
             <Text variant="body" tone="secondary">
               {t('tasks.pausedBody')}
             </Text>
@@ -186,8 +208,8 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
             <Button kind="quiet" label={t('tasks.quit')} onPress={leave} />
           </View>
         ) : stage === 'error' ? (
-          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }}>
-            <Text variant="title">{t('common.errorTitle')}</Text>
+          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+            <Text variant="title" accessibilityRole="header">{t('common.errorTitle')}</Text>
             <Text variant="body" tone="secondary">
               {t('common.errorBody')}
             </Text>
@@ -196,11 +218,20 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
         ) : null}
       </View>
 
-      {confirmQuit ? (
+      {/* A native Modal isolates the sheet from the screen behind it on iOS and Android. */}
+      <Modal
+        visible={confirmQuit}
+        onShow={() => {
+          if (quitTitleRef.current) AccessibilityInfo.sendAccessibilityEvent(quitTitleRef.current, 'focus');
+        }}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={() => setConfirmQuit(false)}
+      >
         <View
           style={{
-            position: 'absolute',
-            inset: 0,
+            flex: 1,
             backgroundColor: color.overlay,
             justifyContent: 'flex-end',
           }}
@@ -216,7 +247,9 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
               borderColor: color.hairline,
             }}
           >
-            <Text variant="heading">{t('tasks.quitTitle')}</Text>
+            <View ref={quitTitleRef} accessible accessibilityRole="header" accessibilityLabel={t('tasks.quitTitle')}>
+              <Text variant="heading">{t('tasks.quitTitle')}</Text>
+            </View>
             <Text variant="bodySm" tone="secondary">
               {t('tasks.quitBody')}
             </Text>
@@ -225,7 +258,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
             <Button kind="quiet" label={t('tasks.quitConfirm')} onPress={leave} />
           </View>
         </View>
-      ) : null}
+      </Modal>
     </View>
   );
 }
@@ -245,6 +278,7 @@ interface TaskRunProps {
 
 function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterrupted, onLeave, quitRequested }: TaskRunProps) {
   const task = TASKS[plan.assessmentId];
+  const [example, setExample] = useState(false);
   const screenReader = useScreenReaderEnabled();
   const { runner, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
     earlyResponse: plan.assessmentId === 'reaction_time' ? 'false_start' : 'ignore',
@@ -295,8 +329,9 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
 
   if (snap.phase === 'idle' || snap.phase === 'practice_done') {
     const intro = snap.phase === 'idle';
+    if (intro && example) return <Walkthrough id={plan.assessmentId} onClose={() => setExample(false)} />;
     return (
-      <View style={{ flex: 1, justifyContent: 'space-between' }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: space.lg }}>
         <View style={{ gap: space.sm, paddingTop: space.xl }}>
           <Text variant="title" accessibilityRole="header">
             {intro ? t(`tasks.${plan.assessmentId}.name`) : t('tasks.practiceDone')}
@@ -323,6 +358,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
               <Text variant="caption" tone="tertiary">
                 {t('tasks.practiceBody')}
               </Text>
+              <Button kind="quiet" label={t('walkthrough.title')} onPress={() => setExample(true)} />
               <Button label={t('tasks.startPractice')} onPress={() => begin(true)} />
               {canSkipPractice ? <Button kind="quiet" label={t('common.skip')} onPress={() => begin(false)} /> : null}
               {screenReader ? <Button kind="quiet" label={t('tasks.screenReaderLeave')} onPress={onLeave} /> : null}
@@ -331,7 +367,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
             <Button label={t('tasks.startReal')} onPress={() => runner.startScored()} />
           )}
         </View>
-      </View>
+      </ScrollView>
     );
   }
 

@@ -467,6 +467,19 @@ export const runChecksRepo = {
   },
 };
 
+export const questionRepo = {
+  async get(): Promise<string | null> {
+    const db = await getDb();
+    const row = await db.getFirstAsync<{ question: string }>('SELECT question FROM research_question WHERE id = 1');
+    return row?.question ?? null;
+  },
+  async set(question: string | null): Promise<void> {
+    const db = await getDb();
+    if (question === null) await db.runAsync('DELETE FROM research_question');
+    else await db.runAsync('INSERT OR REPLACE INTO research_question (id, question) VALUES (1, ?)', question);
+  },
+};
+
 export const profileRepo = {
   async get(): Promise<UserProfile | null> {
     const db = await getDb();
@@ -525,6 +538,7 @@ export async function exportAll(): Promise<Record<string, unknown>> {
     format: 'mindindex-export',
     formatVersion: 1,
     profile: await profileRepo.get(),
+    researchQuestion: await questionRepo.get(),
     sessions: sessions.map((s) => ({ ...s, trials: bySession.get(s.id) ?? [] })),
     lifestyleLogs: await lifestyleRepo.list({ isDemo: false }),
     baselineEvents: await baselineEventsRepo.list(),

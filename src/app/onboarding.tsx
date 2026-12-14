@@ -209,7 +209,7 @@ function OnboardingContent() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, height: 52, gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, minHeight: 52, gap: space.md }}>
         <View
           style={{ flex: 1, flexDirection: 'row', gap: 4 }}
           accessibilityLabel={t('common.of', { a: step + 1, b: STEPS })}

@@ -148,16 +148,47 @@ or the parent environment. The CLI still needs to communicate with Claude to ans
 the environment received by the child. This is an offline test, not a network audit. Reload the
 MCP server in any clients still running the old bridge.
 
+## Session 2026-12-14 — Personal insights and accessibility (Codex and Claude Code)
+
+### Personal question
+Insights lets the user pin one of four comparisons. The log shows its field first. Changing
+the pin preserves the history. Each count and result uses that pair in the existing analysis,
+including its multiple-comparison correction. Demo selections stay in memory. Schema v4 adds
+one optional preference, covered by export, wipe and the SQLCipher upgrade fixture.
+
+### Measurement anatomy
+Open a personal result or task to inspect outcomes and the individual timings behind the median.
+Raw rows load on demand. Practice and interrupted trials stay excluded. Counts, timing filters
+and median positions are tested, including ties and incomplete records.
+
+### Day history
+Trends shows a month or an accessible week of dates. Day detail includes repeats, unavailable
+results, saved run context and optional logs. Missing days and recorded zero remain distinct.
+The all-time range includes lifestyle logs that predate the first task.
+
+### Chart reading
+Trend charts and weekly strips have an alternative list with dates, gaps and units. Long
+periods use seven-day pages. Reference ranges and change markers appear when supplied.
+
+### Accessibility
+Claude Code implemented adjustable controls, native quit modal focus, announcements and text
+scaling. The integrated pass adds adaptive headers and tabs, save alerts, localized symbol
+pairs and four untimed walkthroughs. Examples never create trials or scores. No scoring,
+calibration, measurement timing or version changes.
+
+### Verification
+- Baseline passed with 281 Jest and 12 bridge tests. Integrated typecheck and lint passed,
+  with 313 Jest and 12 bridge tests. The bridge suite uses a fake CLI.
+- The macOS SQLCipher fixture passed cold reopen, missing and wrong keys, migration from v2
+  through v4, retained synthetic records and preference, and ciphertext checks.
+- Turkish web preview covered selection, reload, log field priority, removal, chart list paging
+  and calendar layouts at 375 and 320 px. Expo exported iOS and Android JavaScript bundles.
+- CoreSimulatorService refused the connection in this workspace. No native UI or screen-reader
+  run of this revision. Earlier simulator results refer to earlier builds.
+
 ### Next up
-1. Accessibility blockers: a decision on how to name the Symbol Match glyphs, and a validated
-   non-visual protocol. Done so far: the screen-reader notice before the timed tasks, and the
-   labels pass (Row values, `tPlural` counts, explicit labels).
-   Still open:
-   - chart text view;
-   - Stepper;
-   - Android quit overlay;
-   - live announcements;
-   - Dynamic Type. The quick wins (contrast, 44 pt, Reduce Motion) are done; see
-   the audit's Status section. Row value in the accessibility label, localized spoken counts.
-2. Owner: developer accounts, privacy policy, then `docs/release/BUILD.md`.
-3. Android screenshots and the English onboarding frames.
+1. Verify cold upgrade and accessibility on iOS and Android using disposable test data. Follow
+   docs/release/ACCESSIBILITY_AUDIT.md for traversal, focus, spoken labels, save failures,
+   maximum text size and Reduce Motion. Timed nonvisual measurement remains unvalidated.
+2. Owner release work remains separate. See docs/release/BUILD.md and the privacy policy checklist.
+3. Android screenshots and the English onboarding frames remain pending.

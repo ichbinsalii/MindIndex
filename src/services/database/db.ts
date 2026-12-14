@@ -71,6 +71,7 @@ export async function wipeAllUserData(): Promise<void> {
       DELETE FROM run_checks;
       DELETE FROM personal_experiments;
       DELETE FROM consent_records;
+      DELETE FROM research_question;
       DELETE FROM user_profile;
     `);
   });

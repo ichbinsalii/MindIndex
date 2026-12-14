@@ -5,7 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { getDb } from '@/services/database/db';
 import { migrate } from '@/services/database/migrations';
-import { experimentsRepo, exportAll, lifestyleRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
+import { experimentsRepo, exportAll, lifestyleRepo, questionRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -55,7 +55,12 @@ it('scopes direct reads and export to the intended dataset and preserves persona
     expect(await sessionsRepo.get('personal')).toMatchObject({ isDemo: false });
     expect(await sessionsRepo.byBattery('personal')).toHaveLength(1);
     expect(await runChecksRepo.get('personal')).toMatchObject({ setting: null, focus: 'some' });
+    expect(await questionRepo.get()).toBeNull();
+    await questionRepo.set('sleep');
+    await questionRepo.set('video');
+    expect(await questionRepo.get()).toBe('video');
     const personal = await exportAll();
+    expect(personal.researchQuestion).toBe('video');
     expect(personal).toMatchObject({
       sessions: [{ id: 'personal' }], experiments: [{ id: 'personal' }],
       runChecks: [{ batteryId: 'personal' }], lifestyleLogs: [{ sleepHours: 8 }],
@@ -64,6 +69,9 @@ it('scopes direct reads and export to the intended dataset and preserves persona
     await sessionsRepo.deleteDemo();
     expect(await sessionsRepo.countDemo()).toBe(0);
     expect(await exportAll()).toEqual(personal);
+    await questionRepo.set(null);
+    expect(await questionRepo.get()).toBeNull();
+    expect(await sessionsRepo.byBattery('personal')).toHaveLength(1);
   } finally {
     sql.close();
   }

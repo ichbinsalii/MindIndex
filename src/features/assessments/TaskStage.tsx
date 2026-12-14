@@ -7,6 +7,7 @@ import type { AssessmentId } from '@/core/assessment-engine/types';
 import { Text, radius, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 
+import { glyphPair } from './glyphPair';
 import { Glyph } from './Glyph';
 import { ResponseSurface } from './ResponseSurface';
 
@@ -35,7 +36,7 @@ export function TaskStage({ id, mapping, ...props }: { id: AssessmentId; mapping
 }
 
 function FeedbackLine({ snap }: { snap: RunnerSnapshot<unknown> }) {
-  if (!snap.feedback) return <View style={{ height: 24 }} />;
+  if (!snap.feedback) return <View style={{ minHeight: 24 }} />;
   const label =
     snap.feedback === 'too_early'
       ? t('tasks.reaction_time.tooEarly')
@@ -130,7 +131,7 @@ function NBackStage({ snap, respond }: StageProps<string>) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-        <View style={{ height: 140, justifyContent: 'center' }}>
+        <View style={{ minHeight: 140, justifyContent: 'center' }}>
           <Text
             variant="figure"
             style={{ fontSize: 120, lineHeight: 132 }}
@@ -176,7 +177,7 @@ export function SymbolKey({ mapping }: { mapping: number[] }) {
       }}
     >
       {mapping.map((digit, glyph) => (
-        <View key={glyph} style={{ alignItems: 'center', gap: 2 }}>
+        <View key={glyph} accessible accessibilityLabel={glyphPair(glyph, digit)} style={{ alignItems: 'center', gap: 2 }}>
           <Glyph index={glyph} size={cell} color={color.text} />
           <Text variant="metric" tone="secondary">
             {digit}
@@ -211,7 +212,8 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
     <View style={{ flex: 1 }}>
       {mapping.length ? <SymbolKey mapping={mapping} /> : null}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl, height: 110 }}>
+        <View accessible={!!stim} accessibilityLabel={stim ? glyphPair(stim.glyph, stim.digit) : undefined}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl, minHeight: 110 }}>
           {stim ? (
             <>
               <Glyph index={stim.glyph} size={88} color={color.text} />

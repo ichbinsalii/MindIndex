@@ -67,6 +67,7 @@ export default function ExperimentDetail() {
   const logs = useLifestyleLogs();
   const { data: a, isError, refetch } = useAnalytics();
   const [confirm, setConfirm] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const e = exp.data ?? null;
@@ -74,10 +75,10 @@ export default function ExperimentDetail() {
 
   // A finished experiment is closed once, when first viewed after its last day.
   useEffect(() => {
-    if (!demo && e && view && view.progress.phase === 'finished' && e.status === 'active') {
-      void experimentsRepo.setStatus(e.id, 'completed', new Date().toISOString()).then(() => qc.invalidateQueries());
+    if (!failed && !demo && e && view && view.progress.phase === 'finished' && e.status === 'active') {
+      void experimentsRepo.setStatus(e.id, 'completed', new Date().toISOString()).then(() => qc.invalidateQueries()).catch(() => setFailed(true));
     }
-  }, [demo, e, view, qc]);
+  }, [demo, e, view, qc, failed]);
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -103,10 +104,13 @@ export default function ExperimentDetail() {
 
   const setToday = async (v: Adherence) => {
     if (demo) return;
+    setFailed(false);
     setBusy(true);
     try {
       await experimentsRepo.setDay(e.id, today, v, new Date().toISOString());
       await qc.invalidateQueries();
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -224,6 +228,7 @@ export default function ExperimentDetail() {
         <Button kind="quiet" label={t('experiments.cancel')} onPress={() => setConfirm(true)} style={{ marginTop: space.md }} />
       ) : null}
 
+      {failed ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" tone="warning">{t('common.errorBody')}</Text> : null}
       <ConfirmSheet
         visible={confirm}
         title={t('experiments.cancelTitle')}
@@ -236,7 +241,8 @@ export default function ExperimentDetail() {
           void experimentsRepo
             .setStatus(e.id, 'cancelled', new Date().toISOString())
             .then(() => qc.invalidateQueries())
-            .then(() => router.back());
+            .then(() => router.back())
+            .catch(() => setFailed(true));
         }}
       />
     </Screen>
