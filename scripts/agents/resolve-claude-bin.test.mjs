@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { resolveClaudeBin } from './resolve-claude-bin.mjs';
+import { childEnv, resolveClaudeBin } from './resolve-claude-bin.mjs';
 
 const HOME = '/home/tester';
 const LOCAL = '/home/tester/.local/bin/claude';
@@ -62,6 +62,19 @@ test('nothing found: unresolved, lists every place tried', () => {
   assert.equal(r.bin, 'claude');
   assert.equal(r.source, 'unresolved');
   assert.ok(r.tried.includes(LOCAL));
+});
+
+test('childEnv fills USER/LOGNAME from the OS account when missing (Keychain login lookup)', () => {
+  const env = childEnv({ PATH: '/bin' }, () => ({ username: 'tester' }));
+  assert.equal(env.USER, 'tester');
+  assert.equal(env.LOGNAME, 'tester');
+  assert.equal(env.MINDEX_CALLED_BY, 'codex');
+});
+
+test('childEnv keeps USER/LOGNAME that are already set', () => {
+  const env = childEnv({ USER: 'a', LOGNAME: 'b' }, () => ({ username: 'tester' }));
+  assert.equal(env.USER, 'a');
+  assert.equal(env.LOGNAME, 'b');
 });
 
 /** Starts the bridge with a minimal PATH, no CLAUDE_BIN and a fake CLI in ~/.local/bin. */

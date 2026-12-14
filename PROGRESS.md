@@ -106,7 +106,13 @@ fake CLI and a minimal PATH.
 
 Live check (minimal PATH, no CLAUDE_BIN): the bridge found `~/.local/bin/claude` and started it.
 The CLI then answered "Not logged in". Its login is separate from the desktop app's.
-**Blocker:** the owner runs `claude` once in a terminal and uses `/login`.
+
+The owner then ran `claude auth login`. The CLI's login lives in the macOS Keychain and is found
+only when `USER` is set. The bridge now fills `USER` and `LOGNAME` from the OS account when they
+are missing (`childEnv`). It never reads or passes credentials.
+
+Live check after the fix: the same minimal env with no USER worked. A read-only request returned
+`bridge ok` and the correct `check` script. `npm run test:bridge`: 11/11.
 
 ## Session 2026-12-14 — task-screen fixes, store screenshots, a11y audit
 

@@ -80,3 +80,22 @@ export function resolveClaudeBin({
 
   return { bin: configured || 'claude', source: 'unresolved', tried, warning };
 }
+
+/**
+ * Environment for the CLI. MCP clients may start the bridge without USER/LOGNAME, and then the
+ * CLI cannot find its macOS Keychain login and reports "Not logged in". Missing values are taken
+ * from the OS account. No credentials are read or passed.
+ */
+export function childEnv(base = process.env, userInfo = () => os.userInfo()) {
+  const env = { ...base, MINDEX_CALLED_BY: 'codex' };
+  if (!env.USER || !env.LOGNAME) {
+    try {
+      const name = userInfo().username;
+      env.USER ||= name;
+      env.LOGNAME ||= name;
+    } catch {
+      /* leave unset */
+    }
+  }
+  return env;
+}

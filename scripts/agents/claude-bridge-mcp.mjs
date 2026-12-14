@@ -13,7 +13,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-import { resolveClaudeBin } from './resolve-claude-bin.mjs';
+import { childEnv, resolveClaudeBin } from './resolve-claude-bin.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // CLAUDE_BIN first, then PATH, then ~/.local/bin/claude and other known locations (see
@@ -83,7 +83,7 @@ function runClaude({ prompt, session_id, allow_edits, model }) {
   return new Promise((resolve) => {
     const child = spawn(CLAUDE_BIN, args, {
       cwd: REPO_ROOT,
-      env: { ...process.env, MINDEX_CALLED_BY: 'codex' },
+      env: childEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
