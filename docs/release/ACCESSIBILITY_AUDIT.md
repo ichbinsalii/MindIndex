@@ -15,7 +15,14 @@ Not verified on a device:
 - Reduce Motion behaviour.
 - The 44 pt targets, with VoiceOver.
 
-The remaining rows are still open.
+Also fixed:
+- **Screen-reader notice.** It appears in the task intro, before Start and Skip, in both locales,
+  with a "Leave for now" button. It shows only when a screen reader is on. On web it always shows,
+  because react-native-web cannot detect a screen reader.
+- **Device checks.** Checked on web at 375×812 by forcing the notice on, then reverted. Not yet
+  checked with VoiceOver or TalkBack on a device.
+
+The remaining rows are still open, including both blockers.
 
 ## Findings
 

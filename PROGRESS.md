@@ -108,8 +108,8 @@ set was taken with region en_US. The simulator's input sometimes drops the first
 screenshot, so tap again when that happens.
 
 ### Next up
-1. Accessibility blockers: a screen-reader notice before the timed tasks, and a decision on how
-   to name the Symbol Match glyphs. The quick wins (contrast, 44 pt, Reduce Motion) are done; see
+1. Accessibility blockers: a decision on how to name the Symbol Match glyphs, and a validated
+   non-visual protocol. The screen-reader notice before the timed tasks is done. The quick wins (contrast, 44 pt, Reduce Motion) are done; see
    the audit's Status section. Row value in the accessibility label, localized spoken counts.
 2. Owner: developer accounts, privacy policy, then `docs/release/BUILD.md`.
 3. Android screenshots and the English onboarding frames.

@@ -193,6 +193,10 @@ export const tr: Dictionary = {
     },
     practice: 'Alıştırma',
     practiceBody: 'Önce birkaç alıştırma denemesi. Bunlar asla puanlanmaz.',
+    screenReaderTitle: 'Ekran okuyucu kullananlar için bir not',
+    screenReaderBody:
+      'Bu görevler görsel ve süreli. Ekran okuyucu ya da başka bir yardımcı giriş yöntemi şimdilik her ipucunu zamanında bildiremiyor ve yanıtların ne kadar hızlı kaydedildiğini değiştiriyor. Bu yüzden sonuçlar olağanını yansıtmayabilir. Yine de alıştırmayı deneyebilir ya da şimdilik çıkabilirsin.',
+    screenReaderLeave: 'Şimdilik çık',
     practiceDone: 'Alıştırma bitti',
     practiceDoneBody: 'Şimdi gerçek denemeler. Kurallar aynı.',
     startPractice: 'Alıştırmaya başla',

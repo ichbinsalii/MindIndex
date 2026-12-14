@@ -13,6 +13,7 @@ import { Button, Divider, Text, gutter, space, useTheme } from '@/design-system'
 import { PreCheck } from '@/features/assessments/PreCheck';
 import { TaskIntroVisual, TaskStage } from '@/features/assessments/TaskStage';
 import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
+import { useScreenReaderEnabled } from '@/features/assessments/useScreenReaderEnabled';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
 import { t } from '@/i18n';
@@ -153,6 +154,7 @@ export default function AssessmentScreen() {
             canSkipPractice={priorCompleted >= 2}
             onFinished={onFinished}
             onInterrupted={onInterrupted}
+            onLeave={leave}
             quitRequested={confirmQuit}
           />
         ) : stage === 'interrupted' ? (
@@ -217,12 +219,15 @@ interface TaskRunProps {
   canSkipPractice: boolean;
   onFinished: (run: FinishedRun) => void;
   onInterrupted: (run: FinishedRun) => void;
+  /** Leave the assessment from the intro (nothing of this task has been recorded yet). */
+  onLeave: () => void;
   /** While the quit sheet is open the run is interrupted (it cannot be timed reliably). */
   quitRequested: boolean;
 }
 
-function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterrupted, quitRequested }: TaskRunProps) {
+function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterrupted, onLeave, quitRequested }: TaskRunProps) {
   const task = TASKS[plan.assessmentId];
+  const screenReader = useScreenReaderEnabled();
   const { runner, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
     earlyResponse: plan.assessmentId === 'reaction_time' ? 'false_start' : 'ignore',
     stimulusVisibleMs: plan.assessmentId === 'working_memory_nback' ? NBACK_CONFIG.stimulusVisibleMs : undefined,
@@ -284,6 +289,17 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
           {intro ? <TaskIntroVisual id={plan.assessmentId} mapping={mapping} /> : null}
         </View>
         <View style={{ gap: space.xs }}>
+          {intro && screenReader ? (
+            // The tasks are visual and timed; say so before Start, and offer a way out.
+            <View style={{ gap: space.xxs, paddingBottom: space.sm }}>
+              <Text variant="label" accessibilityRole="header">
+                {t('tasks.screenReaderTitle')}
+              </Text>
+              <Text variant="bodySm" tone="secondary">
+                {t('tasks.screenReaderBody')}
+              </Text>
+            </View>
+          ) : null}
           {intro ? (
             <>
               <Text variant="caption" tone="tertiary">
@@ -291,6 +307,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
               </Text>
               <Button label={t('tasks.startPractice')} onPress={() => begin(true)} />
               {canSkipPractice ? <Button kind="quiet" label={t('common.skip')} onPress={() => begin(false)} /> : null}
+              {screenReader ? <Button kind="quiet" label={t('tasks.screenReaderLeave')} onPress={onLeave} /> : null}
             </>
           ) : (
             <Button label={t('tasks.startReal')} onPress={() => runner.startScored()} />

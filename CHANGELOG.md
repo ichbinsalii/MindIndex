@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Accessibility: when VoiceOver or TalkBack is on, each task's intro says, before Start, that the
+  tasks are visual and timed and that results may not reflect the usual. It offers "Leave for
+  now" (en/tr).
 - Accessibility: tertiary text and the light-theme signal colour now meet WCAG AA contrast (4.5:1)
   on every background, in both themes. Choice chips and segmented controls are at least 44 pt on
   both axes. With Reduce Motion on, screens, modals and confirmation sheets appear without fades

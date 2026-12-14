@@ -190,6 +190,10 @@ export const en = {
     },
     practice: 'Practice',
     practiceBody: 'A few practice trials first. They are never scored.',
+    screenReaderTitle: 'A note for screen reader users',
+    screenReaderBody:
+      'These tasks are visual and timed. A screen reader or other assistive input cannot yet announce each cue in time, and it changes how quickly responses register, so results may not reflect your usual. You can still try the practice, or leave for now.',
+    screenReaderLeave: 'Leave for now',
     practiceDone: 'Practice complete',
     practiceDoneBody: 'Now the real trials. Same rules.',
     startPractice: 'Start practice',
