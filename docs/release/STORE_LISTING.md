@@ -91,7 +91,11 @@ performance relative to the user's own baseline and makes no medical or diagnost
 - [ ] Privacy policy reviewed by a lawyer, contact and controller filled in, hosted at a public URL
 - [ ] Turkish copy (app + guide) read by a native speaker
 - [ ] Screenshots: 6.9" iPhone + Android phone, light theme, sample data with the "Sample data" badge visible
-- [ ] EAS project + `eas.json` (build profiles), version/buildNumber policy
+- [x] Preview and production profiles configured with remote build numbering ([owner guide](BUILD.md))
+- [ ] Owner links EAS project and verifies store identifiers and signing credentials
+- [ ] Install and smoke-test iOS Simulator preview and Android preview APK
+- [ ] Create App Store Connect record and verify installation through internal TestFlight
+- [ ] Create Play Console app, upload first AAB manually and verify internal tester access
 - [ ] TestFlight / Play closed testing with 5–10 people for 1–2 weeks
 - [ ] Accessibility pass with VoiceOver / TalkBack and largest Dynamic Type
 - [x] App icon, adaptive icon, light/dark splash (2026-12-14)
