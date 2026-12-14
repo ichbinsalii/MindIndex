@@ -1,0 +1,14 @@
+# AGENT_BOARD — who is working on what
+
+Claude Code and Codex can work in this repo at the same time. Before editing, each agent reads this
+board, claims the files it will change, and removes its row when it has committed or stopped.
+Never edit a file another agent has claimed: ask that agent instead (see AGENTS.md → "Working with
+two agents"). Keep rows short. Times are local.
+
+| Agent | Task | Files / folders claimed | Branch | Since |
+| ----- | ---- | ----------------------- | ------ | ----- |
+
+## Messages
+
+Short notes for the other agent that can wait until it next reads the board (newest first).
+Delete a note once it is handled.

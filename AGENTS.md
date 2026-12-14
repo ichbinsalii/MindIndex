@@ -59,6 +59,30 @@ npx expo-doctor
 (every architectural decision), `docs/KNOWN_ISSUES.md`, `docs/SCORING_SPEC.md` (every scoring change,
 bump `SCORING_VERSION`).
 
+## Working with two agents (Claude Code + Codex)
+
+Claude Code and Codex may both be working in this repo at the same time, and each can call the other.
+
+- **Coordinate through `AGENT_BOARD.md`.** Before editing, read it and add a row claiming the files or
+  folders you will change; remove the row when you commit or stop. Never edit a file the other
+  agent has claimed — ask it instead. Notes that can wait go under "Messages" there.
+- **Shared files** (`PROGRESS.md`, `CHANGELOG.md`, `docs/DECISIONS.md`, `package.json`,
+  `package-lock.json`, `app.json`): claim them on the board before editing, keep edits small, commit
+  right away. Only one agent runs `npx expo install` / `npm install` at a time.
+- **Bigger parallel work:** the second agent works in its own git worktree and branch
+  (`git worktree add ../MINDEX-codex -b codex/<task>`), then merges back after `npm run check` passes.
+- **Claude Code → Codex:** the `codex` plugin. `/codex:review` (read-only review),
+  `/codex:adversarial-review <focus>`, `/codex:rescue <task>` (delegate a task or a second opinion),
+  `/codex:status`, `/codex:result`, `/codex:cancel`.
+- **Codex → Claude Code:** the `claude_code` MCP server's `ask_claude` tool
+  (`scripts/agents/claude-bridge-mcp.mjs`). Read-only by default (read, git inspect, `npm run check`);
+  pass `allow_edits: true` only for a task you hand over, after claiming its files on the board for
+  Claude. Pass back the returned `session_id` to continue the same conversation.
+- Whoever receives a task from the other agent follows this file, runs `npm run check`, and reports
+  what it changed (files, result of the check) in its answer.
+- Do not let the two agents call each other in a loop: a request from the other agent is answered,
+  not delegated back.
+
 ## Git
 
 Commit at milestones with clear messages. Never commit `.env`, keys, or personal data.
