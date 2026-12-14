@@ -7,6 +7,8 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Practice effect: familiarization period before baseline | src/core/scoring-engine/**, tests/unit/scoring/**, docs/SCORING_SPEC.md, src/i18n/**, src/app/(tabs)/today.tsx, src/app/task/**, src/features/** | main | 2026-12-14 13:20 |
+| Codex | EAS build profiles + TestFlight prep | eas.json, app.json (version/buildNumber only), docs/release/** | codex/eas-build (worktree ../MINDEX-codex) | 2026-12-14 13:20 |
 
 ## Messages
 
