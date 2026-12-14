@@ -79,6 +79,8 @@ Palette (2026-12-15): "trust blue" tokens applied (D-030), task stimuli pinned t
 
 Typography (2026-12-15): Geist replaces the system font for UI text (D-031); Instrument Serif stays for figures and titles.
 
+Change cycle (2026-12-15): plan written in docs/CHANGE_LOOP_PLAN.md (plan and set-up steps, focus rating, weekly digital snapshot, report in everyday units, keep/change/stop, evidence-rated templates). Not started; first release proposed as phases 1, 2 and 4.
+
 ### Next up
 1. Owner: developer accounts, privacy policy contact/controller + lawyer review, hosting URL.
 2. Real-device timing check (`docs/release/DEVICE_TIMING_PROTOCOL.md`) — needs a physical iPhone/Android.
