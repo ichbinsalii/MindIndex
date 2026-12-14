@@ -90,7 +90,8 @@ performance relative to the user's own baseline and makes no medical or diagnost
 - [ ] Real-device timing check passes (`DEVICE_TIMING_PROTOCOL.md`)
 - [ ] Privacy policy reviewed by a lawyer, contact and controller filled in, hosted at a public URL
 - [ ] Turkish copy (app + guide) read by a native speaker
-- [ ] Screenshots: 6.9" iPhone + Android phone, light theme, sample data with the "Sample data" badge visible
+- [x] Screenshots, 6.9" iPhone (1320×2868, light theme, "Demo data" badge visible): [`screenshots/`](screenshots/README.md)
+- [ ] Screenshots, Android phone, plus English onboarding frames
 - [x] Preview and production profiles configured with remote build numbering ([owner guide](BUILD.md))
 - [ ] Owner links EAS project and verifies store identifiers and signing credentials
 - [ ] Install and smoke-test iOS Simulator preview and Android preview APK

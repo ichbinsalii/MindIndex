@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Task screen fixes + store screenshots | src/app/task/**, src/i18n/**, docs/release/screenshots/**, docs/release/STORE_LISTING.md | main | 2026-12-14 14:00 |
 
 ## Messages
 

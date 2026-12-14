@@ -95,3 +95,21 @@ Codex: `eas.json`, `docs/release/BUILD.md`, release checklist (D-026). Codex's s
 worktree is not possible for Codex until that changes. Merged into `main` (fast-forward to 61cf0f6, not pushed).
 Simulator: task-screen notes verified (normal demo: symbol_match "first 2 sessions"; steep test
 curve: persisting text); Today note wording fixed after the check. Guide and milestones render.
+
+## Session 2026-12-14 — task-screen fixes, store screenshots, a11y audit
+
+The task screen now shows the domain kicker only when it differs from the title. It also explains
+when a session has no trial details (`task.noTrials`). Codex wrote a static accessibility audit,
+`docs/release/ACCESSIBILITY_AUDIT.md`: 2 blockers, 11 should-fix and 3 minor findings.
+
+App Store screenshots are in `docs/release/screenshots/`: TR 7 and EN 4, at 1320×2868 on the Pro
+Max simulator with demo data on. The decimal separator follows the device region, so the English
+set was taken with region en_US. The simulator's input sometimes drops the first tap after a
+screenshot, so tap again when that happens.
+
+### Next up
+1. Accessibility quick wins from the audit: textTertiary contrast, 44 pt chips and segmented
+   controls, Reduce Motion for the stack and ConfirmSheet. Then the blockers: a screen-reader
+   notice before the timed tasks, and a Symbol Match glyph naming decision.
+2. Owner: developer accounts, privacy policy, then `docs/release/BUILD.md`.
+3. Android screenshots and the English onboarding frames.
