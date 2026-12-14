@@ -34,6 +34,7 @@ export const en = {
     minutes: '{n} min',
     seconds: '{n} s',
     ms: '{n} ms',
+    perMin: '{n}/min',
     notRecorded: 'Not recorded',
     today: 'Today',
     yesterday: 'Yesterday',

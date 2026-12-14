@@ -56,6 +56,9 @@ function Navigator() {
             headerShown: false,
             contentStyle: { backgroundColor: color.bg },
             animation: fade,
+            // iOS uses view-controller-based status bar appearance, so the native stack sets the
+            // style per screen. Follow the app theme, not the OS theme.
+            statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
           }}
         >
           <Stack.Screen name="(tabs)" />

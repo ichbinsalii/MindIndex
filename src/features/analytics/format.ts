@@ -10,7 +10,7 @@ export function formatTaskValue(id: AssessmentId, v: number): string {
     case 'working_memory_nback':
       return `d′ ${formatNumber(v, 2)}`;
     case 'symbol_match':
-      return `${formatNumber(v, 1)}/min`;
+      return t('common.perMin', { n: formatNumber(v, 1) });
   }
 }
 

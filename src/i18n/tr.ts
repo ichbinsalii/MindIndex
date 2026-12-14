@@ -36,6 +36,7 @@ export const tr: Dictionary = {
     minutes: '{n} dk',
     seconds: '{n} sn',
     ms: '{n} ms',
+    perMin: '{n}/dk',
     notRecorded: 'Kaydedilmedi',
     today: 'Bugün',
     yesterday: 'Dün',

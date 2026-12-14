@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- iOS: the status bar now follows the app theme. With a dark app theme on a light phone it was dark
+  on dark. The Symbol Match rate reads "/dk" in Turkish instead of a hard-coded "/min".
 - The launch now continues the native monogram with an 880 ms reveal. Reduce Motion skips it.
   Onboarding uses the same mark. Today and Assess share task symbols, and Today shows the
   calibration count and a more legible reference scale. Tab selection has a visible indicator.
