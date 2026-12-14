@@ -55,7 +55,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint",
-    "check": "npm run typecheck && npm run lint && npm test -- --ci"
+    "test:bridge": "node --test scripts/agents/",
+    "check": "npm run typecheck && npm run lint && npm test -- --ci && npm run test:bridge"
   },
   "private": true,
   "jest": {

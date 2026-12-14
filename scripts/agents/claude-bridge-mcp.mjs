@@ -13,8 +13,15 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
+import { resolveClaudeBin } from './resolve-claude-bin.mjs';
+
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
+// CLAUDE_BIN first, then PATH, then ~/.local/bin/claude and other known locations (see
+// resolve-claude-bin.mjs). Logged to stderr, which MCP clients keep out of the protocol stream.
+const RESOLVED = resolveClaudeBin();
+const CLAUDE_BIN = RESOLVED.bin;
+if (RESOLVED.warning) process.stderr.write(`claude-bridge: ${RESOLVED.warning}\n`);
+process.stderr.write(`claude-bridge: using ${CLAUDE_BIN} (${RESOLVED.source})\n`);
 const TIMEOUT_MS = Number(process.env.CLAUDE_BRIDGE_TIMEOUT_MS || 15 * 60 * 1000);
 
 // Read-only by default: Claude may read the code, inspect git and run the checks.
@@ -86,7 +93,12 @@ function runClaude({ prompt, session_id, allow_edits, model }) {
     child.stderr.on('data', (d) => (stderr += d));
     child.on('error', (err) => {
       clearTimeout(timer);
-      resolve({ isError: true, text: `Could not start Claude Code (${CLAUDE_BIN}): ${err.message}` });
+      resolve({
+        isError: true,
+        text:
+          `Could not start Claude Code (${CLAUDE_BIN}): ${err.message}. ` +
+          `Looked in: ${RESOLVED.tried.join(', ')}. Set CLAUDE_BIN to the absolute path of the claude CLI.`,
+      });
     });
     child.on('close', (code, signal) => {
       clearTimeout(timer);
@@ -97,7 +109,12 @@ function runClaude({ prompt, session_id, allow_edits, model }) {
       try {
         const out = JSON.parse(stdout);
         const footer = out.session_id ? `\n\n[claude session_id: ${out.session_id} — pass it as session_id to continue]` : '';
-        resolve({ isError: Boolean(out.is_error), text: String(out.result ?? '') + footer });
+        const result = String(out.result ?? '');
+        // The standalone CLI has its own login (the desktop app's sign-in does not carry over).
+        const hint = /not logged in/i.test(result)
+          ? `\n\nThe Claude Code CLI at ${CLAUDE_BIN} is not signed in. The owner runs \`${CLAUDE_BIN}\` once in a terminal and uses /login; the bridge never handles credentials.`
+          : '';
+        resolve({ isError: Boolean(out.is_error), text: result + hint + footer });
       } catch {
         resolve({
           isError: code !== 0,

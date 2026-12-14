@@ -96,6 +96,18 @@ worktree is not possible for Codex until that changes. Merged into `main` (fast-
 Simulator: task-screen notes verified (normal demo: symbol_match "first 2 sessions"; steep test
 curve: persisting text); Today note wording fixed after the check. Guide and milestones render.
 
+## Session 2026-12-14 — Codex → Claude bridge fix
+
+Codex got "spawn claude ENOENT": MCP servers start with a minimal PATH. The bridge now resolves
+the CLI through `scripts/agents/resolve-claude-bin.mjs`: `CLAUDE_BIN` first, then PATH, then
+`~/.local/bin/claude` and other known locations. It logs its choice to stderr. `npm run
+test:bridge` runs 9 `node --test` cases, part of `npm run check`. One is an end-to-end run with a
+fake CLI and a minimal PATH.
+
+Live check (minimal PATH, no CLAUDE_BIN): the bridge found `~/.local/bin/claude` and started it.
+The CLI then answered "Not logged in". Its login is separate from the desktop app's.
+**Blocker:** the owner runs `claude` once in a terminal and uses `/login`.
+
 ## Session 2026-12-14 — task-screen fixes, store screenshots, a11y audit
 
 The task screen now shows the domain kicker only when it differs from the title. It also explains

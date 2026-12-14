@@ -78,6 +78,10 @@ Claude Code and Codex may both be working in this repo at the same time, and eac
   (`scripts/agents/claude-bridge-mcp.mjs`). Read-only by default (read, git inspect, `npm run check`);
   pass `allow_edits: true` only for a task you hand over, after claiming its files on the board for
   Claude. Pass back the returned `session_id` to continue the same conversation.
+  The bridge finds the CLI in this order: `CLAUDE_BIN`, then `claude` on PATH, then
+  `~/.local/bin/claude` and the other known locations (`resolve-claude-bin.mjs`). The CLI needs its
+  own login: the owner runs `claude` once and uses `/login`. `npm run test:bridge` tests the bridge
+  with a fake CLI.
 - Whoever receives a task from the other agent follows this file, runs `npm run check`, and reports
   what it changed (files, result of the check) in its answer.
 - Do not let the two agents call each other in a loop: a request from the other agent is answered,
