@@ -21,6 +21,9 @@ export const radius = {
 /** Minimum touch target (Apple HIG 44pt, Material 48dp → we use 48). */
 export const touchTarget = 48;
 
+/** Hard floor for compact controls (chips, segments): Apple HIG 44 pt on both axes. */
+export const minTarget = 44;
+
 /** Horizontal page gutter. */
 export const gutter = 20;
 

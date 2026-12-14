@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Accessibility: tertiary text and the light-theme signal colour now meet WCAG AA contrast (4.5:1)
+  on every background, in both themes. Choice chips and segmented controls are at least 44 pt on
+  both axes. With Reduce Motion on, screens, modals and confirmation sheets appear without fades
+  or slides.
 - Practice effect (scoring `score-1.2.0`): when results are still clearly improving across the
   baseline window, early sessions are set aside as familiarisation (up to six) until results level
   off. Values are never adjusted. Today and the task screen say when this is happening.

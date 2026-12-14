@@ -2,6 +2,21 @@
 
 2026-12-14 · Static review of the main checkout. I inspected routes, shared components and features against AGENTS.md, traced trial timing into the assessment engine, checked English and Turkish copy and calculated token contrast. This was a code review only. I did not run the app or test a device. Paths below are relative to `src/`. A blocker prevents access to information essential to a task.
 
+## Status (2026-12-14, Claude Code)
+
+Fixed:
+- **Contrast.** New values are textTertiary `#5D6674` light and `#8591A1` dark, and signal
+  `#1C7362` light. Each one is at least 4.6:1 on bg, surface and surfaceAlt.
+- **44 pt.** Chips and segments use `minTarget` (44) on both axes.
+- **Reduce Motion.** The stack and modal animations, and the ConfirmSheet fade, are set to `none`
+  when Reduce Motion is on.
+
+Not verified on a device:
+- Reduce Motion behaviour.
+- The 44 pt targets, with VoiceOver.
+
+The remaining rows are still open.
+
 ## Findings
 
 | Severity | File:line | Issue | Suggested fix |

@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
-import { radius, space } from '../tokens/space';
+import { minTarget, radius, space } from '../tokens/space';
 import { Text } from './Text';
 
 interface SegmentedProps<T extends string> {
@@ -30,7 +30,8 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             onPress={() => onChange(o.value)}
             style={{
               flex: 1,
-              minHeight: 40,
+              minHeight: minTarget,
+              minWidth: minTarget,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: radius.sm + 2,

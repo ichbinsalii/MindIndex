@@ -9,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider, useTheme } from '@/design-system';
@@ -28,6 +29,10 @@ const queryClient = new QueryClient({
 
 function Navigator() {
   const { color, scheme } = useTheme();
+  // With Reduce Motion on, screens and modals appear without fades or slides.
+  const reduceMotion = useReducedMotion();
+  const fade = reduceMotion ? 'none' : 'fade';
+  const slide = reduceMotion ? 'none' : 'slide_from_bottom';
   // Strings are read at render time; applying the language before render and keying the
   // navigator on it re-renders every screen in the new language.
   const languagePref = usePreferences((s) => s.language);
@@ -45,19 +50,19 @@ function Navigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: color.bg },
-          animation: 'fade',
+          animation: fade,
         }}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
-        <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="result/[batteryId]" options={{ animation: 'fade' }} />
-        <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
-        <Stack.Screen name="about" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
-        <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: slide }} />
+        <Stack.Screen name="result/[batteryId]" options={{ animation: fade }} />
+        <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: slide }} />
+        <Stack.Screen name="about" options={{ presentation: "modal", animation: slide }} />
+        <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: slide }} />
         <Stack.Screen name="task/[id]" />
-        <Stack.Screen name="guide" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="week" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
+        <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
       </Stack>
     </>
   );

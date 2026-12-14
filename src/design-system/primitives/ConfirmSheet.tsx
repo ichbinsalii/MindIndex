@@ -1,4 +1,5 @@
 import { Modal, Pressable, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../themes/ThemeProvider';
@@ -28,8 +29,9 @@ export function ConfirmSheet({
 }) {
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+    <Modal transparent visible={visible} animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onCancel}>
       <Pressable accessibilityLabel={cancelLabel} onPress={onCancel} style={{ flex: 1, backgroundColor: color.overlay }} />
       <View
         accessibilityViewIsModal

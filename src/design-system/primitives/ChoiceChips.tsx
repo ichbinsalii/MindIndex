@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
-import { radius, space } from '../tokens/space';
+import { minTarget, radius, space } from '../tokens/space';
 import { Text } from './Text';
 
 /** Single-choice chips that wrap — for option sets too long for a segmented control. */
@@ -29,7 +29,9 @@ export function ChoiceChips<T extends string>({
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
             style={{
-              minHeight: 40,
+              minHeight: minTarget,
+              minWidth: minTarget,
+              alignItems: 'center',
               paddingHorizontal: space.md,
               justifyContent: 'center',
               borderRadius: radius.pill,
