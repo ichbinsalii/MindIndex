@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- New "trust blue" palette: a deeper blue for actions, sea green for status and the usual range,
+  warm paper and blue-black night backgrounds. Task stimuli keep their earlier colours.
 - iOS: the status bar now follows the app theme. With a dark app theme on a light phone it was dark
   on dark. The Symbol Match rate reads "/dk" in Turkish instead of a hard-coded "/min".
 - The launch now continues the native monogram with an 880 ms reveal. Reduce Motion skips it.

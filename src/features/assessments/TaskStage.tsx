@@ -64,16 +64,16 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
       style={{
         flex: 1,
         borderRadius: radius.lg,
-        backgroundColor: lit ? color.signal : color.surface,
+        backgroundColor: lit ? color.stimulusLit : color.surface,
         borderWidth: 1,
-        borderColor: lit ? color.signal : color.hairline,
+        borderColor: lit ? color.stimulusLit : color.hairline,
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.md,
       }}
     >
       {lit ? (
-        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: color.onAccent }} />
+        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: color.onStimulus }} />
       ) : snap.feedback ? (
         <>
           <FeedbackLine snap={snap} />
@@ -103,7 +103,7 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
     >
       <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
         {stim === 'go' ? (
-          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: color.accent }} />
+          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: color.stimulusGo }} />
         ) : stim === 'nogo' ? (
           <View
             style={{
@@ -254,8 +254,8 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
             {caption('1–4 s')}
           </View>
           <View style={{ flex: 1 }}>
-            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.signal, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color.onAccent }} />
+            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color.onStimulus }} />
             </View>
             {caption(t('tasks.reaction_time.tapNow'))}
           </View>
@@ -266,7 +266,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <View style={{ height: 96, justifyContent: 'center' }}>
-              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.accent }} />
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.stimulusGo }} />
             </View>
             {caption(t('tasks.sustained_attention.goLabel'))}
           </View>

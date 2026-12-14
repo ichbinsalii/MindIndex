@@ -75,6 +75,8 @@ follows theme, verbal-fluency goal removed, dead analytics switch hidden, docs u
 DECISIONS D-020…D-024, SCORING_SPEC §9.4, KNOWN_ISSUES). Drafts in `docs/release/`: privacy policy
 (TR/EN), store listing + release checklist, device timing protocol; `scripts/check-store-copy.py`.
 
+Palette (2026-12-15): "trust blue" tokens applied (D-030), task stimuli pinned to the earlier colours. Checked on web in both themes. The splash and icon PNGs were not regenerated.
+
 ### Next up
 1. Owner: developer accounts, privacy policy contact/controller + lawyer review, hosting URL.
 2. Real-device timing check (`docs/release/DEVICE_TIMING_PROTOCOL.md`) — needs a physical iPhone/Android.

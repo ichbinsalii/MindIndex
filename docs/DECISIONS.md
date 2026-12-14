@@ -138,6 +138,18 @@ storage failure skip it. A missing layout or image event releases the splash aft
 A second timeout removes an interrupted animation. The renderer only animates opacity and
 transforms. The SVG on the welcome page and the task marks are decorative, with no user data.
 
+## D-030 "Trust blue" palette, with task stimuli fixed
+The owner approved a deeper palette on 2026-12-15 (design canvas, direction C). Actions and the
+brand use a deep blue (light `#2450C8`, dark `#82A8FF`). Status and the usual-range band use the
+existing sea green. Backgrounds are warm paper (`#F6F4EF`) and a blue-black night (`#0A1220`).
+Reasons: blue is the most often preferred colour in cross-country surveys and reads as calm and
+trustworthy. Red, dark yellow/olive and purple are avoided. The colour-psychology evidence is weak,
+so this is a taste decision informed by it, not a measured effect. It replaces the directive's
+dark values with close variants of the same hues. Every text token passes 4.5:1 on bg, surface and
+surfaceAlt in both themes (lowest 4.65:1). Timed tasks draw stimuli from separate `stimulus*` tokens
+pinned to the earlier colours, so a palette change cannot alter what a task shows or break
+comparison with a baseline.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

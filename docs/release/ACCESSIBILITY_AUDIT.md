@@ -4,6 +4,9 @@
 
 ## Status (2026-12-14, Claude Code)
 
+Palette update (2026-12-15, D-030): every text token still passes 4.5:1 on bg, surface and
+surfaceAlt in both themes; the lowest is 4.65:1 (light warning on surfaceAlt).
+
 Fixed:
 - **Contrast.** New values are textTertiary `#5D6674` light and `#8591A1` dark, and signal
   `#1C7362` light. Each one is at least 4.6:1 on bg, surface and surfaceAlt.
