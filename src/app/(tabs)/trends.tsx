@@ -1,5 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,6 +8,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  Row,
   Screen,
   Section,
   Segmented,
@@ -172,6 +172,10 @@ export default function Trends() {
             emptyLabel={t('today.lifestyleEmpty')}
           />
         </View>
+      </Section>
+
+      <Section>
+        <Row label={t('week.trendsRow')} onPress={() => router.push('/week')} />
       </Section>
     </Screen>
   );

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -9,7 +9,7 @@ import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import { Button, Divider, LoadingState, Screen, Section, Segmented, Text, space, touchTarget, useTheme } from '@/design-system';
 import { useAnalytics, useExperiments } from '@/features/data/hooks';
-import { EXPERIMENT_TEMPLATES, type ExperimentKind } from '@/features/experiments/templates';
+import { EXPERIMENT_TEMPLATES, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
 import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { newId } from '@/services/device';
@@ -21,7 +21,8 @@ export default function NewExperiment() {
   const { data: a } = useAnalytics();
   const existing = useExperiments();
   const today = todayLocal();
-  const [kind, setKind] = useState<ExperimentKind | null>(null);
+  const params = useLocalSearchParams<{ kind?: string }>();
+  const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
   const [duration, setDuration] = useState<ExperimentDuration>(14);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);

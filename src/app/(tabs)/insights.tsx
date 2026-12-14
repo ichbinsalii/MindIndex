@@ -77,6 +77,10 @@ export default function Insights() {
         )}
       </Section>
 
+      <Section title={t('guide.title')}>
+        <Row label={t('guide.insightsRow')} detail={t('guide.insightsRowDetail')} onPress={() => router.push('/guide')} />
+      </Section>
+
       <Section title={t('insights.experiments')}>
         <Row
           label={t('insights.experimentsCta')}

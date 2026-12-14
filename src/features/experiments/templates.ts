@@ -15,7 +15,7 @@ export const EXPERIMENT_TEMPLATES = [
 
 export type ExperimentKind = (typeof EXPERIMENT_TEMPLATES)[number]['kind'];
 
-export function isExperimentKind(k: string): k is ExperimentKind {
+export function isExperimentKind(k: string | undefined): k is ExperimentKind {
   return EXPERIMENT_TEMPLATES.some((x) => x.kind === k);
 }
 

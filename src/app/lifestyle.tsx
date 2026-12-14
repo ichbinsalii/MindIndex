@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -43,15 +43,17 @@ export default function LifestyleScreen() {
   const date = todayLocal();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['lifestyle-day', date], queryFn: () => lifestyleRepo.get(date) });
-  const [log, setLog] = useState<LifestyleLog | null>(null);
+  // Edits start from the stored log (or an empty one) once it has loaded; no effect needed.
+  const [edits, setEdits] = useState<LifestyleLog | null>(null);
+  const [blank] = useState(() => emptyLog(date, new Date().toISOString()));
+  const log: LifestyleLog | null = edits ?? (q.isSuccess ? (q.data ?? blank) : null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    if (q.isSuccess && !log) setLog(q.data ?? emptyLog(date, new Date().toISOString()));
-  }, [q.isSuccess, q.data, log, date]);
-
-  const set = (k: LifestyleVariable, v: number | null) => setLog((l) => (l ? { ...l, [k]: v } : l));
+  const set = (k: LifestyleVariable, v: number | null) => setEdits((l) => {
+    const base = l ?? log;
+    return base ? { ...base, [k]: v } : base;
+  });
 
   const save = async () => {
     if (!log) return;

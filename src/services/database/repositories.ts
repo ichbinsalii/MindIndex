@@ -224,6 +224,7 @@ export const sessionsRepo = {
     await db.runAsync('DELETE FROM lifestyle_logs WHERE is_demo = 1');
     await db.runAsync('DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1)');
     await db.runAsync('DELETE FROM personal_experiments WHERE is_demo = 1');
+    await db.runAsync('DELETE FROM run_checks WHERE is_demo = 1');
   },
 
   async countDemo(): Promise<number> {
@@ -415,6 +416,55 @@ export const experimentsRepo = {
   },
 };
 
+export type CheckFocus = 'focused' | 'some' | 'distracted';
+export type CheckSetting = 'quiet' | 'some' | 'noisy';
+/** Self-reported state before a battery. Context only: scoring never reads it. */
+export interface RunCheck {
+  batteryId: string;
+  localDate: string;
+  focus: CheckFocus | null;
+  setting: CheckSetting | null;
+  createdAtUtc: string;
+  isDemo: boolean;
+}
+interface RunCheckRow {
+  battery_id: string;
+  local_date: string;
+  focus: CheckFocus | null;
+  setting: CheckSetting | null;
+  created_at_utc: string;
+  is_demo: number;
+}
+const rowToCheck = (r: RunCheckRow): RunCheck => ({
+  batteryId: r.battery_id,
+  localDate: r.local_date,
+  focus: r.focus,
+  setting: r.setting,
+  createdAtUtc: r.created_at_utc,
+  isDemo: r.is_demo === 1,
+});
+
+export const runChecksRepo = {
+  async get(batteryId: string): Promise<RunCheck | null> {
+    const db = await getDb();
+    const r = await db.getFirstAsync<RunCheckRow>('SELECT * FROM run_checks WHERE battery_id = ?', batteryId);
+    return r ? rowToCheck(r) : null;
+  },
+  async save(c: RunCheck): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT INTO run_checks (battery_id, local_date, focus, setting, created_at_utc, is_demo) VALUES (?,?,?,?,?,?)
+       ON CONFLICT (battery_id) DO UPDATE SET focus = excluded.focus, setting = excluded.setting`,
+      c.batteryId,
+      c.localDate,
+      c.focus,
+      c.setting,
+      c.createdAtUtc,
+      c.isDemo ? 1 : 0,
+    );
+  },
+};
+
 export const profileRepo = {
   async get(): Promise<UserProfile | null> {
     const db = await getDb();
@@ -480,6 +530,7 @@ export async function exportAll(): Promise<Record<string, unknown>> {
     experimentDays: await db.getAllAsync(
       `SELECT d.* FROM experiment_days d JOIN personal_experiments e ON e.id = d.experiment_id WHERE e.is_demo = 0`,
     ),
+    runChecks: (await db.getAllAsync<RunCheckRow>('SELECT * FROM run_checks WHERE is_demo = 0')).map(rowToCheck),
     consentRecords: await db.getAllAsync('SELECT * FROM consent_records'),
   };
 }

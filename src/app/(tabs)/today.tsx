@@ -16,9 +16,12 @@ import {
   space,
 } from '@/design-system';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
+import { useMilestones } from '@/features/dashboard/Milestones';
+import { guideSuggestion } from '@/features/guide/suggestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
-import { useAnalytics, useAssociations, useLifestyleLogs } from '@/features/data/hooks';
+import { useAnalytics, useAssociations, useLifestyleLogs, useSessions } from '@/features/data/hooks';
+import { buildWeeklySummary, weekStartOf } from '@/features/analytics/weeklySummary';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, lower, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -28,6 +31,8 @@ import { addDays, greetingKey } from '@/utils/time';
 export default function Today() {
   const { data: a, isLoading, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
+  const sessions = useSessions();
+  const milestones = useMilestones();
   const assoc = useAssociations();
   const demo = usePreferences((s) => s.demoMode);
   const now = new Date();
@@ -51,6 +56,10 @@ export default function Today() {
     return { date, value: c && c.status === 'ok' ? c.index : null };
   });
   const topPattern = assoc?.analysis.tested.filter((x) => x.reportable).sort((x, y) => Math.abs(y.rho) - Math.abs(x.rho))[0];
+  const suggestion = guideSuggestion(a);
+  const lastWeekStart = addDays(weekStartOf(a.today), -7);
+  const lastWeek =
+    sessions.data && logs.data ? buildWeeklySummary(a, sessions.data, logs.data, lastWeekStart) : null;
   const startDaily = () => router.push({ pathname: '/assessment/[mode]', params: { mode: 'daily' } });
 
   return (
@@ -126,12 +135,26 @@ export default function Today() {
           <Text variant="bodySm" tone="secondary">
             {t('today.doneTodayBody')}
           </Text>
+          {milestones
+            ?.filter((m) => m.date === a.today)
+            .map((m) => (
+              <Text key={m.id} variant="caption" tone="tertiary">
+                {t('milestones.todayNote', { name: t(`milestones.${m.id}`) })}
+              </Text>
+            ))}
         </View>
       ) : (
         <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} disabled={demo} />
       )}
 
       <Section title={t('today.domains')}>
+        {suggestion ? (
+          <Row
+            label={t('guide.suggestionCta', { domain: lower(t(`domains.${suggestion.domain}`)) })}
+            detail={t('guide.suggestion', { n: suggestion.belowDays, m: suggestion.scoredDays })}
+            onPress={() => router.push({ pathname: '/guide/[domain]', params: { domain: suggestion.domain } })}
+          />
+        ) : null}
         {BATTERY_ORDER.map((id) => {
           const task = a.tasks[id];
           const s = task.todaySession;
@@ -150,7 +173,7 @@ export default function Today() {
               label={t(`domains.${task.domain}`)}
               detail={detail}
               value={value !== undefined ? formatTaskValue(id, value) : '—'}
-              onPress={() => router.push({ pathname: '/(tabs)/trends', params: { focus: id } })}
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id } })}
             />
           );
         })}
@@ -164,6 +187,17 @@ export default function Today() {
             formatDay={(d) => formatDate(d, { weekday: 'narrow' })}
             accessibilityLabel={week.map((d) => `${formatDate(d.date)}: ${d.value ?? t('trends.inspectEmpty')}`).join(', ')}
           />
+          {lastWeek && lastWeek.checkInDays > 0 ? (
+            <Row
+              label={t('week.todayRow')}
+              detail={
+                lastWeek.compositeMedian !== null
+                  ? t('week.todayRowDetail', { n: lastWeek.checkInDays, m: lastWeek.compositeMedian })
+                  : t('week.todayRowDetailNoIndex', { n: lastWeek.checkInDays })
+              }
+              onPress={() => router.push({ pathname: '/week', params: { start: lastWeekStart } })}
+            />
+          ) : null}
         </Section>
       ) : null}
 

@@ -10,14 +10,17 @@ import { NBACK_CONFIG } from '@/core/assessment-engine/tasks/workingMemory';
 import { symbolMapping } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId, AssessmentMode, TrialPlan } from '@/core/assessment-engine/types';
 import { Button, Divider, Text, gutter, space, useTheme } from '@/design-system';
+import { PreCheck } from '@/features/assessments/PreCheck';
 import { TaskIntroVisual, TaskStage } from '@/features/assessments/TaskStage';
 import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
 import { t } from '@/i18n';
+import { runChecksRepo, type CheckFocus, type CheckSetting } from '@/services/database/repositories';
 import { newId, randomSeed } from '@/services/device';
+import { todayLocal } from '@/utils/time';
 
-type BatteryStage = 'run' | 'interrupted' | 'saving' | 'error';
+type BatteryStage = 'check' | 'run' | 'interrupted' | 'saving' | 'error';
 
 const MODES: AssessmentMode[] = ['daily', 'full', 'single'];
 const TASK_IDS = Object.keys(TASKS) as AssessmentId[];
@@ -27,7 +30,7 @@ export default function AssessmentScreen() {
   const mode: AssessmentMode = MODES.includes(params.mode as AssessmentMode) ? (params.mode as AssessmentMode) : 'daily';
   const single = TASK_IDS.includes(params.task as AssessmentId) ? (params.task as AssessmentId) : undefined;
   const order = useMemo(() => batteryFor(mode, single), [mode, single]);
-  const batteryId = useRef(mode === 'single' ? null : newId()).current;
+  const [batteryId] = useState(() => (mode === 'single' ? null : newId()));
 
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
@@ -35,16 +38,18 @@ export default function AssessmentScreen() {
   const sessions = useSessions();
 
   const [taskIdx, setTaskIdx] = useState(0);
-  const [stage, setStage] = useState<BatteryStage>('run');
+  // Batteries start with the optional self-check; single-task practice runs go straight in.
+  const [stage, setStage] = useState<BatteryStage>(() => (mode === 'single' ? 'run' : 'check'));
   const [plan, setPlan] = useState<TrialPlan<unknown> | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const savedIds = useRef<string[]>([]);
 
   const taskId = order[taskIdx];
 
-  useEffect(() => {
-    if (taskId) setPlan(TASKS[taskId].buildPlan(randomSeed(), mode));
-  }, [taskId, mode]);
+  // Derived state: a new plan (fresh seed) whenever the battery moves to another task.
+  if (taskId && plan?.assessmentId !== taskId) {
+    setPlan(TASKS[taskId].buildPlan(randomSeed(), mode));
+  }
 
   if (!taskId) {
     return null;
@@ -97,6 +102,15 @@ export default function AssessmentScreen() {
     }
   };
 
+  const finishCheck = (answers: { focus: CheckFocus | null; setting: CheckSetting | null } | null) => {
+    setStage('run');
+    if (answers && batteryId) {
+      void runChecksRepo
+        .save({ batteryId, localDate: todayLocal(), ...answers, createdAtUtc: new Date().toISOString(), isDemo: false })
+        .catch(() => undefined); // context only: a failed save must not block the run
+    }
+  };
+
   const restartTask = () => {
     setPlan(TASKS[taskId].buildPlan(randomSeed(), mode));
     setStage('run');
@@ -126,7 +140,9 @@ export default function AssessmentScreen() {
       </View>
 
       <View style={{ flex: 1, paddingHorizontal: gutter, paddingTop: space.md }}>
-        {stage === 'run' && plan && plan.assessmentId === taskId ? (
+        {stage === 'check' ? (
+          <PreCheck onDone={finishCheck} />
+        ) : stage === 'run' && plan && plan.assessmentId === taskId ? (
           <TaskRun
             key={plan.seed}
             plan={plan}

@@ -50,9 +50,12 @@ export function TrendChart({
   const padY = 14;
 
   const values = points.map((p) => p.value).filter((v): v is number => v !== null);
+  const valuesKey = values.join(',');
+  const bandLo = band?.lo;
+  const bandHi = band?.hi;
   const domain = useMemo(() => {
-    const all = [...values];
-    if (band) all.push(band.lo, band.hi);
+    const all = valuesKey ? valuesKey.split(',').map(Number) : [];
+    if (bandLo !== undefined && bandHi !== undefined) all.push(bandLo, bandHi);
     if (!all.length) return null;
     let lo = Math.min(...all);
     let hi = Math.max(...all);
@@ -62,7 +65,7 @@ export function TrendChart({
     }
     const pad = (hi - lo) * 0.12;
     return { lo: lo - pad, hi: hi + pad };
-  }, [values.join(','), band?.lo, band?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [valuesKey, bandLo, bandHi]);
 
   const n = points.length;
   const x = (i: number) => padX + (n <= 1 ? (width - 2 * padX) / 2 : (i * (width - 2 * padX)) / (n - 1));

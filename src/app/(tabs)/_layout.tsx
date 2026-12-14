@@ -8,11 +8,12 @@ import { t } from '@/i18n';
 export default function TabsLayout() {
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
-  const icon =
-    (Icon: typeof Sun) =>
-    ({ color: c, focused }: { color: unknown; focused: boolean }) => (
-      <Icon size={22} color={String(c)} strokeWidth={focused ? 2.2 : 1.7} />
-    );
+  const icon = (Icon: typeof Sun) => {
+    function TabIcon({ color: c, focused }: { color: unknown; focused: boolean }) {
+      return <Icon size={22} color={String(c)} strokeWidth={focused ? 2.2 : 1.7} />;
+    }
+    return TabIcon;
+  };
   return (
     <Tabs
       screenOptions={{

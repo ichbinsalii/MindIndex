@@ -15,6 +15,7 @@ import {
   ToggleRow,
   space,
 } from '@/design-system';
+import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { seedDemo } from '@/features/demo/seedDemo';
 import { t, type LanguagePreference } from '@/i18n';
 import { ensureReminderPermission, formatTime, parseTime, remindersSupported } from '@/services/notifications/reminders';
@@ -141,6 +142,8 @@ export default function Profile() {
           </Text>
         ) : null}
       </Section>
+
+      <MilestonesSection />
 
       <Section title={t('profile.baseline')}>
         <Row

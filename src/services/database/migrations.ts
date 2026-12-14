@@ -114,6 +114,17 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (experiment_id, local_date)
   );
   `,
+  // v3 — pre-run self-check (context only; never read by scoring).
+  `
+  CREATE TABLE run_checks (
+    battery_id TEXT PRIMARY KEY,
+    local_date TEXT NOT NULL,
+    focus TEXT CHECK (focus IN ('focused','some','distracted')),
+    setting TEXT CHECK (setting IN ('quiet','some','noisy')),
+    created_at_utc TEXT NOT NULL,
+    is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0,1))
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

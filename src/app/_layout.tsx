@@ -55,6 +55,9 @@ function Navigator() {
         <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="about" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="task/[id]" />
+        <Stack.Screen name="guide" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="week" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </>
   );

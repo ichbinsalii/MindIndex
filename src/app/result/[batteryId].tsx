@@ -7,7 +7,7 @@ import { Button, Divider, ErrorState, LoadingState, Screen, Section, Tag, Text, 
 import { formatTaskValue } from '@/features/analytics/format';
 import { useAnalytics } from '@/features/data/hooks';
 import { t } from '@/i18n';
-import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
+import { runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
 import { formatHour } from '@/utils/time';
 
 const REASONS = [
@@ -40,6 +40,11 @@ export default function Result() {
       }
       return sessionsRepo.byBattery(batteryId ?? '');
     },
+  });
+  const check = useQuery({
+    queryKey: ['runCheck', batteryId],
+    queryFn: () => runChecksRepo.get(batteryId ?? ''),
+    enabled: !!batteryId && !batteryId.startsWith('session:'),
   });
   const { data: a } = useAnalytics();
   const close = () => router.replace('/(tabs)/today');
@@ -115,6 +120,23 @@ export default function Result() {
           <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
             {t('result.notPenalised')}
           </Text>
+        ) : null}
+        {check.data && (check.data.focus || check.data.setting) ? (
+          <View style={{ marginTop: space.sm, gap: 2 }}>
+            <Text variant="bodySm" tone="secondary">
+              {t('check.resultNote', {
+                items: [
+                  check.data.focus ? t(`check.resultFocus.${check.data.focus}`) : null,
+                  check.data.setting ? t(`check.resultSetting.${check.data.setting}`) : null,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              })}
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              {t('check.resultCaveat')}
+            </Text>
+          </View>
         ) : null}
       </Section>
 

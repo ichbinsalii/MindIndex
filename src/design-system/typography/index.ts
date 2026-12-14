@@ -21,7 +21,8 @@ export const textVariants = {
   /** Secondary large figure. */
   figureSm: { fontFamily: fontFamily.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.5 },
   /** Screen title. */
-  title: { fontFamily: fontFamily.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.4 },
+  // Line height ≥ 1.2× keeps accents above capitals (Turkish İ, Ö, Ü) from being clipped on iOS.
+  title: { fontFamily: fontFamily.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.4 },
   /** Onboarding statement. */
   statement: { fontFamily: fontFamily.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.3 },
   heading: { fontFamily: fontFamily.uiMedium, fontSize: 17, lineHeight: 22, fontWeight: '600' },

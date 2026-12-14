@@ -58,3 +58,22 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 3. Device run (needs Xcode or Android SDK): SQLCipher, SecureStore, timing, reminders, a scored battery.
 4. Weekly personal summary (directive §17), then Milestone 5 (Supabase sync) — needs credentials.
 5. Remove the dev-only `globalThis.__mindindexRunner` hook once a proper E2E harness (Maestro) exists.
+
+## Session 2026-12-14 — A-list (uncommitted work now committed)
+
+Done: ESLint + CI lint, weekly summary (/week), pre-test quick check (migration v3 `run_checks`),
+milestones (Profile), static guide (/guide, no expert line, Today suggestion when ≥3 of ≥4 scored
+days in 7 are below usual), task detail (/task/[id]). Title lineHeight 40→44 (fixes clipped Turkish İ).
+
+Verified on iOS simulator (iPhone 18 Pro): onboarding TR, pre-check, Today greeting İ, daily reminder
+permission + scheduling (system log "Added notification request"), demo mode, Last-week row, /week.
+Build: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --no-bundler --device <UDID>`.
+
+### Next up
+1. Simulator check: /guide, /guide/[domain], sources, /task/[id], Profile milestones (demo mode).
+2. Hide task label in assessment header during pre-check.
+3. Docs: CHANGELOG, DECISIONS (guide static/no expert line; pre-check context only; cumulative
+   milestones; ESLint), SCORING_SPEC §9.4 guide thresholds, KNOWN_ISSUES (dark splash, blank app icon,
+   verbal-fluency onboarding goal not measured, TR guide copy needs native review, Ciria 2023 erratum,
+   duplicate "Scharfen et al. 2018" labels, timing on real device).
+4. Open owner decision: test diversification (fixed core + optional modules) — do not implement yet.
