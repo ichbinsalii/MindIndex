@@ -103,6 +103,7 @@ export const tr: Dictionary = {
     indexLabel: 'MindIndex',
     indexCaption: '100 senin referans düzeyin. 10 puan, günden güne tipik bir dalgalanma kadardır.',
     learning: 'Bazı testler pratik yaptıkça hâlâ kolaylaşıyordu; bu yüzden oradaki değişimin bir kısmı teste alışmayı yansıtıyor olabilir. Ayrıntılar her testin sayfasında.',
+    calibrationDays: '{done} / {total} gün',
     establishing: 'Kişisel referans düzeyin oluşturuluyor',
     establishingBody: 'MindIndex’in görünmesi için farklı günlerde {n} oturum daha gerekiyor.',
     provisional: 'Geçici referans düzeyi',

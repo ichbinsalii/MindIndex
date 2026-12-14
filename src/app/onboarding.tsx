@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { ArrowRight, Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandMark } from '@/components/BrandMark';
-import { Button, ChoiceChips, Divider, Stepper, Text, gutter, radius, space, useTheme } from '@/design-system';
+import { DEFAULT_BASELINE_CONFIG } from '@/core/scoring-engine';
+import { BrandMark, Imprint } from '@/components/BrandMark';
+import { Button, ChoiceChips, Divider, Stepper, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
@@ -49,20 +50,27 @@ function OnboardingContent() {
 
   const next = () => setStep((s) => Math.min(STEPS - 1, s + 1));
   const entering = reduceMotion ? undefined : FadeIn.duration(320);
-  const exiting = reduceMotion ? undefined : FadeOut.duration(120);
 
   let body: React.ReactNode;
   switch (step) {
     case 0:
       body = (
-        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: space.xxl }}>
-          <BrandMark size={34} color={color.text} nodeColor={color.signal} />
-          <Text variant="statement" style={{ marginTop: space.xl }} accessibilityRole="header">
-            {t('onboarding.s1Title')}
-          </Text>
-          <Text variant="statement" tone="accent" style={{ fontFamily: 'InstrumentSerif_400Regular_Italic' }}>
-            {t('onboarding.s1Accent')}
-          </Text>
+        <View style={{ flexGrow: 1, justifyContent: 'space-between', paddingBottom: space.xl }}>
+          <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }}>
+            <BrandMark size={44} />
+            <Text variant="label" style={{ letterSpacing: 3 }}>{t('brand.name').toUpperCase()}</Text>
+          </View>
+          <View style={{ marginHorizontal: -gutter, marginVertical: space.lg }}>
+            <Imprint />
+          </View>
+          <View>
+            <Text variant="cover" accessibilityRole="header">
+              {t('onboarding.s1Title')}
+            </Text>
+            <Text variant="cover" tone="accent" style={{ fontFamily: fontFamily.displayItalic, marginTop: space.xs }}>
+              {t('onboarding.s1Accent')}
+            </Text>
+          </View>
         </View>
       );
       break;
@@ -113,7 +121,7 @@ function OnboardingContent() {
                     >
                       {on ? <Check size={15} color={color.onAccent} strokeWidth={3} /> : null}
                     </View>
-                    <Text variant="body">{t(`onboarding.goals.${g}`)}</Text>
+                    <Text variant="body" style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
                   </Pressable>
                 </View>
               );
@@ -208,22 +216,23 @@ function OnboardingContent() {
   const optional = step === 3 || step === 4;
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>
+    <View style={{ flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center', backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, minHeight: 52, gap: space.md }}>
         <View
-          style={{ flex: 1, flexDirection: 'row', gap: 4 }}
+          style={{ flex: 1, flexDirection: 'row', gap: space.xxs }}
           accessibilityLabel={t('common.of', { a: step + 1, b: STEPS })}
           accessibilityRole="progressbar"
         >
           {Array.from({ length: STEPS }, (_, i) => (
             <View
               key={i}
-              style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: i <= step ? color.text : color.hairline }}
+              style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: i <= step ? color.accent : color.hairline }}
             />
           ))}
         </View>
         {step > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => setStep((s) => s - 1)} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => setStep((s) => s - 1)}
+            style={{ minHeight: minTarget, minWidth: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
             <Text variant="label" tone="secondary">
               {t('common.back')}
             </Text>
@@ -231,10 +240,11 @@ function OnboardingContent() {
         ) : null}
       </View>
       <ScrollView
+        key={step}
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter }}
         keyboardShouldPersistTaps="handled"
       >
-        <Animated.View key={step} entering={entering} exiting={exiting} style={{ flex: 1 }}>
+        <Animated.View entering={entering} style={{ flexGrow: 1 }}>
           {body}
         </Animated.View>
       </ScrollView>
@@ -246,7 +256,8 @@ function OnboardingContent() {
           </>
         ) : (
           <>
-            <Button label={t('common.continue')} onPress={next} />
+            <Button label={t('common.continue')} onPress={next}
+              trailing={<ArrowRight size={20} color={color.onAccent} strokeWidth={1.8} />} />
             {optional ? <Button kind="quiet" label={t('common.skip')} onPress={next} /> : null}
           </>
         )}
@@ -257,7 +268,7 @@ function OnboardingContent() {
 
 function Statement({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: space.xl }}>
+    <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingVertical: space.xl }}>
       <Text variant="statement" accessibilityRole="header">
         {title}
       </Text>
@@ -324,12 +335,13 @@ function PairedTraces() {
   );
 }
 
-/** Seven tally marks, the first filled — calibration as counting, not as a loading bar. */
+/** Illustration only. Use the same initial target as Today. */
 function CalibrationTally() {
   const { color } = useTheme();
+  const { familiarizationSessions, minSessions } = DEFAULT_BASELINE_CONFIG;
   return (
-    <View style={{ flexDirection: 'row', gap: 10, marginTop: space.xl }} aria-hidden>
-      {Array.from({ length: 7 }, (_, i) => (
+    <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }} aria-hidden>
+      {Array.from({ length: familiarizationSessions + minSessions }, (_, i) => (
         <View
           key={i}
           style={{
@@ -337,7 +349,6 @@ function CalibrationTally() {
             height: 28,
             borderRadius: 2,
             backgroundColor: i === 0 ? color.accent : color.hairline,
-            transform: [{ rotate: i === 6 ? '0deg' : '0deg' }],
           }}
         />
       ))}

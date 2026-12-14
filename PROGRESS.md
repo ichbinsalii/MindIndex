@@ -186,8 +186,27 @@ calibration, measurement timing or version changes.
 - CoreSimulatorService refused the connection in this workspace. No native UI or screen-reader
   run of this revision. Earlier simulator results refer to earlier builds.
 
+## Session 2026-12-14 — Launch and mobile interface
+
+The launch continues the existing monogram in both themes. An 880 ms animation draws out
+the line motif, clears the wordmark and reveals the current route. It can be dismissed and
+skips on Reduce Motion or a storage failure. The storage gate remains authoritative.
+
+The welcome page uses the same artwork with a typographic title. Steps reset scroll position,
+and the Back action has a larger target. Today shows calibration counts, finer scale ticks
+and distinct symbols shared with Assess. The tab bar marks selection by shape and color.
+No score, assessment duration, data schema, dependency or network changes.
+
+Baseline passed with 313 Jest and 12 bridge tests. Integrated checks passed with 320 Jest
+and 12 bridge tests, type checking, lint and both native JS exports. Web checks covered
+Turkish onboarding, Today and Assess, the light demo and dark empty states, 320, 375 and
+390 px layouts and the launch transition. A wide-screen check led to a 540 px welcome
+page width limit. The standalone HTML preview includes replay and theme controls.
+The integration branch contains this change on top of a4bd388. The separate Desktop
+checkout retains the earlier accessibility edits. Use only the matching cumulative patch.
+
 ### Next up
-1. Verify cold upgrade and accessibility on iOS and Android using disposable test data. Follow
+1. Check native splash handoff per docs/TESTING.md. Verify cold upgrade and accessibility on iOS and Android using disposable test data. Follow
    docs/release/ACCESSIBILITY_AUDIT.md for traversal, focus, spoken labels, save failures,
    maximum text size and Reduce Motion. Timed nonvisual measurement remains unvalidated.
 2. Owner release work remains separate. See docs/release/BUILD.md and the privacy policy checklist.

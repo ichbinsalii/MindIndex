@@ -7,18 +7,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LaunchReveal } from '@/components/LaunchReveal';
 import { ThemeProvider, useTheme } from '@/design-system';
 import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage } from '@/i18n';
 import { applyReminder } from '@/services/notifications/reminders';
 import { usePreferences } from '@/stores/preferences';
 
-void SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +33,8 @@ function Navigator() {
   const { color, scheme } = useTheme();
   // With Reduce Motion on, screens and modals appear without fades or slides.
   const reduceMotion = useReducedMotion();
+  const [storageFailed, setStorageFailed] = useState(false);
+  const skipLaunch = useCallback(() => setStorageFailed(true), []);
   const fade = reduceMotion ? 'none' : 'fade';
   const slide = reduceMotion ? 'none' : 'slide_from_bottom';
   // Strings are read at render time; applying the language before render and keying the
@@ -46,7 +49,7 @@ function Navigator() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <StorageGate>
+      <StorageGate onFailure={skipLaunch}>
         <Stack
           key={language}
           screenOptions={{
@@ -67,6 +70,7 @@ function Navigator() {
           <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
         </Stack>
       </StorageGate>
+      <LaunchReveal skip={storageFailed} />
     </>
   );
 }
@@ -75,10 +79,6 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic });
   const hydrated = usePreferences((s) => s.hydrated);
   const ready = (fontsLoaded || !!fontError) && hydrated;
-
-  useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
 
   if (!ready) return null;
   return (

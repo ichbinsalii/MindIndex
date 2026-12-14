@@ -3,7 +3,8 @@ import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId, AssessmentMode } from '@/core/assessment-engine/types';
-import { Button, Row, Screen, Section, Text, space } from '@/design-system';
+import { Button, Divider, Row, Screen, Section, Text, space } from '@/design-system';
+import { TaskMark } from '@/features/dashboard/TaskMark';
 import { useAnalytics } from '@/features/data/hooks';
 import { t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -22,8 +23,9 @@ export default function Assess() {
         </Text>
       ) : null}
 
-      <View style={{ gap: space.xs, paddingTop: space.sm }}>
-        <Text variant="heading">{t('assess.dailyTitle')}</Text>
+      <Divider />
+      <View style={{ gap: space.xs, paddingTop: space.md }}>
+        <Text variant="statement">{t('assess.dailyTitle')}</Text>
         <Text variant="bodySm" tone="secondary">
           {t('assess.dailyBody')}
         </Text>
@@ -53,17 +55,15 @@ export default function Assess() {
           {t('assess.singleBody')}
         </Text>
         {BATTERY_ORDER.map((id, i) => (
-          <Row
-            key={id}
-            leading={
-              <Text variant="metricSm" tone="tertiary" style={{ width: 22 }}>
-                {String(i + 1).padStart(2, '0')}
-              </Text>
-            }
-            label={t(`tasks.${id}.name`)}
-            detail={t(`tasks.${id}.short`)}
-            onPress={demo ? undefined : () => start('single', id)}
-          />
+          <View key={id}>
+            {i > 0 && <Divider inset={44} />}
+            <Row
+              leading={<TaskMark id={id} />}
+              label={t(`tasks.${id}.name`)}
+              detail={t(`tasks.${id}.short`)}
+              onPress={demo ? undefined : () => start('single', id)}
+            />
+          </View>
         ))}
       </Section>
 

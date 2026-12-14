@@ -8,6 +8,7 @@
 | Storage | The SQLCipher fixture passes on macOS. Real Keychain/Keystore recovery, app restarts on both platforms and interrupted exports still need native checks. | Pending |
 | Web | In a hidden/background browser tab, timers and animation frames are throttled; many trials become `timing_unstable` and runs are (correctly) not scored. | Dev only |
 | Accessibility | Untimed examples and chart lists are available. Timed visual tasks have no validated nonvisual equivalent. Assistive input is not marked separately. Check navigation, announcements, largest text sizes and modal focus on both platforms. | Device checks pending |
+| Launch | The new launch motion has been inspected on mobile web. Native splash alignment, OS and saved theme mismatch, and cold launches with Reduce Motion still need device checks. | Pending |
 | Native | Runs on the iOS simulator (2026-12-14): SQLCipher DB opens, onboarding, battery, demo data. Haptics, AppState backgrounding and timing still need a physical device (`docs/release/DEVICE_TIMING_PROTOCOL.md`). | 🟡 needs device run |
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
 | Baseline | Practice effect: familiarisation is extended while a learning trend is visible (up to 6 sessions), but values are never corrected. Threshold (1 scale unit) and cap (6) are assumptions; per-task learning curves need pilot data. | By design until evidence supports more |

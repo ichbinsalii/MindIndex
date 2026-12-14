@@ -23,6 +23,7 @@ export const textVariants = {
   /** Screen title. */
   // Line height ≥ 1.2× keeps accents above capitals (Turkish İ, Ö, Ü) from being clipped on iOS.
   title: { fontFamily: fontFamily.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.4 },
+  cover: { fontFamily: fontFamily.display, fontSize: 42, lineHeight: 50, letterSpacing: -0.5 },
   /** Onboarding statement. */
   statement: { fontFamily: fontFamily.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.3 },
   heading: { fontFamily: fontFamily.uiMedium, fontSize: 17, lineHeight: 22, fontWeight: '600' },

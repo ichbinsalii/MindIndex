@@ -5,6 +5,7 @@ import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import { TASK_SCORING } from '@/core/scoring-engine';
 import {
   Button,
+  Divider,
   ErrorState,
   LoadingState,
   Row,
@@ -15,6 +16,8 @@ import {
   WeekStrip,
   space,
 } from '@/design-system';
+import { BrandMark } from '@/components/BrandMark';
+import { TaskMark } from '@/features/dashboard/TaskMark';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { useMilestones } from '@/features/dashboard/Milestones';
 import { guideSuggestion } from '@/features/guide/suggestion';
@@ -66,7 +69,7 @@ export default function Today() {
     <Screen
       kicker={kicker}
       title={t(`today.${greetingKey(now.getHours())}`)}
-      accessory={<DemoBadge />}
+      accessory={demo ? <DemoBadge /> : <BrandMark size={56} />}
       onRefresh={refetch}
       bottomInset={false}
     >
@@ -76,18 +79,21 @@ export default function Today() {
         </Text>
       ) : null}
 
-      {/* Hero */}
+      <Divider />
       <View style={{ paddingTop: space.md, paddingBottom: space.lg }}>
         {calibrating ? (
           <>
-            <Text variant="label" tone="secondary">
-              {t('today.indexLabel')}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <Text variant="label" tone="secondary" style={{ letterSpacing: 2 }}>{t('brand.name').toUpperCase()}</Text>
+              <Text variant="metricSm" tone="accent" aria-hidden>
+                {t('today.calibrationDays', { done: a.calibrationDone, total: a.calibrationRequired })}
+              </Text>
+            </View>
             <Text variant="statement" style={{ marginTop: space.xs }}>
               {t('today.establishing')}
             </Text>
             <CalibrationTally done={a.calibrationDone} required={a.calibrationRequired} />
-            <Text variant="bodySm" tone="secondary" style={{ marginTop: space.sm }}>
+            <Text variant="bodySm" tone="secondary">
               {t('today.establishingBody', { n: a.calibrationRemaining })}
             </Text>
           </>
@@ -173,14 +179,17 @@ export default function Today() {
           const tod = task.todayTimeOfDay;
           const detail = tod?.status === 'ok' && tod.unusual ? `${base} · ${t('timeOfDay.unusualShort')}` : base;
           return (
-            <Row
-              key={id}
-              label={t(`domains.${task.domain}`)}
-              detail={detail}
-              value={value !== undefined ? formatTaskValue(id, value) : '—'}
-              valueLabel={value !== undefined ? formatTaskValue(id, value) : t('spoken.noValue')}
-              onPress={() => router.push({ pathname: '/task/[id]', params: { id } })}
-            />
+            <View key={id}>
+              {id !== BATTERY_ORDER[0] ? <Divider inset={44} /> : null}
+              <Row
+                leading={<TaskMark id={id} />}
+                label={t(`domains.${task.domain}`)}
+                detail={detail}
+                value={value !== undefined ? formatTaskValue(id, value) : '—'}
+                valueLabel={value !== undefined ? formatTaskValue(id, value) : t('spoken.noValue')}
+                onPress={() => router.push({ pathname: '/task/[id]', params: { id } })}
+              />
+            </View>
           );
         })}
       </Section>

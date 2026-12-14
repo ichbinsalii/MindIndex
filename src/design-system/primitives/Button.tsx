@@ -15,6 +15,7 @@ interface ButtonProps {
   /** Secondary line under the label (primary buttons only). */
   meta?: string;
   icon?: ReactNode;
+  trailing?: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
@@ -29,6 +30,7 @@ export function Button({
   kind = 'primary',
   meta,
   icon,
+  trailing,
   disabled,
   loading,
   accessibilityHint,
@@ -37,7 +39,7 @@ export function Button({
 }: ButtonProps) {
   const { color } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const stack = !!meta && (fontScale > 1.15 || width < 360);
+  const stack = !!meta && (fontScale > 1.05 || width < 420);
   const isPrimary = kind === 'primary';
   const bg = isPrimary ? color.accent : 'transparent';
   const fg = isPrimary ? 'onAccent' : kind === 'secondary' ? 'primary' : 'accent';
@@ -65,7 +67,7 @@ export function Button({
           flexDirection: stack ? 'column' : 'row',
           alignItems: stack ? 'flex-start' : 'center',
           paddingVertical: space.xs,
-          justifyContent: meta && !stack ? 'space-between' : 'center',
+          justifyContent: (meta || trailing) && !stack ? 'space-between' : 'center',
           opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
         },
         style,
@@ -77,12 +79,13 @@ export function Button({
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
             {icon}
-            <Text variant="heading" tone={fg}>
+            <Text variant="heading" tone={fg} style={{ flexShrink: 1 }}>
               {label}
             </Text>
           </View>
+          {trailing}
           {meta ? (
-            <Text variant="label" tone={fg} style={{ opacity: 0.75, marginLeft: stack ? 0 : space.md, flexShrink: 1 }}>
+            <Text variant="label" tone={fg} style={{ marginLeft: stack ? 0 : space.sm, flexShrink: 1 }}>
               {meta}
             </Text>
           ) : null}

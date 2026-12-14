@@ -25,7 +25,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
           <Pressable
             key={o.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, checked: selected }}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
             style={{
@@ -41,7 +41,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               borderColor: color.hairline,
             }}
           >
-            <Text variant="label" tone={selected ? 'primary' : 'secondary'}>
+            <Text variant="label" align="center" tone={selected ? 'primary' : 'secondary'}>
               {o.label}
             </Text>
           </Pressable>

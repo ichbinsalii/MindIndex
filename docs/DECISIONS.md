@@ -131,6 +131,13 @@ Charts and the calendar read existing records. Trial detail is descriptive and l
 The untimed examples use fixed prompts outside the runner. They collect no responses and cannot
 contribute to calibration or scores. A timed nonvisual protocol would need separate validation.
 
+## D-029 Launch motion stays independent of private storage
+A decorative overlay continues the native 120 pt monogram. It runs once alongside the storage
+check and route selection. It never grants access or starts a measurement. Reduce Motion and
+storage failure skip it. A missing layout or image event releases the splash after 500 ms.
+A second timeout removes an interrupted animation. The renderer only animates opacity and
+transforms. The SVG on the welcome page and the task marks are decorative, with no user data.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

@@ -15,6 +15,14 @@
 | tests/screens/anatomy.test.tsx and tests/unit/analytics | Trial eligibility, outcomes, median positions and partial data |
 | tests/screens/accessibility.test.tsx and tests/screens/walkthrough.test.tsx | Adjustable controls, localized symbol names and all four untimed examples |
 
+### Launch and navigation
+- tests/screens/launch.test.tsx covers handoff, rerender, reduced motion, missing events, failed
+  storage and spoken calibration counts. The animation clock in Jest is simulated.
+- Cold launch both native builds under light and dark system appearance, including the opposite
+  saved preference. Check the icon handoff and the first route with Reduce Motion on and off.
+  Verify that resuming, changing language or retrying storage never replays the animation.
+  Check a compact phone with enlarged text and verify all four task links.
+
 ### Local integration checks
 
 - `npm run test:cipher` on macOS with clang compiles the SQLCipher source bundled with expo-sqlite.

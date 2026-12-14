@@ -101,6 +101,7 @@ export const en = {
     indexLabel: 'MindIndex',
     indexCaption: '100 is your baseline. 10 points is about one typical day-to-day swing.',
     learning: 'Some tasks were still getting easier with practice, so part of a change there may reflect getting used to the task. Details are on each task.',
+    calibrationDays: '{done} / {total} days',
     establishing: 'Establishing your baseline',
     establishingBody: '{n} more sessions on separate days until MindIndex appears.',
     provisional: 'Provisional baseline',

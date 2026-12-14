@@ -14,26 +14,20 @@ export function IndexScale({ value }: { value: number }) {
   const pos = (v: number) => `${((v - COMPOSITE_MIN) / (COMPOSITE_MAX - COMPOSITE_MIN)) * 100}%` as const;
   return (
     <View aria-hidden style={{ marginTop: space.md }}>
-      <View style={{ height: 22, justifyContent: 'center' }}>
-        <View style={{ height: 1, backgroundColor: color.outline }} />
-        <View style={{ position: 'absolute', left: pos(90), width: '25%', height: 10, top: 6, backgroundColor: color.band }} />
-        {[60, 80, 100, 120, 140].map((v) => (
-          <View
-            key={v}
-            style={{ position: 'absolute', left: pos(v), width: 1, height: v === 100 ? 12 : 6, top: v === 100 ? 5 : 8, backgroundColor: color.textTertiary }}
-          />
-        ))}
-        <View
-          style={{
-            position: 'absolute',
-            left: pos(value),
-            marginLeft: -1.5,
-            width: 3,
-            height: 22,
-            borderRadius: 1.5,
-            backgroundColor: color.text,
-          }}
-        />
+      <View style={{ height: 36, justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: pos(90), width: '25%', height: 30, backgroundColor: color.band }} />
+        {Array.from({ length: 41 }, (_, i) => {
+          const v = COMPOSITE_MIN + i * (COMPOSITE_MAX - COMPOSITE_MIN) / 40;
+          const major = i % 5 === 0;
+          return (
+            <View key={i} style={{ position: 'absolute', left: pos(v), width: 1, height: major ? 20 : 9,
+              backgroundColor: major ? color.textSecondary : color.outline }} />
+          );
+        })}
+        <View style={{ position: 'absolute', alignItems: 'center', left: pos(value), marginLeft: -4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.accent }} />
+          <View style={{ width: 2, height: 29, backgroundColor: color.accent }} />
+        </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
         {[60, 100, 140].map((v) => (
@@ -46,20 +40,21 @@ export function IndexScale({ value }: { value: number }) {
   );
 }
 
-/** Tally of calibration days: filled marks for done, hairline marks for to-go. */
+/** One position per required day. Empty circles remain unfilled, including day one. */
 export function CalibrationTally({ done, required }: { done: number; required: number }) {
   const { color } = useTheme();
   return (
-    <View
-      accessible
-      accessibilityLabel={tPlural('spoken.calibrationTally', done, { b: required })}
-      style={{ flexDirection: 'row', gap: 8, marginTop: space.md }}
-    >
+    <View accessible accessibilityLabel={tPlural('spoken.calibrationTally', done, { b: required })}
+      style={{ flexDirection: 'row', alignItems: 'center', marginVertical: space.md }}>
       {Array.from({ length: required }, (_, i) => (
-        <View
-          key={i}
-          style={{ width: 4, height: 30, borderRadius: 2, backgroundColor: i < done ? color.accent : color.hairline }}
-        />
+        <View key={i} style={{ flex: i === required - 1 ? undefined : 1, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{
+            width: 13, height: 13, borderRadius: 7, borderWidth: 1.5,
+            borderColor: i <= done ? color.accent : color.textTertiary,
+            backgroundColor: i < done ? color.accent : color.bg,
+          }} />
+          {i < required - 1 ? <View style={{ height: 1, flex: 1, backgroundColor: i < done ? color.accent : color.outline }} /> : null}
+        </View>
       ))}
     </View>
   );

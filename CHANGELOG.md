@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- The launch now continues the native monogram with an 880 ms reveal. Reduce Motion skips it.
+  Onboarding uses the same mark. Today and Assess share task symbols, and Today shows the
+  calibration count and a more legible reference scale. Tab selection has a visible indicator.
 - Pin one of four questions in Insights. See how many days have both records and find the matching
   field first in the daily log. Changing the question leaves previous records intact.
 - Open a valid personal result to inspect trial outcomes and the response times behind the median.
