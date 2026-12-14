@@ -79,5 +79,19 @@ DECISIONS D-020…D-024, SCORING_SPEC §9.4, KNOWN_ISSUES). Drafts in `docs/rele
 1. Owner: developer accounts, privacy policy contact/controller + lawyer review, hosting URL.
 2. Real-device timing check (`docs/release/DEVICE_TIMING_PROTOCOL.md`) — needs a physical iPhone/Android.
 3. Simulator check: /guide, /guide/[domain], sources, /task/[id], Profile milestones (demo mode).
-4. `eas.json` build profiles; screenshots; TestFlight / Play closed testing.
+4. Owner runs `docs/release/BUILD.md` (eas login/init, preview builds); then screenshots, TestFlight / Play closed testing.
+6. Simulator check of the learning-trend notes (Today caption, task screen) with demo data.
 5. Open owner decision: test diversification (fixed core + optional modules) — do not implement yet.
+
+## Session 2026-12-14 — practice effect + EAS (Claude Code with Codex)
+
+Claude: learning-trend extension of familiarisation (`score-1.2.0`, SCORING_SPEC §6.1, D-025).
+`computeTaskBaseline` now passes the task direction; `ActiveBaseline` has `familiarizationUsed` and
+`learningTrend` ('none' | 'settling' | 'persisting'); `Analytics.learningTrendTasks`; captions on
+Today and the task screen (en/tr). 10 new baseline tests + 2 analytics tests; `npm run check` green.
+Demo data: symbol_match uses 2 familiarisation sessions.
+
+Codex: `eas.json`, `docs/release/BUILD.md`, release checklist (D-026). Codex's sandbox cannot write
+`.git`, so it edited files in this checkout and Claude reviewed and committed them; a separate
+worktree is not possible for Codex until that changes. Work branch: `chore/codex-claude-bridge`
+(not yet merged into `main`).

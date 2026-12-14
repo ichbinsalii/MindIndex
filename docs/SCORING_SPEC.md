@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.1.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.2.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -192,6 +192,8 @@ with quality `limited` may be passed in.
 | Key | Default | Meaning |
 |---|---|---|
 | `familiarizationSessions` | 1 | The first N usable day-sessions are excluded from the reference (familiarity and early practice effect). |
+| `maxFamiliarizationSessions` | 6 | Upper bound on familiarisation after the learning-trend extension (§6.1). Raised to at least `familiarizationSessions`; equal to it disables the extension. Since `score-1.2.0`. |
+| `practiceTrendThreshold` | 1 | Improvement across a full reference, in reference-scale units, at which the learning curve counts as not yet flat (§6.1). Must be > 0. Since `score-1.2.0`. |
 | `minSessions` | 7 | Reference sessions needed before any baseline or score is shown. |
 | `referenceSessions` | 14 | Reference size at which the baseline is frozen. |
 | `rollingWindow` | 7 | Most recent day-sessions in the rolling window. |
@@ -213,7 +215,8 @@ Invalid config values fall back to the defaults, and `referenceSessions` is rais
 3. If `recalibratedAfterUtc` is set, keep only sessions strictly after it. If that value cannot be
    parsed, the result is no data, never a silent fallback to the old history.
 4. Usable sessions = remaining sessions with quality `usable`. Reference = usable sessions
-   `[familiarizationSessions, familiarizationSessions + referenceSessions)`.
+   `[fam, fam + referenceSessions)`, where `fam` starts at `familiarizationSessions` and may be
+   extended by the learning-trend rule (§6.1). `familiarizationUsed` reports the final `fam`.
 5. If the reference has fewer than `minSessions` points → `{status:'calibrating', validSessions,
    required = familiarization + minSessions, remaining}`.
 6. Otherwise:
@@ -233,6 +236,49 @@ Invalid config values fall back to the defaults, and `referenceSessions` is rais
      installId(s) in the reference.
 7. `baselineFingerprint(result)` = `SCORING_VERSION:` + 64-bit hex (two FNV-1a passes) of the
    version, status, config and reference session ids. Store it with each score for traceability.
+
+### 6.1 Learning-trend extension (since `score-1.2.0`)
+
+People usually get faster and more accurate during their first sessions of a new task because they
+are learning the task, not because their underlying performance changed. A single familiarisation
+session may not cover this, and a reference built on a still-rising curve would make later,
+plateaued results look like improvement. MINDINDEX therefore lets the familiarisation period grow
+while the learning curve is visibly still going. **No value is adjusted** (no "practice
+correction"); only *which* sessions form the reference changes.
+
+Applies only when the task's direction is known (`computeTaskBaseline`; `computeBaseline` without
+`higherIsBetter` keeps a fixed familiarisation).
+
+```
+fam = familiarizationSessions
+learningTrend = 'none'
+while the candidate reference usable[fam, fam + referenceSessions) is FULL:
+    drift = practiceDrift(values, scale(values), higherIsBetter)
+          = Theil–Sen slope per session × (n − 1) / scale, signed so + = better
+    if drift < practiceTrendThreshold:   learningTrend = 'none'; stop
+    if fam ≥ maxFamiliarizationSessions: learningTrend = 'persisting'; stop
+    fam += 1; learningTrend = 'settling'
+```
+
+- The check runs only on a **full** window. Before the first full window nothing is checked, so
+  the earliest score appears at the same time as before (`familiarizationSessions + minSessions`
+  usable sessions).
+- While the window is sliding, the reference has fewer than `referenceSessions` points, so the
+  baseline is `provisional` with `learningTrend = 'settling'`. It is never set back to
+  `calibrating`: once a score has been shown, a score keeps being shown.
+- **Frozen references stay frozen.** Each decision depends only on a full, fixed window of
+  earlier sessions, so later sessions cannot change an `established` reference or its
+  fingerprint.
+- Only an *improving* trend extends familiarisation. A worsening trend is not a learning effect
+  and is not hidden.
+- `persisting`: the cap was reached while the trend was still present. The reference is frozen
+  anyway, and the app says that results may still partly reflect getting used to the task.
+- `scale` is the same robust scale as the reference (`max(scaledMad, minScale)`), so the threshold
+  reads "the trend across the window is at least one usual day-to-day spread".
+- The default cap (6) and threshold (1 scale unit) are engineering assumptions; per-task learning
+  curves are to be measured in the pilot (SCIENCE.md §4).
+- `familiarizationUsed`, `maxFamiliarizationSessions` and `practiceTrendThreshold` are part of the
+  baseline fingerprint.
 
 Not yet implemented, though the directive asks for it to be evaluated: time-of-day effects on the
 baseline. `localHour` is stored, so this can be added later.

@@ -5,6 +5,7 @@ import {
   computeTaskBaseline,
   DEFAULT_BASELINE_CONFIG,
   firstSessionPerDay,
+  practiceDrift,
   SCORING_VERSION,
   TASK_SCORING,
   type ActiveBaseline,
@@ -209,16 +210,112 @@ describe('computeBaseline — practice slope and device change', () => {
   });
 });
 
+describe('computeBaseline — learning-trend extension (§6.1)', () => {
+  // Noise pattern with no trend; Theil–Sen slope over any 14 consecutive values is ~0.
+  const FLAT = [300, 310, 295, 305, 290, 315, 300, 298, 302, 308, 296, 304, 299, 301, 297, 303, 306, 294, 309, 300, 305, 296];
+  // Learning curve: RT falls 12 ms per session for 6 sessions, then flat noise.
+  const LEARNING = [...[372, 360, 348, 336, 324, 312], ...FLAT];
+
+  it('without a direction the familiarisation length stays fixed (generic callers)', () => {
+    const a = active(computeBaseline(dailyPoints(LEARNING)));
+    expect(a.familiarizationUsed).toBe(1);
+    expect(a.learningTrend).toBe('none');
+  });
+
+  it('flat data: no extension, reference = sessions 2..15', () => {
+    const a = active(computeTaskBaseline('reaction_time', dailyPoints(FLAT)));
+    expect(a.familiarizationUsed).toBe(1);
+    expect(a.learningTrend).toBe('none');
+    expect(a.status).toBe('established');
+    expect(a.reference.sessionIds[0]).toBe(dailyPoints(FLAT)[1]!.sessionId);
+  });
+
+  it('an improving trend across a full reference slides the window until it is flat', () => {
+    const pts = dailyPoints(LEARNING);
+    const a = active(computeTaskBaseline('reaction_time', pts));
+    expect(a.familiarizationUsed).toBeGreaterThan(1);
+    expect(a.familiarizationUsed).toBeLessThanOrEqual(DEFAULT_BASELINE_CONFIG.maxFamiliarizationSessions);
+    // The learning sessions no longer dominate: reference median is the plateau level, not inflated by slow early RTs.
+    expect(a.reference.median).toBeLessThan(306);
+    expect(a.reference.sessionIds).not.toContain(pts[1]!.sessionId);
+  });
+
+  it('while the window slides the baseline is provisional and labelled settling, never calibrating', () => {
+    // 15 usable sessions: the first full reference (2..15) is still trending → slide by one → 13 left.
+    const pts = dailyPoints(LEARNING.slice(0, 15));
+    const a = active(computeTaskBaseline('reaction_time', pts));
+    expect(a.status).toBe('provisional');
+    expect(a.learningTrend).toBe('settling');
+    expect(a.reference.n).toBe(DEFAULT_BASELINE_CONFIG.referenceSessions - 1);
+  });
+
+  it('only an improving trend extends: a declining trend does not', () => {
+    const declining = Array.from({ length: 16 }, (_, i) => 300 + 6 * i);
+    const a = active(computeTaskBaseline('reaction_time', dailyPoints(declining)));
+    expect(a.familiarizationUsed).toBe(1);
+    expect(a.learningTrend).toBe('none');
+  });
+
+  it('respects direction: higher-is-better metrics extend on rising values', () => {
+    const rising = Array.from({ length: 20 }, (_, i) => 1 + 0.08 * i);
+    const a = active(computeTaskBaseline('sustained_attention', dailyPoints(rising)));
+    expect(a.familiarizationUsed).toBeGreaterThan(1);
+  });
+
+  it('caps the extension and labels a persisting trend', () => {
+    const steady = Array.from({ length: 30 }, (_, i) => 400 - 4 * i);
+    const a = active(computeTaskBaseline('reaction_time', dailyPoints(steady)));
+    expect(a.familiarizationUsed).toBe(DEFAULT_BASELINE_CONFIG.maxFamiliarizationSessions);
+    expect(a.learningTrend).toBe('persisting');
+    expect(a.status).toBe('established');
+  });
+
+  it('a frozen reference does not change when later sessions arrive', () => {
+    const pts = dailyPoints([...LEARNING, 250, 240, 230, 220, 210, 200]);
+    const before = active(computeTaskBaseline('reaction_time', dailyPoints(LEARNING)));
+    const after = active(computeTaskBaseline('reaction_time', pts));
+    expect(before.status).toBe('established');
+    expect(after.reference.sessionIds).toEqual(before.reference.sessionIds);
+    expect(baselineFingerprint(after)).toBe(baselineFingerprint(before));
+  });
+
+  it('maxFamiliarizationSessions = familiarizationSessions disables the extension', () => {
+    const cfg = { ...DEFAULT_BASELINE_CONFIG, maxFamiliarizationSessions: 1 };
+    const a = active(computeTaskBaseline('reaction_time', dailyPoints(LEARNING), cfg));
+    expect(a.familiarizationUsed).toBe(1);
+    expect(a.learningTrend).toBe('persisting');
+  });
+});
+
+describe('practiceDrift', () => {
+  it('is the improvement across the series in scale units, signed by direction', () => {
+    expect(practiceDrift([10, 9, 8, 7, 6], 2, false)).toBe(2);
+    expect(practiceDrift([10, 9, 8, 7, 6], 2, true)).toBe(-2);
+    expect(practiceDrift([5], 1, true)).toBeNull();
+    expect(practiceDrift([1, 2, 3], 0, true)).toBeNull();
+  });
+});
+
 describe('computeBaseline — config sanitisation', () => {
   it('invalid config values fall back to defaults; referenceSessions ≥ minSessions', () => {
     const r = computeBaseline(dailyPoints(VALUES_20), {
       familiarizationSessions: -1,
+      maxFamiliarizationSessions: 0,
+      practiceTrendThreshold: Number.NaN,
       minSessions: 10,
       referenceSessions: 3,
       rollingWindow: 0,
     });
     const a = active(r);
-    expect(a.config).toEqual({ familiarizationSessions: 1, minSessions: 10, referenceSessions: 10, rollingWindow: 7 });
+    expect(a.config).toEqual({
+      familiarizationSessions: 1,
+      // raised to at least familiarizationSessions
+      maxFamiliarizationSessions: 1,
+      practiceTrendThreshold: 1,
+      minSessions: 10,
+      referenceSessions: 10,
+      rollingWindow: 7,
+    });
     expect(a.status).toBe('established');
     expect(a.reference.n).toBe(10);
   });
@@ -231,13 +328,13 @@ describe('baselineFingerprint', () => {
     const fp = baselineFingerprint(a);
     expect(fp).toBe(baselineFingerprint(computeBaseline(pts)));
     expect(fp.startsWith(`${SCORING_VERSION}:`)).toBe(true);
-    expect(fp).toMatch(/^score-1\.1\.0:[0-9a-f]{16}$/);
+    expect(fp).toMatch(new RegExp(`^${SCORING_VERSION.replace(/\./g, "\\.")}:[0-9a-f]{16}$`));
     expect(baselineFingerprint(computeBaseline(pts, { ...DEFAULT_BASELINE_CONFIG, rollingWindow: 5 }))).not.toBe(fp);
     const renamed = pts.map((p, i) => (i === 3 ? { ...p, sessionId: 'other' } : p));
     expect(baselineFingerprint(computeBaseline(renamed))).not.toBe(fp);
   });
 
   it('works for calibrating results', () => {
-    expect(baselineFingerprint(computeBaseline([]))).toMatch(/^score-1\.1\.0:[0-9a-f]{16}$/);
+    expect(baselineFingerprint(computeBaseline([]))).toMatch(new RegExp(`^${SCORING_VERSION.replace(/\./g, "\\.")}:[0-9a-f]{16}$`));
   });
 });

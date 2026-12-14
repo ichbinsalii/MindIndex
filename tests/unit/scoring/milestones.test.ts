@@ -30,3 +30,21 @@ describe('personalMilestones', () => {
     expect(personalMilestones(buildAnalytics([], today, []), [])).toEqual([]);
   });
 });
+
+describe('buildAnalytics — learning-trend tasks', () => {
+  const today = '2026-12-14';
+  const { sessions } = generateDemo(today);
+  const a = buildAnalytics(sessions, today, []);
+
+  it('lists exactly the tasks whose baseline reports a learning trend', () => {
+    for (const [id, task] of Object.entries(a.tasks)) {
+      const b = task.baseline;
+      const flagged = b.status !== 'calibrating' && b.learningTrend !== 'none';
+      expect(a.learningTrendTasks.includes(id as never)).toBe(flagged);
+    }
+  });
+
+  it('is empty while calibrating', () => {
+    expect(buildAnalytics([], today, []).learningTrendTasks).toEqual([]);
+  });
+});

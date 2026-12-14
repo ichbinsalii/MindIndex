@@ -9,7 +9,7 @@
 | Accessibility | Screen-reader activation (`onAccessibilityTap`) works, but RTs from assistive input are not comparable with touch RTs and are not yet marked separately. | Planned |
 | Native | Runs on the iOS simulator (2026-12-14): SQLCipher DB opens, onboarding, battery, demo data. Haptics, AppState backgrounding and timing still need a physical device (`docs/release/DEVICE_TIMING_PROTOCOL.md`). | 🟡 needs device run |
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
-| Baseline | Practice effect only reported (Theil–Sen slope), not corrected. | By design until evidence supports a correction |
+| Baseline | Practice effect: familiarisation is extended while a learning trend is visible (up to 6 sessions), but values are never corrected. Threshold (1 scale unit) and cap (6) are assumptions; per-task learning curves need pilot data. | By design until evidence supports more |
 | Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. | Documented in SCORING_SPEC |
 | Reminders | Permission prompt and daily scheduling verified on the iOS simulator (system log: request added). Delivery at the set time and Android not yet checked. | 🟡 partly verified |
 | Experiments | Before/after comparison does not adjust for practice effects or trends; shown as a caveat next to results. Adherence is self-reported and not used in the comparison. | By design (documented) |

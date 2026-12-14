@@ -61,9 +61,9 @@ Not implemented in v1. If built, the same cautions apply, plus transcription err
 
 ### 1.6 Scores and the composite
 
-- Each domain metric is converted to a within-person robust z-score against the person's own reference baseline: median and scaled MAD over the first approximately 14 valid sessions after one familiarization session.
+- Each domain metric is converted to a within-person robust z-score against the person's own reference baseline: median and scaled MAD over the first approximately 14 valid sessions after one or more familiarization sessions (see section 4).
 - The composite index is a documented transformation in which 100 equals the person's own baseline and about 10 points correspond to one typical variation.
-- **The 14-session window, the single familiarization session, the composite scaling and the combination of domains are engineering assumptions.** No source cited here establishes them. They are configurable and will be revisited after pilot data (see RESEARCH_PROTOCOL.md).
+- **The 14-session window, the familiarization length and its extension rule, the composite scaling and the combination of domains are engineering assumptions.** No source cited here establishes them. They are configurable and will be revisited after pilot data (see RESEARCH_PROTOCOL.md).
 - The composite is an arbitrary product scale. It is not brain health, intelligence, a diagnosis or a population percentile. Whether combining the four tasks into one number is defensible is unresolved. Domain results stay visible on their own.
 
 ---
@@ -107,8 +107,8 @@ Repeating a cognitive test often improves scores because of familiarity, not bec
 
 How the product handles them:
 
-1. One **familiarization session** is excluded from the baseline (assumption: one is enough; unknown).
-2. The reference baseline is built from the first approximately 14 valid sessions. If scores keep drifting during this period, the baseline may be biased. The app should detect a trend in the baseline period and extend calibration (planned).
+1. At least one **familiarization session** is excluded from the baseline (assumption: how many are needed is unknown).
+2. The reference baseline is built from the first approximately 14 valid sessions. If scores are still improving across that window (a robust Theil–Sen trend of at least one usual day-to-day spread), the earliest session is treated as familiarization and the window moves forward, up to 6 familiarization sessions in total. If the trend persists past that cap, the app says so. Values are never adjusted; only which sessions form the reference changes (SCORING_SPEC §6.1). The trend threshold and the cap are assumptions.
 3. Randomized stimulus sequences and symbol mappings reduce memorization of specific items. They do not remove learning of the task itself.
 4. Baselines are versioned and are not silently updated. Recalibration is explicit and visible.
 5. No numeric "practice correction" is applied. Any such correction would be speculative until supported by evidence.
@@ -228,7 +228,7 @@ The product, its store listing, website, notifications, support text and AI-gene
 | Median and MAD for robust scaling | Supported as robust statistics for outliers; use for baselines is an engineering choice | [11] |
 | Practice effects exist in repeated testing | Literature-supported (general) | [14][15] |
 | Practice effect size for these four tasks | Unknown | none |
-| 1 familiarization session is enough | Assumption | none |
+| 1–6 familiarization sessions, extended while a learning trend is visible, are enough | Assumption | none |
 | 14 valid sessions give a stable baseline | Assumption | none |
 | Composite 100 = baseline, +/-10 = typical variation | Assumption (product scale) | none |
 | Combining four domains into one index is meaningful | Open question | none |

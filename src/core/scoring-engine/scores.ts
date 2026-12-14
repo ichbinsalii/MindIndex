@@ -20,7 +20,8 @@ export function computeTaskBaseline(
   points: readonly BaselinePoint[],
   cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
 ): BaselineResult {
-  return computeBaseline(points, cfg, TASK_SCORING[assessmentId].minScale);
+  const task = TASK_SCORING[assessmentId];
+  return computeBaseline(points, cfg, task.minScale, task.higherIsBetter);
 }
 
 export const Z_CLAMP = 4;

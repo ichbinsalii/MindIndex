@@ -23,6 +23,16 @@ export interface BaselinePoint {
 export interface BaselineConfig {
   /** First N usable day-sessions excluded from the reference (familiarisation / early practice effect). */
   familiarizationSessions: number;
+  /**
+   * Upper bound for familiarisation after learning-trend extension (§6.1 of SCORING_SPEC).
+   * Equal to `familiarizationSessions` disables the extension.
+   */
+  maxFamiliarizationSessions: number;
+  /**
+   * Improvement across a full reference, in reference-scale units, at which the
+   * learning curve counts as not yet flat (the reference then slides forward by one).
+   */
+  practiceTrendThreshold: number;
   /** Minimum reference sessions before any baseline (and therefore any score) is shown. */
   minSessions: number;
   /** Reference size at which the baseline is frozen ('established'). */
@@ -35,6 +45,8 @@ export interface BaselineConfig {
 
 export const DEFAULT_BASELINE_CONFIG: Readonly<BaselineConfig> = Object.freeze({
   familiarizationSessions: 1,
+  maxFamiliarizationSessions: 6,
+  practiceTrendThreshold: 1,
   minSessions: 7,
   referenceSessions: 14,
   rollingWindow: 7,
@@ -68,9 +80,21 @@ export interface CalibratingBaseline {
   config: BaselineConfig;
 }
 
+/**
+ * - `none`: no improving trend across the reference (or not checked yet: reference not full).
+ * - `settling`: results were still improving with practice; the reference moved forward and is
+ *   provisional until a full reference without that trend exists.
+ * - `persisting`: the familiarisation cap was reached while the trend was still present; the
+ *   reference was frozen anyway and later scores may partly reflect continued practice.
+ */
+export type LearningTrend = 'none' | 'settling' | 'persisting';
+
 export interface ActiveBaseline {
   status: 'provisional' | 'established';
   reference: BaselineReference;
+  /** Familiarisation sessions actually excluded (≥ config.familiarizationSessions). */
+  familiarizationUsed: number;
+  learningTrend: LearningTrend;
   rolling: { median: number; n: number } | null;
   /** Theil–Sen slope of the reference values per session; null if reference n < 5. */
   practiceSlopePerSession: number | null;
@@ -89,11 +113,17 @@ function sanitizeConfig(cfg: BaselineConfig): BaselineConfig {
   const nonNegInt = (v: number, d: number) => (Number.isInteger(v) && v >= 0 ? v : d);
   const posInt = (v: number, d: number) => (Number.isInteger(v) && v >= 1 ? v : d);
   const minSessions = posInt(cfg.minSessions, DEFAULT_BASELINE_CONFIG.minSessions);
+  const fam = nonNegInt(cfg.familiarizationSessions, DEFAULT_BASELINE_CONFIG.familiarizationSessions);
   const out: BaselineConfig = {
-    familiarizationSessions: nonNegInt(
-      cfg.familiarizationSessions,
-      DEFAULT_BASELINE_CONFIG.familiarizationSessions,
+    familiarizationSessions: fam,
+    maxFamiliarizationSessions: Math.max(
+      fam,
+      nonNegInt(cfg.maxFamiliarizationSessions, DEFAULT_BASELINE_CONFIG.maxFamiliarizationSessions),
     ),
+    practiceTrendThreshold:
+      Number.isFinite(cfg.practiceTrendThreshold) && cfg.practiceTrendThreshold > 0
+        ? cfg.practiceTrendThreshold
+        : DEFAULT_BASELINE_CONFIG.practiceTrendThreshold,
     minSessions,
     // A reference smaller than the minimum would never be shown; keep them consistent.
     referenceSessions: Math.max(
@@ -140,10 +170,33 @@ export function firstSessionPerDay<T extends Omit<BaselinePoint, 'installId'>>(
  * exclude demo data and invalid sessions; 'limited' points may be passed —
  * they are excluded from the reference but included in the rolling window.
  */
+function referenceScale(values: readonly number[], minScale: MinScaleFn): { med: number; scale: number } {
+  const med = median(values) as number;
+  const smad = scaledMad(values) ?? 0;
+  const floor = minScale(med);
+  return { med, scale: Math.max(smad, Number.isFinite(floor) && floor > 0 ? floor : FALLBACK_MIN_SCALE(med)) };
+}
+
+/**
+ * Improvement across the reference in reference-scale units: Theil–Sen slope per session,
+ * signed so that positive = getting better, times the number of steps (n − 1).
+ */
+export function practiceDrift(values: readonly number[], scale: number, higherIsBetter: boolean): number | null {
+  if (values.length < 2 || !(scale > 0)) return null;
+  const slope = theilSenSlope(values);
+  if (slope === null) return null;
+  return ((higherIsBetter ? slope : -slope) * (values.length - 1)) / scale;
+}
+
+/**
+ * `higherIsBetter` enables the learning-trend extension (SCORING_SPEC §6.1); without it the
+ * familiarisation length is fixed at `familiarizationSessions`.
+ */
 export function computeBaseline(
   points: readonly BaselinePoint[],
   cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
   minScale: MinScaleFn = FALLBACK_MIN_SCALE,
+  higherIsBetter?: boolean,
 ): BaselineResult {
   const config = sanitizeConfig(cfg);
   let daily: ParsedPoint[] = firstSessionPerDay(points);
@@ -157,11 +210,36 @@ export function computeBaseline(
 
   const usable = daily.filter((p) => p.quality === 'usable');
   const required = config.familiarizationSessions + config.minSessions;
-  const afterFamiliarization = usable.slice(config.familiarizationSessions);
   // The reference is the FIRST `referenceSessions` usable sessions after
   // familiarisation. Later sessions never enter it, so long-term change stays
   // visible instead of being absorbed by a drifting baseline.
-  const refPoints = afterFamiliarization.slice(0, config.referenceSessions);
+  //
+  // Learning-trend extension: once a candidate reference is full, an improving
+  // trend across it of ≥ practiceTrendThreshold scale units means the learning
+  // curve has not flattened yet; its earliest session becomes familiarisation and
+  // the window moves forward by one. No value is ever adjusted (no "practice
+  // correction"); only which sessions form the reference changes. Each decision
+  // depends only on a full, fixed window, so a frozen reference never changes later.
+  let fam = config.familiarizationSessions;
+  let learningTrend: LearningTrend = 'none';
+  let refPoints = usable.slice(fam, fam + config.referenceSessions);
+  if (higherIsBetter !== undefined) {
+    while (refPoints.length === config.referenceSessions) {
+      const values = refPoints.map((p) => p.value);
+      const drift = practiceDrift(values, referenceScale(values, minScale).scale, higherIsBetter);
+      if (drift === null || drift < config.practiceTrendThreshold) {
+        learningTrend = 'none';
+        break;
+      }
+      if (fam >= config.maxFamiliarizationSessions) {
+        learningTrend = 'persisting';
+        break;
+      }
+      fam += 1;
+      learningTrend = 'settling';
+      refPoints = usable.slice(fam, fam + config.referenceSessions);
+    }
+  }
 
   if (refPoints.length < config.minSessions) {
     return {
@@ -174,10 +252,7 @@ export function computeBaseline(
   }
 
   const values = refPoints.map((p) => p.value);
-  const med = median(values) as number;
-  const smad = scaledMad(values) ?? 0;
-  const floor = minScale(med);
-  const scale = Math.max(smad, Number.isFinite(floor) && floor > 0 ? floor : FALLBACK_MIN_SCALE(med));
+  const { med, scale } = referenceScale(values, minScale);
 
   const recent = daily.slice(-config.rollingWindow);
   const rollingMedian = median(recent.map((p) => p.value));
@@ -193,6 +268,8 @@ export function computeBaseline(
   const last = refPoints[refPoints.length - 1] as ParsedPoint;
   return {
     status: refPoints.length < config.referenceSessions ? 'provisional' : 'established',
+    familiarizationUsed: fam,
+    learningTrend,
     reference: {
       median: med,
       scale,
@@ -219,6 +296,9 @@ export function baselineFingerprint(result: BaselineResult): string {
     SCORING_VERSION,
     result.status,
     `fam=${c.familiarizationSessions}`,
+    `famMax=${c.maxFamiliarizationSessions}`,
+    `trend=${c.practiceTrendThreshold}`,
+    result.status === 'calibrating' ? '' : `famUsed=${result.familiarizationUsed}`,
     `min=${c.minSessions}`,
     `ref=${c.referenceSessions}`,
     `roll=${c.rollingWindow}`,

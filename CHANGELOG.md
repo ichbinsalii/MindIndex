@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Practice effect (scoring `score-1.2.0`): when results are still clearly improving across the
+  baseline window, early sessions are set aside as familiarisation (up to six) until results level
+  off. Values are never adjusted. Today and the task screen say when this is happening.
+- EAS build profiles (`preview`, `production`, remote build numbers) and an owner build guide
+  (`docs/release/BUILD.md`). No accounts are linked.
 - App icon and splash: Instrument Serif "m" with one accent point; light paper splash with a dark
   variant; Android adaptive + monochrome icon; native root background follows the theme.
 - Onboarding no longer offers "Improve verbal fluency" (no task measures it).

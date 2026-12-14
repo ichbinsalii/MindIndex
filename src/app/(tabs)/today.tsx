@@ -113,6 +113,11 @@ export default function Today() {
             <Text variant="caption" tone="tertiary" style={{ marginTop: space.sm }}>
               {t('today.indexCaption')}
             </Text>
+            {a.learningTrendTasks.length ? (
+              <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
+                {t('today.learning')}
+              </Text>
+            ) : null}
           </>
         ) : (
           <>

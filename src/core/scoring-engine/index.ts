@@ -20,6 +20,7 @@ export {
   computeBaseline,
   baselineFingerprint,
   firstSessionPerDay,
+  practiceDrift,
   DEFAULT_BASELINE_CONFIG,
 } from './baseline';
 export type {
@@ -29,6 +30,7 @@ export type {
   BaselineResult,
   CalibratingBaseline,
   ActiveBaseline,
+  LearningTrend,
   MinScaleFn,
 } from './baseline';
 

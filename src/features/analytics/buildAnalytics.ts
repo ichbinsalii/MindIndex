@@ -60,6 +60,8 @@ export interface Analytics {
   calibrationDone: number;
   /** Earliest baseline status across tasks — the app is only as calibrated as its least-calibrated task. */
   overallBaselineStatus: BaselineResult['status'];
+  /** Tasks whose results were still improving with practice when the baseline was formed (SCORING_SPEC §6.1). */
+  learningTrendTasks: AssessmentId[];
   totalSessions: number;
   deviceChangeDates: string[];
   versionChangeDates: string[];
@@ -193,6 +195,10 @@ export function buildAnalytics(
     calibrationRequired: required,
     calibrationDone: Math.max(0, required - calibrationRemaining),
     overallBaselineStatus: overall,
+    learningTrendTasks: BATTERY_ORDER.filter((id) => {
+      const b = tasks[id].baseline;
+      return b.status !== 'calibrating' && b.learningTrend !== 'none';
+    }),
     totalSessions: sessions.length,
     deviceChangeDates,
     versionChangeDates,

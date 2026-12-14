@@ -98,6 +98,16 @@ export default function TaskDetail() {
         />
         <View style={{ marginTop: space.sm, gap: 2 }}>
           <Text variant="bodySm">{t(`task.baseline.${task.baseline.status}`)}</Text>
+          {task.baseline.status !== 'calibrating' && task.baseline.learningTrend !== 'none' ? (
+            <Text variant="caption" tone="secondary">
+              {t(`task.learning.${task.baseline.learningTrend}`)}
+            </Text>
+          ) : null}
+          {task.baseline.status !== 'calibrating' && task.baseline.familiarizationUsed > 1 ? (
+            <Text variant="caption" tone="tertiary">
+              {t('task.learning.familiarization', { n: task.baseline.familiarizationUsed })}
+            </Text>
+          ) : null}
           {ref ? (
             <Text variant="caption" tone="tertiary">
               {t('task.usualRange', {
