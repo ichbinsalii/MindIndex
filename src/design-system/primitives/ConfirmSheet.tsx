@@ -32,7 +32,14 @@ export function ConfirmSheet({
   const reduceMotion = useReducedMotion();
   return (
     <Modal transparent visible={visible} animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onCancel}>
-      <Pressable accessibilityLabel={cancelLabel} onPress={onCancel} style={{ flex: 1, backgroundColor: color.overlay }} />
+      {/* Tap-outside to cancel; hidden from screen readers, which use the explicit Cancel button. */}
+      <Pressable
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        onPress={onCancel}
+        style={{ flex: 1, backgroundColor: color.overlay }}
+      />
       <View
         accessibilityViewIsModal
         style={{

@@ -89,6 +89,7 @@ export default function Onboarding() {
                   {i > 0 ? <Divider /> : null}
                   <Pressable
                     accessibilityRole="checkbox"
+                    accessibilityLabel={t(`onboarding.goals.${g}`)}
                     accessibilityState={{ checked: on }}
                     onPress={() => setGoals((cur) => (on ? cur.filter((x) => x !== g) : [...cur, g]))}
                     style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, gap: space.sm }}
@@ -217,7 +218,7 @@ export default function Onboarding() {
           ))}
         </View>
         {step > 0 ? (
-          <Pressable accessibilityRole="button" onPress={() => setStep((s) => s - 1)} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => setStep((s) => s - 1)} hitSlop={12}>
             <Text variant="label" tone="secondary">
               {t('common.back')}
             </Text>

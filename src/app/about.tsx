@@ -11,7 +11,7 @@ export default function About() {
     <Screen
       title={t('about.title')}
       accessory={
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()} hitSlop={12}>
           <Text variant="label" tone="secondary">
             {t('common.close')}
           </Text>

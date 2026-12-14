@@ -35,13 +35,16 @@ export default function GuideIndex() {
           return (
             <View key={c.id}>
               {i > 0 ? <Divider /> : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                onPress={() => setOpen(expanded ? null : c.id)}
-                style={{ paddingVertical: space.md, minHeight: 44, gap: space.xs }}
-              >
-                <Text variant="body">{c.title}</Text>
+              <View style={{ paddingVertical: space.md, gap: space.xs }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={c.title}
+                  accessibilityState={{ expanded }}
+                  onPress={() => setOpen(expanded ? null : c.id)}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text variant="body">{c.title}</Text>
+                </Pressable>
                 {expanded ? (
                   <>
                     <Text variant="bodySm" tone="secondary">
@@ -50,7 +53,7 @@ export default function GuideIndex() {
                     <RefLine ids={c.refs} refs={g.references} />
                   </>
                 ) : null}
-              </Pressable>
+              </View>
             </View>
           );
         })}

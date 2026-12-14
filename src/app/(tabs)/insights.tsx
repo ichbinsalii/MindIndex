@@ -92,6 +92,7 @@ export default function Insights() {
       <Section>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={t('insights.method')}
           accessibilityState={{ expanded: showMethod }}
           onPress={() => setShowMethod((v) => !v)}
           style={{ paddingVertical: space.md }}

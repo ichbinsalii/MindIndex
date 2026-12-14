@@ -15,10 +15,12 @@ interface RowProps {
   trailing?: ReactNode;
   tone?: 'primary' | 'warning';
   accessibilityHint?: string;
+  /** Spoken form of `value` (defaults to `value` when it is a string). */
+  valueLabel?: string;
 }
 
 /** A list row separated by hairlines. Used for settings, metrics and navigation lists. */
-export function Row({ label, detail, value, onPress, leading, trailing, tone = 'primary', accessibilityHint }: RowProps) {
+export function Row({ label, detail, value, onPress, leading, trailing, tone = 'primary', accessibilityHint, valueLabel }: RowProps) {
   const { color } = useTheme();
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.sm }}>
@@ -47,7 +49,9 @@ export function Row({ label, detail, value, onPress, leading, trailing, tone = '
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={detail ? `${label}. ${detail}` : label}
+      accessibilityLabel={[label, valueLabel ?? (typeof value === 'string' ? value : undefined), detail]
+        .filter(Boolean)
+        .join('. ')}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}

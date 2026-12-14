@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { COMPOSITE_MAX, COMPOSITE_MIN } from '@/core/scoring-engine';
 import { Text, space, useTheme } from '@/design-system';
+import { tPlural } from '@/i18n';
 
 /**
  * Horizontal ruler from 60 to 140 with the "usual" zone (90–110 = ±1 typical variation)
@@ -51,7 +52,7 @@ export function CalibrationTally({ done, required }: { done: number; required: n
   return (
     <View
       accessible
-      accessibilityLabel={`${done} of ${required}`}
+      accessibilityLabel={tPlural('spoken.calibrationTally', done, { b: required })}
       style={{ flexDirection: 'row', gap: 8, marginTop: space.md }}
     >
       {Array.from({ length: required }, (_, i) => (

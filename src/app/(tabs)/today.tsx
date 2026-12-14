@@ -178,6 +178,7 @@ export default function Today() {
               label={t(`domains.${task.domain}`)}
               detail={detail}
               value={value !== undefined ? formatTaskValue(id, value) : '—'}
+              valueLabel={value !== undefined ? formatTaskValue(id, value) : t('spoken.noValue')}
               onPress={() => router.push({ pathname: '/task/[id]', params: { id } })}
             />
           );

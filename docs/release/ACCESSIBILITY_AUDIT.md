@@ -22,7 +22,24 @@ Also fixed:
 - **Device checks.** Checked on web at 375×812 by forcing the notice on, then reverted. Not yet
   checked with VoiceOver or TalkBack on a device.
 
-The remaining rows are still open, including both blockers.
+Labels pass:
+- **Row values.** Rows take a `valueLabel`. Today's rows read their value, or "no result today".
+- **Spoken counts.** These now use `tPlural` (en/tr): IndexScale, Trends, and the
+  sessions-in-period caption.
+- **Explicit labels.** Added on About and Lifestyle Close, the onboarding goals and Back, and the
+  Insights method toggle.
+- **Guide cards.** The button now holds only the title. The body sits outside it, so it is still
+  read once the card is open.
+- **ConfirmSheet.** The backdrop is hidden from screen readers.
+- **How it was checked.** On web, through the accessibility tree. Not yet with VoiceOver or
+  TalkBack on a device.
+
+The remaining rows are still open, including both blockers. Open should-fix items:
+- the TrendChart text view;
+- the Stepper;
+- quit-overlay isolation on Android;
+- live announcements;
+- Dynamic Type caps and fixed heights.
 
 ## Findings
 

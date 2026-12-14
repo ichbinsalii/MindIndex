@@ -3,6 +3,13 @@
  * Never: "brain health", "IQ", "damage", "decline", "diagnose", "caused by".
  */
 export const en = {
+  /** Screen-reader-only text (never shown on screen). */
+  spoken: {
+    calibrationTally: { one: 'Baseline: {n} of {b} day', other: 'Baseline: {n} of {b} days' },
+    indexChart: { one: '{label}, {n} day with a value', other: '{label}, {n} days with a value' },
+    taskChart: { one: '{label}, {n} session', other: '{label}, {n} sessions' },
+    noValue: 'no result today',
+  },
   common: {
     continue: 'Continue',
     decrease: 'Decrease {label}',
@@ -253,7 +260,7 @@ export const en = {
     usualRange: 'Shaded area: your usual range',
     gapNote: 'Gaps are days without a session.',
     consistency: 'Consistency',
-    sessionsInRange: '{n} sessions in this period',
+    sessionsInRange: { one: '{n} session in this period', other: '{n} sessions in this period' },
     markers: 'Markers',
     markerDevice: 'Device changed',
     markerVersion: 'Task version changed',

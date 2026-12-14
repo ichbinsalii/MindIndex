@@ -53,16 +53,40 @@ export function lower(s: string): string {
   return s.toLocaleLowerCase(activeLang);
 }
 
-export function t(key: TKey, params?: Record<string, string | number>): string {
+function lookup(key: string): string | undefined {
   let node: unknown = active;
   for (const part of key.split('.')) {
     node = (node as Record<string, unknown> | undefined)?.[part];
   }
-  let out = typeof node === 'string' ? node : key;
-  if (params) {
-    for (const [k, v] of Object.entries(params)) out = out.split(`{${k}}`).join(String(v));
-  }
+  return typeof node === 'string' ? node : undefined;
+}
+
+function interpolate(out: string, params?: Record<string, string | number>): string {
+  if (!params) return out;
+  for (const [k, v] of Object.entries(params)) out = out.split(`{${k}}`).join(String(v));
   return out;
+}
+
+export function t(key: TKey, params?: Record<string, string | number>): string {
+  return interpolate(lookup(key) ?? key, params);
+}
+
+/** Keys that hold plural forms: `{ one, other }` (CLDR categories; `other` is required). */
+export type PluralKey = TKey extends infer K ? (K extends `${infer B}.other` ? B : never) : never;
+
+/**
+ * Plural-aware lookup: picks the CLDR category for `n` in the active language
+ * (`one`, `few`, … falling back to `other`) and interpolates `{n}` plus `params`.
+ */
+export function tPlural(key: PluralKey, n: number, params?: Record<string, string | number>): string {
+  const category =
+    typeof Intl !== 'undefined' && typeof Intl.PluralRules === 'function'
+      ? new Intl.PluralRules(activeLang).select(n)
+      : n === 1
+        ? 'one'
+        : 'other';
+  const out = lookup(`${key}.${category}`) ?? lookup(`${key}.other`) ?? key;
+  return interpolate(out, { n, ...params });
 }
 
 /** Test hook. */

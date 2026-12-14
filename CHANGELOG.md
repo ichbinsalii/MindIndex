@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Accessibility (screen readers):
+  - Today's task rows read their value, or "no result today".
+  - Chart and baseline counts are spoken in the app language, with plural forms.
+  - Every button and checkbox has an explicit label.
+  - Guide cards stay readable when expanded.
+  - The confirmation sheet's backdrop is hidden from screen readers. Cancel stays.
+- New `tPlural()` for count strings.
 - Accessibility: when VoiceOver or TalkBack is on, each task's intro says, before Start, that the
   tasks are visual and timed and that results may not reflect the usual. It offers "Leave for
   now" (en/tr).

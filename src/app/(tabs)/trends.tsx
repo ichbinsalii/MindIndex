@@ -19,7 +19,7 @@ import {
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
-import { formatDate, formatNumber, t } from '@/i18n';
+import { formatDate, formatNumber, t, tPlural } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
@@ -98,7 +98,7 @@ export default function Trends() {
       ) : (
         <>
           <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
-            {`${t('trends.sessionsInRange', { n: sessionsInRange })} · ${t('trends.gapNote')}`}
+            {`${tPlural('trends.sessionsInRange', sessionsInRange)} · ${t('trends.gapNote')}`}
           </Text>
 
           {a.overallBaselineStatus !== 'calibrating' ? (
@@ -109,7 +109,7 @@ export default function Trends() {
                 markers={markers}
                 formatValue={(v) => formatNumber(v, 0)}
                 formatDate={fmtDate}
-                accessibilityLabel={`${t('today.indexLabel')}, ${compositeSeries.filter((p) => p.value !== null).length} days`}
+                accessibilityLabel={tPlural('spoken.indexChart', compositeSeries.filter((p) => p.value !== null).length, { label: t('today.indexLabel') })}
                 emptyLabel={t('trends.inspectEmpty')}
               />
             </Section>
@@ -129,7 +129,7 @@ export default function Trends() {
                   height={140}
                   formatValue={(v) => formatTaskValue(id, v)}
                   formatDate={fmtDate}
-                  accessibilityLabel={`${t(`domains.${task.domain}`)}: ${series.filter((p) => p.value !== null).length} sessions`}
+                  accessibilityLabel={tPlural('spoken.taskChart', series.filter((p) => p.value !== null).length, { label: t(`domains.${task.domain}`) })}
                   emptyLabel={t('trends.inspectEmpty')}
                 />
                 <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>

@@ -6,6 +6,12 @@ import type { Dictionary } from './en';
  * Associations use "ile birlikte görüldü", "eğilimindeydi", "ilişkili".
  */
 export const tr: Dictionary = {
+  spoken: {
+    calibrationTally: { one: 'Referans: {b} günden {n} gün', other: 'Referans: {b} günden {n} gün' },
+    indexChart: { one: '{label}, değeri olan {n} gün', other: '{label}, değeri olan {n} gün' },
+    taskChart: { one: '{label}, {n} oturum', other: '{label}, {n} oturum' },
+    noValue: 'bugün sonuç yok',
+  },
   common: {
     continue: 'Devam',
     decrease: '{label} azalt',
@@ -256,7 +262,7 @@ export const tr: Dictionary = {
     usualRange: 'Gölgeli alan: olağan aralığın',
     gapNote: 'Boşluklar, oturum yapılmayan günlerdir.',
     consistency: 'Düzenlilik',
-    sessionsInRange: 'Bu dönemde {n} oturum',
+    sessionsInRange: { one: 'Bu dönemde {n} oturum', other: 'Bu dönemde {n} oturum' },
     markers: 'İşaretler',
     markerDevice: 'Cihaz değişti',
     markerVersion: 'Görev sürümü değişti',

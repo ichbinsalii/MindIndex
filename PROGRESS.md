@@ -109,7 +109,14 @@ screenshot, so tap again when that happens.
 
 ### Next up
 1. Accessibility blockers: a decision on how to name the Symbol Match glyphs, and a validated
-   non-visual protocol. The screen-reader notice before the timed tasks is done. The quick wins (contrast, 44 pt, Reduce Motion) are done; see
+   non-visual protocol. Done so far: the screen-reader notice before the timed tasks, and the
+   labels pass (Row values, `tPlural` counts, explicit labels).
+   Still open:
+   - chart text view;
+   - Stepper;
+   - Android quit overlay;
+   - live announcements;
+   - Dynamic Type. The quick wins (contrast, 44 pt, Reduce Motion) are done; see
    the audit's Status section. Row value in the accessibility label, localized spoken counts.
 2. Owner: developer accounts, privacy policy, then `docs/release/BUILD.md`.
 3. Android screenshots and the English onboarding frames.
