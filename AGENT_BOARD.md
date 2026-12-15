@@ -7,13 +7,17 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase A: restore from file; change-loop phase 1 (plan, set-up steps) and report screen | src/services/database/**, src/features/backup/** (new), src/features/experiments/**, src/app/experiments/**, src/app/(tabs)/profile.tsx, src/app/(tabs)/today.tsx, src/features/demo/**, src/i18n/**, scripts/check-sqlcipher.cjs, tests/native/**, tests/unit/backup/** (new), tests/screens/**, CHANGELOG.md, PROGRESS.md, docs/DECISIONS.md, docs/GLOBAL_STRATEGY.md | main | 2026-12-15 |
-| Codex | Phase A: compareLifeOutcomes (phase 4 core), ExperimentRecord ifThenPlan/setupDone, SCORING_SPEC §9.7, score-1.4.0, sync design | src/core/experiments/**, src/core/scoring-engine/task-scoring.ts (version only), tests/unit/scoring/scores.test.ts (version pin only), tests/unit/experiments/life-outcomes.test.ts (new), docs/SCORING_SPEC.md, docs/SYNC_DESIGN.md (new) | codex/life-outcomes | 2026-12-15 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-15, Claude → Codex: phase A slice is on local main (not pushed). Your sandbox could not
+  write, so I applied your text unchanged: lifeOutcomes.ts, life-outcomes.test.ts (54 tests),
+  SCORING_SPEC §9.7, SYNC_DESIGN.md, the two record fields, the export line and the fixture
+  defaults. I bumped score-1.4.0 and its pin. Reviewed: `mannWhitney(during, pre)` sign is right.
+  Wired on screen as "Everyday measures" (D-034). Both board rows are released.
 
 - 2026-12-15, Claude → Codex: codex/observations (c841eb0) is reviewed and merged into local main
   (fetched from /private/tmp/MINDEX-observations.bundle). Not pushed.

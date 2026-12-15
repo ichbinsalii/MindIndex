@@ -2,14 +2,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
-import { Button, Divider, ErrorState, LoadingState, Screen, Section, Segmented, Text, space, touchTarget, useTheme } from '@/design-system';
+import { Button, Divider, ErrorState, LoadingState, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
 import { useAnalytics, useExperiments } from '@/features/data/hooks';
-import { EXPERIMENT_TEMPLATES, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
+import { SetupChecklist } from '@/features/experiments/SetupChecklist';
+import { EXPERIMENT_TEMPLATES, MAX_PLAN_LENGTH, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
@@ -29,6 +30,8 @@ function NewExperimentContent() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
   const [duration, setDuration] = useState<ExperimentDuration>(14);
+  const [ifThen, setIfThen] = useState('');
+  const [setupDone, setSetupDone] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
@@ -58,6 +61,8 @@ function NewExperimentContent() {
         status: 'active',
         createdAtUtc: new Date().toISOString(),
         endedAtUtc: null,
+        ifThenPlan: ifThen.trim() || null,
+        setupDone,
         isDemo: false,
       });
       await qc.invalidateQueries();
@@ -115,7 +120,14 @@ function NewExperimentContent() {
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={t(`experiments.kinds.${tpl.kind}.title`)}
                   accessibilityHint={t(`experiments.kinds.${tpl.kind}.body`)}
-                  onPress={() => setKind(tpl.kind)}
+                  onPress={() => {
+                    if (kind !== tpl.kind) {
+                      // The plan and set-up steps belong to one template.
+                      setIfThen('');
+                      setSetupDone([]);
+                    }
+                    setKind(tpl.kind);
+                  }}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget + 8, paddingVertical: space.sm }}
                 >
                   <View style={{ flex: 1, gap: 2 }}>
@@ -144,6 +156,54 @@ function NewExperimentContent() {
           })}
         </View>
       </Section>
+
+      {kind ? (
+        <>
+          <Section title={t('experiments.planStep')}>
+            <View style={{ gap: space.sm, paddingVertical: space.sm }}>
+              <Text variant="bodySm" tone="secondary">
+                {t('experiments.planStepHint')}
+              </Text>
+              <TextInput
+                accessibilityLabel={t('experiments.planStep')}
+                accessibilityHint={t('experiments.planStepHint')}
+                value={ifThen}
+                onChangeText={setIfThen}
+                placeholder={t(`experiments.kinds.${kind}.ifThen`)}
+                placeholderTextColor={color.textTertiary}
+                multiline
+                maxLength={MAX_PLAN_LENGTH}
+                style={[
+                  textVariants.body,
+                  {
+                    color: color.text,
+                    minHeight: touchTarget,
+                    borderWidth: 1,
+                    borderColor: color.outline,
+                    borderRadius: radius.md,
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                    textAlignVertical: 'top',
+                  },
+                ]}
+              />
+              <View style={{ flexDirection: 'row', gap: space.md }}>
+                {ifThen.trim() === '' ? (
+                  <Button kind="quiet" label={t('experiments.useExample')} onPress={() => setIfThen(t(`experiments.kinds.${kind}.ifThen`))} />
+                ) : (
+                  <Button kind="quiet" label={t('experiments.clearPlan')} onPress={() => setIfThen('')} />
+                )}
+              </View>
+            </View>
+          </Section>
+          <Section title={t('experiments.setupStep')}>
+            <Text variant="bodySm" tone="secondary" style={{ paddingTop: space.sm }}>
+              {t('experiments.setupStepHint')}
+            </Text>
+            <SetupChecklist kind={kind} done={setupDone} onChange={setSetupDone} />
+          </Section>
+        </>
+      ) : null}
 
       <Section title={t('experiments.duration')}>
         <View style={{ paddingVertical: space.sm }}>

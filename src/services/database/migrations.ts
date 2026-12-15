@@ -138,6 +138,11 @@ const MIGRATIONS: string[] = [
   ALTER TABLE lifestyle_logs ADD COLUMN energy INTEGER CHECK (energy IS NULL OR energy BETWEEN 1 AND 5);
   ALTER TABLE lifestyle_logs ADD COLUMN focus INTEGER CHECK (focus IS NULL OR focus BETWEEN 1 AND 5);
   `,
+  // v6 — experiment plan: an optional if–then sentence and the set-up steps already done (JSON array).
+  `
+  ALTER TABLE personal_experiments ADD COLUMN if_then_plan TEXT;
+  ALTER TABLE personal_experiments ADD COLUMN setup_done TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

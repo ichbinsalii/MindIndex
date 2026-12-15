@@ -41,7 +41,7 @@ it('scopes direct reads and export to the intended dataset and preserves persona
       await runChecksRepo.save({ batteryId: id, localDate: date, focus: 'some', setting: null, createdAtUtc: date, isDemo });
       await experimentsRepo.create({
         id, kind: 'more_reading', durationDays: 14, referenceStart: date, startDate: date, endDate: '2026-12-27',
-        status: 'active', createdAtUtc: date, endedAtUtc: null, isDemo,
+        status: 'active', createdAtUtc: date, endedAtUtc: null, ifThenPlan: null, setupDone: [], isDemo,
       });
       await experimentsRepo.setDay(id, date, 'yes', date);
       expect(await experimentsRepo.get(id, !isDemo)).toBeNull();

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Experiments: an optional if–then plan and a short set-up checklist when you start one; both show
+  on the experiment page, where set-up steps can be ticked later. The report now starts with
+  everyday measures from your daily log (short video, sleep, screen time, focus) in their own units.
+  Scoring version `score-1.4.0` (SCORING_SPEC §9.7); task scores are unchanged.
+
 - Restore from a file (Profile → Privacy and data). Choose a MindIndex JSON export, see what is in
   it and what is on the device, optionally export the current data first, then replace. One
   transaction: a bad file or a failed write changes nothing. Demo data and this device's consent

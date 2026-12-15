@@ -362,7 +362,19 @@ interface ExperimentRow {
   status: ExperimentStatus;
   created_at_utc: string;
   ended_at_utc: string | null;
+  if_then_plan: string | null;
+  setup_done: string | null;
   is_demo: number;
+}
+
+/** Set-up step ids are stored as a JSON array; anything unreadable counts as none done. */
+function parseSetupDone(raw: string | null): string[] {
+  try {
+    const v: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 const rowToExperiment = (r: ExperimentRow): ExperimentRecord => ({
@@ -375,6 +387,8 @@ const rowToExperiment = (r: ExperimentRow): ExperimentRecord => ({
   status: r.status,
   createdAtUtc: r.created_at_utc,
   endedAtUtc: r.ended_at_utc,
+  ifThenPlan: r.if_then_plan,
+  setupDone: parseSetupDone(r.setup_done),
   isDemo: r.is_demo === 1,
 });
 
@@ -387,8 +401,9 @@ export interface ExperimentDay {
 export async function writeExperiment(db: Writer, e: ExperimentRecord): Promise<void> {
   await db.runAsync(
     `INSERT INTO personal_experiments
-      (id, kind, duration_days, reference_start, start_date, end_date, status, created_at_utc, ended_at_utc, is_demo)
-     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      (id, kind, duration_days, reference_start, start_date, end_date, status, created_at_utc, ended_at_utc,
+       if_then_plan, setup_done, is_demo)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     e.id,
     e.kind,
     e.durationDays,
@@ -398,6 +413,8 @@ export async function writeExperiment(db: Writer, e: ExperimentRecord): Promise<
     e.status,
     e.createdAtUtc,
     e.endedAtUtc,
+    e.ifThenPlan,
+    JSON.stringify(e.setupDone),
     e.isDemo ? 1 : 0,
   );
 }
@@ -439,6 +456,15 @@ export const experimentsRepo = {
   async setStatus(id: string, status: ExperimentStatus, endedAtUtc: string | null): Promise<void> {
     const db = await getDb();
     await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
+  },
+  async setPlan(id: string, ifThenPlan: string | null, setupDone: readonly string[]): Promise<void> {
+    const db = await getDb();
+    await db.runAsync(
+      'UPDATE personal_experiments SET if_then_plan = ?, setup_done = ? WHERE id = ? AND is_demo = 0',
+      ifThenPlan,
+      JSON.stringify(setupDone),
+      id,
+    );
   },
   async days(experimentId: string, isDemo: boolean): Promise<ExperimentDay[]> {
     const db = await getDb();

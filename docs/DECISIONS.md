@@ -172,6 +172,25 @@ Mood, energy and focus also enter the lifestyle × task analysis when logged, wh
 multiple-comparison family only for people who log them. Split: Codex built the pure functions on
 codex/observations (c841eb0); Claude Code built schema v5, UI, reminders and wiring.
 
+## D-033 Restore from a file replaces, never merges
+Restore reads a `mindindex-export` v1 file (with or without `schemaVersion`), validates every record
+before writing, and replaces the device's personal records in one transaction, so a bad file or a
+failed write changes nothing. Merging was rejected for now: without stable per-record versions it
+would silently pick winners. Demo rows in the file are refused (they cannot come from the export);
+local demo rows stay, and an id collision with them aborts the restore. Consent records are never
+restored: consent is given on the device in use. Scores are not stored, so restored sessions are
+rescored by the current engine. Limit 25 MiB; plaintext JSON with a warning until the encrypted
+envelope (docs/SYNC_DESIGN.md §9). Agreed with Codex; built by Claude Code.
+
+## D-034 Experiment plans and everyday measures
+New experiments take an optional if–then plan (free text, max 200 characters, template example)
+and an optional three-step set-up checklist (schema v6). Neither is scored or required, and nothing
+nags about them. The experiment report now shows the daily log's own units first ("Everyday
+measures": short video, sleep, screen time, focus) from `compareLifeOutcomes` (SCORING_SPEC §9.7):
+medians per period, at least 5 logged days in each, wording from rank-biserial ±0.5 shared with the
+index comparison. It replaces the single "related log" line. Self-reported and descriptive only.
+Split: Codex wrote the pure function, tests and spec; Claude Code wrote schema, storage and screens.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

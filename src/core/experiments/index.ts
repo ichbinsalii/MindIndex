@@ -31,6 +31,10 @@ export interface ExperimentRecord {
   status: ExperimentStatus;
   createdAtUtc: string;
   endedAtUtc: string | null;
+  /** Optional if–then plan written or accepted by the user. */
+  ifThenPlan: string | null;
+  /** Stable ids of completed set-up steps for this experiment. */
+  setupDone: string[];
   isDemo: boolean;
 }
 
@@ -177,3 +181,5 @@ export function summarizeAdherence(
     logged: inWindow.length,
   };
 }
+
+export * from './lifeOutcomes';

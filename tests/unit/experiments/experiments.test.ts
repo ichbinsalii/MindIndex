@@ -22,6 +22,8 @@ function rec(over: Partial<ExperimentRecord> = {}): ExperimentRecord {
     status: 'active',
     createdAtUtc: '2026-12-14T09:00:00Z',
     endedAtUtc: null,
+    ifThenPlan: null,
+    setupDone: [],
     isDemo: false,
     ...over,
   };

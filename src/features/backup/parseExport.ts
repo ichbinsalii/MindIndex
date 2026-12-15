@@ -16,6 +16,8 @@ import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
  * - Ids must be unique and experiment days must belong to an experiment in the file.
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
+/** Longest if–then plan accepted from a file; the editor allows less. */
+export const MAX_PLAN_CHARS = 500;
 const MAX_RECORDS = 50_000;
 
 export type ImportSession = StoredSession & { trials: TrialRecord[] };
@@ -221,10 +223,22 @@ function experiment(v: unknown, at: string): ExperimentRecord {
     status: oneOf(o, 'status', ['active', 'completed', 'cancelled'] as const, at),
     createdAtUtc: str(o, 'createdAtUtc', at),
     endedAtUtc: strOrNull(o, 'endedAtUtc', at),
+    // Added in schema v6; older files have neither.
+    ifThenPlan: o.ifThenPlan === undefined ? null : strOrNull(o, 'ifThenPlan', at),
+    setupDone: setupSteps(o.setupDone, at),
     isDemo: false,
   };
+  if (e.ifThenPlan !== null && e.ifThenPlan.length > MAX_PLAN_CHARS) throw new Invalid('invalid_records', `${at}.ifThenPlan: too long`);
   if (!(e.referenceStart <= e.startDate && e.startDate <= e.endDate)) throw new Invalid('invalid_records', `${at}: dates out of order`);
   return e;
+}
+
+function setupSteps(v: unknown, at: string): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > 20 || !v.every((x): x is string => typeof x === 'string' && x.length <= 40)) {
+    throw new Invalid('invalid_records', `${at}.setupDone`);
+  }
+  return [...new Set(v)];
 }
 
 /** Older exports write raw rows (experiment_id, local_date); accept camelCase too. */

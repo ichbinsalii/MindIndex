@@ -34,6 +34,8 @@ export async function seedDemo(): Promise<void> {
     status: 'completed',
     createdAtUtc: `${referenceStart}T09:00:00.000Z`,
     endedAtUtc: `${addDays(endDate, 1)}T09:00:00.000Z`,
+    ifThenPlan: null,
+    setupDone: [],
     isDemo: true,
   });
   for (let i = 0; i < 14; i++) {

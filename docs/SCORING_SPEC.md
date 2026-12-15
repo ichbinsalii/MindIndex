@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.3.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.4.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -456,6 +456,83 @@ minutes, sleep hours, stress, focus and screen minutes separately, return each w
 count and median (null if unavailable). Change is current minus previous in original units.
 Fewer than 3 observations in either week or non-finite arithmetic yields `insufficient` and
 null change. The 7-day windows and 3-day minimum are **engineering assumptions**.
+
+### 9.7 Daily experiment outcomes (`compareLifeOutcomes`, since `score-1.4.0`)
+
+**Purpose.** Compare recorded daily outcomes in the user's own reference and
+experiment periods. These are descriptive observations in everyday units.
+They never enter task scores, calibration, baseline selection or the composite.
+
+**Inputs.** `compareLifeOutcomes(daily, plan, minPerPeriod = 5)` accepts daily
+observations with canonical local dates (`YYYY-MM-DD`) and the experiment's
+`referenceStart`, `startDate` and `endDate`. The caller supplies one isolated
+data set and only observations available at the time of the report.
+
+| Metric | Accepted range | Display precision | Returned unit |
+| --- | --- | --- | --- |
+| `sleepHours` | 0–24 | 5 minutes | hours |
+| `focus` | 1–5 | 0.1 | self-reported rating |
+| `screenTimeMin` | 0–1440 | 1 minute | minutes |
+| `shortVideoMin` | 0–1440 | 1 minute | minutes |
+
+**Windows.** Use the local-date windows from §9.3. Reference covers
+`[referenceStart, startDate − 1 day]`. Experiment covers `[startDate, endDate]`.
+Both windows include their endpoints. Ignore dates outside them.
+
+**Duplicate dates.** The last input row for a local date wins. It replaces the
+entire earlier row, including null fields. There is no field-by-field merge.
+Each local date contributes at most one observation per metric.
+
+**Missing data.** Process metrics independently. Ignore null, non-finite and
+out-of-range observations. Retain valid zero durations. A zero focus rating is
+outside the accepted range. Never fill missing dates or substitute zero.
+A day does not need a task score or an adherence entry to contribute.
+
+**Minimum observations.** Require `minPerPeriod` usable days per metric in
+each period. The default is 5. Round a finite override up to an integer, with
+a floor of 3 to match the Mann–Whitney implementation. A non-finite override
+uses 5. These minimums are engineering assumptions, pending validation.
+
+**Output.** Return all four metrics, each with `preN` and `duringN`.
+
+- `insufficient` when either period has too few observations. Both medians
+  and `wording` are null. Counts remain available, including zero for an
+  entirely missing period.
+- `ok` when both periods qualify and the statistics are defined. Return
+  `preMedian`, `duringMedian` and `wording`.
+
+**Comparison.** Calculate each period's median from its unrounded values.
+Use `mannWhitney(during, pre)` from `src/core/statistics`. Ties receive
+average ranks. With `U` for the experiment period, the signed rank-biserial
+coefficient is `r_rb = 2U / (duringN × preN) − 1`.
+
+**Wording.** Reuse the descriptive thresholds from §9.3.
+
+| Condition | `wording` | Meaning |
+| --- | --- | --- |
+| `r_rb ≥ 0.5` | `higher` | Experiment observations tend higher |
+| `r_rb ≤ −0.5` | `lower` | Experiment observations tend lower |
+| Otherwise | `overlap` | The two periods overlap substantially |
+
+The ±0.5 thresholds are engineering assumptions. They have no established
+clinical or practical significance. Direction always follows the original
+unit. Higher screen time, for example, receives `higher`. No metric is
+sign-adjusted. The result makes no judgement about improvement.
+
+**Rounding.** Round medians only after the comparison. Use
+`Math.round(x × scale) / scale`, with scale 12 for sleep, 10 for focus and
+1 for minute durations. Exact positive half steps round upward. Sleep stays
+in hours. The UI can convert it to hours and minutes. Rounded medians may
+match even when the underlying rank distributions differ.
+
+**Interpretation.** This is an observational before/after comparison.
+Self-report error, missing entries, weekday patterns, expectation effects
+and other simultaneous changes limit interpretation. No causal conclusion,
+significance claim or diagnosis follows. No p-value is displayed.
+A personal task baseline is unnecessary for reporting these observations.
+Performance scores retain their existing calibration requirements.
+
+Weekly snapshots are outside this version of the comparison.
 
 ## 10. Versioning policy
 

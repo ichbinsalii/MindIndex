@@ -18,6 +18,8 @@ describe('buildExperimentView', () => {
     status: 'completed' as const,
     createdAtUtc: '2026-11-10T09:00:00.000Z',
     endedAtUtc: null,
+    ifThenPlan: null,
+    setupDone: [],
     isDemo: true,
   };
 

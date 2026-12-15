@@ -3,8 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import type { Adherence, ExperimentAnalysis } from '@/core/experiments';
-import { median } from '@/core/statistics';
+import { compareLifeOutcomes, type Adherence, type ExperimentAnalysis, type LifeMetric } from '@/core/experiments';
 import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
@@ -23,11 +22,16 @@ import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { useAnalytics, useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { buildExperimentView, zToPoints } from '@/features/experiments/buildExperimentView';
-import { isExperimentKind, templateFor } from '@/features/experiments/templates';
+import { SetupChecklist } from '@/features/experiments/SetupChecklist';
+import { SETUP_STEP_IDS, isExperimentKind, templateFor } from '@/features/experiments/templates';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
+
+/** Days needed in each period before everyday measures are compared (SCORING_SPEC §9.7). */
+const LIFE_MIN_DAYS = 5;
+const LIFE_METRICS: readonly LifeMetric[] = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'focus'];
 
 const signed = (n: number) => t('experiments.difference', { sign: n > 0 ? '+' : n < 0 ? '−' : '±', n: Math.abs(n) });
 
@@ -116,21 +120,25 @@ export default function ExperimentDetail() {
     }
   };
 
-  // Exposure the user logged themselves, summarised per period (descriptive only).
+  const setSetup = async (next: string[]) => {
+    if (demo) return;
+    setFailed(false);
+    try {
+      await experimentsRepo.setPlan(e.id, e.ifThenPlan, next);
+      await qc.invalidateQueries();
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  // Everyday measures from the daily log, compared the same way (§9.7). Descriptive only.
   const variable = templateFor(e.kind)?.variable ?? null;
-  const exposure = (() => {
-    if (!variable || !logs.data) return null;
-    const refEnd = e.startDate;
-    const pick = (from: string, to: string, inclusiveTo: boolean) =>
-      logs.data
-        .filter((l) => l.localDate >= from && (inclusiveTo ? l.localDate <= to : l.localDate < to))
-        .map((l) => l[variable])
-        .filter((v): v is number => v !== null);
-    const pre = median(pick(e.referenceStart, refEnd, false));
-    const during = median(pick(e.startDate, e.endDate, true));
-    if (pre === null && during === null) return null;
-    const show = (v: number | null) => (v === null ? '—' : formatLifestyle(variable, v));
-    return t('experiments.medians', { during: show(during), pre: show(pre) });
+  const everyday = (() => {
+    if (!logs.data) return null;
+    const outcomes = compareLifeOutcomes(logs.data, e, LIFE_MIN_DAYS);
+    // The measure the experiment is about comes first.
+    const order = [...LIFE_METRICS].sort((x, y) => Number(y === variable) - Number(x === variable));
+    return order.map((m) => ({ metric: m, outcome: outcomes[m] }));
   })();
 
   const active = p.phase === 'reference' || p.phase === 'running';
@@ -143,6 +151,23 @@ export default function ExperimentDetail() {
       <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
         {`${formatDate(e.startDate)} – ${formatDate(e.endDate)}`}
       </Text>
+
+      {e.ifThenPlan || (active && !demo) ? (
+        <Section title={t('experiments.yourPlan')}>
+          {e.ifThenPlan ? (
+            <Text variant="body" style={{ paddingVertical: space.sm }}>
+              {e.ifThenPlan}
+            </Text>
+          ) : null}
+          {active && !demo ? (
+            <SetupChecklist kind={e.kind} done={e.setupDone} onChange={(next) => void setSetup(next)} />
+          ) : (
+            <Text variant="caption" tone="tertiary" style={{ paddingBottom: space.sm }}>
+              {t('experiments.setupDone', { n: e.setupDone.length, m: SETUP_STEP_IDS.length })}
+            </Text>
+          )}
+        </Section>
+      ) : null}
 
       {p.phase === 'reference' ? (
         <Section title={t('experiments.planTitle')}>
@@ -171,6 +196,29 @@ export default function ExperimentDetail() {
         <Text variant="caption" tone="tertiary" style={{ marginTop: space.sm }}>
           {t('experiments.adherenceSummary', { ...view.adherence })}
         </Text>
+      ) : null}
+
+      {p.phase !== 'reference' && everyday ? (
+        <Section title={t('experiments.everydayTitle')}>
+          <Text variant="caption" tone="tertiary" style={{ paddingTop: space.sm }}>
+            {t('experiments.everydayNote')}
+          </Text>
+          {everyday.map(({ metric, outcome: o }, i) => (
+            <View key={metric}>
+              {i > 0 ? <Divider /> : null}
+              <Row
+                label={t(LIFESTYLE_LABEL[metric])}
+                detail={
+                  o.status === 'ok'
+                    ? `${t('experiments.medians', { during: formatLifestyle(metric, o.duringMedian), pre: formatLifestyle(metric, o.preMedian) })} ${t(
+                        `experiments.${o.wording === 'higher' ? 'overlapHigh' : o.wording === 'lower' ? 'overlapLow' : 'overlapMixed'}`,
+                      )}`
+                    : t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: LIFE_MIN_DAYS })
+                }
+              />
+            </View>
+          ))}
+        </Section>
       ) : null}
 
       {p.phase !== 'reference' ? (
@@ -208,14 +256,6 @@ export default function ExperimentDetail() {
             })}
           </Section>
         </>
-      ) : null}
-
-      {exposure && variable ? (
-        <Section title={t('experiments.related', { variable: t(LIFESTYLE_LABEL[variable]) })}>
-          <Text variant="body" style={{ paddingVertical: space.sm }}>
-            {exposure}
-          </Text>
-        </Section>
       ) : null}
 
       <Section title={t('experiments.limitsTitle')}>

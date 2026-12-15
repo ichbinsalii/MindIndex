@@ -52,7 +52,27 @@ Status legend: ✅ implemented & verified · 🟡 implemented, not verified · �
 - Not yet shown on web: a *scored* run. The browser pane throttles frames, so most trials become
   `timing_unstable` and runs are correctly marked unscored. Needs a device or a foreground tab.
 
+## Session 2026-12-15 — Phase A, first slice (Claude Code with Codex)
+
+Plan: docs/GLOBAL_STRATEGY.md §8 (owner approved 2026-12-15). Split agreed with Codex.
+- ✅ Restore from a file (Claude): `src/features/backup/parseExport.ts` (pure validation),
+  `src/services/database/restore.ts` (one transaction, replace-all), `/restore` screen and Profile
+  row, D-033. Tests: real-SQL round trip, rollback, demo-id conflict, parser rules. Web-verified:
+  pick → preview → restore → Trends shows the data; with data on the device the destructive
+  confirmation appears. Native file picker not yet run on a device.
+- ✅ Change loop phases 1 and 4: schema v6 (`if_then_plan`, `setup_done`), optional if–then plan and
+  set-up checklist on the new-experiment screen, editable checklist on the experiment screen,
+  "Everyday measures" on the experiment report from `compareLifeOutcomes` (Codex, SCORING_SPEC §9.7,
+  `score-1.4.0`). D-034. Web-verified on a new and the demo experiment.
+- ✅ docs/SYNC_DESIGN.md (Codex): restore as built, future sync model, conflicts, encryption, keys.
+- Codex's sandbox could not write this session (clone under /private/tmp and the checkout were both
+  refused), so Codex wrote its part as text and Claude applied, reviewed and tested it.
+- Checks: `npm run check` (409 Jest + 12 bridge tests), `npm run test:cipher` (v2 → v6) pass.
+
 ## Next up
+0. Phase A, next (GLOBAL_STRATEGY §8): device timing tool + protocol (Codex analysis, Claude
+   screen), reliability thresholds in SCORING_SPEC (Codex), pilot protocol draft (Claude).
+   Then one native batch on the simulator (ask first): PDF export, restore file picker, reminders.
 1. ESLint config (expo lint) and add it to CI.
 2. Native-speaker review of Turkish copy (docs/KNOWN_ISSUES.md).
 3. Device run (needs Xcode or Android SDK): SQLCipher, SecureStore, timing, reminders, a scored battery.

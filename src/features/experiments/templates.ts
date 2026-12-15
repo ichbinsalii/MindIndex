@@ -13,6 +13,12 @@ export const EXPERIMENT_TEMPLATES = [
   { kind: 'focused_work', variable: null },
 ] as const satisfies readonly { kind: string; variable: LifestyleVariable | null }[];
 
+/** Set-up steps every template offers (texts in experiments.kinds.<kind>.setup.<id>). */
+export const SETUP_STEP_IDS = ['a', 'b', 'c'] as const;
+
+/** Longest if–then plan the editor accepts. */
+export const MAX_PLAN_LENGTH = 200;
+
 export type ExperimentKind = (typeof EXPERIMENT_TEMPLATES)[number]['kind'];
 
 export function isExperimentKind(k: string | undefined): k is ExperimentKind {

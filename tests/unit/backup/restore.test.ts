@@ -61,7 +61,8 @@ async function seed() {
   await lifestyleRepo.upsert({ ...demo.logs[0]!, isDemo: true, sleepHours: 3 });
   await experimentsRepo.create({
     id: 'exp-1', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
-    endDate: '2026-12-21', status: 'active', createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc: null, isDemo: false,
+    endDate: '2026-12-21', status: 'active', createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc: null,
+    ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'], isDemo: false,
   });
   await experimentsRepo.setDay('exp-1', '2026-12-09', 'partly', '2026-12-09T20:00:00Z');
   await baselineEventsRepo.add({ id: 'recal-1', kind: 'recalibration', atUtc: '2026-12-05T10:00:00Z', note: null });
@@ -116,6 +117,26 @@ describe('restore from file', () => {
     data.sessions[0] = { ...data.sessions[0]!, id: generateDemo(date, 14).sessions[0]!.id };
     await expect(restoreFromExport(data)).rejects.toBeInstanceOf(RestoreConflictError);
     expect(await exportAll()).toEqual(before);
+  });
+});
+
+describe('experiment plan', () => {
+  it('stores the plan and set-up steps, and lets steps be ticked later', async () => {
+    await seed();
+    expect(await experimentsRepo.get('exp-1', false)).toMatchObject({ ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'] });
+    await experimentsRepo.setPlan('exp-1', 'If I finish dinner, then I read.', ['a', 'b', 'c']);
+    expect((await experimentsRepo.get('exp-1', false))?.setupDone).toEqual(['a', 'b', 'c']);
+  });
+
+  it('reads experiments from files made before plans existed', () => {
+    const exp = {
+      id: 'e', kind: 'more_reading', durationDays: 7, referenceStart: '2026-12-01', startDate: '2026-12-02', endDate: '2026-12-08',
+      status: 'active', createdAtUtc: 'x', endedAtUtc: null, isDemo: false,
+    };
+    const r = parseExport(JSON.stringify({ format: 'mindindex-export', formatVersion: 1, experiments: [exp] }));
+    expect(r.ok && r.data.experiments[0]).toMatchObject({ ifThenPlan: null, setupDone: [] });
+    const bad = parseExport(JSON.stringify({ format: 'mindindex-export', formatVersion: 1, experiments: [{ ...exp, setupDone: 'a' }] }));
+    expect(bad.ok ? 'ok' : bad.error).toBe('invalid_records');
   });
 });
 
