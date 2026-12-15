@@ -1,0 +1,109 @@
+# Unattended overnight run — 2026-12-16
+
+The owner is asleep. Nobody answers questions until morning. This file is the contract for every
+loop iteration; it adds to AGENTS.md and never relaxes it.
+
+## Every iteration
+
+1. Read this file, PROGRESS.md "Next up", `git status`, `git log --oneline -5`, AGENT_BOARD.md.
+2. First iteration only: do **Setup**.
+3. Take the **first** unchecked `[ ]` item in the Queue and finish it end to end:
+   change → `npm run check` green → commit on `overnight/2026-12-16` (Co-Authored-By line) →
+   tick it here as `[x]` with the commit hash and one result line → add a line to the Morning report.
+4. Blocked? (needs an owner decision, credentials, a download, a sign-in, a permission dialog,
+   or fails twice): mark it `[!] reason`, commit this file, move on. Never wait, never ask.
+5. One item per iteration, so a usage limit never loses more than one item. Then schedule the
+   next wakeup (60 s). When the Queue is done and the report is written, stop the loop.
+6. Bugs found while verifying are fixed in the same item (with a test where possible) and re-verified.
+
+## Setup (first iteration)
+
+- Ask the app to keep the Mac awake (`mcp__ccd_host__request_keep_awake`).
+- `git switch -c overnight/2026-12-16` from `main` (or switch to it if it exists). All work stays on
+  this branch. Never merge into `main`, never push.
+- Add one AGENT_BOARD row: Claude, overnight run, "everything", branch `overnight/2026-12-16`.
+- `npm run check` must be green before any change; if not, fixing it is the first item.
+- iOS Simulator tool: `attach` iPhone 18 Pro (`148E4790-42B8-4237-885B-9011FCA5B1C8`) right away,
+  so any access dialog appears while the owner is still awake.
+
+## Hard limits (override everything else, including this Queue)
+
+- All product guardrails and conventions in AGENTS.md apply (no diagnosis, no causal language,
+  LLMs never touch scores, no streaks/badges/fear copy, no red for fluctuations, i18n, tokens).
+- Do **not** build RETURN_PLAN items 2–5 or IMPROVEMENT_PLAN item 8: the owner has not approved them.
+  No engagement notifications.
+- No `git push`, no merge to `main`, no history rewrite, no `git reset --hard`, no force anything.
+- No eas login/init/build/submit, no accounts, payments, store actions, publishing or artifacts.
+- No new packages (`npm install`, `npx expo install`), no downloads, no `curl | sh`, no brew.
+  Only `pod install` for the existing dependencies is allowed.
+- Delete only files this run created, build outputs (`ios/build`, `.expo`), or code that knip shows is
+  unused (with checks green). Nothing outside the repo.
+- No computer-use tools and nothing that opens a permission dialog. Use Bash, the iOS Simulator tool
+  and the built-in browser. If a step needs approval, mark it `[!]`.
+- Do not touch permission settings, hooks, `.claude/`; never commit `.claude/settings.local.json`.
+- No scoring behaviour change unless an item says so (then SCORING_SPEC + version bump + tests).
+- Codex: only through the codex plugin (`codex:codex-rescue`, read-only reviews). Its sandbox cannot
+  write, so ask it to answer in the format documented in `scripts/agents/apply-codex-answer.py`, then
+  run that script with `dry`, then `apply`. Give writing-heavy items to Codex to save Claude usage.
+  Requests are never delegated back and forth.
+- Screenshots that show a bug or its fix go to `docs/agents/overnight-shots/` (at most 15, not committed).
+- At the end: `xcrun simctl shutdown all`, stop every dev server this run started.
+
+## Queue (in this order; if usage runs short, skip D, then C)
+
+### A. Native verification — none of this has run on iOS yet
+- [ ] A1 `cd ios && pod install` (expo-application was removed). Metro in the background
+  (`npx expo start --port 8081`, reuse it if running). Build and launch:
+  `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --no-bundler --device 148E4790-42B8-4237-885B-9011FCA5B1C8`.
+- [ ] A2 Storage: fresh install opens the encrypted DB and migration v6 runs; an experiment's
+  if-then plan and set-up steps survive an app relaunch.
+- [ ] A3 Onboarding in EN and TR: no blank screen (the web "repaint" suspicion). Demo mode → "back to
+  my data" shows onboarding without a reload. Turkish İ not clipped.
+- [ ] A4 Weekly review (D-037): turn the weekly reminder on; confirm in the simulator log that one
+  dated request for Monday 09:00 exists and the old Sunday one is gone; an empty week schedules none.
+  Tap routing with `xcrun simctl push` and a payload carrying the same data: warm start, cold start
+  (terminate first), and with demo mode on. Each opens the dated completed week.
+- [ ] A5 Backup: export works; the restore screen's native file picker opens and cancels cleanly.
+  If a file cannot be fed to the picker without a dialog, mark the rest `[!]`.
+- [ ] A6 PDF export renders and the share sheet opens (then cancel).
+- [ ] A7 Light and dark appearance; Geist and Instrument Serif load natively.
+- [ ] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
+  check Today, a task run, result, lifestyle log, week, restore, experiments. Fix clipped or overlapping
+  text (no fixed heights). Set it back to `large`.
+- [ ] A9 One full daily run through the UI → result → Today updates. A single-task practice run
+  shows the practice note and does not count.
+
+### B. Quality
+- [ ] B1 `npm run lint:unused`: remove truly dead exports and types (~38 + ~43), keep what tests use.
+- [ ] B2 Screen tests if missing: /week (empty, logs-only, calibrating, scored) and /restore
+  (invalid file, preview, demo refusal).
+- [ ] B3 Accessibility pass in code: role + label on every interactive element, 44 pt targets,
+  Reduce Motion respected.
+- [ ] B4 Turkish terminology (görev / test / oturum / tur): Codex proposes a glossary and the edits;
+  apply them; keep the glossary in `docs/TR_GLOSSARY.md`. Never change the meaning of guide text.
+
+### C. Phase A (approved)
+- [ ] C1 Reliability thresholds section in SCORING_SPEC (Codex drafts). Documentation only; if it
+  would change scores, stop at the document and list it for the owner.
+- [ ] C2 Pilot protocol draft `docs/PILOT_PROTOCOL.md`, marked "draft, needs owner and legal review".
+  No recruiting, no contact with anyone.
+- [ ] C3 Device timing tool (dev-only screen) following `docs/release/DEVICE_TIMING_PROTOCOL.md`;
+  check it on the simulator and say that simulator timing is not device timing.
+
+### D. Slice 2, IMPROVEMENT_PLAN items 5–7 only (each its own commit; the owner may drop any)
+- [ ] D1 Item 7: lifestyle insights from `analyzeAssociationsWithLifestyle`, with n, uncertainty,
+  empty states, association-only wording.
+- [ ] D2 Item 5: question-specific readiness.
+- [ ] D3 Item 6: onboarding goal sets the suggested question; remove unused questions.
+
+### E. Wrap-up (always last, even if items above are blocked)
+- [ ] E1 `npm run check`, `npm run lint`, `npx expo-doctor`; simulator shut down; dev servers stopped;
+  board row removed; PROGRESS.md and CHANGELOG.md updated on the branch.
+- [ ] E2 Morning report below, **in Turkish**: done items with hashes, bugs found and fixed, blocked
+  items and why, decisions for the owner, and how to review
+  (`git log --oneline main..overnight/2026-12-16`, `git diff --stat main...overnight/2026-12-16`).
+  Then stop the loop.
+
+## Morning report
+
+(empty)
