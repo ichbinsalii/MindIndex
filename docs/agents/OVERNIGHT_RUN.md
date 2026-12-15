@@ -52,9 +52,12 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 ## Queue (in this order; if usage runs short, skip D, then C)
 
 ### A. Native verification — none of this has run on iOS yet
-- [ ] A1 `cd ios && pod install` (expo-application was removed). Metro in the background
+- [x] A1 (setup commit) `cd ios && pod install` (expo-application was removed). Metro in the background
   (`npx expo start --port 8081`, reuse it if running). Build and launch:
   `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --no-bundler --device 148E4790-42B8-4237-885B-9011FCA5B1C8`.
+  Result: pods installed, build + install OK; the first open timed out while the simulator was still
+  booting (8 GB Mac). After one simulator reboot `simctl launch` worked and the JS bundle loaded; the
+  app then stayed on the launch mark (checked in A2).
 - [ ] A2 Storage: fresh install opens the encrypted DB and migration v6 runs; an experiment's
   if-then plan and set-up steps survive an app relaunch.
 - [ ] A3 Onboarding in EN and TR: no blank screen (the web "repaint" suspicion). Demo mode → "back to
@@ -106,4 +109,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 
 ## Morning report
 
-(empty)
+- A1: pod install, iOS derlemesi ve kurulum başarılı; ilk açılış simülatör açılırken zaman aşımına uğradı,
+  simülatör bir kez yeniden başlatılınca uygulama açıldı ve JS paketi yüklendi.

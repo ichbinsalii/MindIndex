@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | overnight run (docs/agents/OVERNIGHT_RUN.md) | everything | overnight/2026-12-16 | 2026-12-16 |
 
 ## Messages
 
