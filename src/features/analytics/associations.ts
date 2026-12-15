@@ -2,6 +2,7 @@ import { ASSESSMENT_DOMAIN, type DomainId } from '@/core/assessment-engine/types
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import {
   DEFAULT_ASSOCIATION_CONFIG,
+  localDateToDayNumber,
   analyzeAssociations,
   analyzeAssociationsWithLifestyle,
   type AssociationAnalysis,
@@ -17,6 +18,8 @@ export interface AssociationSummary {
   analysis: AssociationAnalysis;
   /** Present on Insights. Domain rows in analysis share this family's adjusted q. */
   extended?: ExtendedAnalysis;
+  /** Eligible inputs by date, including unmatched dates. Used only for logging guidance. */
+  inputDays?: readonly AssociationDay[];
   /** Days with at least one domain score AND a lifestyle log. */
   pairedDays: number;
   minPairs: number;
@@ -77,5 +80,20 @@ export function buildAssociations(
     tested: extended.tested.filter((row) => 'domain' in row),
     untested: extended.untested.filter((row) => 'domain' in row),
   };
-  return { analysis, extended, pairedDays, minPairs };
+  // Keep the first log per date, matching the combined analysis. Include
+  // task-only dates for guidance without adding them to the analysis.
+  const inputs = new Map<string, AssociationDay>();
+  for (const day of extendedDays) {
+    if (localDateToDayNumber(day.localDate) === null || inputs.has(day.localDate)) continue;
+    inputs.set(day.localDate, day);
+  }
+  for (const day of byDate.values()) {
+    if (
+      day.localDate > analytics.today ||
+      localDateToDayNumber(day.localDate) === null ||
+      inputs.has(day.localDate)
+    ) continue;
+    inputs.set(day.localDate, { ...day, lifestyle: {} });
+  }
+  return { analysis, extended, pairedDays, minPairs, inputDays: [...inputs.values()] };
 }

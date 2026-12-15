@@ -178,8 +178,16 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   comparisons show their own remaining days; empty state without logs; demo badge kept. +10 tests (507).
   Seen on the simulator with demo data (Turkish). Owner note: Today/Guide/PDF still use the domain-only
   family, so q values can differ between Insights and those screens.
-- [ ] D2 Item 5: question-specific readiness.
-- [ ] D3 Item 6: onboarding goal sets the suggested question; remove unused questions.
+- [x] D2 Item 5: question-specific readiness.
+  Result: one Codex answer for D2+D3 (52 edits; one stray character in an anchor fixed before applying).
+  The pinned question shows paired days vs minimum, days still needed, which input is missing (task
+  score, habit log, both, or on different days) and the variation state; no new statistics.
+- [x] D3 Item 6: onboarding goal sets the suggested question; remove unused questions.
+  Result: goal -> suggested question (focus/digital: video, performance: stress, routine: sleep), shown in
+  onboarding, Insights and lifestyle when nothing is pinned; never overwrites a pin; off in demo. The
+  onboarding habits estimates step (stored/exported only, used nowhere) was removed, so onboarding is 7
+  steps; saving no longer overwrites an existing profile. All four research questions are kept (tests use
+  them). 524 tests, lint clean. Not checked on the simulator. Owner: confirm removing the habits step.
 
 ### E. Wrap-up (always last, even if items above are blocked)
 - [ ] E1 `npm run check`, `npm run lint`, `npx expo-doctor`; simulator shut down; dev servers stopped;
@@ -227,3 +235,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - D1: İçgörüler'de günlük kayıt ilişkileri (Codex yazdı): eşleşen gün sayısı, ρ, q ve "neden-sonuç göstermez"
   notu; eksik karşılaştırmalarda kalan gün sayısı. Karar: Bugün/Rehber/PDF eski hesap ailesini kullanıyor,
   q değerleri ekranlar arasında farklı olabilir.
+- D2/D3: seçili soru için hazırlık durumu (kaç eşleşen gün, hangi veri eksik) ve onboarding hedefine göre önerilen
+  soru (Codex yazdı). Onboarding'deki hiçbir yerde kullanılmayan alışkanlık tahmini adımı kaldırıldı;
+  onayını bekliyor. Simülatörde bakılmadı.

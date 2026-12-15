@@ -35,6 +35,7 @@ jest.mock('@/stores/preferences', () => ({
 }));
 jest.mock('@/services/database/repositories', () => ({
   questionRepo: { get: jest.fn(), set: jest.fn() },
+  profileRepo: { get: jest.fn().mockResolvedValue(null) },
 }));
 
 function result(extended: ExtendedAnalysis): AssociationSummary {

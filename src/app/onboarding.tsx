@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ArrowRight, Check } from 'lucide-react-native';
 import { useState } from 'react';
@@ -7,18 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEFAULT_BASELINE_CONFIG } from '@/core/scoring-engine';
 import { BrandMark, Imprint } from '@/components/BrandMark';
-import { Button, ChoiceChips, Divider, Stepper, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
+import { Button, Divider, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
+import { LIFESTYLE_LABEL } from '@/features/analytics/format';
+import { GOALS, suggestedQuestion } from '@/features/research/questions';
+import { suggestionKey } from '@/features/research/useQuestion';
 import { RhythmSettings } from '@/features/rhythm/RhythmSettings';
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import type { UserProfile } from '@/types/lifestyle';
-
-// Only goals the tasks actually speak to (no verbal fluency: nothing here measures it).
-const GOALS = ['focus', 'digital', 'performance', 'routine'] as const;
-const ROUTINES = ['study', 'office', 'mixed', 'shift', 'other'] as const;
-const STEPS = 8;
+const STEPS = 7;
 
 export default function Onboarding() {
   return <PersonalOnly><OnboardingContent /></PersonalOnly>;
@@ -31,16 +30,18 @@ function OnboardingContent() {
   const setDone = usePreferences((s) => s.setOnboardingCompleted);
   const [step, setStep] = useState(0);
   const [goals, setGoals] = useState<string[]>([]);
-  const [habits, setHabits] = useState<UserProfile['habits']>({
-    sleepHours: null,
-    shortVideoMin: null,
-    screenTimeMin: null,
-    routine: null,
-  });
+  const client = useQueryClient();
+  const suggestion = suggestedQuestion(goals);
 
   const finish = async (startAssessment: boolean) => {
     try {
-      await profileRepo.save({ goals, habits, createdAtUtc: new Date().toISOString() });
+      const existing = await profileRepo.get();
+      await profileRepo.save({
+        goals,
+        habits: existing?.habits ?? {},
+        createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
+      });
+      client.setQueryData(suggestionKey, suggestion?.id ?? null);
     } catch {
       // Profile is optional context; onboarding must not block on it.
     }
@@ -128,68 +129,19 @@ function OnboardingContent() {
               );
             })}
           </View>
+          {suggestion ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: space.xs, marginTop: space.lg }}>
+              <Text variant="label" tone="accent">{t('research.suggested')}</Text>
+              <Text variant="body">{t(`research.${suggestion.id}`)}</Text>
+              <Text variant="bodySm" tone="secondary">
+                {t('research.suggestedLog', { variable: t(LIFESTYLE_LABEL[suggestion.variable]) })}
+              </Text>
+            </View>
+          ) : null}
         </Statement>
       );
       break;
     case 4:
-      body = (
-        <Statement title={t('onboarding.habitsTitle')} body={t('onboarding.habitsBody')}>
-          <View style={{ marginTop: space.md, gap: space.lg }}>
-            <HabitRow label={t('onboarding.habits.sleep')}>
-              <Stepper
-                label={t('onboarding.habits.sleep')}
-                value={habits.sleepHours ?? null}
-                onChange={(v) => setHabits((h) => ({ ...h, sleepHours: v }))}
-                step={0.5}
-                min={3}
-                max={12}
-                initial={7}
-                format={(v) => `${v} ${t('lifestyle.hoursUnit')}`}
-                emptyLabel="—"
-              />
-            </HabitRow>
-            <HabitRow label={t('onboarding.habits.shortVideo')}>
-              <Stepper
-                label={t('onboarding.habits.shortVideo')}
-                value={habits.shortVideoMin ?? null}
-                onChange={(v) => setHabits((h) => ({ ...h, shortVideoMin: v }))}
-                step={15}
-                min={0}
-                max={600}
-                initial={60}
-                format={(v) => `${v} ${t('lifestyle.minutesUnit')}`}
-                emptyLabel="—"
-              />
-            </HabitRow>
-            <HabitRow label={t('onboarding.habits.screen')}>
-              <Stepper
-                label={t('onboarding.habits.screen')}
-                value={habits.screenTimeMin === null || habits.screenTimeMin === undefined ? null : habits.screenTimeMin / 60}
-                onChange={(v) => setHabits((h) => ({ ...h, screenTimeMin: v === null ? null : Math.round(v * 60) }))}
-                step={0.5}
-                min={0}
-                max={16}
-                initial={4}
-                format={(v) => `${v} ${t('lifestyle.hoursUnit')}`}
-                emptyLabel="—"
-              />
-            </HabitRow>
-            <View style={{ gap: space.xs }}>
-              <Text variant="label" tone="secondary">
-                {t('onboarding.habits.routine')}
-              </Text>
-              <ChoiceChips
-                accessibilityLabel={t('onboarding.habits.routine')}
-                value={(habits.routine as (typeof ROUTINES)[number]) ?? null}
-                onChange={(v) => setHabits((h) => ({ ...h, routine: v }))}
-                options={ROUTINES.map((r) => ({ value: r, label: t(`onboarding.routine.${r}`) }))}
-              />
-            </View>
-          </View>
-        </Statement>
-      );
-      break;
-    case 5:
       body = (
         <Statement title={t('onboarding.rhythmTitle')} body={t('onboarding.rhythmBody')}>
           <View style={{ marginTop: space.lg }}>
@@ -198,7 +150,7 @@ function OnboardingContent() {
         </Statement>
       );
       break;
-    case 6:
+    case 5:
       body = (
         <Statement title={t('onboarding.baselineTitle')} body={t('onboarding.baselineBody')}>
           <CalibrationTally />
@@ -223,7 +175,7 @@ function OnboardingContent() {
   }
 
   const last = step === STEPS - 1;
-  const optional = step === 3 || step === 4 || step === 5;
+  const optional = step === 3 || step === 4;
 
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center', backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>
@@ -284,17 +236,6 @@ function Statement({ title, body, children }: { title: string; body: string; chi
       </Text>
       <Text variant="body" tone="secondary" style={{ marginTop: space.sm }}>
         {body}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-function HabitRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-      <Text variant="body" style={{ flex: 1 }}>
-        {label}
       </Text>
       {children}
     </View>

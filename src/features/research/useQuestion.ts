@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { questionRepo } from '@/services/database/repositories';
+import { profileRepo, questionRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { questions, type Question } from './questions';
+import { questions, suggestedQuestion, type Question } from './questions';
+
+export const suggestionKey = ['researchSuggestion', false] as const;
 
 export function useQuestion() {
   const demo = usePreferences((s) => s.demoMode);
@@ -13,6 +15,18 @@ export function useQuestion() {
     queryFn: async () => demo ? null : questionRepo.get(),
     enabled: !demo,
   });
+  const selected = questions.find((q) => q.id === query.data);
+  const suggestion = useQuery({
+    queryKey: suggestionKey,
+    queryFn: async () => {
+      const profile = await profileRepo.get();
+      return suggestedQuestion(profile?.goals ?? [])?.id ?? null;
+    },
+    enabled: !demo && query.isSuccess && !selected,
+  });
+  const suggested = !demo && query.isSuccess && !selected && suggestion.isSuccess
+    ? questions.find((q) => q.id === suggestion.data)
+    : undefined;
   const mutation = useMutation({
     mutationFn: async ({ id, sample }: { id: Question['id'] | null; sample: boolean }) => {
       if (!sample) await questionRepo.set(id);
@@ -21,7 +35,7 @@ export function useQuestion() {
   });
   return {
     demo, query, mutation,
-    selected: questions.find((q) => q.id === query.data),
+    selected, suggested, suggestion,
     choose: (id: Question['id'] | null) => mutation.mutateAsync({ id, sample: demo }),
   };
 }

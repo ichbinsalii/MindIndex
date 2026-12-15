@@ -60,7 +60,8 @@ export default function LifestyleScreen() {
 function LifestyleScreenContent() {
   const date = todayLocal();
   const yesterday = addDays(date, -1);
-  const { selected } = useQuestion();
+  const { selected: pinned, suggested } = useQuestion();
+  const selected = pinned ?? suggested;
   const fields = selected
     ? [...FIELDS].sort((a, b) => Number(b.key === selected.variable) - Number(a.key === selected.variable))
     : FIELDS;
@@ -150,7 +151,9 @@ function LifestyleScreenContent() {
             <View key={key}>
               {i > 0 ? <Divider /> : null}
               {key === selected?.variable ? (
-                <Text variant="label" tone="accent">{t('research.priority')}</Text>
+                <Text variant="label" tone="accent">
+                  {t(pinned ? 'research.priority' : 'research.suggestedPriority')}
+                </Text>
               ) : null}
               <View style={{ paddingVertical: space.md, gap: space.sm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
