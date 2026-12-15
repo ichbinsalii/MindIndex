@@ -143,8 +143,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   44 pt minimums on About and Lifestyle controls, localized labels for the language options and the
   attention fixation cross (en + tr), and Reduce Motion now disables screen transitions in the guide and
   experiments stacks. No task timing or scoring change. 478 tests, lint clean. Not re-checked on the simulator.
-- [ ] B4 Turkish terminology (görev / test / oturum / tur): Codex proposes a glossary and the edits;
+- [x] B4 Turkish terminology (görev / test / oturum / tur): Codex proposes a glossary and the edits;
   apply them; keep the glossary in `docs/TR_GLOSSARY.md`. Never change the meaning of guide text.
+  Result: Codex's glossary answer applied (24 replacements in src/i18n/tr.ts + docs/TR_GLOSSARY.md):
+  "test" -> "görev"/"ölçüm" for app tasks, "başlangıç ölçüsü/düzeyi" -> "referans düzeyi" (incl. the practice
+  note seen in A9), recalibrate -> "Referans düzeyini yeniden oluştur". Medical disclaimers ("tıbbi bir
+  test değildir"), "test edilmiş örüntüler" and all guide.* text left unchanged. 478 tests. Long labels
+  not re-checked at large Dynamic Type on the simulator.
 
 ### C. Phase A (approved)
 - [ ] C1 Reliability thresholds section in SCORING_SPEC (Codex drafts). Documentation only; if it
@@ -196,3 +201,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   reddedilmiyor, yalnızca örnek kayıt içeren dosya reddediliyor.
 - B3: erişilebilirlik düzeltmeleri (Codex yazdı): anahtar rolleri, radyo düğmesi anlamları, 44 pt hedefler,
   dil ve odak artısı etiketleri, Hareketi Azalt açıkken ekran geçişleri kapalı. Simülatörde yeniden bakılmadı.
+- B4: Türkçe terimler tek tipe getirildi ("referans düzeyi", görevler için "görev/ölçüm"); sözlük
+  docs/TR_GLOSSARY.md'de. Rehber metinlerine ve tıbbi uyarılara dokunulmadı.
