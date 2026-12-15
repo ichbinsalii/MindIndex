@@ -39,7 +39,7 @@ export const guideEn: GuideContent = {
         {
           id: 'reaction-alcohol',
           title: 'Alcohol the evening before',
-          body: 'Studies of the day after heavy drinking found slower psychomotor speed, even once no alcohol was left in the blood. The number of studies is small and results varied.',
+          body: 'Studies of the day after heavy drinking found slower psychomotor speed, when blood alcohol was close to zero. The number of studies is small and results varied.',
           evidence: 'limited',
           refs: ['gunn2018'],
         },
@@ -62,7 +62,7 @@ export const guideEn: GuideContent = {
         {
           id: 'reaction-protect-sleep',
           title: 'Protect your sleep',
-          body: 'Aim for enough sleep on most nights. In one study, two weeks of six hours or less added up to steadily slower responses, and people underrated how much it showed.',
+          body: 'Aim for enough sleep on most nights. In one study, two weeks of four or six hours in bed each night added up to steadily slower responses, and people underrated how much it showed.',
           evidence: 'moderate',
           refs: ['vandongen2003', 'lim2010'],
           experimentKind: 'consistent_sleep',
@@ -91,7 +91,7 @@ export const guideEn: GuideContent = {
         },
       ],
       weakEvidence:
-        'Reaction-time games make you faster at those games, but there is little evidence that this carries over to everyday life. This guide does not recommend supplements or "focus" products, because we found no consistent evidence that they change results on short tasks like this.',
+        'Reaction-time games make you faster at those games, but there is little evidence that this carries over to everyday life. This guide does not recommend supplements or "focus" products.',
     },
 
     attention: {
@@ -141,7 +141,7 @@ export const guideEn: GuideContent = {
         {
           id: 'attention-alcohol',
           title: 'Alcohol the evening before',
-          body: 'Studies of the day after heavy drinking found lower sustained attention, even once no alcohol was left in the blood. The studies are few and their estimates are wide.',
+          body: 'Studies of the day after heavy drinking found lower sustained attention, when blood alcohol was close to zero. The studies are few and their estimates are wide.',
           evidence: 'moderate',
           refs: ['gunn2018'],
         },
@@ -179,7 +179,7 @@ export const guideEn: GuideContent = {
         },
       ],
       weakEvidence:
-        'Training on attention games improves those games, but the research so far shows little transfer to everyday attention. This guide does not recommend supplements or "focus" products, because we found no consistent evidence that they change results on short tasks like this.',
+        'Training on attention games improves those games, but the research so far shows little transfer to everyday attention. This guide does not recommend supplements or "focus" products.',
     },
 
     working_memory: {
@@ -215,7 +215,7 @@ export const guideEn: GuideContent = {
         {
           id: 'wm-phone',
           title: 'A phone within reach',
-          body: 'A meta-analysis found a small drop in working-memory scores when a phone was simply nearby, but no effect on other abilities. The studies were often small, so the finding is uncertain.',
+          body: 'A meta-analysis found a small drop in working-memory scores when a phone was simply nearby, but no statistically significant differences on the other measures. The studies were often small, so the finding is uncertain.',
           evidence: 'mixed',
           refs: ['parry2024'],
         },
@@ -229,7 +229,7 @@ export const guideEn: GuideContent = {
         {
           id: 'wm-practice',
           title: 'Practice and familiarity',
-          body: 'Repeating a working-memory task reliably improves results on that task and very similar ones. Early gains are often familiarity with the task rather than a change in memory.',
+          body: 'Repeating a working-memory task reliably improves results on that task and sometimes on closely related tasks. Early gains are often familiarity with the task rather than a change in memory.',
           evidence: 'strong',
           refs: ['simons2016', 'melbyLervag2016', 'scharfen2018'],
         },
@@ -267,7 +267,7 @@ export const guideEn: GuideContent = {
         },
       ],
       weakEvidence:
-        'Working-memory training improves the trained task, but a large meta-analysis found no convincing transfer to reasoning, reading or arithmetic. This guide does not recommend supplements or "focus" products, because we found no consistent evidence that they change results on short tasks like this.',
+        'Working-memory training improves the trained task, but a large meta-analysis found no convincing transfer to reasoning, reading or arithmetic. This guide does not recommend supplements or "focus" products.',
     },
 
     processing_speed: {
@@ -347,7 +347,7 @@ export const guideEn: GuideContent = {
         },
       ],
       weakEvidence:
-        'Speed games make you faster at those games, with little evidence of transfer to everyday tasks. This guide does not recommend supplements or "focus" products, because we found no consistent evidence that they change results on short tasks like this.',
+        'Speed games make you faster at those games, with little evidence of transfer to everyday tasks. This guide does not recommend supplements or "focus" products.',
     },
   },
 
@@ -379,7 +379,7 @@ export const guideEn: GuideContent = {
     {
       id: 'time-of-day',
       title: 'Time of day',
-      body: 'Performance on attention, memory and speed tasks moves with the body clock, and morning and evening types peak at different times. Testing at a similar time each day keeps this out of your comparisons.',
+      body: 'Performance on attention, memory and speed tasks moves with the body clock, and morning and evening types peak at different times. Testing at a similar time each day may reduce variation linked to the time of testing.',
       refs: ['schmidt2007', 'blatter2007'],
     },
     {
@@ -391,7 +391,7 @@ export const guideEn: GuideContent = {
     {
       id: 'brain-games',
       title: 'Why brain games rarely transfer',
-      body: 'Practising a task reliably improves that task and very similar ones. Reviews find little evidence that the gains reach different tasks or everyday life, which is why this app tracks rather than trains.',
+      body: 'Practising a task reliably improves that task and sometimes closely related tasks. Reviews find little evidence that the gains reach different tasks or everyday life, which is why this app tracks rather than trains.',
       refs: ['simons2016', 'melbyLervag2016'],
     },
     {
@@ -508,7 +508,7 @@ export const guideEn: GuideContent = {
     {
       id: 'scharfen2018',
       citation:
-        'Scharfen, J., Peters, J., & Holling, H. (2018). Retest effects in cognitive ability tests: A meta-analysis. Intelligence, 67, 44–66.',
+        'Scharfen, J., Peters, J. M., & Holling, H. (2018). Retest effects in cognitive ability tests: A meta-analysis. Intelligence, 67, 44–66.',
       url: 'https://doi.org/10.1016/j.intell.2018.01.003',
     },
     {

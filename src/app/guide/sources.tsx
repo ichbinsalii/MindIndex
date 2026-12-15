@@ -17,7 +17,7 @@ export default function GuideSources() {
           {i > 0 ? <Divider /> : null}
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={t('guide.openSource', { name: shortCitation(r) })}
+            accessibilityLabel={t('guide.openSource', { name: shortCitation(r, refs) })}
             onPress={() => void Linking.openURL(r.url)}
             style={{ paddingVertical: space.md, gap: 2 }}
           >

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Guide sources re-audited (Codex, re-checked by Claude Code): all references are real and their
+  metadata match. Six sentences now say no more than their source (alcohol, sleep restriction,
+  phone presence, practice transfer, time of day, supplements), two author initials are fixed, and
+  the two Scharfen 2018 papers are told apart in short citations.
+
 - Single-task runs are now practice only: their result is shown, but they never count toward the
   baseline, trends, MindIndex, weekly summaries or experiments (`score-1.5.0`). Earlier practice
   runs are re-evaluated the same way; nothing is deleted.

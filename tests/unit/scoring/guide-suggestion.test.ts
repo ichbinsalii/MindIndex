@@ -85,9 +85,16 @@ describe('shortCitation', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { shortCitation } = require('@/content/guide/cite') as typeof import('@/content/guide/cite');
   it('gives readable author-year labels for every reference', () => {
-    const labels = guideEn.references.map(shortCitation);
+    const labels = guideEn.references.map((r) => shortCitation(r));
     for (const l of labels) expect(l).toMatch(/^\S.* \d{4}$/);
     expect(labels).toContain('Lim & Dinges 2010');
     expect(labels.some((l) => l.startsWith('Van Dongen et al.'))).toBe(true);
+  });
+  it('tells references apart that would share a label', () => {
+    const refs = guideEn.references;
+    const labels = refs.map((r) => shortCitation(r, refs));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toContain('Scharfen, Peters & Holling 2018');
+    expect(labels).toContain('Scharfen, Blum & Holling 2018');
   });
 });

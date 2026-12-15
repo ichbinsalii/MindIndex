@@ -40,7 +40,7 @@ export const guideTr: GuideContent = {
         {
           id: 'reaction-alcohol',
           title: 'Önceki akşam alkol',
-          body: 'Yoğun alkol alınan bir gecenin ertesi gününe bakan çalışmalar, kanda alkol kalmasa bile daha yavaş psikomotor hız buldu. Çalışma sayısı az ve sonuçlar değişken.',
+          body: 'Yoğun alkol alınan bir gecenin ertesi gününe bakan çalışmalar, kandaki alkol sıfıra yaklaşmışken daha yavaş psikomotor hız buldu. Çalışma sayısı az ve sonuçlar değişken.',
           evidence: 'limited',
           refs: ['gunn2018'],
         },
@@ -63,7 +63,7 @@ export const guideTr: GuideContent = {
         {
           id: 'reaction-protect-sleep',
           title: 'Uykunu koru',
-          body: 'Çoğu gece yeterince uyumayı hedefle. Bir çalışmada iki hafta boyunca altı saat ya da daha az uyku, giderek yavaşlayan tepkilere dönüştü ve katılımcılar bunun ne kadar yansıdığını hafife aldı.',
+          body: 'Çoğu gece yeterince uyumayı hedefle. Bir çalışmada iki hafta boyunca her gece yatakta dört ya da altı saat geçirmek, giderek yavaşlayan tepkilere dönüştü ve katılımcılar bunun ne kadar yansıdığını hafife aldı.',
           evidence: 'moderate',
           refs: ['vandongen2003', 'lim2010'],
           experimentKind: 'consistent_sleep',
@@ -92,7 +92,7 @@ export const guideTr: GuideContent = {
         },
       ],
       weakEvidence:
-        'Tepki süresi oyunları seni o oyunlarda hızlandırır, ama bunun günlük hayata taşındığına dair kanıt az. Bu rehber takviye ya da "odak" ürünleri önermiyor; bunların bu tür kısa görevlerdeki sonuçları değiştirdiğine dair tutarlı bir kanıt bulamadık.',
+        'Tepki süresi oyunları seni o oyunlarda hızlandırır, ama bunun günlük hayata taşındığına dair kanıt az. Bu rehber takviye ya da "odak" ürünleri önermiyor.',
     },
 
     attention: {
@@ -142,7 +142,7 @@ export const guideTr: GuideContent = {
         {
           id: 'attention-alcohol',
           title: 'Önceki akşam alkol',
-          body: 'Yoğun alkol alınan bir gecenin ertesi gününe bakan çalışmalar, kanda alkol kalmasa bile daha düşük sürekli dikkat buldu. Çalışmalar az ve tahminler geniş bir aralıkta.',
+          body: 'Yoğun alkol alınan bir gecenin ertesi gününe bakan çalışmalar, kandaki alkol sıfıra yaklaşmışken daha düşük sürekli dikkat buldu. Çalışmalar az ve tahminler geniş bir aralıkta.',
           evidence: 'moderate',
           refs: ['gunn2018'],
         },
@@ -180,7 +180,7 @@ export const guideTr: GuideContent = {
         },
       ],
       weakEvidence:
-        'Dikkat oyunlarıyla çalışmak o oyunlardaki sonuçları iyileştirir, ama günlük dikkate taşındığına dair kanıt şimdilik zayıf. Bu rehber takviye ya da "odak" ürünleri önermiyor; bunların bu tür kısa görevlerdeki sonuçları değiştirdiğine dair tutarlı bir kanıt bulamadık.',
+        'Dikkat oyunlarıyla çalışmak o oyunlardaki sonuçları iyileştirir, ama günlük dikkate taşındığına dair kanıt şimdilik zayıf. Bu rehber takviye ya da "odak" ürünleri önermiyor.',
     },
 
     working_memory: {
@@ -216,7 +216,7 @@ export const guideTr: GuideContent = {
         {
           id: 'wm-phone',
           title: 'Yakındaki bir telefon',
-          body: 'Bir meta-analiz, telefon yalnızca yakında dururken çalışma belleği puanlarında küçük bir düşüş buldu, diğer becerilerde ise bir fark bulmadı. Çalışmalar çoğunlukla küçük olduğu için bulgu belirsiz.',
+          body: 'Bir meta-analiz, telefon yalnızca yakında dururken çalışma belleği puanlarında küçük bir düşüş buldu, diğer ölçümlerde ise istatistiksel olarak anlamlı bir fark bulmadı. Çalışmalar çoğunlukla küçük olduğu için bulgu belirsiz.',
           evidence: 'mixed',
           refs: ['parry2024'],
         },
@@ -230,7 +230,7 @@ export const guideTr: GuideContent = {
         {
           id: 'wm-practice',
           title: 'Alıştırma ve aşinalık',
-          body: 'Bir çalışma belleği görevini tekrarlamak, o görevdeki ve çok benzer görevlerdeki sonuçları tutarlı biçimde iyileştirir. İlk dönemdeki artışlar çoğu zaman bellekteki bir değişimden çok göreve alışmaktan gelir.',
+          body: 'Bir çalışma belleği görevini tekrarlamak, o görevdeki ve bazen yakından ilişkili görevlerdeki sonuçları tutarlı biçimde iyileştirir. İlk dönemdeki artışlar çoğu zaman bellekteki bir değişimden çok göreve alışmaktan gelir.',
           evidence: 'strong',
           refs: ['simons2016', 'melbyLervag2016', 'scharfen2018'],
         },
@@ -268,7 +268,7 @@ export const guideTr: GuideContent = {
         },
       ],
       weakEvidence:
-        'Çalışma belleği antrenmanı çalışılan görevi iyileştirir, ama büyük bir meta-analiz akıl yürütme, okuma ya da aritmetiğe ikna edici bir aktarım bulmadı. Bu rehber takviye ya da "odak" ürünleri önermiyor; bunların bu tür kısa görevlerdeki sonuçları değiştirdiğine dair tutarlı bir kanıt bulamadık.',
+        'Çalışma belleği antrenmanı çalışılan görevi iyileştirir, ama büyük bir meta-analiz akıl yürütme, okuma ya da aritmetiğe ikna edici bir aktarım bulmadı. Bu rehber takviye ya da "odak" ürünleri önermiyor.',
     },
 
     processing_speed: {
@@ -348,7 +348,7 @@ export const guideTr: GuideContent = {
         },
       ],
       weakEvidence:
-        'Hız oyunları seni o oyunlarda hızlandırır, ama günlük işlere taşındığına dair kanıt az. Bu rehber takviye ya da "odak" ürünleri önermiyor; bunların bu tür kısa görevlerdeki sonuçları değiştirdiğine dair tutarlı bir kanıt bulamadık.',
+        'Hız oyunları seni o oyunlarda hızlandırır, ama günlük işlere taşındığına dair kanıt az. Bu rehber takviye ya da "odak" ürünleri önermiyor.',
     },
   },
 
@@ -380,7 +380,7 @@ export const guideTr: GuideContent = {
     {
       id: 'time-of-day',
       title: 'Günün saati',
-      body: 'Dikkat, bellek ve hız görevlerindeki performans iç saatle birlikte değişir; sabahçılar ve akşamcılar farklı saatlerde zirve yapar. Her gün benzer saatte ölçmek bunu karşılaştırmalarının dışında tutar.',
+      body: 'Dikkat, bellek ve hız görevlerindeki performans iç saatle birlikte değişir; sabahçılar ve akşamcılar farklı saatlerde zirve yapar. Her gün benzer saatte ölçmek, ölçüm saatinden kaynaklanan değişkenliği azaltabilir.',
       refs: ['schmidt2007', 'blatter2007'],
     },
     {
@@ -392,7 +392,7 @@ export const guideTr: GuideContent = {
     {
       id: 'brain-games',
       title: 'Beyin oyunları neden nadiren aktarılır',
-      body: 'Bir görevi çalışmak o görevi ve çok benzerlerini tutarlı biçimde iyileştirir. Derlemeler, kazanımların farklı görevlere ya da günlük hayata ulaştığına dair az kanıt buluyor; bu uygulamanın eğitmek yerine izlemesinin nedeni bu.',
+      body: 'Bir görevi çalışmak o görevi ve bazen yakından ilişkili görevleri tutarlı biçimde iyileştirir. Derlemeler, kazanımların farklı görevlere ya da günlük hayata ulaştığına dair az kanıt buluyor; bu uygulamanın eğitmek yerine izlemesinin nedeni bu.',
       refs: ['simons2016', 'melbyLervag2016'],
     },
     {

@@ -23,7 +23,7 @@ export function RefLine({ ids, refs }: { ids: string[]; refs: readonly GuideRefe
   const list = ids
     .map((id) => refs.find((r) => r.id === id))
     .filter((r): r is GuideReference => !!r)
-    .map(shortCitation)
+    .map((r) => shortCitation(r, refs))
     .join('; ');
   if (!list) return null;
   return (

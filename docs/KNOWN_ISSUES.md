@@ -18,6 +18,6 @@
 | Time of day | Sessions far from the usual hour are flagged, not adjusted; baseline is not stratified by time of day. | Planned evaluation |
 | Sync/AI/Billing | Supabase, AI insights, RevenueCat not implemented. | Milestones 5–7 |
 | i18n | English and Turkish. Turkish copy was machine-assisted and needs a native-speaker review before release. The n-back letters are language-neutral consonants; no verbal tasks exist yet. | Needs review |
-| Guide | Turkish guide copy needs a native-speaker read. Ciria et al. 2023 has a 2026 erratum not yet reviewed. Two references both render as "Scharfen et al. 2018" in short citations. | Needs review |
+| Guide | Turkish guide copy needs a native-speaker read. Ciria et al. 2023 has a 2026 Author Correction whose text could not be retrieved yet (docs/GUIDE_SOURCES.md, second audit). Plagiarism was checked against abstracts only. | Needs review |
 | Analytics | Opt-in switch hidden: no analytics SDK exists. Restore both together with a privacy-policy update. | By design |
 | Release | Privacy policy and store copy are drafts (`docs/release/`), not legally reviewed. | Owner + lawyer |

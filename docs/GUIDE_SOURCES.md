@@ -15,6 +15,31 @@ Three records are not in PubMed. For these the abstract came from another source
 
 The claims in the guide rest on abstracts, plus the full text for `lim2010` (PMC3290659), which was checked for the per-domain results. Where an abstract did not support a claim, the claim was weakened or removed.
 
+**Second audit (2026-12-15, Codex with Claude Code).** Codex checked every reference against PubMed,
+publishers and repositories and compared the guide's wording with the abstracts. Claude Code then
+re-checked the flagged items itself (NCBI E-utilities, Crossref, Semantic Scholar) and ran a script
+over all 49 DOIs in this file and docs/SCIENCE.md.
+- All references exist and their metadata match; no fabricated source was found.
+- No guide sentence copies a source: no run of about ten or more words matches a retrieved abstract.
+  This was checked against abstracts only, not full texts.
+- Wording made more exact where a claim went past its source:
+  - Gunn 2018: blood alcohol below 0.02%, so "close to zero", not "no alcohol left".
+  - Van Dongen 2003: 4 or 6 hours in bed for 14 days.
+  - Parry 2024: "no statistically significant differences" on other measures, not "no effect".
+  - Practice gains reach "sometimes closely related tasks" (Simons 2016).
+  - Testing at a similar time "may reduce" time-of-day variation.
+  - The supplements note now only says the guide does not recommend them, because no source was
+    searched systematically to support "we found no consistent evidence".
+- Corrections recorded:
+  - Ciria et al. 2023 has an Author Correction (https://doi.org/10.1038/s41562-026-02532-2, 2026-09-02).
+    Its content could not be retrieved, so the claim that its conclusions are unchanged is still
+    to be read in full.
+  - Wiradhany & Nieuwenstein 2017 has a correction to participant counts (docs/SCIENCE.md [22]).
+- Fixed: Peters' initials (J. M.). The two Scharfen 2018 references now show the full author list
+  in short citations.
+- Not cleared: retraction status beyond Crossref's update records. A dedicated Retraction Watch
+  check was not reachable.
+
 **Evidence levels**:
 
 - strong: consistent meta-analytic evidence.
@@ -43,7 +68,7 @@ The level on a guide item is the level for that specific claim on that kind of t
 | parry2024 | Parry, D. A. (2024). Does the mere presence of a smartphone impact cognitive performance? A meta-analysis of the "brain drain effect". *Media Psychology, 27*(5), 737–762. | https://doi.org/10.1080/15213269.2023.2286647 | Of six meta-analyses, only working memory capacity showed a significant pooled effect, and it was smaller than theorised. The other functions showed null effects. Power was poor and methods varied. Used for the "phone within reach" factor, the phone-away action and the screens card. | mixed: a single significant pooled effect among null effects, with methodological concerns raised by the author. A pre-registered direct replication of Ward et al. (2017), Ruiz Pardo & Minda (2022, doi:10.1016/j.actpsy.2022.103717), also failed to replicate. It is noted here but not cited in the app. | yes: Crossref (online 2023-11-23; volume 27(5) 2024), abstract via Semantic Scholar |
 | uncapher2018 | Uncapher, M. R., & Wagner, A. D. (2018). Minds and brains of media multitaskers: Current findings and future directions. *Proceedings of the National Academy of Sciences, 115*(40), 9889–9896. | https://doi.org/10.1073/pnas.1611612115 | Heavier media multitaskers sometimes perform worse, often on sustained-attention tasks. Many studies find no difference, and the direction of causality is undetermined. Used for the "Associations are not causes" and screens cards. | mixed: the evidence is correlational and divergent, as the review itself states. | yes: Crossref, PubMed 30275312 |
 | parryLeRoux2021 | Parry, D. A., & le Roux, D. B. (2021). "Cognitive control in media multitaskers" ten years on: A meta-analysis. *Cyberpsychology: Journal of Psychosocial Research on Cyberspace, 15*(2), Article 7. | https://doi.org/10.5817/CP2021-2-7 | The pooled association is small and moderated by measurement approach. The authors write that we are "no closer to understanding" the association. Used for the associations and screens cards. | mixed: small heterogeneous pooled effect. | yes: Crossref (abstract read there); not indexed in PubMed |
-| scharfen2018 | Scharfen, J., Peters, J., & Holling, H. (2018). Retest effects in cognitive ability tests: A meta-analysis. *Intelligence, 67*, 44–66. | https://doi.org/10.1016/j.intell.2018.01.003 | Retest effects are significant, with no further gains after the third administration (up to four studied). Used for the practice card and the working-memory practice factor. | strong: large meta-analysis (122 studies, 174 samples). | yes: Crossref, Semantic Scholar metadata, RePEc/EconPapers abstract |
+| scharfen2018 | Scharfen, J., Peters, J. M., & Holling, H. (2018). Retest effects in cognitive ability tests: A meta-analysis. *Intelligence, 67*, 44–66. | https://doi.org/10.1016/j.intell.2018.01.003 | Retest effects are significant, with no further gains after the third administration (up to four studied). Used for the practice card and the working-memory practice factor. | strong: large meta-analysis (122 studies, 174 samples). | yes: Crossref, Semantic Scholar metadata, RePEc/EconPapers abstract |
 | scharfenBlum2018 | Scharfen, J., Blum, D., & Holling, H. (2018). Response time reduction due to retesting in mental speed tests: A meta-analysis. *Journal of Intelligence, 6*(1), 6. | https://doi.org/10.3390/jintelligence6010006 | Retesting reduced response times, more for complex than for simple speed tasks, with no plateau within four sessions. Used for the reaction and processing-speed practice factors and the practice card. | strong for "practice speeds people up" (meta-analysis, 36 studies; heterogeneity noted). The simple-vs-complex contrast comes from moderator analysis. | yes: Crossref (abstract read there), Semantic Scholar listing |
 | bartels2010 | Bartels, C., Wegrzyn, M., Wiedl, A., Ackermann, V., & Ehrenreich, H. (2010). Practice effects in healthy adults: A longitudinal study on frequent repetitive cognitive testing. *BMC Neuroscience, 11*, 118. | https://doi.org/10.1186/1471-2202-11-118 | Practice effects were largest early in high-frequency testing, followed by a plateau. Supports setting aside a familiarisation session (baseline card), and the practice factors and card. | Supporting longitudinal study (n = 36). Used with the meta-analyses above. | yes: Crossref, PubMed 20846444 |
 | simons2016 | Simons, D. J., Boot, W. R., Charness, N., Gathercole, S. E., Chabris, C. F., Hambrick, D. Z., & Stine-Morrow, E. A. L. (2016). Do "brain-training" programs work? *Psychological Science in the Public Interest, 17*(3), 103–186. | https://doi.org/10.1177/1529100616661983 | Extensive evidence of improvement on trained tasks, less on closely related tasks, and little on distant tasks or everyday performance. Used for the brain-games card, the working-memory practice factor and all `weakEvidence` notes. | strong (comprehensive review of the intervention literature). | yes: Crossref, PubMed 27697851 |
