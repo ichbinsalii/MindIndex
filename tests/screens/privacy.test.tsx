@@ -7,6 +7,9 @@ import Assess from '@/app/(tabs)/assess';
 import Today from '@/app/(tabs)/today';
 import Assessment from '@/app/assessment/[mode]';
 import NewExperiment from '@/app/experiments/new';
+import ExperimentsIndex from '@/app/experiments/index';
+import GuideIndex from '@/app/guide/index';
+import About from '@/app/about';
 import LifestyleScreen from '@/app/lifestyle';
 import Result from '@/app/result/[batteryId]';
 import GuideDomain from '@/app/guide/[domain]';
@@ -15,7 +18,7 @@ import { guide } from '@/content/guide';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { buildAssociations } from '@/features/analytics/associations';
+import { EXPERIMENT_TEMPLATES } from '@/features/experiments/templates';
 import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { StorageGate } from '@/features/data/StorageGate';
 import { generateDemo } from '@/features/demo/generateDemo';
@@ -25,7 +28,7 @@ import { baselineEventsRepo, runChecksRepo, sessionsRepo } from '@/services/data
 
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
-const mockPatterns = buildAssociations(mockCalibrated, mockDemo.logs);
+
 let mockAnalytics = mockCalibrated;
 let mockPersonalSessions: typeof mockDemo.sessions = [];
 let mockParams: Record<string, string>;
@@ -45,7 +48,7 @@ jest.mock('@/features/data/hooks', () => ({
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
   useExperiments: () => ({ data: [] }),
   useExperimentDays: () => ({ data: [] }),
-  useAssociations: () => mockIsDemo ? mockPatterns : undefined,
+
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
@@ -192,16 +195,114 @@ it('single task practice bypasses the check', async () => {
   expect(screen.getByText(t('tasks.startPractice'))).toBeTruthy();
 });
 
-it.each(DOMAIN_IDS)('labels demo patterns and prevents experiment creation on %s', async (domain) => {
+it.each(DOMAIN_IDS)('keeps evidence visible and prevents demo experiment creation on %s', async (domain) => {
   mockIsDemo = true;
   mockParams = { domain };
   setLanguage('tr');
   await show(<GuideDomain />);
-  expect(screen.getByText(guide().domains[domain].measures)).toBeTruthy();
+  const d = guide().domains[domain];
+  expect(screen.getByText(d.intro)).toBeTruthy();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  expect(screen.queryByText(d.measures)).toBeNull();
+  expect(screen.queryByText(d.doesNotMeasure)).toBeNull();
+  expect(screen.queryByText(d.weakEvidence)).toBeNull();
   expect(screen.queryByText(t('guide.tryIt'))).toBeNull();
-  expect(screen.queryByText(t('guide.yourData'))).toBeNull();
-  if (domain === 'reaction') expect(screen.getAllByText(t('guide.demoData')).length).toBeGreaterThan(0);
+  expect(screen.queryByText('Senin verinde')).toBeNull();
+  expect(screen.queryByText('Örnek verilerde')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: t('guide.measures'), expanded: false }));
+  expect(screen.getByText(d.measures)).toBeTruthy();
+  expect(screen.getByText(d.doesNotMeasure)).toBeTruthy();
+
+  for (const item of [...d.factors, ...d.actions]) {
+    expect(screen.getAllByText(t(`guide.evidence.${item.evidence}`)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(item.body)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: item.title, expanded: false }));
+    expect(screen.getByText(item.body)).toBeTruthy();
+    expect(screen.queryByText(t('guide.tryIt'))).toBeNull();
+    expect(screen.queryByText('Senin verinde')).toBeNull();
+    expect(screen.queryByText('Örnek verilerde')).toBeNull();
+  }
+
+  await fireEvent.press(screen.getByRole('button', { name: t('guide.weakEvidence'), expanded: false }));
+  expect(screen.getByText(d.weakEvidence)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('tabs.insights') }));
+  expect(router.push).toHaveBeenCalledWith('/(tabs)/insights');
+});
+
+it('keeps guide navigation free of measurement excerpts and opens article bodies on demand', async () => {
+  await show(<GuideIndex />);
+  const g = guide();
+  for (const domain of DOMAIN_IDS) {
+    expect(screen.getByRole('button', { name: t(`domains.${domain}`) })).toBeTruthy();
+    expect(screen.queryByText(g.domains[domain].intro)).toBeNull();
+    expect(screen.queryByText(g.domains[domain].measures)).toBeNull();
+  }
+  expect(screen.queryByText(t('guide.sourcesIntro'))).toBeNull();
+  expect(screen.getByRole('button', { name: t('guide.sources') })).toBeTruthy();
+  const article = g.cards[0]!;
+  expect(screen.queryByText(article.body)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: article.title, expanded: false }));
+  expect(screen.getByText(article.body)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: article.title, expanded: true }));
+  expect(screen.queryByText(article.body)).toBeNull();
+});
+
+it('shows the medical scope and keeps all five About sections available on demand', async () => {
+  await show(<About />);
+  expect(screen.getByText(t('onboarding.limits'))).toBeTruthy();
+  for (const key of ['what', 'baseline', 'index', 'limits', 'never'] as const) {
+    const title = t(`about.sections.${key}Title`);
+    const body = t(`about.sections.${key}`);
+    expect(screen.queryByText(body)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: title, expanded: false }));
+    expect(screen.getByText(body)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
+    expect(screen.queryByText(body)).toBeNull();
+  }
+});
+
+it('offers a first experiment without an active-experiment warning', async () => {
+  await show(<ExperimentsIndex />);
+  expect(screen.getByText(t('experiments.intro'))).toBeTruthy();
+  expect(screen.getByText(t('experiments.none'))).toBeTruthy();
+  expect(screen.queryByText(t('experiments.oneAtATime'))).toBeNull();
+  await fireEvent.press(screen.getByLabelText(t('experiments.start')));
+  expect(router.push).toHaveBeenCalledWith('/experiments/new');
+});
+
+it('shows only the selected template description and folds optional experiment setup', async () => {
+  await show(<NewExperiment />);
+  for (const { kind } of EXPERIMENT_TEMPLATES) {
+    expect(screen.getByRole('radio', { name: t(`experiments.kinds.${kind}.title`) })).toBeTruthy();
+    expect(screen.queryByText(t(`experiments.kinds.${kind}.body`))).toBeNull();
+  }
+  expect(screen.queryByText(t('experiments.limits'))).toBeNull();
+  expect(screen.getByText(t('experiments.before'))).toBeTruthy();
+  expect(screen.getByText(t('experiments.during'))).toBeTruthy();
+
+  const first = EXPERIMENT_TEMPLATES[0].kind;
+  const second = EXPERIMENT_TEMPLATES[1].kind;
+  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${first}.title`) }));
+  expect(screen.getByText(t(`experiments.kinds.${first}.body`))).toBeTruthy();
+  expect(screen.queryByText(t(`experiments.kinds.${second}.body`))).toBeNull();
+  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
+  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
+  expect(screen.getByText(t('experiments.planStepHint'))).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(t('experiments.useExample')));
+  expect(screen.getByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('experiments.setupStep'), expanded: false }));
+  expect(screen.getByText(t('experiments.setupStepHint'))).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${second}.title`) }));
+  expect(screen.queryByText(t(`experiments.kinds.${first}.body`))).toBeNull();
+  expect(screen.getByText(t(`experiments.kinds.${second}.body`))).toBeTruthy();
+  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
+  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
+  expect(screen.queryByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeNull();
 });
 
 it('shows sample history without inventing zero trials or allowing practice', async () => {

@@ -10,10 +10,10 @@ import { DEFAULT_BASELINE_CONFIG } from '@/core/scoring-engine';
 import { BrandMark, Imprint } from '@/components/BrandMark';
 import { Button, Divider, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
-import { LIFESTYLE_LABEL } from '@/features/analytics/format';
+
 import { GOALS, suggestedQuestion } from '@/features/research/questions';
 import { suggestionKey } from '@/features/research/useQuestion';
-import { RhythmSettings } from '@/features/rhythm/RhythmSettings';
+
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
@@ -80,9 +80,6 @@ function OnboardingContent() {
       body = (
         <Statement title={t('onboarding.s2Title')} body={t('onboarding.s2Body')}>
           <TaskStrip />
-          <Text variant="label" tone="secondary" style={{ marginTop: space.md }}>
-            {t('onboarding.s2Points')}
-          </Text>
         </Statement>
       );
       break;
@@ -129,24 +126,16 @@ function OnboardingContent() {
               );
             })}
           </View>
-          {suggestion ? (
-            <View accessibilityLiveRegion="polite" style={{ gap: space.xs, marginTop: space.lg }}>
-              <Text variant="label" tone="accent">{t('research.suggested')}</Text>
-              <Text variant="body">{t(`research.${suggestion.id}`)}</Text>
-              <Text variant="bodySm" tone="secondary">
-                {t('research.suggestedLog', { variable: t(LIFESTYLE_LABEL[suggestion.variable]) })}
-              </Text>
-            </View>
-          ) : null}
+
         </Statement>
       );
       break;
     case 4:
       body = (
         <Statement title={t('onboarding.rhythmTitle')} body={t('onboarding.rhythmBody')}>
-          <View style={{ marginTop: space.lg }}>
-            <RhythmSettings />
-          </View>
+          <Text variant="bodySm" tone="secondary" style={{ marginTop: space.md }}>
+            {t('onboarding.rhythmOptional')}
+          </Text>
         </Statement>
       );
       break;
@@ -175,7 +164,7 @@ function OnboardingContent() {
   }
 
   const last = step === STEPS - 1;
-  const optional = step === 3 || step === 4;
+  const optional = step === 3;
 
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center', backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>

@@ -86,6 +86,7 @@ async function openAndPick(text: string) {
       <Restore />
     </QueryClientProvider>,
   );
+  expect(screen.getByText(t('restore.intro'))).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(t('restore.pick')));
 }
 
@@ -116,6 +117,10 @@ it('previews a valid export and waits for replacement confirmation before writin
 
   expect(await screen.findByText(t('restore.inFile'))).toBeTruthy();
   expect(screen.getByText('backup.json')).toBeTruthy();
+  expect(screen.queryByText(t('restore.intro'))).toBeNull();
+  for (const note of ['replace', 'kept', 'consent', 'demo'] as const) {
+    expect(screen.getByText(t(`restore.notes.${note}`))).toBeTruthy();
+  }
   expect(screen.getByText(t('restore.sessionsValue', { n: 0, d: 0 }))).toBeTruthy();
   expect(screen.getByText('1')).toBeTruthy();
   const day = formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -127,6 +132,7 @@ it('previews a valid export and waits for replacement confirmation before writin
 
   await fireEvent.press(screen.getByLabelText(t('restore.restore')));
   expect(await screen.findByText(t('restore.confirmTitle'))).toBeTruthy();
+  expect(screen.getByText(t('restore.confirmBody'))).toBeTruthy();
   expectNoWrite();
 
   await fireEvent.press(screen.getByLabelText(t('restore.confirm')));

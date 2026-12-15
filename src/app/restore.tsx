@@ -73,9 +73,11 @@ export default function Restore() {
 
   return (
     <Screen title={t('restore.title')} accessory={<CloseAction />}>
-      <Text variant="body" tone="secondary">
-        {t('restore.intro')}
-      </Text>
+      {state.step === 'idle' || state.step === 'reading' ? (
+        <Text variant="body" tone="secondary">
+          {t('restore.intro')}
+        </Text>
+      ) : null}
 
       {state.step === 'idle' || state.step === 'reading' || state.step === 'invalid' ? (
         <View style={{ marginTop: space.lg, gap: space.md }}>

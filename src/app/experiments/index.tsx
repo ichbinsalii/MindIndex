@@ -49,22 +49,22 @@ export default function ExperimentsIndex() {
       {current ? (
         <Section title={t('experiments.active')}>
           <Row label={title(current.kind)} detail={phaseLabel(current)} onPress={() => router.push(`/experiments/${current.id}`)} />
+          {!demo ? (
+            <Text variant="caption" tone="tertiary">
+              {t('experiments.oneAtATime')}
+            </Text>
+          ) : null}
         </Section>
       ) : (
         <Section title={t('experiments.active')}>
-          {list.length === 0 ? <EmptyState title={t('experiments.none')} body={t('experiments.noneBody')} /> : null}
+          {list.length === 0 ? <EmptyState title={t('experiments.none')} /> : null}
           <View style={{ gap: space.xs, paddingTop: space.sm }}>
             {demo ? (
               <Text variant="bodySm" tone="secondary">
                 {t('experiments.demoNote')}
               </Text>
             ) : (
-              <>
-                <Button label={t('experiments.start')} onPress={() => router.push('/experiments/new')} />
-                <Text variant="caption" tone="tertiary">
-                  {t('experiments.oneAtATime')}
-                </Text>
-              </>
+              <Button label={t('experiments.start')} onPress={() => router.push('/experiments/new')} />
             )}
           </View>
         </Section>

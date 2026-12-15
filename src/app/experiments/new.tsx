@@ -7,7 +7,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
-import { Button, Divider, ErrorState, LoadingState, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
+import { Button, Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
 import { useAnalytics, useExperiments } from '@/features/data/hooks';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
 import { EXPERIMENT_TEMPLATES, MAX_PLAN_LENGTH, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
@@ -90,21 +90,7 @@ function NewExperimentContent() {
   }
 
   const refEnd = addDays(plan.startDate, -1) ?? plan.startDate;
-  const planText = plan.startsNow
-    ? t('experiments.planStartsNow', {
-        refStart: formatDate(plan.referenceStart),
-        refEnd: formatDate(refEnd),
-        n: plan.referenceDaysAvailable,
-        start: formatDate(plan.startDate),
-        end: formatDate(plan.endDate),
-      })
-    : t('experiments.planReferenceFirst', {
-        n: plan.referenceDaysAvailable,
-        d: duration,
-        refEnd: formatDate(refEnd),
-        start: formatDate(plan.startDate),
-        end: formatDate(plan.endDate),
-      });
+
 
   return (
     <Screen title={t('experiments.start')} accessory={<CloseAction />}>
@@ -119,7 +105,7 @@ function NewExperimentContent() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on, checked: on }}
                   accessibilityLabel={t(`experiments.kinds.${tpl.kind}.title`)}
-                  accessibilityHint={t(`experiments.kinds.${tpl.kind}.body`)}
+                  accessibilityHint={on ? t(`experiments.kinds.${tpl.kind}.body`) : undefined}
                   onPress={() => {
                     if (kind !== tpl.kind) {
                       // The plan and set-up steps belong to one template.
@@ -132,9 +118,11 @@ function NewExperimentContent() {
                 >
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="body">{t(`experiments.kinds.${tpl.kind}.title`)}</Text>
-                    <Text variant="bodySm" tone="secondary">
-                      {t(`experiments.kinds.${tpl.kind}.body`)}
-                    </Text>
+                    {on ? (
+                      <Text variant="bodySm" tone="secondary">
+                        {t(`experiments.kinds.${tpl.kind}.body`)}
+                      </Text>
+                    ) : null}
                   </View>
                   <View
                     style={{
@@ -159,7 +147,7 @@ function NewExperimentContent() {
 
       {kind ? (
         <>
-          <Section title={t('experiments.planStep')}>
+          <Disclosure key={`plan-${kind}`} title={t('experiments.planStep')}>
             <View style={{ gap: space.sm, paddingVertical: space.sm }}>
               <Text variant="bodySm" tone="secondary">
                 {t('experiments.planStepHint')}
@@ -195,13 +183,14 @@ function NewExperimentContent() {
                 )}
               </View>
             </View>
-          </Section>
-          <Section title={t('experiments.setupStep')}>
+          </Disclosure>
+          <Divider />
+          <Disclosure key={`setup-${kind}`} title={t('experiments.setupStep')}>
             <Text variant="bodySm" tone="secondary" style={{ paddingTop: space.sm }}>
               {t('experiments.setupStepHint')}
             </Text>
             <SetupChecklist kind={kind} done={setupDone} onChange={setSetupDone} />
-          </Section>
+          </Disclosure>
         </>
       ) : null}
 
@@ -218,15 +207,26 @@ function NewExperimentContent() {
 
       <Section title={t('experiments.planTitle')}>
         <View style={{ gap: space.sm, paddingVertical: space.sm }}>
-          <Text variant="body">{planText}</Text>
+          <Row
+            label={t('experiments.before')}
+            detail={`${formatDate(plan.referenceStart)} – ${formatDate(refEnd)}`}
+          />
+          <Divider />
+          <Row
+            label={t('experiments.during')}
+            detail={`${formatDate(plan.startDate)} – ${formatDate(plan.endDate)}`}
+          />
+          {!plan.startsNow ? (
+            <Text variant="bodySm" tone="secondary">
+              {t('experiments.referenceNote')}
+            </Text>
+          ) : null}
           {a.overallBaselineStatus === 'calibrating' ? (
             <Text variant="bodySm" tone="secondary">
               {t('experiments.needsBaseline')}
             </Text>
           ) : null}
-          <Text variant="caption" tone="tertiary">
-            {t('experiments.limits')}
-          </Text>
+
         </View>
       </Section>
 

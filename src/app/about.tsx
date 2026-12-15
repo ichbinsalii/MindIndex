@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
-import { Screen, Section, Text, minTarget, space } from '@/design-system';
+import { Disclosure, Divider, Screen, Text, minTarget, space } from '@/design-system';
+import { Fragment } from 'react';
 import { t } from '@/i18n';
 
 const KEYS = ['what', 'baseline', 'index', 'limits', 'never'] as const;
@@ -20,12 +21,18 @@ export default function About() {
         </Pressable>
       }
     >
-      {KEYS.map((k, i) => (
-        <Section key={k} title={t(`about.sections.${k}Title`)} divider={i > 0}>
-          <Text variant="body" tone="secondary" style={{ paddingBottom: space.xs }}>
-            {t(`about.sections.${k}`)}
-          </Text>
-        </Section>
+      <Text variant="body" tone="secondary" style={{ paddingBottom: space.md }}>
+        {t('onboarding.limits')}
+      </Text>
+      {KEYS.map((k) => (
+        <Fragment key={k}>
+          <Divider />
+          <Disclosure title={t(`about.sections.${k}Title`)}>
+            <Text variant="body" tone="secondary">
+              {t(`about.sections.${k}`)}
+            </Text>
+          </Disclosure>
+        </Fragment>
       ))}
     </Screen>
   );

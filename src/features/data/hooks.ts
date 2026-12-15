@@ -136,9 +136,7 @@ export function useAssociationQuery(includeLifestyle = false) {
   return { data, isError: isError || logs.isError, refetch: () => { refetch(); void logs.refetch(); } };
 }
 
-export function useAssociations() {
-  return useAssociationQuery().data;
-}
+
 
 /**
  * Reconstruct calibration using only records available through the

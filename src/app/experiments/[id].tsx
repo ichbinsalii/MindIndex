@@ -8,10 +8,10 @@ import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
   ConfirmSheet,
+  Disclosure,
   Divider,
   ErrorState,
   LoadingState,
-  Row,
   Screen,
   Section,
   Segmented,
@@ -35,6 +35,35 @@ const LIFE_METRICS: readonly LifeMetric[] = ['shortVideoMin', 'sleepHours', 'scr
 
 const signed = (n: number) => t('experiments.difference', { sign: n > 0 ? '+' : n < 0 ? '−' : '±', n: Math.abs(n) });
 
+function PeriodValues({
+  before,
+  during,
+  nPre,
+  nDuring,
+}: {
+  before: string;
+  during: string;
+  nPre: number;
+  nDuring: number;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.md }}>
+      <View style={{ flex: 1, gap: space.xxs }}>
+        <Text variant="caption" tone="secondary">
+          {t('experiments.beforeCount', { n: nPre })}
+        </Text>
+        <Text variant="body">{before}</Text>
+      </View>
+      <View style={{ flex: 1, gap: space.xxs }}>
+        <Text variant="caption" tone="secondary">
+          {t('experiments.duringCount', { n: nDuring })}
+        </Text>
+        <Text variant="body">{during}</Text>
+      </View>
+    </View>
+  );
+}
+
 function Comparison({ analysis, asIndex }: { analysis: ExperimentAnalysis; asIndex: boolean }) {
   const c = analysis.comparison;
   if (c.status === 'insufficient') {
@@ -50,13 +79,16 @@ function Comparison({ analysis, asIndex }: { analysis: ExperimentAnalysis; asInd
   return (
     <View style={{ gap: space.xs }}>
       <Text variant="metric">{signed(zToPoints(c.difference))}</Text>
-      <Text variant="body">{t('experiments.medians', { during: fmt(c.duringMedian), pre: fmt(c.preMedian) })}</Text>
+      <PeriodValues
+        before={fmt(c.preMedian)}
+        during={fmt(c.duringMedian)}
+        nPre={c.nPre}
+        nDuring={c.nDuring}
+      />
       <Text variant="bodySm" tone="secondary">
         {t(`experiments.${overlap}`)}
       </Text>
-      <Text variant="caption" tone="tertiary">
-        {t('experiments.details', { r: formatNumber(c.rankBiserial, 2), nPre: c.nPre, nDuring: c.nDuring })}
-      </Text>
+
     </View>
   );
 }
@@ -145,9 +177,7 @@ export default function ExperimentDetail() {
 
   return (
     <Screen title={t(`experiments.kinds.${e.kind}.title`)} kicker={phaseText} accessory={header}>
-      <Text variant="body" tone="secondary">
-        {t(`experiments.kinds.${e.kind}.body`)}
-      </Text>
+
       <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
         {`${formatDate(e.startDate)} – ${formatDate(e.endDate)}`}
       </Text>
@@ -206,16 +236,26 @@ export default function ExperimentDetail() {
           {everyday.map(({ metric, outcome: o }, i) => (
             <View key={metric}>
               {i > 0 ? <Divider /> : null}
-              <Row
-                label={t(LIFESTYLE_LABEL[metric])}
-                detail={
-                  o.status === 'ok'
-                    ? `${t('experiments.medians', { during: formatLifestyle(metric, o.duringMedian), pre: formatLifestyle(metric, o.preMedian) })} ${t(
-                        `experiments.${o.wording === 'higher' ? 'overlapHigh' : o.wording === 'lower' ? 'overlapLow' : 'overlapMixed'}`,
-                      )}`
-                    : t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: LIFE_MIN_DAYS })
-                }
-              />
+              <View style={{ gap: space.xs, paddingVertical: space.sm }}>
+                <Text variant="body">{t(LIFESTYLE_LABEL[metric])}</Text>
+                {o.status === 'ok' ? (
+                  <>
+                    <PeriodValues
+                      before={formatLifestyle(metric, o.preMedian)}
+                      during={formatLifestyle(metric, o.duringMedian)}
+                      nPre={o.preN}
+                      nDuring={o.duringN}
+                    />
+                    <Text variant="bodySm" tone="secondary">
+                      {t(`experiments.${o.wording === 'higher' ? 'overlapHigh' : o.wording === 'lower' ? 'overlapLow' : 'overlapMixed'}`)}
+                    </Text>
+                  </>
+                ) : (
+                  <Text variant="bodySm" tone="secondary">
+                    {t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: LIFE_MIN_DAYS })}
+                  </Text>
+                )}
+              </View>
             </View>
           ))}
         </Section>
@@ -228,40 +268,68 @@ export default function ExperimentDetail() {
               <Text variant="label" tone="secondary">
                 {t('experiments.overall')}
               </Text>
-              <Comparison analysis={view.overall} asIndex />
-              {view.overall.comparison.status === 'ok' ? (
-                <Text variant="caption" tone="tertiary">
-                  {t('experiments.practiceNote')}
+              {a?.overallBaselineStatus === 'calibrating' ? (
+                <Text variant="bodySm" tone="secondary">
+                  {t('today.establishing')}
                 </Text>
               ) : null}
+              <Comparison analysis={view.overall} asIndex />
+              <Text variant="caption" tone="secondary">
+                {t('experiments.shortLimits')}
+              </Text>
             </View>
           </Section>
           <Section title={t('experiments.byTask')}>
-            {view.domains.map((d, i) => {
-              const c = d.analysis.comparison;
-              return (
-                <View key={d.domain}>
-                  {i > 0 ? <Divider /> : null}
-                  <Row
-                    label={t(`domains.${d.domain}`)}
-                    detail={
-                      c.status === 'ok'
-                        ? t(`experiments.${c.rankBiserial >= 0.5 ? 'overlapHigh' : c.rankBiserial <= -0.5 ? 'overlapLow' : 'overlapMixed'}`)
-                        : t('experiments.insufficient', { pre: c.nPre, during: c.nDuring, need: c.required })
-                    }
-                    value={c.status === 'ok' ? signed(zToPoints(c.difference)) : '—'}
-                  />
+            {view.domains.map((d, i) => (
+              <View key={d.domain}>
+                {i > 0 ? <Divider /> : null}
+                <View style={{ gap: space.xs, paddingVertical: space.sm }}>
+                  <Text variant="body">{t(`domains.${d.domain}`)}</Text>
+                  <Comparison analysis={d.analysis} asIndex={false} />
                 </View>
-              );
-            })}
+              </View>
+            ))}
           </Section>
         </>
       ) : null}
 
-      <Section title={t('experiments.limitsTitle')}>
-        <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
-          {t('experiments.limits')}
-        </Text>
+      <Section>
+        <Disclosure title={t('experiments.limitsTitle')}>
+          <Text variant="bodySm" tone="secondary">
+            {t('experiments.method')}
+          </Text>
+          {p.phase !== 'reference' ? (
+            <>
+              {view.overall.comparison.status === 'ok' ? (
+                <Text variant="bodySm" tone="secondary">
+                  {t('experiments.details', {
+                    label: t('experiments.overall'),
+                    r: formatNumber(view.overall.comparison.rankBiserial, 2),
+                    nPre: view.overall.comparison.nPre,
+                    nDuring: view.overall.comparison.nDuring,
+                  })}
+                </Text>
+              ) : null}
+              {view.domains.map(({ domain, analysis }) => {
+                const c = analysis.comparison;
+                if (c.status !== 'ok') return null;
+                return (
+                  <Text key={domain} variant="bodySm" tone="secondary">
+                    {t('experiments.details', {
+                      label: t(`domains.${domain}`),
+                      r: formatNumber(c.rankBiserial, 2),
+                      nPre: c.nPre,
+                      nDuring: c.nDuring,
+                    })}
+                  </Text>
+                );
+              })}
+            </>
+          ) : null}
+          <Text variant="bodySm" tone="secondary">
+            {t('experiments.limits')}
+          </Text>
+        </Disclosure>
       </Section>
 
       {active && !demo ? (

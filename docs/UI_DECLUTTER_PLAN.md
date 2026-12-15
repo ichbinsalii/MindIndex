@@ -36,7 +36,12 @@ keep their own; one "Latest assessment" row on Today; reminder switches visible,
 2. ✅ Insights · Week (gets WeekOverWeek) · Trends legend · Lifestyle copy (C3, C4, C6).
    Insights: question first, then other comparisons / early observations / method folded; 20 i18n keys
    removed. A suggested question previews its readiness before it is pinned. 541 tests; seen on web.
-3. Experiments · Guide (index, domain, content files) · About · Onboarding · Restore copy (C7–C11),
-   plus the onboarding privacy-line vs "no sync" inconsistency.
+3. ✅ Experiments · Guide (index, domain, content files) · About · Onboarding · Restore copy (C7–C11),
+   plus the onboarding privacy-line vs "no sync" inconsistency. Guide meaning, evidence levels and
+   references unchanged (only short intros added). 545 tests, lint, knip clean; About and Guide seen on web.
+
+## Not yet verified
+Turkish and large Dynamic Type on a device; experiment detail with real reference/running data;
+a full onboarding walk-through on the simulator.
 Each slice: Codex writes the patch (read-only, applier format), Claude applies, runs `npm run check`
 and lint, updates tests, checks EN/TR and large text on screen, commits on `ui/declutter`.

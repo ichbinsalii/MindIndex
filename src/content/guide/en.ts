@@ -8,6 +8,7 @@ export const guideEn: GuideContent = {
   domains: {
     reaction: {
       domain: 'reaction',
+      intro: 'Shows how quickly you respond to a signal.',
       measures:
         'How quickly you tap when a simple signal appears after an unpredictable wait. Your result is the median of your valid responses in a session.',
       doesNotMeasure:
@@ -96,6 +97,7 @@ export const guideEn: GuideContent = {
 
     attention: {
       domain: 'attention',
+      intro: 'Shows how well you distinguish targets from other signals.',
       measures:
         'How well you keep responding to frequent circles while holding back on the rarer diamonds. The score (d′) separates telling the two apart from simply tapping more or less often.',
       doesNotMeasure:
@@ -184,6 +186,7 @@ export const guideEn: GuideContent = {
 
     working_memory: {
       domain: 'working_memory',
+      intro: 'Shows how well you recognise the letter from two steps back.',
       measures:
         'How well you notice when a letter matches the one shown two steps earlier, while the sequence keeps moving. The score (d′) balances matches caught against false alarms.',
       doesNotMeasure:
@@ -272,6 +275,7 @@ export const guideEn: GuideContent = {
 
     processing_speed: {
       domain: 'processing_speed',
+      intro: 'Shows how many correct matching decisions you make per minute.',
       measures:
         'How many symbol–digit pairs you correctly judge as matching the key or not, per minute. It mixes visual search, quick decisions and tapping.',
       doesNotMeasure:

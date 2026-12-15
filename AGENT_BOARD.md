@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | UI declutter with Codex (docs/UI_DECLUTTER_PLAN.md) | src/app, src/features, src/i18n, src/design-system | ui/declutter | 2026-12-16 |
 
 ## Messages
 
