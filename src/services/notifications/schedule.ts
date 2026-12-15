@@ -12,8 +12,8 @@ export const REMINDER_MIN = 6 * 60;
 export const REMINDER_MAX = 22 * 60;
 export const DEFAULT_WAKE = '07:00';
 export const DEFAULT_EVENING = '21:30';
-/** Sunday (expo-notifications weekly triggers count 1 = Sunday), early evening. */
-export const WEEKLY_SUMMARY = { weekday: 1, hour: 19, minute: 0 } as const;
+/** Monday morning in the device's local calendar. */
+export const WEEKLY_SUMMARY = { hour: 9, minute: 0 } as const;
 
 export function toMinutes(hhmm: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);

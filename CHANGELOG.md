@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Weekly review (owner approved item 1 of docs/RETURN_PLAN.md): the weekly reminder moves to Monday
+  09:00 and opens the completed week by date, the same week Today links to. No reminder is
+  scheduled for a week with nothing in it. During calibration, Today and the week screen show
+  baseline progress for that week instead of scores; a week with only logs is no longer "empty".
+
 - Guide sources re-audited (Codex, re-checked by Claude Code): all references are real and their
   metadata match. Six sentences now say no more than their source (alcohol, sleep restriction,
   phone presence, practice transfer, time of day, supplements), two author initials are fixed, and

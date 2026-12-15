@@ -40,6 +40,62 @@ export function weekStartOf(date: string): string {
   return addDays(date, -dow)!;
 }
 
+/** Monday of the most recently completed local Monday–Sunday week. */
+export function lastCompletedWeekStart(today: string): string {
+  return addDays(weekStartOf(today), -7)!;
+}
+
+/** A canonical, real calendar date that is itself a Monday. */
+export function isWeekStart(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    localDateToDayNumber(value) !== null &&
+    weekStartOf(value) === value
+  );
+}
+
+export type ReviewSession = Pick<
+  StoredSession,
+  'localDate' | 'mode' | 'isDemo'
+>;
+
+export type ReviewLog = Pick<LifestyleLog, 'localDate' | 'isDemo'>;
+
+/**
+ * Notification eligibility uses personal, non-practice activity only.
+ * An interrupted eligible session can still appear in the review as
+ * an unscored run. Lifestyle logs also qualify independently.
+ */
+export function hasPersonalWeekActivity(
+  start: string,
+  sessions: readonly ReviewSession[],
+  logs: readonly ReviewLog[],
+): boolean {
+  const end = addDays(start, 6)!;
+  return (
+    sessions.some(
+      (s) =>
+        !s.isDemo &&
+        isEligibleForTrend(s) &&
+        within(s.localDate, start, end),
+    ) ||
+    logs.some(
+      (l) => !l.isDemo && within(l.localDate, start, end),
+    )
+  );
+}
+
+/** The summary already receives the selected real or demo dataset. */
+export function hasWeekActivity(
+  summary: Pick<WeeklySummary, 'checkInDays' | 'loggedDays' | 'unscoredRuns'>,
+): boolean {
+  return (
+    summary.checkInDays > 0 ||
+    summary.loggedDays > 0 ||
+    summary.unscoredRuns > 0
+  );
+}
 const within = (d: string, a: string, b: string) => d >= a && d <= b;
 const bandOf = (z: number): RelativeBand =>
   z >= BAND_THRESHOLD ? 'above_usual' : z <= -BAND_THRESHOLD ? 'below_usual' : 'within_usual';

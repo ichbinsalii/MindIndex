@@ -19,6 +19,7 @@ import { LIFESTYLE_LABEL } from '@/features/analytics/format';
 import { useQuestion } from '@/features/research/useQuestion';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
+import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { lifestyleRepo } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog, type LifestyleVariable } from '@/types/lifestyle';
 import { todayLocal } from '@/utils/time';
@@ -106,6 +107,7 @@ function LifestyleScreenContent() {
     setError(false);
     try {
       await lifestyleRepo.upsert({ ...log, updatedAtUtc: new Date().toISOString(), isDemo: false });
+      reviewActivityChanged();
       await qc.invalidateQueries();
       router.back();
     } catch {

@@ -9,6 +9,7 @@ import { TASKS } from '@/core/assessment-engine/registry';
 import { SCORING_VERSION, computeSessionMetrics } from '@/core/scoring-engine';
 import { getDeviceInfo, newId } from '@/services/device';
 import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
+import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { toLocalDate, utcOffsetMinutes } from '@/utils/time';
 
 export interface FinishedRun {
@@ -67,5 +68,6 @@ export async function saveRun(run: FinishedRun): Promise<StoredSession> {
     isDemo: false,
   };
   await sessionsRepo.save(session);
+  if (session.mode !== 'single') reviewActivityChanged();
   return session;
 }

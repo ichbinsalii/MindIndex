@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { Button, Section, Text, minTarget, radius, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
+import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { lifestyleRepo } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
@@ -36,6 +37,7 @@ export function DailyCheckIn({
     const base = todayLog ?? emptyLog(today, now);
     try {
       await lifestyleRepo.upsert({ ...base, [key]: value, updatedAtUtc: now, isDemo: false });
+      reviewActivityChanged();
       await qc.invalidateQueries();
     } catch {
       setFailed(true);

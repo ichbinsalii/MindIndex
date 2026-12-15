@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { buildAssociations } from '@/features/analytics/associations';
@@ -12,6 +13,49 @@ import {
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
+/** Refresh calendar-based screens at local midnight and on foreground. */
+export function useLocalToday(): string {
+  const [today, setToday] = useState(() => todayLocal());
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const refresh = () => {
+      if (timer !== undefined) clearTimeout(timer);
+
+      const now = new Date();
+      setToday(todayLocal());
+
+      const tomorrow = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0,
+        0,
+        1,
+        0,
+      );
+
+      timer = setTimeout(
+        refresh,
+        Math.max(1000, tomorrow.getTime() - now.getTime()),
+      );
+    };
+
+    refresh();
+
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+
+  return today;
+}
 export const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
@@ -60,7 +104,7 @@ export function useAnalytics() {
   const sessions = useSessions();
   const events = useBaselineEvents();
   const demo = usePreferences((s) => s.demoMode);
-  const today = todayLocal();
+  const today = useLocalToday();
   const data = useMemo(() => {
     if (!sessions.data || !events.data) return undefined;
     const recal = demo ? [] : events.data.map((e) => e.atUtc);
@@ -94,4 +138,52 @@ export function useAssociationQuery() {
 
 export function useAssociations() {
   return useAssociationQuery().data;
+}
+
+/**
+ * Reconstruct calibration using only records available through the
+ * selected week's Sunday. Reuse the existing scoring engine and its
+ * eligibility, familiarization and recalibration rules.
+ */
+export function useWeekCalibration(weekEnd: string) {
+  const sessions = useSessions();
+  const events = useBaselineEvents();
+  const demo = usePreferences((s) => s.demoMode);
+
+  return useMemo(() => {
+    if (!sessions.data || !events.data) return null;
+
+    const throughSunday = sessions.data.filter(
+      (session) => session.localDate <= weekEnd,
+    );
+
+    const recalibrations = demo
+      ? []
+      : events.data
+          .filter((event) => {
+            const date = new Date(event.atUtc);
+            if (!Number.isFinite(date.getTime())) return false;
+
+            const localDate = [
+              String(date.getFullYear()).padStart(4, '0'),
+              String(date.getMonth() + 1).padStart(2, '0'),
+              String(date.getDate()).padStart(2, '0'),
+            ].join('-');
+
+            return localDate <= weekEnd;
+          })
+          .map((event) => event.atUtc);
+
+    const snapshot = buildAnalytics(
+      throughSunday,
+      weekEnd,
+      recalibrations,
+    );
+
+    return {
+      calibrating: snapshot.overallBaselineStatus === 'calibrating',
+      done: snapshot.calibrationDone,
+      total: snapshot.calibrationRequired,
+    };
+  }, [sessions.data, events.data, demo, weekEnd]);
 }

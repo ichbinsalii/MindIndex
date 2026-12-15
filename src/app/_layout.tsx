@@ -10,6 +10,7 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +19,13 @@ import { LaunchReveal } from '@/components/LaunchReveal';
 import { ThemeProvider, useTheme } from '@/design-system';
 import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage } from '@/i18n';
-import { applyReminders, remindersSupported, routeFromResponse } from '@/services/notifications/reminders';
+import {
+  applyReminders,
+  refreshWeeklyReminder,
+  remindersSupported,
+  routeFromResponse,
+} from '@/services/notifications/reminders';
+import { loadReviewActivity } from '@/services/notifications/reviewActivity';
 import { usePreferences } from '@/stores/preferences';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -43,18 +50,12 @@ function Navigator() {
   // navigator on it re-renders every screen in the new language.
   const languagePref = usePreferences((s) => s.language);
   const language = setLanguage(languagePref);
-  const reminders = usePreferences((s) => s.reminders);
-  const evening = usePreferences((s) => s.eveningReminder);
-  const weekly = usePreferences((s) => s.weeklyReminder);
-  // Keep the scheduled reminders in step with the preferences (and their text with the language).
-  useEffect(() => {
-    void applyReminders({ test: reminders, evening, weekly }).catch(() => undefined);
-  }, [reminders, evening, weekly, language]);
-  useReminderTaps();
+
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <StorageGate onFailure={skipLaunch}>
+        <ReminderCoordinator />
         <Stack
           key={language}
           screenOptions={{
@@ -84,6 +85,38 @@ function Navigator() {
   );
 }
 
+/** Mount only after protected storage and the navigator are available. */
+function ReminderCoordinator() {
+  const reminders = usePreferences((s) => s.reminders);
+  const evening = usePreferences((s) => s.eveningReminder);
+  const weekly = usePreferences((s) => s.weeklyReminder);
+  const language = usePreferences((s) => s.language);
+
+  useEffect(() => {
+    void applyReminders(
+      { test: reminders, evening, weekly },
+      loadReviewActivity,
+    ).catch(() => undefined);
+  }, [reminders, evening, weekly, language]);
+
+  useEffect(() => {
+    if (!remindersSupported) return;
+
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+
+      void refreshWeeklyReminder(
+        usePreferences.getState().weeklyReminder,
+        loadReviewActivity,
+      ).catch(() => undefined);
+    });
+
+    return () => subscription.remove();
+  }, []);
+
+  useReminderTaps();
+  return null;
+}
 /** A tapped reminder opens its screen: Today, the evening log or the weekly summary. */
 function useReminderTaps() {
   useEffect(() => {

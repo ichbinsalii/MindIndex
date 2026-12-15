@@ -8,6 +8,7 @@ import { Button, ConfirmSheet, Screen, Section, Text, space } from '@/design-sys
 import { parseExport, type ParseError, type RestoreData, type RestoreSummary } from '@/features/backup/parseExport';
 import { FileTooLargeError, pickExportFile } from '@/features/backup/pickExportFile';
 import { formatDate, t } from '@/i18n';
+import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { shareExport } from '@/services/database/exportFile';
 import { RestoreConflictError, currentDataSummary, restoreFromExport, type CurrentDataSummary } from '@/services/database/restore';
 import { usePreferences } from '@/stores/preferences';
@@ -58,6 +59,7 @@ export default function Restore() {
     setState({ step: 'restoring' });
     try {
       await restoreFromExport(data);
+      reviewActivityChanged();
       // Restored data is personal; leave the sample so the person sees it.
       setDemoMode(false);
       await qc.invalidateQueries();

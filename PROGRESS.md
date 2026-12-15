@@ -75,6 +75,8 @@ Plan: docs/GLOBAL_STRATEGY.md §8 (owner approved 2026-12-15). Split agreed with
    Guide sources re-audited and fixed. Waiting on the owner: docs/RETURN_PLAN.md (nothing may be
    built for bringing users back until the owner reviews it). Next: slice 2 (question readiness,
    onboarding goals, lifestyle insights; "return after a break" waits for the return-plan review).
+   Return plan item 1 (completed-week review, D-037) built by Codex, applied by Claude: web-checked
+   on Today; native Monday delivery, cold-start tap and demo-mode tap still to check on a device.
    Libraries (D-036): fast-check property tests and knip (`npm run lint:unused`) added; zod and
    expo-application removed. knip still lists ~38 unused exports and ~43 unused types to review.
 0. Phase A, next (GLOBAL_STRATEGY §8): device timing tool + protocol (Codex analysis, Claude

@@ -27,13 +27,23 @@ import { DailyCheckIn } from '@/features/rhythm/DailyCheckIn';
 import { DataProgressCard } from '@/features/rhythm/DataProgressCard';
 import { observationSentence, reportableObservations } from '@/features/rhythm/observationCopy';
 import { dataProgress, logFor, loggedDays, yesterdayOf } from '@/features/rhythm/checkin';
-import { useAnalytics, useAssociations, useLifestyleLogs, useSessions } from '@/features/data/hooks';
-import { buildWeeklySummary, weekStartOf } from '@/features/analytics/weeklySummary';
+import {
+  useAnalytics,
+  useAssociations,
+  useLifestyleLogs,
+  useSessions,
+  useWeekCalibration,
+} from '@/features/data/hooks';
+import {
+  buildWeeklySummary,
+  hasWeekActivity,
+  lastCompletedWeekStart,
+} from '@/features/analytics/weeklySummary';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, lower, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
 import { LIFESTYLE_VARIABLES } from '@/types/lifestyle';
-import { addDays, greetingKey } from '@/utils/time';
+import { addDays, greetingKey, todayLocal } from '@/utils/time';
 
 export default function Today() {
   const { data: a, isLoading, isError, refetch } = useAnalytics();
@@ -43,6 +53,8 @@ export default function Today() {
   const assoc = useAssociations();
   const demo = usePreferences((s) => s.demoMode);
   const now = new Date();
+  const lastWeekStart = lastCompletedWeekStart(a?.today ?? todayLocal());
+  const lastWeekCalibration = useWeekCalibration(addDays(lastWeekStart, 6));
 
   const kicker = formatDate(a?.today ?? '2000-01-01', { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -67,9 +79,33 @@ export default function Today() {
   const topPattern = assoc?.analysis.tested.filter((x) => x.reportable).sort((x, y) => Math.abs(y.rho) - Math.abs(x.rho))[0];
   const earlyTop = !topPattern && logs.data ? reportableObservations(earlyObservations(logs.data, a.today))[0] : undefined;
   const suggestion = guideSuggestion(a);
-  const lastWeekStart = addDays(weekStartOf(a.today), -7);
   const lastWeek =
-    sessions.data && logs.data ? buildWeeklySummary(a, sessions.data, logs.data, lastWeekStart) : null;
+    sessions.data && logs.data
+      ? buildWeeklySummary(a, sessions.data, logs.data, lastWeekStart)
+      : null;
+
+  const lastWeekDetail =
+    !lastWeek || !hasWeekActivity(lastWeek)
+      ? t('week.empty')
+      : lastWeekCalibration?.calibrating
+        ? t('week.calibrationProgress', {
+            done: lastWeekCalibration.done,
+            total: lastWeekCalibration.total,
+          })
+        : calibrating
+          ? t('week.activityDetail', {
+              n: lastWeek.checkInDays,
+              l: lastWeek.loggedDays,
+            })
+          : lastWeek.compositeMedian !== null
+            ? t('week.todayRowDetail', {
+                n: lastWeek.checkInDays,
+                m: lastWeek.compositeMedian,
+              })
+            : t('week.activityDetail', {
+                n: lastWeek.checkInDays,
+                l: lastWeek.loggedDays,
+              });
   const startDaily = () => router.push({ pathname: '/assessment/[mode]', params: { mode: 'daily' } });
 
   return (
@@ -219,21 +255,31 @@ export default function Today() {
             days={week}
             band={{ lo: 90, hi: 110 }}
             formatDay={(d) => formatDate(d, { weekday: 'narrow' })}
-            accessibilityLabel={week.map((d) => `${formatDate(d.date)}: ${d.value ?? t('trends.inspectEmpty')}`).join(', ')}
+            accessibilityLabel={week
+              .map((d) => `${formatDate(d.date)}: ${d.value ?? t('trends.inspectEmpty')}`)
+              .join(', ')}
           />
-          {lastWeek && lastWeek.checkInDays > 0 ? (
-            <Row
-              label={t('week.todayRow')}
-              detail={
-                lastWeek.compositeMedian !== null
-                  ? t('week.todayRowDetail', { n: lastWeek.checkInDays, m: lastWeek.compositeMedian })
-                  : t('week.todayRowDetailNoIndex', { n: lastWeek.checkInDays })
-              }
-              onPress={() => router.push({ pathname: '/week', params: { start: lastWeekStart } })}
-            />
-          ) : null}
         </Section>
       ) : null}
+
+      <Section title={t('week.review')}>
+        {logs.isError ? (
+          <ErrorState onRetry={() => { void logs.refetch(); }} />
+        ) : !lastWeek || !lastWeekCalibration ? (
+          <LoadingState />
+        ) : (
+          <Row
+            label={t('week.todayRow')}
+            detail={lastWeekDetail}
+            onPress={() =>
+              router.push({
+                pathname: '/week',
+                params: { start: lastWeekStart },
+              })
+            }
+          />
+        )}
+      </Section>
 
       <ActiveExperimentRow />
 

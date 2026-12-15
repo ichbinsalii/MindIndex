@@ -25,7 +25,7 @@ interface PreferencesState {
   reminders: ReminderPrefs;
   /** Evening log reminder (CHANGE_LOOP_PLAN §9.2). Opt-in. */
   eveningReminder: ReminderPrefs;
-  /** Sunday evening note that the weekly summary is ready. Opt-in. */
+  /** Monday morning completed-week review when activity exists. Opt-in. */
   weeklyReminder: boolean;
   /** Usual wake-up time "HH:MM", used only to suggest a test time. Null until given. */
   wakeTime: string | null;

@@ -225,6 +225,16 @@ network calls, and no native module unless a feature needs it now.
 - Codex suggested no-dependency alternatives instead: i18n placeholder tests, more SQLCipher
   migration fixtures, Testing Library accessibility tests, DST and leap-day date tests.
 
+## D-037 Completed-week review (return plan item 1, owner approved)
+One definition of "last completed week" (Monday to Sunday, local calendar) serves the reminder,
+Today and /week. The reminder is a one-off dated trigger for Monday 09:00 instead of a repeating
+Sunday 19:00 trigger. It is rescheduled on start, on foreground and after saving a session, log or
+restore, and skipped when that week has no personal activity. Two identifiers cover the Monday
+before 09:00. Copy stays generic, with no scores and no decline implied. Limits: a time-zone change
+while the app stays closed is reconciled at the next foreground; recalibration events are dated
+in the current time zone. Codex wrote all of it (read-only sandbox); Claude applied it unchanged
+by script, ran the check and the tests in three time zones. Native delivery not verified.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.
