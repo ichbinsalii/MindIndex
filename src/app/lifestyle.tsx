@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -14,6 +14,7 @@ import {
   Text,
   space,
 } from '@/design-system';
+import { addDays } from '@/core/scoring-engine';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
 import { useQuestion } from '@/features/research/useQuestion';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
@@ -37,9 +38,15 @@ const FIELDS: { key: LifestyleVariable; spec: NumericSpec | ScaleSpec }[] = [
   { key: 'stress', spec: { kind: 'scale', scale: 'scale' } },
   { key: 'fatigue', spec: { kind: 'scale', scale: 'scale' } },
   { key: 'focus', spec: { kind: 'scale', scale: 'scale' } },
-  { key: 'mood', spec: { kind: 'scale', scale: 'scale' } },
-  { key: 'energy', spec: { kind: 'scale', scale: 'scale' } },
 ];
+
+/** Asked every day. Everything else waits under "More" (mood and energy are rated on Today). */
+const CORE: readonly LifestyleVariable[] = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'focus'];
+/**
+ * Amounts that are often similar from day to day, so a person may copy yesterday's on purpose.
+ * Never sleep or ratings, and never without a tap: silent defaults would invent patterns.
+ */
+const REUSABLE: readonly LifestyleVariable[] = ['shortVideoMin', 'longVideoMin', 'screenTimeMin', 'workHours', 'activityMin', 'caffeineCups'];
 
 const unitLabel = (u: NumericSpec['unit']) =>
   u === 'h' ? t('lifestyle.hoursUnit') : u === 'min' ? t('lifestyle.minutesUnit') : t('lifestyle.cupsUnit');
@@ -50,12 +57,19 @@ export default function LifestyleScreen() {
 
 function LifestyleScreenContent() {
   const date = todayLocal();
+  const yesterday = addDays(date, -1);
   const { selected } = useQuestion();
   const fields = selected
     ? [...FIELDS].sort((a, b) => Number(b.key === selected.variable) - Number(a.key === selected.variable))
     : FIELDS;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['lifestyle-day', date], queryFn: () => lifestyleRepo.get(date) });
+  const prev = useQuery({
+    queryKey: ['lifestyle-day', yesterday],
+    queryFn: () => (yesterday ? lifestyleRepo.get(yesterday) : null),
+  });
+  const [showMore, setShowMore] = useState(false);
+  const [reused, setReused] = useState(false);
   // Edits start from the stored log (or an empty one) once it has loaded; no effect needed.
   const [edits, setEdits] = useState<LifestyleLog | null>(null);
   const [blank] = useState(() => emptyLog(date, new Date().toISOString()));
@@ -67,6 +81,24 @@ function LifestyleScreenContent() {
     const base = l ?? log;
     return base ? { ...base, [k]: v } : base;
   });
+
+  const isMain = (k: LifestyleVariable) => CORE.includes(k) || k === selected?.variable;
+  // A detail that already has a value stays in view, so nothing recorded is hidden.
+  const visible = fields.filter(({ key }) => isMain(key) || showMore || (log !== null && log[key] !== null));
+  const hiddenCount = fields.length - visible.length;
+  const reusable = log && prev.data ? REUSABLE.filter((k) => prev.data?.[k] != null && log[k] === null) : [];
+  const reuse = () => {
+    const from = prev.data;
+    if (!from) return;
+    setEdits((l) => {
+      const base = l ?? log;
+      if (!base) return base;
+      const next = { ...base };
+      for (const k of reusable) next[k] = from[k];
+      return next;
+    });
+    setReused(true);
+  };
 
   const save = async () => {
     if (!log) return;
@@ -101,7 +133,15 @@ function LifestyleScreenContent() {
         q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : <LoadingState />
       ) : (
         <View style={{ marginTop: space.lg }}>
-          {fields.map(({ key, spec }, i) => (
+          {reusable.length > 0 && !reused ? (
+            <Button kind="secondary" label={t('lifestyle.reuseYesterday')} accessibilityHint={t('lifestyle.reuseHint')} onPress={reuse} />
+          ) : null}
+          {reused ? (
+            <Text variant="bodySm" tone="secondary" accessibilityLiveRegion="polite">
+              {t('lifestyle.reusedNote')}
+            </Text>
+          ) : null}
+          {visible.map(({ key, spec }, i) => (
             <View key={key}>
               {i > 0 ? <Divider /> : null}
               {key === selected?.variable ? (
@@ -154,6 +194,13 @@ function LifestyleScreenContent() {
               </View>
             </View>
           ))}
+          {hiddenCount > 0 ? (
+            <MoreRow label={t('lifestyle.more', { n: hiddenCount })} onPress={() => setShowMore(true)} />
+          ) : showMore ? (
+            <Text variant="caption" tone="tertiary" style={{ paddingVertical: space.sm }}>
+              {t('lifestyle.moodOnToday')}
+            </Text>
+          ) : null}
           {error ? (
             <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginBottom: space.sm }}>
               {t('common.errorBody')}
@@ -163,5 +210,23 @@ function LifestyleScreenContent() {
         </View>
       )}
     </Screen>
+  );
+}
+
+function MoreRow({ label, onPress }: { label: string; onPress: () => void }): ReactNode {
+  return (
+    <>
+      <Divider />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        style={{ minHeight: 48, justifyContent: 'center', paddingVertical: space.sm }}
+      >
+        <Text variant="label" tone="accent">
+          {label}
+        </Text>
+      </Pressable>
+    </>
   );
 }

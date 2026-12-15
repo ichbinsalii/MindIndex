@@ -102,6 +102,8 @@ export const tr: Dictionary = {
     privacyLine: 'Senkronizasyonu açmadığın sürece her şey bu cihazda kalır.',
   },
   today: {
+    taskCalibrating: '{m} kullanılabilir günden {n}',
+    lastResult: 'son: {date}',
     greetingMorning: 'Günaydın',
     greetingAfternoon: 'İyi günler',
     greetingEvening: 'İyi akşamlar',
@@ -234,6 +236,8 @@ export const tr: Dictionary = {
     batteryDone: 'Oturum tamamlandı',
   },
   result: {
+    calibratingWhat: 'Her görevin yeterli kullanılabilir günü olana kadar bunlar puan değil, ham sonuçlarındır. Kendi olağanınla karşılaştırma bundan sonra başlar.',
+    countsToward: 'Başlangıç ölçüne sayıldı: {m} kullanılabilir günden {n}.',
     unavailable: 'Kayıtlarında bu oturum bulunamadı.',
     title: 'Oturum özeti',
     calibratingNote: 'Referans düzeyin için {m} oturumdan {n}. oturum.',
@@ -671,6 +675,11 @@ export const tr: Dictionary = {
     unusual: 'Bu görevi yaklaşık {hour} saatinde yaptın; genelde {usual} civarında yapıyorsun. Günün saati sonuçlarda oynamaya yol açabilir, bu yüzden karşılaştırırken dikkatli ol.',
   },
   lifestyle: {
+    more: 'Daha fazla ayrıntı ({n})',
+    moodOnToday: 'Ruh hâli ve enerji Bugün ekranında puanlanır.',
+    reuseYesterday: 'Dünün miktarlarını kullan',
+    reuseHint: 'Dünkü ekran, video, çalışma, hareket ve kafein miktarlarını boş alanlara kopyalar. Kaydet’e basana kadar hiçbir şey kaydedilmez.',
+    reusedNote: 'Dünkü kayıttan dolduruldu. Kaydetmeden önce her miktarı kontrol et.',
     title: 'Gününü kaydet',
     subtitle: 'Kendi beyanına dayanır. Kaba tahmin yeterli. Bu, puanlarını asla değiştirmez.',
     sleepHours: 'Dün geceki uyku',

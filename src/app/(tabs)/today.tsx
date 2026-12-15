@@ -179,13 +179,22 @@ export default function Today() {
         {BATTERY_ORDER.map((id) => {
           const task = a.tasks[id];
           const s = task.todaySession;
-          const value = s && s.status === 'completed' ? s.metrics[TASK_SCORING[id].primaryMetric] : undefined;
+          const todayValue = s && s.status === 'completed' ? s.metrics[TASK_SCORING[id].primaryMetric] : undefined;
+          // While a task calibrates, show its own progress and latest usable result instead of a dash.
+          const cal = task.baseline.status === 'calibrating' ? task.baseline : null;
+          const last = cal && todayValue === undefined ? task.points[task.points.length - 1] : undefined;
+          const value = todayValue ?? last?.value;
+          const progressText = cal ? t('today.taskCalibrating', { n: Math.min(cal.validSessions, cal.required), m: cal.required }) : null;
           const base =
             task.todayScore && task.todayState !== 'calibrating'
               ? t(`today.bands.${task.todayScore.band}`)
-              : s
-                ? t(`quality.${task.todayState}`)
-                : t(`domainUnits.${task.domain}`);
+              : progressText
+                ? last
+                  ? `${progressText} · ${t('today.lastResult', { date: formatDate(last.localDate, { day: 'numeric', month: 'short' }) })}`
+                  : progressText
+                : s
+                  ? t(`quality.${task.todayState}`)
+                  : t(`domainUnits.${task.domain}`);
           const tod = task.todayTimeOfDay;
           const detail = tod?.status === 'ok' && tod.unusual ? `${base} · ${t('timeOfDay.unusualShort')}` : base;
           return (

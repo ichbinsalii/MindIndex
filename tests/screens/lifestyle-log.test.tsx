@@ -1,0 +1,75 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import LifestyleScreen from '@/app/lifestyle';
+import { ThemeProvider } from '@/design-system/themes/ThemeProvider';
+import { setLanguage, t } from '@/i18n';
+import { lifestyleRepo } from '@/services/database/repositories';
+import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+import { todayLocal } from '@/utils/time';
+
+jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/features/research/useQuestion', () => ({ useQuestion: () => ({ selected: null }) }));
+jest.mock('@/stores/preferences', () => ({
+  usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: false }),
+}));
+jest.mock('@/services/database/repositories', () => ({
+  lifestyleRepo: { get: jest.fn(), upsert: jest.fn() },
+}));
+
+const today = todayLocal();
+let yesterdayLog: LifestyleLog | null = null;
+
+beforeEach(() => {
+  setLanguage('en');
+  jest.clearAllMocks();
+  yesterdayLog = { ...emptyLog('2000-01-01', 'x'), screenTimeMin: 240, shortVideoMin: 60, sleepHours: 7, mood: 4 };
+  jest.mocked(lifestyleRepo.get).mockImplementation(async (date: string) => (date === today ? null : yesterdayLog));
+  jest.mocked(lifestyleRepo.upsert).mockResolvedValue(undefined);
+});
+
+async function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  await render(
+    <ThemeProvider>
+      <QueryClientProvider client={client}>
+        <LifestyleScreen />
+      </QueryClientProvider>
+    </ThemeProvider>,
+  );
+}
+
+it('asks four things by default and keeps the rest one tap away', async () => {
+  await mount();
+  expect(await screen.findByText(t('lifestyle.sleepHours'))).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.focus'))).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
+  // Mood and energy are rated on Today, never twice.
+  expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
+  fireEvent.press(screen.getByText(t('lifestyle.more', { n: 7 })));
+  expect(await screen.findByText(t('lifestyle.caffeine'))).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.moodOnToday'))).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
+});
+
+it('copies yesterday’s amounts only on request, never sleep or ratings, and saves only on Save', async () => {
+  await mount();
+  fireEvent.press(await screen.findByText(t('lifestyle.reuseYesterday')));
+  expect(await screen.findByText(t('lifestyle.reusedNote'))).toBeTruthy();
+  expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText(t('common.save')));
+  await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledTimes(1));
+  const saved = jest.mocked(lifestyleRepo.upsert).mock.calls[0]![0];
+  expect(saved).toMatchObject({ localDate: today, screenTimeMin: 240, shortVideoMin: 60, sleepHours: null, mood: null, isDemo: false });
+});
+
+it('offers no copy when yesterday has nothing to reuse', async () => {
+  yesterdayLog = null;
+  await mount();
+  expect(await screen.findByText(t('lifestyle.sleepHours'))).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.reuseYesterday'))).toBeNull();
+});

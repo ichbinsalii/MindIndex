@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Daily log is shorter: sleep, short video, screen time and focus by default, the rest under
+  "More details". Mood and energy are rated only on Today. "Use yesterday's amounts" copies
+  yesterday's screen, video, work, activity and caffeine amounts into empty fields, only when tapped,
+  and nothing is saved until Save.
+- While the baseline is forming, Today shows each task's usable days and latest result instead of a
+  dash, and the result screen says which results counted toward the baseline and that they are raw
+  results, not scores.
+
 - Experiments: an optional if–then plan and a short set-up checklist when you start one; both show
   on the experiment page, where set-up steps can be ticked later. The report now starts with
   everyday measures from your daily log (short video, sleep, screen time, focus) in their own units.

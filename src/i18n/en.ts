@@ -100,6 +100,8 @@ export const en = {
     privacyLine: 'Everything stays on this device unless you turn on sync.',
   },
   today: {
+    taskCalibrating: '{n} of {m} usable days',
+    lastResult: 'last {date}',
     greetingMorning: 'Good morning',
     greetingAfternoon: 'Good afternoon',
     greetingEvening: 'Good evening',
@@ -232,6 +234,8 @@ export const en = {
     batteryDone: 'Session complete',
   },
   result: {
+    calibratingWhat: 'Until every task has enough usable days, these are your raw results, not scores. Comparisons with your own usual start after that.',
+    countsToward: 'Counts toward your baseline: {n} of {m} usable days.',
     unavailable: 'This session is unavailable in your records.',
     title: 'Session summary',
     calibratingNote: 'Session {n} of {m} toward your baseline.',
@@ -667,6 +671,11 @@ export const en = {
     unusual: 'Taken around {hour}; you usually do this task around {usual}. Time of day can move results, so compare with care.',
   },
   lifestyle: {
+    more: 'More details ({n})',
+    moodOnToday: 'Mood and energy are rated on Today.',
+    reuseYesterday: 'Use yesterday’s amounts',
+    reuseHint: 'Copies yesterday’s screen, video, work, activity and caffeine amounts into the empty fields. Nothing is saved until you press Save.',
+    reusedNote: 'Filled in from yesterday. Check each amount before you save.',
     title: 'Log your day',
     subtitle: 'Self-reported. Rough estimates are fine. This never changes your scores.',
     sleepHours: 'Sleep last night',

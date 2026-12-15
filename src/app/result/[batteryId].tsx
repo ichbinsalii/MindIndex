@@ -86,9 +86,14 @@ function ResultContent() {
   return (
     <Screen title={t('tasks.batteryDone')}>
       {calibrating ? (
-        <Text variant="body" tone="secondary">
-          {t('result.calibratingNote', { n: a.calibrationDone, m: a.calibrationRequired })}
-        </Text>
+        <View style={{ gap: space.xs }}>
+          <Text variant="body" tone="secondary">
+            {t('result.calibratingNote', { n: a.calibrationDone, m: a.calibrationRequired })}
+          </Text>
+          <Text variant="bodySm" tone="secondary">
+            {t('result.calibratingWhat')}
+          </Text>
+        </View>
       ) : composite?.status === 'ok' ? (
         <View>
           <Text variant="label" tone="secondary">
@@ -120,7 +125,11 @@ function ResultContent() {
                   </Text>
                 </View>
                 {scored ? (
-                  isTodaysScored && task.todayScore ? (
+                  isTodaysScored && task.baseline.status === 'calibrating' ? (
+                    <Text variant="bodySm" tone="secondary">
+                      {t('result.countsToward', { n: Math.min(task.baseline.validSessions, task.baseline.required), m: task.baseline.required })}
+                    </Text>
+                  ) : isTodaysScored && task.todayScore ? (
                     <Text variant="bodySm" tone="secondary">
                       {t(`today.bands.${task.todayScore.band}`)}
                     </Text>
