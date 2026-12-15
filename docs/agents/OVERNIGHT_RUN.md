@@ -65,8 +65,12 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   more on the experiment screen kept all three after `simctl terminate` + relaunch (v6 columns work).
   Not done: a true fresh install (uninstalling would delete simulator app data outside the repo).
   Seen: every tap takes 2-5 s to show on this 8 GB Mac with a debug build (not judged as an app bug).
-- [ ] A3 Onboarding in EN and TR: no blank screen (the web "repaint" suspicion). Demo mode → "back to
+- [x] A3 Onboarding in EN and TR: no blank screen (the web "repaint" suspicion). Demo mode → "back to
   my data" shows onboarding without a reload. Turkish İ not clipped.
+  Result: onboarding renders natively in EN and TR (all 8 TR steps walked); no blank screen. With demo on,
+  /onboarding shows the demo notice and "Kendi verilerime dön" turns demo off and shows step 1 at once.
+  İ in serif titles ("İlk oturumuna hazır mısın?") and body text keeps its dot, not clipped. Left the app
+  in Turkish. Seen: a dev-only LogBox "Open debugger to view warnings" toast (Metro log not readable here).
 - [ ] A4 Weekly review (D-037): turn the weekly reminder on; confirm in the simulator log that one
   dated request for Monday 09:00 exists and the old Sunday one is gone; an empty week schedules none.
   Tap routing with `xcrun simctl push` and a payload carrying the same data: warm start, cold start
@@ -118,3 +122,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   simülatör bir kez yeniden başlatılınca uygulama açıldı ve JS paketi yüklendi.
 - A2: şifreli DB açılıyor; deneyin if-then planı ve kurulum adımları uygulama kapatılıp açılınca korunuyor.
   Temiz kurulum denenmedi (simülatördeki uygulama verisini silmek gerekirdi).
+- A3: onboarding iOS'ta EN ve TR'de boş ekran olmadan açılıyor; örnek veri → "Kendi verilerime dön" yeniden
+  yükleme olmadan onboarding'i gösteriyor; Türkçe İ kesilmiyor. Geliştirici modunda bir LogBox uyarısı görüldü.
