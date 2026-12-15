@@ -1,5 +1,10 @@
 # PROGRESS
 
+D1 — 🟡 Lifestyle insights (IMPROVEMENT_PLAN item 7). Insights opts into the combined
+association analysis, including lifestyle-only dates. Pair-specific progress, localized
+evidence, limitations and screen/unit tests added. Verify npm run check, existing pinned
+question tests, and English/Turkish demo rendering before marking complete.
+
 Status legend: ✅ implemented & verified · 🟡 implemented, not verified · 🧪 experimental ·
 🔑 needs external credentials · 🔬 needs scientific validation · 🛑 needs owner authorization · ⬜ not started
 

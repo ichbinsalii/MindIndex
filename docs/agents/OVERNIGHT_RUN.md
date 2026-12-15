@@ -171,8 +171,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   English / Light / demo mode (not changed by this run), so only the demo branch was seen. 497 tests.
 
 ### D. Slice 2, IMPROVEMENT_PLAN items 5–7 only (each its own commit; the owner may drop any)
-- [ ] D1 Item 7: lifestyle insights from `analyzeAssociationsWithLifestyle`, with n, uncertainty,
+- [x] D1 Item 7: lifestyle insights from `analyzeAssociationsWithLifestyle`, with n, uncertainty,
   empty states, association-only wording.
+  Result: Codex patch (28 edits). Insights opts into the combined analysis (lifestyle-only dates included,
+  no src/core change); each finding shows paired days, ρ, q and a fixed limitations line; incomplete
+  comparisons show their own remaining days; empty state without logs; demo badge kept. +10 tests (507).
+  Seen on the simulator with demo data (Turkish). Owner note: Today/Guide/PDF still use the domain-only
+  family, so q values can differ between Insights and those screens.
 - [ ] D2 Item 5: question-specific readiness.
 - [ ] D3 Item 6: onboarding goal sets the suggested question; remove unused questions.
 
@@ -219,3 +224,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - C3: yalnızca geliştirici modunda açılan /dev/timing ekranı (Codex yazdı); simülatör zamanlamasının cihaz
   zamanlaması olmadığı ekranda yazıyor. Gerçek ölçüm için yayın sürümü ve gerçek telefon gerekli.
   Not: uygulama İngilizce, açık tema ve örnek veri modunda bulundu; bu ayarları bu çalışma değiştirmedi.
+- D1: İçgörüler'de günlük kayıt ilişkileri (Codex yazdı): eşleşen gün sayısı, ρ, q ve "neden-sonuç göstermez"
+  notu; eksik karşılaştırmalarda kalan gün sayısı. Karar: Bugün/Rehber/PDF eski hesap ailesini kullanıyor,
+  q değerleri ekranlar arasında farklı olabilir.

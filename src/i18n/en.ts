@@ -367,7 +367,29 @@ export const en = {
   insights: {
     title: 'Insights',
     intro:
-      'Patterns between your logged habits and your task results. They describe your own data only and cannot show cause.',
+      'Explore patterns among your daily logs and task results. These comparisons use only your own records.',
+    emptyTitle: 'No lifestyle logs yet',
+    emptyBody:
+      'Log a few daily details, such as sleep or stress. Comparisons become available when both measures are recorded on enough of the same days.',
+    comparisons: 'Patterns in your records',
+    pendingTitle: 'More observations needed',
+    pairedExplanation:
+      'A paired day has both measures. Each comparison needs at least {n} paired days and enough variation in both measures.',
+    pair: '{variable} · {outcome}',
+    remaining: 'Paired days: {n}. Another {remaining} paired days needed.',
+    oneRemaining: 'Paired days: {n}. One more paired day needed.',
+    unstarted: 'Comparisons with no paired days yet each need {remaining} paired days.',
+    showUnstarted: 'Show comparisons with no paired days ({n})',
+    hideUnstarted: 'Hide comparisons with no paired days ({n})',
+    littleVariation:
+      'Paired days: {n}. There is too little variation to compare these measures.',
+    loggedPattern: {
+      positive: 'On days with more {variable}, your recorded {outcome} tended to be higher.',
+      negative: 'On days with more {variable}, your recorded {outcome} tended to be lower.',
+    },
+    evidence: 'Paired days: {n} · ρ {rho} · q {q}',
+    limitations:
+      'This is an observation. Other factors may be involved. It does not establish cause and effect.',
     needMore: 'Not enough paired days yet',
     needMoreBody:
       'Patterns are checked once you have at least {n} days with both a session and a lifestyle log. You have {have}.',
@@ -396,7 +418,7 @@ export const en = {
     strength: { weak: 'Weak pattern', moderate: 'Moderate pattern', strong: 'Clear pattern' },
     method: 'How this is calculated',
     methodBody:
-      'Rank correlation between each habit and each task, after removing slow trends such as practice. Results are corrected for the number of comparisons. Associations can come from other factors you didn’t log.',
+      'We compare each habit with task performance and selected pairs of daily logs. Slow trends are removed first. ρ describes how the two measures vary together. The q value adjusts for all comparisons tested together. Small samples and unrecorded factors limit interpretation. Lifestyle logs never change your task scores.',
     experiments: 'Personal experiments',
     experimentsBody: 'Change one habit for a set period and compare against your own reference period.',
     experimentsCta: 'Plan an experiment',

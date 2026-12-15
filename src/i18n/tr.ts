@@ -369,7 +369,29 @@ export const tr: Dictionary = {
   insights: {
     title: 'İçgörüler',
     intro:
-      'Kaydettiğin alışkanlıklarla görev sonuçların arasındaki örüntüler. Yalnızca kendi verini anlatır ve neden-sonuç ilişkisi gösteremez.',
+      'Günlük kayıtların ve görev sonuçların arasındaki örüntüleri incele. Bu karşılaştırmalarda yalnızca kendi kayıtların kullanılır.',
+    emptyTitle: 'Henüz yaşam tarzı kaydın yok',
+    emptyBody:
+      'Uyku veya stres gibi günlük bilgilerini kaydet. İki ölçüm de yeterli sayıda aynı günde kaydedildiğinde karşılaştırmalar gösterilir.',
+    comparisons: 'Kayıtlarındaki örüntüler',
+    pendingTitle: 'Daha fazla gözlem gerekiyor',
+    pairedExplanation:
+      'İki ölçümün de bulunduğu günler eşleşir. Her karşılaştırma için en az {n} eşleşen gün ve iki ölçümde de yeterli değişkenlik gerekir.',
+    pair: '{variable} · {outcome}',
+    remaining: 'Eşleşen gün sayısı: {n}. {remaining} eşleşen gün daha gerekiyor.',
+    oneRemaining: 'Eşleşen gün sayısı: {n}. Bir eşleşen gün daha gerekiyor.',
+    unstarted: 'Henüz eşleşen günü olmayan her karşılaştırma için {remaining} eşleşen gün gerekiyor.',
+    showUnstarted: 'Eşleşen günü olmayan karşılaştırmaları göster ({n})',
+    hideUnstarted: 'Eşleşen günü olmayan karşılaştırmaları gizle ({n})',
+    littleVariation:
+      'Eşleşen gün sayısı: {n}. Bu ölçümleri karşılaştırmak için yeterli değişkenlik yok.',
+    loggedPattern: {
+      positive: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha yüksekti.',
+      negative: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha düşüktü.',
+    },
+    evidence: 'Eşleşen gün sayısı: {n} · ρ {rho} · q {q}',
+    limitations:
+      'Bu gözlemsel bir ilişkidir. Başka etkenler de rol oynayabilir. Neden-sonuç ilişkisi göstermez.',
     needMore: 'Henüz yeterli eşleşen gün yok',
     needMoreBody:
       'Örüntüler, hem oturum hem gün kaydı olan en az {n} günün olduğunda incelenir. Şu an {have} günün var.',
@@ -398,7 +420,7 @@ export const tr: Dictionary = {
     strength: { weak: 'Zayıf örüntü', moderate: 'Orta örüntü', strong: 'Belirgin örüntü' },
     method: 'Nasıl hesaplanır',
     methodBody:
-      'Alıştırma etkisi gibi yavaş eğilimler çıkarıldıktan sonra her alışkanlık ile her görev arasındaki sıra korelasyonu. Sonuçlar, karşılaştırma sayısına göre düzeltilir. İlişkiler, kaydetmediğin başka etkenlerden de kaynaklanabilir.',
+      'Her alışkanlık görev performansıyla karşılaştırılır. Bazı günlük kayıtlar da birbiriyle karşılaştırılır. Önce yavaş eğilimler çıkarılır. ρ iki ölçümün birlikte nasıl değiştiğini gösterir. q değeri birlikte incelenen tüm karşılaştırmalar için düzeltilir. Az sayıda gözlem ve kaydedilmeyen etkenler yorumu sınırlar. Yaşam tarzı kayıtları görev puanlarını değiştirmez.',
     experiments: 'Kişisel deneyler',
     experimentsBody: 'Belirli bir süre tek bir alışkanlığı değiştir ve kendi referans döneminle karşılaştır.',
     experimentsCta: 'Deney planla',

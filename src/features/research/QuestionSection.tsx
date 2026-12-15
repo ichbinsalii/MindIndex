@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Divider, ErrorState, LoadingState, Row, Section, Text, space, touchTarget } from '@/design-system';
 import type { AssociationSummary } from '@/features/analytics/associations';
+import { remainingDays } from '@/features/analytics/insightRows';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
 import { formatNumber, lower, t } from '@/i18n';
 import { evidenceFor, questions, type Question } from './questions';
@@ -11,18 +12,29 @@ import { useQuestion } from './useQuestion';
 
 function Evidence({ question, summary }: { question: Question; summary: AssociationSummary }) {
   const { state, n, tested } = evidenceFor(question, summary);
+  const remaining = remainingDays(n, summary.minPairs);
   return (
     <View style={{ gap: space.xs }} accessibilityLiveRegion="polite">
       <Text variant="heading">{t(`research.${question.id}`)}</Text>
       <Text variant="metricSm" tone="accent">{t('research.matched', { n })}</Text>
-      <Text variant="bodySm" tone="secondary">{t(`research.${state}`, { min: summary.minPairs })}</Text>
+      <Text variant="bodySm" tone="secondary">
+        {state === 'insufficient_pairs'
+          ? t(remaining === 1 ? 'insights.oneRemaining' : 'insights.remaining', { n, remaining })
+          : t(`research.${state}`, { min: summary.minPairs })}
+      </Text>
       {tested?.reportable ? (
         <>
           <Text variant="body">{t(`insights.pattern.${tested.direction}`, {
             variable: t(LIFESTYLE_NOUN[question.variable]), domain: lower(t(`domains.${question.domain}`)),
           })}</Text>
-          <Text variant="metricSm" tone="secondary">{`ρ ${formatNumber(tested.rho, 2)} · q ${formatNumber(tested.q, 3)}`}</Text>
-          <Text variant="caption" tone="secondary">{t('research.limit')}</Text>
+          <Text variant="metricSm" tone="secondary">
+            {t('insights.evidence', {
+              n: tested.n,
+              rho: formatNumber(tested.rho, 2),
+              q: formatNumber(tested.q, 3),
+            })}
+          </Text>
+          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
         </>
       ) : null}
     </View>

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Insights now includes exploratory comparisons between selected daily lifestyle measures,
+  alongside task associations. Each finding shows paired days, adjusted uncertainty and
+  limitations. Incomplete comparisons show their own remaining days. Daily logs can be
+  compared before task calibration, and performance scores remain unchanged.
+
 - Weekly review (owner approved item 1 of docs/RETURN_PLAN.md): the weekly reminder moves to Monday
   09:00 and opens the completed week by date, the same week Today links to. No reminder is
   scheduled for a week with nothing in it. During calibration, Today and the week screen show
