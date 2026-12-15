@@ -58,8 +58,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Result: pods installed, build + install OK; the first open timed out while the simulator was still
   booting (8 GB Mac). After one simulator reboot `simctl launch` worked and the JS bundle loaded; the
   app then stayed on the launch mark (checked in A2).
-- [ ] A2 Storage: fresh install opens the encrypted DB and migration v6 runs; an experiment's
+- [x] A2 Storage: fresh install opens the encrypted DB and migration v6 runs; an experiment's
   if-then plan and set-up steps survive an app relaunch.
+  Result: the existing install's DB file is encrypted (no `SQLite format 3` header) and opens; a new
+  "More reading" experiment with the example if-then plan, one set-up step ticked on creation and one
+  more on the experiment screen kept all three after `simctl terminate` + relaunch (v6 columns work).
+  Not done: a true fresh install (uninstalling would delete simulator app data outside the repo).
+  Seen: every tap takes 2-5 s to show on this 8 GB Mac with a debug build (not judged as an app bug).
 - [ ] A3 Onboarding in EN and TR: no blank screen (the web "repaint" suspicion). Demo mode → "back to
   my data" shows onboarding without a reload. Turkish İ not clipped.
 - [ ] A4 Weekly review (D-037): turn the weekly reminder on; confirm in the simulator log that one
@@ -111,3 +116,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 
 - A1: pod install, iOS derlemesi ve kurulum başarılı; ilk açılış simülatör açılırken zaman aşımına uğradı,
   simülatör bir kez yeniden başlatılınca uygulama açıldı ve JS paketi yüklendi.
+- A2: şifreli DB açılıyor; deneyin if-then planı ve kurulum adımları uygulama kapatılıp açılınca korunuyor.
+  Temiz kurulum denenmedi (simülatördeki uygulama verisini silmek gerekirdi).
