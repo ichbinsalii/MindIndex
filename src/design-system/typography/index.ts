@@ -40,3 +40,15 @@ export const textVariants = {
 } satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof textVariants;
+
+/**
+ * Largest Dynamic Type multiplier per variant (0 = no limit). Body and UI text scale without a
+ * cap. Display text is already 2–5× body size: uncapped at the largest accessibility size a screen
+ * title grew to ~110 pt and broke words mid-way ("akşam / lar"), so figures keep 1.3× and display
+ * titles 1.5×.
+ */
+export function fontScaleCap(variant: TextVariant): number {
+  if (variant === 'figure' || variant === 'figureSm') return 1.3;
+  if (variant === 'title' || variant === 'cover' || variant === 'statement') return 1.5;
+  return 0;
+}

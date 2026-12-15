@@ -246,7 +246,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
       return (
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1 }}>
-            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
               <Text variant="label" tone="tertiary">
                 {t('tasks.reaction_time.wait')}
               </Text>
@@ -254,7 +254,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
             {caption('1–4 s')}
           </View>
           <View style={{ flex: 1 }}>
-            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color.onStimulus }} />
             </View>
             {caption(t('tasks.reaction_time.tapNow'))}

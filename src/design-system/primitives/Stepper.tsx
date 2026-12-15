@@ -95,7 +95,16 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
     >
       {btn(-1)}
       <View style={{ minWidth: 84, flexShrink: 1, alignItems: 'center' }}>
-        <Text variant={value === null ? 'bodySm' : 'metric'} tone={value === null ? 'tertiary' : 'primary'} align="center">
+        {/* One line that shrinks to fit: at the largest text sizes a single word such as
+            "Kaydedilmedi" is wider than the space between the buttons and broke mid-word. */}
+        <Text
+          variant={value === null ? 'bodySm' : 'metric'}
+          tone={value === null ? 'tertiary' : 'primary'}
+          align="center"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+        >
           {spoken}
         </Text>
       </View>

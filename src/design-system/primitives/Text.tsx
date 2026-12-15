@@ -2,7 +2,7 @@ import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import type { ColorTokens } from '../tokens/color';
-import { textVariants, type TextVariant } from '../typography';
+import { fontScaleCap, textVariants, type TextVariant } from '../typography';
 
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'signal' | 'warning' | 'onAccent';
 
@@ -26,9 +26,8 @@ export function Text({ variant = 'body', tone = 'primary', align, style, ...rest
   const { color } = useTheme();
   return (
     <RNText
-      // Body copy scales without a cap (0 = no limit). Large display figures keep 1.3× so they
-      // stay on screen; they are already 2–4× body size.
-      maxFontSizeMultiplier={variant.startsWith('figure') ? 1.3 : 0}
+      // Body copy scales without a cap; display figures and titles are capped (see fontScaleCap).
+      maxFontSizeMultiplier={fontScaleCap(variant)}
       style={[textVariants[variant], { color: color[toneToToken[tone]], textAlign: align }, style]}
       {...rest}
     />

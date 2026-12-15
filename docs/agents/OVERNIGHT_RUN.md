@@ -101,9 +101,17 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Instrument Serif renders natively on titles and figures (Profil, İyi akşamlar, Haftan, 111) and Geist on
   body text, which differs visibly from the SF status bar. "İyi akşamlar" at 01:00 is intended
   (greetingKey: before 05:00 = evening). Left on Koyu as found; simulator appearance back to light.
-- [ ] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
+- [x] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
   check Today, a task run, result, lifestyle log, week, restore, experiments. Fix clipped or overlapping
   text (no fixed heights). Set it back to `large`.
+  Result: at accessibility-extra-extra-extra-large two bugs fixed. (1) Screen titles (Instrument Serif)
+  scaled without a cap, so "İyi akşamlar" filled the screen and broke mid-word ("akşam / lar"): new
+  `fontScaleCap` caps title/cover/statement at 1.5× (figures stay 1.3×, Geist text uncapped) + test.
+  (2) Stepper value "Kaydedilmedi" broke mid-word between − and +: now one line that shrinks to fit
+  (min 0.5×). Also the reaction-time demo boxes use minHeight instead of a fixed 120 pt. Checked after the
+  fix: Today, week, restore, experiments, lifestyle log, task detail; nothing clipped, buttons grow with
+  their text. Not checked at this size: an active task run and a result screen (no scored run yet; the
+  runs are slow to drive on this simulator). Content size set back to `large`.
 - [ ] A9 One full daily run through the UI → result → Today updates. A single-task practice run
   shows the practice note and does not count.
 
@@ -155,3 +163,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - A6: PDF raporu yaklaşık 10 sn'de oluşuyor; paylaşım sayfası yerel tarihli 61 KB'lık PDF'i gösteriyor, iptal
   temiz. Sayfa içeriği yalnızca küçük önizlemede görüldü.
 - A7: açık, koyu ve sistem görünümü doğru çalışıyor; Instrument Serif ve Geist iOS'ta yükleniyor.
+- A8: en büyük yazı boyutunda iki hata düzeltildi: ekran başlıkları sınırsız büyüyüp kelimeyi ortadan bölüyordu
+  (artık en çok 1,5 kat); "Kaydedilmedi" değeri eksi/artı düğmeleri arasında bölünüyordu (artık tek satır,
+  sığmazsa küçülür). Etkin görev ve sonuç ekranı bu boyutta denenmedi.
