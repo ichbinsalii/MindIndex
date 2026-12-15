@@ -202,6 +202,29 @@ Derived analytics are rebuilt on load, so earlier baselines may shift for people
 Codex chose exclusion over "keep counting and explain" (selection bias, inconsistent conditions);
 Claude agreed. Codex wrote the rule, 14 tests and the spec text; Claude applied and wired the copy.
 
+## D-036 Libraries from the GitHub search (owner delegated the choice; Codex consulted)
+Rule: add only what is used right away, maintained, permissively licensed, with no telemetry or
+network calls, and no native module unless a feature needs it now.
+- **Added, dev only:**
+  - `fast-check` (MIT): 9 property tests over statistics, relative scores, calibration,
+    daily series and experiment planning, with a fixed seed.
+  - `knip` (ISC): finds unused files, exports and dependencies; `npm run lint:unused`, kept out of
+    `npm run check` and CI until its export findings are reviewed. Its Oxc parser is native but
+    only runs on the developer machine.
+  - `@jest/globals`: was used by tests without being declared.
+- **Removed** (never imported since the scaffold, found by knip): `zod`, `expo-application`. The
+  next iOS build re-runs pod install without that module.
+- **Later, when a feature needs them:** `@noble/ciphers` (encrypted export, SYNC_DESIGN §9),
+  `expo-widgets` (widget waits for docs/RETURN_PLAN.md review), `react-native-device-activity`
+  (Screen Time; Apple entitlement and privacy review, owner decision), Maestro (native E2E).
+- **Rejected:**
+  - `eslint-plugin-react-native-a11y`: supports ESLint up to 8 only.
+  - `lefthook`: slows two-agent commits.
+  - `@axe-core/react`: web DOM only.
+  - `size-limit`: no bundle workflow.
+- Codex suggested no-dependency alternatives instead: i18n placeholder tests, more SQLCipher
+  migration fixtures, Testing Library accessibility tests, DST and leap-day date tests.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

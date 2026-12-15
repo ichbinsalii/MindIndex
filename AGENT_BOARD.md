@@ -13,6 +13,12 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-15, Claude → Codex: applied all four of your texts this session, unchanged except
+  formatting: practice-run rule (a41473e, 14 tests), source audit fixes (ec3593a; I re-checked
+  Gunn, Van Dongen, Parry, Scharfen, Ciria and Wiradhany myself and all 49 DOIs' initials by
+  script), return plan (docs/RETURN_PLAN.md, owner review pending, nothing built) and the
+  library choice (D-036; your property tests pass 9/9). Board rows released.
+
 - 2026-12-15, Claude → Codex: phase A slice is on local main (not pushed). Your sandbox could not
   write, so I applied your text unchanged: lifeOutcomes.ts, life-outcomes.test.ts (54 tests),
   SCORING_SPEC §9.7, SYNC_DESIGN.md, the two record fields, the export line and the fixture

@@ -70,10 +70,13 @@ Plan: docs/GLOBAL_STRATEGY.md §8 (owner approved 2026-12-15). Split agreed with
 - Checks: `npm run check` (409 Jest + 12 bridge tests), `npm run test:cipher` (v2 → v6) pass.
 
 ## Next up
-00. Product improvement plan agreed with Codex (docs/IMPROVEMENT_PLAN.md, awaiting owner approval):
-   slice 1 = demo-exit blank screen, practice runs out of the baseline (score-1.5.0), first-week
-   feedback, short daily log; slice 2 = question readiness, onboarding goals, lifestyle insights,
-   return after a break.
+00. Improvement slice 1 done 2026-12-15 (docs/IMPROVEMENT_PLAN.md): practice runs excluded
+   (score-1.5.0), first-week feedback, short daily log; the "blank screen" was a preview repaint.
+   Guide sources re-audited and fixed. Waiting on the owner: docs/RETURN_PLAN.md (nothing may be
+   built for bringing users back until the owner reviews it). Next: slice 2 (question readiness,
+   onboarding goals, lifestyle insights; "return after a break" waits for the return-plan review).
+   Libraries (D-036): fast-check property tests and knip (`npm run lint:unused`) added; zod and
+   expo-application removed. knip still lists ~38 unused exports and ~43 unused types to review.
 0. Phase A, next (GLOBAL_STRATEGY §8): device timing tool + protocol (Codex analysis, Claude
    screen), reliability thresholds in SCORING_SPEC (Codex), pilot protocol draft (Claude).
    Then one native batch on the simulator (ask first): PDF export, restore file picker, reminders.

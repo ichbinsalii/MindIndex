@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/*.{ts,tsx}",
+    "tests/**/*.test.{ts,tsx}",
+    "src/**/*.test.{ts,tsx}",
+    "scripts/agents/claude-bridge-mcp.mjs",
+    "scripts/agents/**/*.test.mjs"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,cjs,ts}"]
+}

@@ -1,6 +1,6 @@
 # Ürün iyileştirme planı (Claude Code × Codex, 2026-12-15)
 
-Durum: Claude ve Codex'in ortak kararı; sahibin onayını bekliyor. Aşama A'nın (GLOBAL_STRATEGY.md)
+Durum: Claude ve Codex'in ortak kararı; Dilim 1 sahip tarafından onaylandı ve yapıldı (2026-12-15). Aşama A'nın (GLOBAL_STRATEGY.md)
 yanında yürür, onun yerine geçmez.
 
 ## Nasıl karar verildi
@@ -32,6 +32,11 @@ verdiği az. Ölçüm felsefesi sağlam, günlük deneyim zayıf.
 | 2 | Pratik çalışmalarının ayrılması | M | Codex + Claude | Tek görev çalışmaları başlangıç ölçüsüne, karşılaştırmaya ve eğilimlere hiç girmez. Bu bir puanlama sürümü değişikliğidir (`score-1.5.0`). Eski kayıtlar silinmez, yeni kurala göre yeniden hesaplanır. Ekranda açıklanır. |
 | 3 | Başlangıç dönemi deneyimi | M | Claude | Bugün ekranı ve sonuç ekranı dört boş "—" satırı göstermez. Bunun yerine neyin kullanılabilir ölçüldüğünü, ne kaldığını ve karşılaştırmanın ne zaman başlayacağını anlatır. Erken ya da geçici puan gösterilmez. |
 | 4 | Kısa günlük kayıt | M | Claude | Dört ana alan vardır: uyku, kısa video, ekran süresi, odak. Diğerleri "Daha fazla" altındadır. Ruh hâli ve enerji iki kez sorulmaz. "Dünküyle aynı" seçeneği yalnızca açıkça seçilince ve onayla çalışır. |
+
+**Dilim 1 durumu (2026-12-15):**
+- **1 — Hata değil.** Yeniden denendi. Sayfanın içeriği tamamen görünür ve en üstteydi, kaydırınca da göründü. Sorun önizleme tarayıcısının ekranı yeniden çizmemesiydi. Uygulama kodu değiştirilmedi; simülatör kontrolünde yeniden bakılacak.
+- **2 — Bitti** (a41473e, `score-1.5.0`).
+- **3 ve 4 — Bitti** (4fd4cc3).
 
 ## Dilim 2 — Kişiye uygunluk ve işe yarar geri bildirim
 
