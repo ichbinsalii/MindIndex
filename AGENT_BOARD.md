@@ -7,6 +7,8 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase A: restore from file; change-loop phase 1 (plan, set-up steps) and report screen | src/services/database/**, src/features/backup/** (new), src/features/experiments/**, src/app/experiments/**, src/app/(tabs)/profile.tsx, src/app/(tabs)/today.tsx, src/features/demo/**, src/i18n/**, scripts/check-sqlcipher.cjs, tests/native/**, tests/unit/backup/** (new), tests/screens/**, CHANGELOG.md, PROGRESS.md, docs/DECISIONS.md, docs/GLOBAL_STRATEGY.md | main | 2026-12-15 |
+| Codex | Phase A: compareLifeOutcomes (phase 4 core), ExperimentRecord ifThenPlan/setupDone, SCORING_SPEC §9.7, score-1.4.0, sync design | src/core/experiments/**, src/core/scoring-engine/task-scoring.ts (version only), tests/unit/scoring/scores.test.ts (version pin only), tests/unit/experiments/life-outcomes.test.ts (new), docs/SCORING_SPEC.md, docs/SYNC_DESIGN.md (new) | codex/life-outcomes | 2026-12-15 |
 
 ## Messages
 
