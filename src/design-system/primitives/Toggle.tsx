@@ -29,7 +29,10 @@ export function ToggleRow({
         ) : null}
       </View>
       <Switch
+        accessibilityRole="switch"
         accessibilityLabel={label}
+        accessibilityState={{ checked: value }}
+        hitSlop={space.sm}
         value={value}
         onValueChange={onChange}
         trackColor={{ false: color.outline, true: color.accent }}

@@ -1,4 +1,5 @@
 import { ActivityIndicator, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { t } from '@/i18n';
 
@@ -9,9 +10,15 @@ import { Text } from './Text';
 
 export function LoadingState({ label = t('common.loading') }: { label?: string }) {
   const { color } = useTheme();
+  const reduceMotion = useReducedMotion();
   return (
-    <View accessibilityLabel={label} style={{ paddingVertical: space.xxl, alignItems: 'center', gap: space.sm }}>
-      <ActivityIndicator color={color.textSecondary} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }}
+      style={{ paddingVertical: space.xxl, alignItems: 'center', gap: space.sm }}>
+      {reduceMotion ? (
+        <Text variant="bodySm" tone="secondary">{label}</Text>
+      ) : (
+        <ActivityIndicator color={color.textSecondary} />
+      )}
     </View>
   );
 }

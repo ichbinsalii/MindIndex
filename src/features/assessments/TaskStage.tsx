@@ -97,7 +97,7 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
   const stim = snap.stimulusVisible ? snap.trial?.stimulus : null;
   return (
     <ResponseSurface
-      accessibilityLabel={stim === 'go' ? t('tasks.sustained_attention.goLabel') : stim === 'nogo' ? t('tasks.sustained_attention.nogoLabel') : '+'}
+      accessibilityLabel={stim === 'go' ? t('tasks.sustained_attention.goLabel') : stim === 'nogo' ? t('tasks.sustained_attention.nogoLabel') : t('tasks.sustained_attention.fixationLabel')}
       onRespond={() => respond('tap')}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}
     >

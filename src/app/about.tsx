@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
-import { Screen, Section, Text, space } from '@/design-system';
+import { Screen, Section, Text, minTarget, space } from '@/design-system';
 import { t } from '@/i18n';
 
 const KEYS = ['what', 'baseline', 'index', 'limits', 'never'] as const;
@@ -11,7 +11,9 @@ export default function About() {
     <Screen
       title={t('about.title')}
       accessory={
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()}
+          hitSlop={space.sm}
+          style={{ minWidth: minTarget, minHeight: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
           <Text variant="label" tone="secondary">
             {t('common.close')}
           </Text>

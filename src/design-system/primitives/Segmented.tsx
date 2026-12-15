@@ -5,7 +5,7 @@ import { minTarget, radius, space } from '../tokens/space';
 import { Text } from './Text';
 
 interface SegmentedProps<T extends string> {
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; accessibilityLabel?: string }[];
   value: T | null;
   onChange: (v: T) => void;
   accessibilityLabel: string;
@@ -26,7 +26,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected, checked: selected }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={o.accessibilityLabel ?? o.label}
             onPress={() => onChange(o.value)}
             style={{
               flex: 1,

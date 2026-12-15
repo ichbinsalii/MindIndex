@@ -90,18 +90,20 @@ function RatingRow({ label, value, onRate }: { label: string; value: number | nu
   return (
     <View style={{ paddingVertical: space.sm, gap: space.xs }}>
       <Text variant="body">{label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', gap: space.xs }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
         {VALUES.map((v) => {
           const on = value === v;
           return (
             <Pressable
               key={v}
               accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ selected: on, checked: on }}
               accessibilityLabel={`${label}: ${v}, ${t(`lifestyle.scale.v${v}`)}`}
               onPress={() => onRate(v)}
               style={{
-                flex: 1,
+                flexGrow: 1,
+                flexBasis: minTarget,
+                minWidth: minTarget,
                 minHeight: minTarget,
                 alignItems: 'center',
                 justifyContent: 'center',

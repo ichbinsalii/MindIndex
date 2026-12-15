@@ -189,6 +189,7 @@ export const tr: Dictionary = {
         'Şekiller tek tek belirir. Her dolu dairede dokun. İçi boş bir karo gördüğünde hiçbir şey yapma. Hızlı ama doğru ol.',
       goLabel: 'Daire: dokun',
       nogoLabel: 'Karo: dokunma',
+      fixationLabel: 'Odaklanma artısı',
     },
     working_memory_nback: {
       name: 'Çalışma belleği',
@@ -737,6 +738,8 @@ export const tr: Dictionary = {
     language: 'Dil',
     remindersSection: 'Hatırlatıcılar',
     languageSystem: 'Sistem',
+    languageEnglish: 'English',
+    languageTurkish: 'Türkçe',
     reminders: 'Günlük hatırlatıcı',
     remindersBody: 'Tek bir nazik hatırlatma. Seri yok, baskı yok.',
     rhythmSection: 'Günlük ritim',

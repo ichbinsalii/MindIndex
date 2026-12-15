@@ -136,8 +136,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Finding: /restore has no demo-mode refusal. It rejects files with demo records, allows a personal
   backup in demo mode and switches demo off after restoring. Tests cover that; owner decision whether
   restore should refuse while demo mode is on.
-- [ ] B3 Accessibility pass in code: role + label on every interactive element, 44 pt targets,
+- [x] B3 Accessibility pass in code: role + label on every interactive element, 44 pt targets,
   Reduce Motion respected.
+  Result: Codex patch, applied with the applier (30 edits in 15 files, dry run clean). Switch role/state +
+  hitSlop on Toggle, radio semantics in DailyCheckIn and new experiment, loading feedback on Button/States,
+  44 pt minimums on About and Lifestyle controls, localized labels for the language options and the
+  attention fixation cross (en + tr), and Reduce Motion now disables screen transitions in the guide and
+  experiments stacks. No task timing or scoring change. 478 tests, lint clean. Not re-checked on the simulator.
 - [ ] B4 Turkish terminology (görev / test / oturum / tur): Codex proposes a glossary and the edits;
   apply them; keep the glossary in `docs/TR_GLOSSARY.md`. Never change the meaning of guide text.
 
@@ -189,3 +194,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   betiği). Yamayı Codex yazdı, ben uyguladım ve doğruladım. Puanlama değerleri değişmedi.
 - B2: Haftan (5) ve Geri yükle (4) ekran testleri eklendi (Codex yazdı). Karar: örnek veri modunda geri yükleme
   reddedilmiyor, yalnızca örnek kayıt içeren dosya reddediliyor.
+- B3: erişilebilirlik düzeltmeleri (Codex yazdı): anahtar rolleri, radyo düğmesi anlamları, 44 pt hedefler,
+  dil ve odak artısı etiketleri, Hareketi Azalt açıkken ekran geçişleri kapalı. Simülatörde yeniden bakılmadı.

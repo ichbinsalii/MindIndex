@@ -89,8 +89,8 @@ export default function Profile() {
             options={[
               { value: 'system', label: t('profile.languageSystem') },
               // Language names are always shown in their own language.
-              { value: 'en', label: 'English' },
-              { value: 'tr', label: 'Türkçe' },
+              { value: 'en', label: t('profile.languageEnglish') },
+              { value: 'tr', label: t('profile.languageTurkish') },
             ]}
           />
         </View>

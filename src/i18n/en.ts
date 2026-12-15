@@ -187,6 +187,7 @@ export const en = {
         'Shapes appear one at a time. Tap for every filled circle. Do nothing when you see an outlined diamond. Be quick, but accurate.',
       goLabel: 'Circle: tap',
       nogoLabel: 'Diamond: don’t tap',
+      fixationLabel: 'Fixation cross',
     },
     working_memory_nback: {
       name: 'Working memory',
@@ -733,6 +734,8 @@ export const en = {
     language: 'Language',
     remindersSection: 'Reminders',
     languageSystem: 'System',
+    languageEnglish: 'English',
+    languageTurkish: 'Türkçe',
     reminders: 'Daily reminder',
     remindersBody: 'One gentle reminder. No streaks, no pressure.',
     rhythmSection: 'Daily rhythm',
