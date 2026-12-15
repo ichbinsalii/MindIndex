@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | PDF report export; switch contrast; demo landing for reminders | package.json, package-lock.json, app.json, src/features/report/** (new), src/services/database/exportFile.ts, src/design-system/primitives/Toggle.tsx, src/features/demo/PersonalOnly.tsx, src/app/(tabs)/profile.tsx, src/i18n/**, CHANGELOG.md, PROGRESS.md, docs/DECISIONS.md | main | 2026-12-15 |
 
 ## Messages
 

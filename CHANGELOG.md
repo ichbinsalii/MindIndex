@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+
+- Personal report as a PDF (Profile → Privacy and data): a summary, the last 28 days of task
+  results and logs with missed days left as dashes, this week against the last, early
+  observations and tested patterns with their caveats, and how to read it. Personal data only,
+  never demo data. Shared through the system share sheet; the file is deleted from the cache
+  afterwards. The JSON export stays as "Export raw data".
+- Switches are easier to see when off, in both themes.
+- A reminder that opens a personal screen while demo data is on now offers "Switch to my data".
 - Daily rhythm. Onboarding and Profile ask for your usual wake-up time and suggest testing about
   two hours later, at the same time each day. Three optional local reminders: test, evening log
   and a Sunday weekly summary. Tapping one opens Today, the log or the week.

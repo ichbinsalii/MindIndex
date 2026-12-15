@@ -254,7 +254,14 @@ Plan: docs/CHANGE_LOOP_PLAN.md §9, decision D-032.
   are ignored) but not by a real tap. Cold start from a notification and Android are also open.
   Nothing pushed.
 
+- PDF report: `features/report/buildReport.ts` (pure HTML, tested) and `shareReport.ts`
+  (`expo-print` → PDF → share sheet; web prints a hidden frame). Checked on web: layout, Turkish
+  text, gaps as dashes, fixed decimals, and the Profile button printing the personal report.
+  Fixed: switch off-state contrast; `PersonalOnly` offers "Switch to my data".
+
 ### Next up
+0. iOS: rebuild the dev client for `expo-print` (new native module), then export the PDF from
+   Profile and check the page margins on a real A4 page.
 1. Tap a delivered reminder by hand on the simulator or a phone (warm and cold start), then Android.
    Seen during the check: in dark mode the off state of switches is hard to see (dark thumb on a
    dark track, `design-system/primitives/Toggle.tsx`); a reminder that opens the log while demo
