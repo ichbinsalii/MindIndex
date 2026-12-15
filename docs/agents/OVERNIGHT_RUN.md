@@ -161,8 +161,14 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Result: docs/PILOT_PROTOCOL.md (191 lines, Codex draft) headed "Draft — needs owner and legal review";
   forbids recruitment/contact until owner, legal, independent and ethics approval; no diagnosis, no norms,
   no causal conclusions.
-- [ ] C3 Device timing tool (dev-only screen) following `docs/release/DEVICE_TIMING_PROTOCOL.md`;
+- [x] C3 Device timing tool (dev-only screen) following `docs/release/DEVICE_TIMING_PROTOCOL.md`;
   check it on the simulator and say that simulator timing is not device timing.
+  Result: Codex wrote src/core/timing/timingProtocol.ts (+13 unit tests), dev-only route /dev/timing
+  (Redirect when !__DEV__, no release navigation) and a screen test; en + tr strings (tr demo wording fixed
+  to "örnek veri modu"). Missing timing stays missing; first five full batteries per installation count as
+  normal runs (no power-mode metadata is stored); frame stability is left to manual review. Simulator: the
+  screen opens and shows the fixed note that simulator/web timing is not device timing. The app was found in
+  English / Light / demo mode (not changed by this run), so only the demo branch was seen. 497 tests.
 
 ### D. Slice 2, IMPROVEMENT_PLAN items 5–7 only (each its own commit; the owner may drop any)
 - [ ] D1 Item 7: lifestyle insights from `analyzeAssociationsWithLifestyle`, with n, uncertainty,
@@ -210,3 +216,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   docs/TR_GLOSSARY.md'de. Rehber metinlerine ve tıbbi uyarılara dokunulmadı.
 - C1/C2: SCORING_SPEC'e güvenilirlik eşikleri bölümü (§9.8, yalnızca mevcut kuralların belgesi) ve
   docs/PILOT_PROTOCOL.md taslağı (sahip ve hukuk incelemesi gerekli; kimseyle iletişim yok) eklendi.
+- C3: yalnızca geliştirici modunda açılan /dev/timing ekranı (Codex yazdı); simülatör zamanlamasının cihaz
+  zamanlaması olmadığı ekranda yazıyor. Gerçek ölçüm için yayın sürümü ve gerçek telefon gerekli.
+  Not: uygulama İngilizce, açık tema ve örnek veri modunda bulundu; bu ayarları bu çalışma değiştirmedi.
