@@ -33,7 +33,9 @@ keep their own; one "Latest assessment" row on Today; reminder switches visible,
 1. ✅ `Disclosure` primitive · Today · Assess · Profile · Result (audit C1, C2, C5, C6; top-10 items 1–5).
    Also: pre-check tips fold renamed (it repeated the screen title), dead code from removed Today
    blocks deleted (WeekStrip, ChoiceChips, formatHour). 529 tests, lint, knip clean; seen on web.
-2. Insights · Week (gets WeekOverWeek) · Trends legend · Lifestyle copy (C3, C4, C6).
+2. ✅ Insights · Week (gets WeekOverWeek) · Trends legend · Lifestyle copy (C3, C4, C6).
+   Insights: question first, then other comparisons / early observations / method folded; 20 i18n keys
+   removed. A suggested question previews its readiness before it is pinned. 541 tests; seen on web.
 3. Experiments · Guide (index, domain, content files) · About · Onboarding · Restore copy (C7–C11),
    plus the onboarding privacy-line vs "no sync" inconsistency.
 Each slice: Codex writes the patch (read-only, applier format), Claude applies, runs `npm run check`

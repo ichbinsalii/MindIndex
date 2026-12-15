@@ -121,6 +121,12 @@ export default function Trends() {
             </Section>
           ) : null}
 
+          {order.some((id) => a.tasks[id].baseline.status !== 'calibrating') ? (
+            <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
+              {t('trends.usualRange')}
+            </Text>
+          ) : null}
+
           {order.map((id) => {
             const task = a.tasks[id];
             const series = buildDailySeries(task.points, start, a.today);
@@ -138,9 +144,11 @@ export default function Trends() {
                   accessibilityLabel={tPlural('spoken.taskChart', series.filter((p) => p.value !== null).length, { label: t(`domains.${task.domain}`) })}
                   emptyLabel={t('trends.inspectEmpty')}
                 />
-                <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
-                  {ref ? t('trends.usualRange') : t('quality.calibrating')}
-                </Text>
+                {!ref ? (
+                  <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
+                    {t('quality.calibrating')}
+                  </Text>
+                ) : null}
               </Section>
             );
           })}
@@ -176,7 +184,7 @@ export default function Trends() {
               formatValue={(v) => formatLifestyle(lifeVar, v)}
               formatDate={fmtDate}
               accessibilityLabel={t(LIFESTYLE_LABEL[lifeVar])}
-              emptyLabel={t('today.lifestyleEmpty')}
+              emptyLabel={t('trends.lifestyleEmpty')}
             />
           </View>
         )}

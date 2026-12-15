@@ -5,7 +5,7 @@ import Insights from '@/app/(tabs)/insights';
 import { ChartReadings } from '@/design-system/charts/ChartReadings';
 import type { AssociationSummary } from '@/features/analytics/associations';
 import { evidenceFor, questions } from '@/features/research/questions';
-import { setLanguage, t } from '@/i18n';
+import { formatNumber, setLanguage, t } from '@/i18n';
 import { profileRepo, questionRepo } from '@/services/database/repositories';
 
 let mockDemo = false;
@@ -22,6 +22,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/features/data/hooks', () => ({
   useAssociationQuery: () => ({ data: mockAssoc }),
   useLifestyleLogs: () => ({ data: [] }),
+  useLocalToday: () => '2026-12-16',
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockDemo }),
@@ -53,8 +54,10 @@ it('uses pair-specific counts, preserves progress across changes, and removes th
   await tap(t('research.choose'));
   await tap(t('research.video'));
   expect(await screen.findByText(t('research.matched', { n: 6, min: 14 }))).toBeTruthy();
-  expect(screen.getByText(t('research.more', { remaining: 8 }))).toBeTruthy();
-  expect(screen.getByText(t('research.variation.pending'))).toBeTruthy();
+  expect(screen.getByText(t('research.calibration'))).toBeTruthy();
+  expect(screen.queryByText(/8 eşleşen gün daha|değişkenlik incelenecek/i)).toBeNull();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
   expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
   await tap(t('research.change'));
   await tap(t('research.sleep'));
@@ -101,9 +104,13 @@ it('suggests the first recognized goal without saving it and allows another choi
   await mount();
   expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
   expect(screen.getByText(t('research.sleep'))).toBeTruthy();
-  expect(screen.getByText(t('research.suggestedLog', {
-    variable: t('lifestyle.sleepHours'),
+  expect(screen.getByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
+  expect(screen.getByText(t('research.missing.both', {
+    variable: t('lifestyle.sleepHours'), domain: t('domains.working_memory'),
   }))).toBeTruthy();
+  expect(screen.queryByText(t('research.suggestedLog', {
+    variable: t('lifestyle.sleepHours'),
+  }))).toBeNull();
   expect(questionRepo.set).not.toHaveBeenCalled();
   expect(screen.queryByText(t('research.remove'))).toBeNull();
   await tap(t('research.choose'));
@@ -178,7 +185,9 @@ it('names the missing task with habit-only records and handles one remaining day
   expect(await screen.findByText(t('research.missing.task', {
     variable: t('lifestyle.shortVideo'), domain: t('domains.attention'),
   }))).toBeTruthy();
-  expect(screen.getByText(t('research.oneMore'))).toBeTruthy();
+  expect(screen.getByText(t('research.matched', { n: 13, min: 14 }))).toBeTruthy();
+  expect(screen.queryByText(t('research.calibration'))).toBeNull();
+  expect(screen.queryByText(/Bir eşleşen gün daha/)).toBeNull();
 });
 
 it('gives a same-day next step with no records', async () => {
@@ -190,7 +199,9 @@ it('gives a same-day next step with no records', async () => {
   expect(await screen.findByText(t('research.missing.both', {
     variable: t('lifestyle.sleepHours'), domain: t('domains.working_memory'),
   }))).toBeTruthy();
-  expect(screen.getByText(t('research.variation.pending'))).toBeTruthy();
+  expect(screen.getByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
+  expect(screen.queryByText(t('research.calibration'))).toBeNull();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
 });
 
 it('shows insufficient variation without asking for more paired days', async () => {
@@ -204,8 +215,9 @@ it('shows insufficient variation without asking for more paired days', async () 
   };
   await mount();
   expect(await screen.findByText(t('research.variation.insufficient'))).toBeTruthy();
-  expect(screen.getByText(t('research.matched', { n: 20, min: 14 }))).toBeTruthy();
-  expect(screen.queryByText(t('research.variation.pending'))).toBeNull();
+  expect(screen.getByText(t('research.sampleSize', { n: 20 }))).toBeTruthy();
+  expect(screen.queryByText(t('research.matched', { n: 20, min: 14 }))).toBeNull();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
   expect(screen.queryByText(t('research.calibration'))).toBeNull();
 });
 
@@ -222,9 +234,11 @@ it('distinguishes sufficient variation from a reportable pattern', async () => {
     },
   };
   await mount();
-  expect(await screen.findByText(t('research.variation.present'))).toBeTruthy();
-  expect(screen.getByText(t('research.unclear'))).toBeTruthy();
-  expect(screen.queryByText(t('research.observed'))).toBeNull();
+  expect(await screen.findByText(t('research.unclear'))).toBeTruthy();
+  expect(screen.getByText(t('research.sampleSize', { n: 20 }))).toBeTruthy();
+  expect(screen.queryByText(t('research.variation.insufficient'))).toBeNull();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(/ρ/)).toBeNull();
 });
 
 it('respects no variation and the engine reportability decision without retesting', () => {
@@ -253,4 +267,31 @@ it('lets readers page to older chart gaps and markers and keeps zero distinct', 
   await tap(t('chartText.newer'));
   await tap(t('chartText.hide'));
   expect(screen.queryByText('8 ms')).toBeNull();
+});
+
+
+it('shows standalone evidence and its limitation without a second readiness figure', async () => {
+  setLanguage('en');
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockAssoc = {
+    ...initialAssoc,
+    analysis: {
+      tested: [{
+        ...questions[0], n: 20, rho: 0.74, p: 0.01, q: 0.03,
+        direction: 'positive', strength: 'strong', reportable: true,
+      }],
+      untested: [],
+    },
+  };
+  await mount();
+  expect(await screen.findByText(t('insights.evidence', {
+    n: 20, rho: formatNumber(0.74, 2), q: formatNumber(0.03, 3),
+  }))).toBeTruthy();
+  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
+  expect(screen.queryByText(t('research.matched', { n: 20, min: 14 }))).toBeNull();
+  expect(screen.queryByText(t('research.sampleSize', { n: 20 }))).toBeNull();
+  expect(screen.queryByText(t('research.unclear'))).toBeNull();
+  expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
+  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
+  expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
 });

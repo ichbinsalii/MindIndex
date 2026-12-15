@@ -1,16 +1,11 @@
-import { useState } from 'react';
-import { Pressable } from 'react-native';
-
 import { router } from 'expo-router';
 
-import { ErrorState, LoadingState, Row, Screen, Section, Text, space, touchTarget } from '@/design-system';
+import { earlyObservations } from '@/core/scoring-engine';
+import { Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
 import { AssociationResults } from '@/features/analytics/AssociationResults';
-import { earlyObservations, weekOverWeek } from '@/core/scoring-engine';
-import { useAssociationQuery, useLifestyleLogs } from '@/features/data/hooks';
-import { DataProgressCard } from '@/features/rhythm/DataProgressCard';
-import { ObservationsSection, WeekOverWeekSection } from '@/features/rhythm/Observations';
+import { useAssociationQuery, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
+import { ObservationsSection } from '@/features/rhythm/Observations';
 import { dataProgress, loggedDays } from '@/features/rhythm/checkin';
-import { todayLocal } from '@/utils/time';
 import { QuestionSection } from '@/features/research/QuestionSection';
 import { useQuestion } from '@/features/research/useQuestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -20,12 +15,17 @@ export default function Insights() {
   const { data: assoc, isError, refetch } = useAssociationQuery(true);
   const pin = useQuestion();
   const logs = useLifestyleLogs();
-  const [showMethod, setShowMethod] = useState(false);
+  const today = useLocalToday();
 
   if (!assoc || !logs.data || isError || logs.isError) {
     return (
       <Screen title={t('insights.title')} accessory={<DemoBadge />} bottomInset={false}>
-        {isError || logs.isError ? <ErrorState onRetry={refetch} /> : <LoadingState />}
+        {isError || logs.isError ? (
+          <ErrorState onRetry={() => {
+            void refetch();
+            void logs.refetch();
+          }} />
+        ) : <LoadingState />}
       </Screen>
     );
   }
@@ -33,56 +33,39 @@ export default function Insights() {
 
   return (
     <Screen title={t('insights.title')} accessory={<DemoBadge />} bottomInset={false}>
-      <Text variant="body" tone="secondary">
-        {t('insights.intro')}
-      </Text>
+      <QuestionSection key={String(pin.demo)} pin={pin} summary={assoc} />
 
       {hasLogs ? (
         <>
-          <DataProgressCard progress={dataProgress(loggedDays(logs.data, todayLocal()))} />
-          <ObservationsSection observations={earlyObservations(logs.data, todayLocal())} />
-          <WeekOverWeekSection weeks={weekOverWeek(logs.data, todayLocal())} />
+          <AssociationResults
+            key={`comparisons-${pin.demo}`}
+            summary={assoc}
+            pin={pin.selected ?? pin.suggested}
+          />
+          <ObservationsSection
+            key={`observations-${pin.demo}`}
+            observations={earlyObservations(logs.data, today)}
+            progress={dataProgress(loggedDays(logs.data, today))}
+          />
         </>
-      ) : (
+      ) : !pin.selected && !pin.suggested ? (
         <Section title={t('insights.emptyTitle')}>
           <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.md }}>
             {t('insights.emptyBody')}
           </Text>
         </Section>
-      )}
-
-      <QuestionSection key={String(pin.demo)} pin={pin} summary={assoc} />
-      {hasLogs ? <AssociationResults summary={assoc} pin={pin.selected} /> : null}
-
-      <Section title={t('guide.title')}>
-        <Row label={t('guide.insightsRow')} detail={t('guide.insightsRowDetail')} onPress={() => router.push('/guide')} />
-      </Section>
-
-      <Section title={t('insights.experiments')}>
-        <Row
-          label={t('insights.experimentsCta')}
-          detail={t('insights.experimentsBody')}
-          onPress={() => router.push('/experiments')}
-        />
-      </Section>
+      ) : null}
 
       <Section>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('insights.method')}
-          accessibilityState={{ expanded: showMethod }}
-          onPress={() => setShowMethod((v) => !v)}
-          style={{ minHeight: touchTarget, justifyContent: 'center', paddingVertical: space.md }}
-        >
-          <Text variant="subheading" tone="accent">
-            {t('insights.method')}
-          </Text>
-        </Pressable>
-        {showMethod ? (
+        <Disclosure title={t('insights.method')}>
           <Text variant="bodySm" tone="secondary">
             {t('insights.methodBody')}
           </Text>
-        ) : null}
+        </Disclosure>
+        <Divider />
+        <Row label={t('guide.title')} onPress={() => router.push('/guide')} />
+        <Divider />
+        <Row label={t('insights.experiments')} onPress={() => router.push('/experiments')} />
       </Section>
     </Screen>
   );

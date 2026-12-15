@@ -1,36 +1,52 @@
 import { View } from 'react-native';
 
 import type { EarlyObservation, WeekComparison } from '@/core/scoring-engine';
-import { Divider, Row, Section, Text, space } from '@/design-system';
+import { Disclosure, Divider, Row, Section, Text, space } from '@/design-system';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { formatNumber, t } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
 
+import { DataProgressCard } from './DataProgressCard';
+import type { DataProgress } from './checkin';
 import { observationSentence, reportableObservations } from './observationCopy';
 
-export function ObservationsSection({ observations }: { observations: readonly EarlyObservation[] }) {
+export function ObservationsSection({
+  observations,
+  progress = null,
+}: {
+  observations: readonly EarlyObservation[];
+  progress?: DataProgress;
+}) {
   const shown = reportableObservations(observations);
   const anyOk = observations.some((o) => o.status === 'ok');
-  if (!anyOk) return null;
+  if (!anyOk && !progress) return null;
+
   return (
-    <Section title={t('rhythm.obs.title')}>
-      {shown.length ? (
-        shown.map((o, i) => (
-          <View key={`${o.variable}-${o.outcome}`}>
-            {i > 0 ? <Divider /> : null}
-            <View style={{ paddingVertical: space.sm, gap: 2 }}>
-              <Text variant="body">{observationSentence(o)}</Text>
-              <Text variant="caption" tone="tertiary">
-                {t('rhythm.obs.caveat', { n: o.n })}
-              </Text>
-            </View>
-          </View>
-        ))
-      ) : (
-        <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
-          {t('rhythm.obs.none')}
-        </Text>
-      )}
+    <Section>
+      <Disclosure title={t('rhythm.obs.title')}>
+        {shown.length ? (
+          <>
+            {shown.map((o, i) => (
+              <View key={`${o.variable}-${o.outcome}`}>
+                {i > 0 ? <Divider /> : null}
+                <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+                  <Text variant="body">{observationSentence(o)}</Text>
+                  <Text variant="caption" tone="secondary">
+                    {t('rhythm.obs.sample', { n: o.n })}
+                  </Text>
+                </View>
+              </View>
+            ))}
+            <Text variant="caption" tone="secondary">{t('rhythm.obs.limit')}</Text>
+          </>
+        ) : anyOk ? (
+          <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
+            {t('rhythm.obs.none')}
+          </Text>
+        ) : (
+          <DataProgressCard progress={progress} />
+        )}
+      </Disclosure>
     </Section>
   );
 }
@@ -46,9 +62,7 @@ export function WeekOverWeekSection({ weeks }: { weeks: readonly WeekComparison[
   if (!ok.length) return null;
   return (
     <Section title={t('rhythm.week.title')}>
-      <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.xs }}>
-        {t('rhythm.week.body')}
-      </Text>
+
       {ok.map((w, i) => (
         <View key={w.variable}>
           {i > 0 ? <Divider /> : null}

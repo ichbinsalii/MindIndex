@@ -10,7 +10,7 @@ import { questionReadiness, questions, type Question } from './questions';
 import { useQuestion } from './useQuestion';
 
 function Evidence({ question, summary }: { question: Question; summary: AssociationSummary }) {
-  const { state, n, tested, remaining, missing, variation } = questionReadiness(question, summary);
+  const { state, n, tested, missing } = questionReadiness(question, summary);
   const labels = {
     variable: t(LIFESTYLE_LABEL[question.variable]),
     domain: t(`domains.${question.domain}`),
@@ -18,28 +18,27 @@ function Evidence({ question, summary }: { question: Question; summary: Associat
   return (
     <View style={{ gap: space.xs }} accessibilityLiveRegion="polite">
       <Text variant="heading">{t(`research.${question.id}`)}</Text>
-      <Text variant="metricSm" tone="accent">
-        {t('research.matched', { n, min: summary.minPairs })}
-      </Text>
-      <Text variant="bodySm" tone="secondary">
-        {t('insights.pair', { variable: labels.variable, outcome: labels.domain })}
-      </Text>
       {state === 'insufficient_pairs' ? (
         <>
-          <Text variant="bodySm" tone="secondary">
-            {t(remaining === 1 ? 'research.oneMore' : 'research.more', { remaining })}
+          <Text variant="metricSm" tone="accent">
+            {t('research.matched', { n, min: summary.minPairs })}
           </Text>
-          {missing ? (
-            <Text variant="bodySm">{t(`research.missing.${missing}`, labels)}</Text>
-          ) : null}
-          <Text variant="caption" tone="secondary">{t('research.calibration')}</Text>
+          <Text variant="bodySm" tone="secondary">
+            {missing && (missing !== 'both' || n === 0)
+              ? t(`research.missing.${missing}`, labels)
+              : t('research.calibration')}
+          </Text>
         </>
-      ) : state !== 'no_variation' ? (
-        <Text variant="bodySm" tone="secondary">{t(`research.${state}`)}</Text>
+      ) : !tested?.reportable ? (
+        <>
+          <Text variant="metricSm" tone="secondary">
+            {t('research.sampleSize', { n })}
+          </Text>
+          <Text variant="bodySm" tone="secondary">
+            {t(state === 'no_variation' ? 'research.variation.insufficient' : 'research.unclear')}
+          </Text>
+        </>
       ) : null}
-      <Text variant="bodySm" tone="secondary">
-        {t(`research.variation.${variation}`)}
-      </Text>
       {tested?.reportable ? (
         <>
           <Text variant="body">{t(`insights.pattern.${tested.direction}`, {
@@ -111,10 +110,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
           {suggested ? (
             <View style={{ gap: space.xs, paddingVertical: space.sm }}>
               <Text variant="label" tone="accent">{t('research.suggested')}</Text>
-              <Text variant="heading">{t(`research.${suggested.id}`)}</Text>
-              <Text variant="bodySm" tone="secondary">
-                {t('research.suggestedLog', { variable: t(LIFESTYLE_LABEL[suggested.variable]) })}
-              </Text>
+              <Evidence summary={summary} question={suggested} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('research.pinSuggestion')}
@@ -129,7 +125,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
           ) : null}
           <Row
             label={t('research.choose')}
-            detail={t('research.detail')}
+            detail={suggested ? undefined : t('research.detail')}
             onPress={() => { if (!mutation.isPending) setEditing(true); }}
           />
         </>

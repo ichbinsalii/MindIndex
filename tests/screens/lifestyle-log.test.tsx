@@ -46,20 +46,23 @@ async function mount() {
 it('asks four things by default and keeps the rest one tap away', async () => {
   await mount();
   expect(await screen.findByText(t('lifestyle.sleepHours'))).toBeTruthy();
+  expect(screen.getByText('Estimates are fine. Logs never change your score.')).toBeTruthy();
   expect(screen.getByText(t('lifestyle.focus'))).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.moodOnToday'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.reusedNote'))).toBeNull();
   expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
   // Mood and energy are rated on Today, never twice.
   expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
   fireEvent.press(screen.getByText(t('lifestyle.more', { n: 7 })));
   expect(await screen.findByText(t('lifestyle.caffeine'))).toBeTruthy();
-  expect(screen.getByText(t('lifestyle.moodOnToday'))).toBeTruthy();
+  expect(screen.getByText('Go to Today for mood and energy.')).toBeTruthy();
   expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
 });
 
 it('copies yesterday’s amounts only on request, never sleep or ratings, and saves only on Save', async () => {
   await mount();
   fireEvent.press(await screen.findByText(t('lifestyle.reuseYesterday')));
-  expect(await screen.findByText(t('lifestyle.reusedNote'))).toBeTruthy();
+  expect(await screen.findByText('Check the amounts before saving.')).toBeTruthy();
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText(t('common.save')));
   await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledTimes(1));
@@ -72,4 +75,21 @@ it('offers no copy when yesterday has nothing to reuse', async () => {
   await mount();
   expect(await screen.findByText(t('lifestyle.sleepHours'))).toBeTruthy();
   expect(screen.queryByText(t('lifestyle.reuseYesterday'))).toBeNull();
+});
+
+
+it('uses the shorter Turkish notes without revealing extra fields or saving automatically', async () => {
+  setLanguage('tr');
+  await mount();
+  expect(await screen.findByText('Yaklaşık değerler yeterli. Kayıtların puanını değiştirmez.')).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.moodOnToday'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
+  await fireEvent.press(await screen.findByText(t('lifestyle.reuseYesterday')));
+  expect(await screen.findByText('Kaydetmeden önce miktarları kontrol et.')).toBeTruthy();
+  expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t('lifestyle.more', { n: 7 })));
+  expect(await screen.findByText("Ruh hâli ve enerji için Bugün'e git.")).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.energy'))).toBeNull();
+  expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
 });

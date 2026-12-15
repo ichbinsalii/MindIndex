@@ -143,7 +143,7 @@ export const en = {
     ctaDailyMeta: '4 tasks · about 4 min',
     doneToday: 'Today’s assessment is complete.',
     domains: 'By task',
-    lifestyleEmpty: 'Nothing logged today.',
+
     lifestyleCta: 'Log your day',
     quality: 'Measurement',
 
@@ -305,8 +305,9 @@ export const en = {
     range: { d7: '7D', d30: '30D', d90: '90D', all: 'All' },
     empty: 'Your trends appear after your first sessions.',
     emptyCta: 'Start a session',
-    usualRange: 'Shaded area: your usual range',
-    gapNote: 'Gaps are days without a session.',
+    usualRange: 'Shading shows your usual range.',
+    gapNote: 'Gaps show days without data.',
+    lifestyleEmpty: 'No records in this period.',
     consistency: 'Consistency',
     sessionsInRange: { one: '{n} session in this period', other: '{n} sessions in this period' },
     markers: 'Markers',
@@ -320,7 +321,7 @@ export const en = {
   research: {
     title: 'My question',
     choose: 'Choose a question',
-    detail: 'Follow one habit alongside a task. Change it anytime without losing your history.',
+    detail: 'Choose a habit and a task.',
     change: 'Change question',
     remove: 'Unpin',
     log: 'Record today’s habits',
@@ -333,10 +334,9 @@ export const en = {
     sleep: 'How do my working memory results vary with last night’s sleep duration?',
     activity: 'How does my reaction task score vary with daily physical activity?',
     stress: 'How do my processing speed results vary with my reported stress?',
-    matched: 'Paired days · {n} of {min} required',
-    oneMore: 'One more paired day is needed.',
-    more: '{remaining} more paired days are needed.',
-    calibration: 'A day counts when it has a usable task score and a record of this habit. Early sessions may still be establishing your baseline.',
+    matched: 'Matched days · {n}/{min}',
+    sampleSize: 'Matched days · {n}',
+    calibration: 'A task score and habit log must share a date.',
     missing: {
       task: 'Some records of {variable} have no usable {domain} score. Complete a daily check-in on days you record this habit.',
       habit: 'Some {domain} scores have no matching record of {variable}. Record this habit on check-in days.',
@@ -344,17 +344,15 @@ export const en = {
       sameDay: 'Some {domain} scores and {variable} records are on different days. Record both on the same day.',
     },
     variation: {
-      pending: 'Variation will be checked once enough days match.',
-      insufficient: 'There is too little variation for this comparison. Keep recording your usual routine.',
-      present: 'Both measures have enough variation for comparison.',
+      insufficient: 'Values are too similar to compare.',
     },
     insufficient_pairs: 'At least {min} days need both a usable task score and a record of this habit. Days during initial calibration may have no score.',
     noVariablePairs: 'The records with enough paired days vary too little to compare.',
     no_variation: 'There is too little variation to compare these two measures.',
     unclear: 'We checked this pair and found no clear pattern.',
-    observed: 'A pattern appeared in these records.',
+
     limit: 'The analysis accounts for all tested pairs. A pattern cannot tell us what caused it.',
-    other: 'Other patterns',
+    other: 'Other comparisons',
     noPairs: 'No individual habit and task have enough shared days to compare yet.',
     sample: 'Your selection here applies only to the sample data.',
   },
@@ -366,35 +364,26 @@ export const en = {
   },
   insights: {
     title: 'Insights',
-    intro:
-      'Explore patterns among your daily logs and task results. These comparisons use only your own records.',
+
     emptyTitle: 'No lifestyle logs yet',
-    emptyBody:
-      'Log a few daily details, such as sleep or stress. Comparisons become available when both measures are recorded on enough of the same days.',
-    comparisons: 'Patterns in your records',
-    pendingTitle: 'More observations needed',
-    pairedExplanation:
-      'A paired day has both measures. Each comparison needs at least {n} paired days and enough variation in both measures.',
+    emptyBody: 'Add a daily log to start comparing.',
+    comparisons: 'Comparisons',
+    listTitle: '{label} · {n}',
+    pendingTitle: 'Pending comparisons',
     pair: '{variable} · {outcome}',
-    remaining: 'Paired days: {n}. Another {remaining} paired days needed.',
-    oneRemaining: 'Paired days: {n}. One more paired day needed.',
-    unstarted: 'Comparisons with no paired days yet each need {remaining} paired days.',
-    showUnstarted: 'Show comparisons with no paired days ({n})',
-    hideUnstarted: 'Hide comparisons with no paired days ({n})',
-    littleVariation:
-      'Paired days: {n}. There is too little variation to compare these measures.',
+    count: '{n} / {min}',
+    showUnstarted: 'No matched days yet ({n})',
     loggedPattern: {
       positive: 'On days with more {variable}, your recorded {outcome} tended to be higher.',
       negative: 'On days with more {variable}, your recorded {outcome} tended to be lower.',
     },
     evidence: 'Paired days: {n} · ρ {rho} · q {q}',
-    limitations:
-      'This is an observation. Other factors may be involved. It does not establish cause and effect.',
+    limitations: 'This association cannot establish cause. Other factors may contribute.',
     needMore: 'Not enough paired days yet',
     needMoreBody:
       'Patterns are checked once you have at least {n} days with both a session and a lifestyle log. You have {have}.',
     noneFound: 'No consistent patterns so far',
-    noneFoundBody: 'That is a normal result. Most day-to-day variation has no single explanation.',
+
     pattern: {
       positive: 'On days with more {variable}, your {domain} scores tended to be higher.',
       negative: 'On days with more {variable}, your {domain} scores tended to be lower.',
@@ -416,12 +405,11 @@ export const en = {
       focus: 'reported focus',
     },
     strength: { weak: 'Weak pattern', moderate: 'Moderate pattern', strong: 'Clear pattern' },
-    method: 'How this is calculated',
+    method: 'How is this calculated?',
     methodBody:
       'We compare each habit with task performance and selected pairs of daily logs. Slow trends are removed first. ρ describes how the two measures vary together. The q value adjusts for all comparisons tested together. Small samples and unrecorded factors limit interpretation. Lifestyle logs never change your task scores.',
     experiments: 'Personal experiments',
-    experimentsBody: 'Change one habit for a set period and compare against your own reference period.',
-    experimentsCta: 'Plan an experiment',
+
   },
   rhythm: {
     wakeTime: 'Usual wake-up time',
@@ -464,15 +452,17 @@ export const en = {
         focus: { up: 'you tended to report better focus', down: 'you tended to report lower focus' },
         sleepHours: { up: 'you tended to sleep longer', down: 'you tended to sleep less' },
       },
-      caveat: 'Early observation from {n} days, not conclusive. Other things you did not log can play a part.',
+      sample: 'Early observation from {n} days.',
+      limit: 'Other factors may contribute.',
+      caveat: 'Early observation from {n} days. Other factors may contribute.',
       none: 'No clear difference yet between your lighter and heavier days. That is a result too.',
     },
     week: {
       title: 'This week and last week',
-      body: 'Typical day this week, compared with the week before.',
+
       previous: 'Last week {v}',
       rating: '{n}/5',
-      caveat: 'Medians of the days you logged. Missed days are left out, not filled in.',
+      caveat: 'Median of recorded days only.',
     },
   },
   reminders: {
@@ -683,8 +673,7 @@ export const en = {
     evidence: { strong: 'Strong evidence', moderate: 'Moderate evidence', limited: 'Limited evidence', mixed: 'Mixed evidence' },
     refs: 'Sources: {list}',
 
-    insightsRow: 'What can move results',
-    insightsRowDetail: 'A guide to each task, with the evidence behind it',
+
     openSource: 'Open {name}',
     expand: 'Show more',
   },
@@ -716,12 +705,12 @@ export const en = {
     domainDays: '{n} days',
     noDays: 'No scored days',
     logged: 'Days logged',
-    empty: 'No check-ins or logs this week. Gaps are fine.',
+    empty: 'No records this week.',
 
-    calibrationAtEnd: 'Your baseline progress at the end of this week.',
-    calibrationSoFar: 'Your baseline progress so far this week.',
+    calibrationAtEnd: 'At the end of this week',
+    calibrationSoFar: 'So far',
 
-    note: 'A week says more than a single day, and still less than a month.',
+
 
     trendsRow: 'Weekly summaries',
   },
@@ -730,12 +719,12 @@ export const en = {
   },
   lifestyle: {
     more: 'More details ({n})',
-    moodOnToday: 'Mood and energy are rated on Today.',
+    moodOnToday: 'Go to Today for mood and energy.',
     reuseYesterday: 'Use yesterday’s amounts',
     reuseHint: 'Copies yesterday’s screen, video, work, activity and caffeine amounts into the empty fields. Nothing is saved until you press Save.',
-    reusedNote: 'Filled in from yesterday. Check each amount before you save.',
+    reusedNote: 'Check the amounts before saving.',
     title: 'Log your day',
-    subtitle: 'Self-reported. Rough estimates are fine. This never changes your scores.',
+    subtitle: 'Estimates are fine. Logs never change your score.',
     sleepHours: 'Sleep last night',
     sleepQuality: 'Sleep quality',
     stress: 'Stress',

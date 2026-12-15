@@ -145,7 +145,7 @@ export const tr: Dictionary = {
     ctaDailyMeta: '4 görev · yaklaşık 4 dk',
     doneToday: 'Bugünkü ölçüm tamamlandı.',
     domains: 'Göreve göre',
-    lifestyleEmpty: 'Bugün için kayıt yok.',
+
     lifestyleCta: 'Gününü kaydet',
     quality: 'Ölçüm',
 
@@ -306,8 +306,9 @@ export const tr: Dictionary = {
     range: { d7: '7G', d30: '30G', d90: '90G', all: 'Tümü' },
     empty: 'Trendlerin ilk oturumlarından sonra görünür.',
     emptyCta: 'Oturum başlat',
-    usualRange: 'Gölgeli alan: olağan aralığın',
-    gapNote: 'Boşluklar, oturum yapılmayan günlerdir.',
+    usualRange: 'Gölge olağan aralığını gösterir.',
+    gapNote: 'Boşluklar kayıt olmayan günlerdir.',
+    lifestyleEmpty: 'Bu dönemde kayıt yok.',
     consistency: 'Düzenlilik',
     sessionsInRange: { one: 'Bu dönemde {n} oturum', other: 'Bu dönemde {n} oturum' },
     markers: 'İşaretler',
@@ -321,7 +322,7 @@ export const tr: Dictionary = {
   research: {
     title: 'Benim sorum',
     choose: 'Bir soru seç',
-    detail: 'Bir alışkanlığınla bir görev sonucunu birlikte izle. Soruyu değiştirsen de geçmişin korunur.',
+    detail: 'Bir alışkanlık ve görev seç.',
     change: 'Soruyu değiştir',
     remove: 'Sabitlemeyi kaldır',
     log: 'Bugünün kaydını gir',
@@ -334,10 +335,9 @@ export const tr: Dictionary = {
     sleep: 'Gece uyuduğum süreyle çalışma belleği sonuçlarım arasında bir ilişki var mı?',
     activity: 'Günlük fiziksel aktivite süremle tepki görevi puanlarım arasında bir ilişki var mı?',
     stress: 'Bildirdiğim stres düzeyiyle işlem hızı sonuçlarım arasında bir ilişki var mı?',
-    matched: 'Eşleşen gün sayısı · {n} / {min}',
-    oneMore: 'Bir eşleşen gün daha gerekiyor.',
-    more: '{remaining} eşleşen gün daha gerekiyor.',
-    calibration: 'Bir günün sayılması için hem kullanılabilir bir görev puanı hem de bu alışkanlığın kaydı gerekir. İlk oturumlarda referans düzeyin henüz oluşuyor olabilir.',
+    matched: 'Eşleşen gün · {n}/{min}',
+    sampleSize: 'Eşleşen gün · {n}',
+    calibration: 'Görev puanı ve alışkanlık kaydı aynı günde olmalı.',
     missing: {
       task: 'Bazı günlerde {variable} kaydı var ama kullanılabilir bir görev puanı yok ({domain}). Bu alışkanlığı kaydettiğin günlerde günlük ölçümü de tamamla.',
       habit: 'Bazı günlerde görev puanı var ({domain}) ama alışkanlık kaydı eksik ({variable}). Ölçüm yaptığın günlerde bu bilgiyi de kaydet.',
@@ -345,17 +345,15 @@ export const tr: Dictionary = {
       sameDay: 'Bazı görev puanları ({domain}) ve alışkanlık kayıtları ({variable}) farklı günlerde. İkisini aynı gün kaydet.',
     },
     variation: {
-      pending: 'Yeterli sayıda gün eşleştiğinde değişkenlik incelenecek.',
-      insufficient: 'Bu karşılaştırma için yeterli değişkenlik yok. Olağan rutinini kaydetmeye devam edebilirsin.',
-      present: 'Her iki ölçümde de karşılaştırma için yeterli değişkenlik var.',
+      insufficient: 'Değerler karşılaştırma için çok benzer.',
     },
     insufficient_pairs: 'Karşılaştırma için en az {min} günde hem kullanılabilir bir görev puanı hem de bu alışkanlığın kaydı gerekiyor. İlk günlerde henüz puan oluşmayabilir.',
     noVariablePairs: 'Yeterli sayıda gün eşleşti, ancak değerler karşılaştırma yapmak için çok az değişti.',
     no_variation: 'Bu iki ölçümü karşılaştırmak için kayıtlarda yeterli değişkenlik yok.',
     unclear: 'Bu iki ölçümü karşılaştırdık. Belirgin bir örüntü görülmedi.',
-    observed: 'Bu kayıtlarda bir örüntü görüldü.',
+
     limit: 'Analiz, incelenen tüm karşılaştırmaları hesaba katar. Bu örüntü tek başına nedenini göstermez.',
-    other: 'Diğer örüntüler',
+    other: 'Diğer karşılaştırmalar',
     noPairs: 'Henüz hiçbir alışkanlık ve görev için yeterli sayıda ortak gün yok.',
     sample: 'Buradaki seçimin yalnızca örnek veriler için geçerli.',
   },
@@ -367,35 +365,26 @@ export const tr: Dictionary = {
   },
   insights: {
     title: 'İçgörüler',
-    intro:
-      'Günlük kayıtların ve görev sonuçların arasındaki örüntüleri incele. Bu karşılaştırmalarda yalnızca kendi kayıtların kullanılır.',
+
     emptyTitle: 'Henüz yaşam tarzı kaydın yok',
-    emptyBody:
-      'Uyku veya stres gibi günlük bilgilerini kaydet. İki ölçüm de yeterli sayıda aynı günde kaydedildiğinde karşılaştırmalar gösterilir.',
-    comparisons: 'Kayıtlarındaki örüntüler',
-    pendingTitle: 'Daha fazla gözlem gerekiyor',
-    pairedExplanation:
-      'İki ölçümün de bulunduğu günler eşleşir. Her karşılaştırma için en az {n} eşleşen gün ve iki ölçümde de yeterli değişkenlik gerekir.',
+    emptyBody: 'İlk karşılaştırman için günlük kayıt ekle.',
+    comparisons: 'Karşılaştırmalar',
+    listTitle: '{label} · {n}',
+    pendingTitle: 'Bekleyen karşılaştırmalar',
     pair: '{variable} · {outcome}',
-    remaining: 'Eşleşen gün sayısı: {n}. {remaining} eşleşen gün daha gerekiyor.',
-    oneRemaining: 'Eşleşen gün sayısı: {n}. Bir eşleşen gün daha gerekiyor.',
-    unstarted: 'Henüz eşleşen günü olmayan her karşılaştırma için {remaining} eşleşen gün gerekiyor.',
-    showUnstarted: 'Eşleşen günü olmayan karşılaştırmaları göster ({n})',
-    hideUnstarted: 'Eşleşen günü olmayan karşılaştırmaları gizle ({n})',
-    littleVariation:
-      'Eşleşen gün sayısı: {n}. Bu ölçümleri karşılaştırmak için yeterli değişkenlik yok.',
+    count: '{n} / {min}',
+    showUnstarted: 'Henüz eşleşen gün yok ({n})',
     loggedPattern: {
       positive: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha yüksekti.',
       negative: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha düşüktü.',
     },
     evidence: 'Eşleşen gün sayısı: {n} · ρ {rho} · q {q}',
-    limitations:
-      'Bu gözlemsel bir ilişkidir. Başka etkenler de rol oynayabilir. Neden-sonuç ilişkisi göstermez.',
+    limitations: 'Bu ilişki nedensellik göstermez. Başka etkenler de olabilir.',
     needMore: 'Henüz yeterli eşleşen gün yok',
     needMoreBody:
       'Örüntüler, hem oturum hem gün kaydı olan en az {n} günün olduğunda incelenir. Şu an {have} günün var.',
     noneFound: 'Şimdilik tutarlı bir örüntü yok',
-    noneFoundBody: 'Bu olağan bir sonuç. Günden güne değişimin çoğunun tek bir açıklaması yoktur.',
+
     pattern: {
       positive: '{variable} daha fazla olduğu günlerde {domain} puanların genellikle daha yüksekti.',
       negative: '{variable} daha fazla olduğu günlerde {domain} puanların genellikle daha düşüktü.',
@@ -417,12 +406,11 @@ export const tr: Dictionary = {
     },
     caveat: '{n} güne dayanıyor. Bunun sürüp sürmediğini anlamak için daha fazla gözlem gerekiyor.',
     strength: { weak: 'Zayıf örüntü', moderate: 'Orta örüntü', strong: 'Belirgin örüntü' },
-    method: 'Nasıl hesaplanır',
+    method: 'Nasıl hesaplanır?',
     methodBody:
       'Her alışkanlık görev performansıyla karşılaştırılır. Bazı günlük kayıtlar da birbiriyle karşılaştırılır. Önce yavaş eğilimler çıkarılır. ρ iki ölçümün birlikte nasıl değiştiğini gösterir. q değeri birlikte incelenen tüm karşılaştırmalar için düzeltilir. Az sayıda gözlem ve kaydedilmeyen etkenler yorumu sınırlar. Yaşam tarzı kayıtları görev puanlarını değiştirmez.',
     experiments: 'Kişisel deneyler',
-    experimentsBody: 'Belirli bir süre tek bir alışkanlığı değiştir ve kendi referans döneminle karşılaştır.',
-    experimentsCta: 'Deney planla',
+
   },
   rhythm: {
     wakeTime: 'Genelde uyandığın saat',
@@ -465,15 +453,17 @@ export const tr: Dictionary = {
         focus: { up: 'odaklanmanı daha iyi bildirme eğilimi gösterdin', down: 'odaklanmanı daha düşük bildirme eğilimi gösterdin' },
         sleepHours: { up: 'daha uzun uyuma eğilimi gösterdin', down: 'daha az uyuma eğilimi gösterdin' },
       },
-      caveat: '{n} günlük veriden erken bir gözlem, kesin değil. Kaydetmediğin başka şeyler de etkili olabilir.',
+      sample: '{n} günlük ön gözlem.',
+      limit: 'Başka etkenler olabilir.',
+      caveat: '{n} günlük ön gözlem. Başka etkenler olabilir.',
       none: 'Hafif ve yoğun günlerin arasında henüz belirgin bir fark yok. Bu da bir sonuç.',
     },
     week: {
       title: 'Bu hafta ve geçen hafta',
-      body: 'Bu haftaki tipik günün, bir önceki haftayla karşılaştırması.',
+
       previous: 'Geçen hafta {v}',
       rating: '{n}/5',
-      caveat: 'Kaydettiğin günlerin ortancası. Atlanan günler hesaba katılmaz, doldurulmaz.',
+      caveat: 'Yalnızca kayıtlı günlerin medyanı.',
     },
   },
   reminders: {
@@ -686,8 +676,7 @@ export const tr: Dictionary = {
     evidence: { strong: 'Kanıt güçlü', moderate: 'Kanıt orta', limited: 'Kanıt sınırlı', mixed: 'Kanıt karışık' },
     refs: 'Kaynaklar: {list}',
 
-    insightsRow: 'Sonuçları neler oynatabilir',
-    insightsRowDetail: 'Her görev için kanıta dayalı bir rehber',
+
     openSource: '{name} kaynağını aç',
     expand: 'Devamını göster',
   },
@@ -719,12 +708,12 @@ export const tr: Dictionary = {
     domainDays: '{n} gün',
     noDays: 'Puanlanmış gün yok',
     logged: 'Kaydedilen gün',
-    empty: 'Bu hafta ölçüm veya kayıt yok. Ara vermek sorun değil.',
+    empty: 'Bu hafta kayıt yok.',
 
-    calibrationAtEnd: 'Bu haftanın sonundaki referans düzeyi ilerlemen.',
-    calibrationSoFar: 'Bu hafta şu ana kadarki referans düzeyi ilerlemen.',
+    calibrationAtEnd: 'Hafta sonundaki durum',
+    calibrationSoFar: 'Şu ana kadar',
 
-    note: 'Bir hafta, tek bir günden fazlasını söyler; yine de bir aydan azını.',
+
 
     trendsRow: 'Haftalık özetler',
   },
@@ -733,12 +722,12 @@ export const tr: Dictionary = {
   },
   lifestyle: {
     more: 'Daha fazla ayrıntı ({n})',
-    moodOnToday: 'Ruh hâli ve enerji Bugün ekranında puanlanır.',
+    moodOnToday: "Ruh hâli ve enerji için Bugün'e git.",
     reuseYesterday: 'Dünün miktarlarını kullan',
     reuseHint: 'Dünkü ekran, video, çalışma, hareket ve kafein miktarlarını boş alanlara kopyalar. Kaydet’e basana kadar hiçbir şey kaydedilmez.',
-    reusedNote: 'Dünkü kayıttan dolduruldu. Kaydetmeden önce her miktarı kontrol et.',
+    reusedNote: 'Kaydetmeden önce miktarları kontrol et.',
     title: 'Gününü kaydet',
-    subtitle: 'Kendi beyanına dayanır. Kaba tahmin yeterli. Bu, puanlarını asla değiştirmez.',
+    subtitle: 'Yaklaşık değerler yeterli. Kayıtların puanını değiştirmez.',
     sleepHours: 'Dün geceki uyku',
     sleepQuality: 'Uyku kalitesi',
     stress: 'Stres',
