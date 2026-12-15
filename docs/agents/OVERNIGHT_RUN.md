@@ -195,13 +195,74 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Result: 524 tests, lint clean, expo-doctor 20/20. Simulator shut down. The only dev server (Metro on 8081,
   started 23:54 before this run) was left running. Board row removed; PROGRESS.md session + Next up and
   CHANGELOG.md updated.
-- [ ] E2 Morning report below, **in Turkish**: done items with hashes, bugs found and fixed, blocked
+- [x] E2 Morning report below, **in Turkish**: done items with hashes, bugs found and fixed, blocked
   items and why, decisions for the owner, and how to review
   (`git log --oneline main..overnight/2026-12-16`, `git diff --stat main...overnight/2026-12-16`).
   Then stop the loop.
 
 ## Morning report
 
+### Özet
+Gece çalışması bitti. Kuyruktaki 23 maddenin 22'si tamam; 1 madde (A9'un günlük ölçüm kısmı) takıldı.
+Dal: `overnight/2026-12-16` (main'e birleştirilmedi, push yapılmadı). 18 commit, 74 dosya. Son durum:
+524 test geçiyor, lint temiz, expo-doctor 20/20. Kodun çoğunu Codex (salt okunur) yazdı; Claude her yamayı
+önce deneme modunda, sonra gerçekten uyguladı, testleri çalıştırdı ve commit etti.
+
+### Biten maddeler
+- A1 `2d4fba4` iOS derleme ve açılış · A2 `d1039fd` şifreli depolama · A3 `bc26934` onboarding EN/TR, örnek
+  veriden çıkış · A4 `82219cc` haftalık özet bildirimi ve dokunma yönlendirmesi · A5 `ca84972` JSON dışa
+  aktarma ve geri yükleme seçicisi · A6 `2f48d88` PDF raporu · A7 `953b7cc` açık/koyu/sistem görünümü ve
+  yazı tipleri · A8 `50d3d01` en büyük yazı boyutu · A9 `dd2b2ab` alıştırma turu (kısmen, aşağıya bak)
+- B1 `d22257d` ölü kod temizliği · B2 `69a3921` Haftan/Geri yükle ekran testleri · B3 `2b097fd`
+  erişilebilirlik · B4 `b652aec` Türkçe terimler ve docs/TR_GLOSSARY.md
+- C1+C2 `f7b71cd` SCORING_SPEC §9.8 ve docs/PILOT_PROTOCOL.md taslağı · C3 `37b220a` /dev/timing ekranı
+- D1 `ac6e707` İçgörüler'de yaşam tarzı ilişkileri · D2+D3 `7179953` soruya özel hazırlık, hedefe göre
+  önerilen soru · E1 `8defb33` son kontroller
+
+### Bulunan ve düzeltilen hatalar
+1. JSON dışa aktarma dosyası UTC tarihiyle adlandırılıyordu; gece yarısından sonra bir gün gerideydi (A5).
+2. En büyük yazı boyutunda ekran başlıkları sınırsız büyüyüp kelimeyi ortadan bölüyordu ("akşam / lar") (A8).
+3. "Kaydedilmedi" değeri eksi/artı düğmeleri arasında ortadan bölünüyordu (A8).
+4. Tepki görevinin tanıtım kutuları sabit yükseklikteydi (A8).
+5. Ölü kod temizliğinden sonra çıkan lint uyarısı (B1); Türkçe "demo modu" yazımı "örnek veri modu" yapıldı (C3).
+
+### Takılan madde
+- A9, tam günlük ölçüm: bu 8 GB Mac'te dokunuşlar simülatöre 1–5 sn geç ulaşıyor; görevlerin yanıt penceresi
+  1,5 sn. Arayüzden yapılan bir ölçüm yalnızca kaçırılmış deneme kaydederdi. Telefonda elle denenmeli.
+  Tekli alıştırma turu ise doğru çalışıyor (alıştırma notu görünüyor, Bugün ekranı değişmiyor).
+
+### Senin kararını bekleyenler
+1. Onboarding'deki alışkanlık tahmini adımı kaldırıldı (hiçbir yerde kullanılmıyordu, D3). Kalsın mı?
+2. Örnek veri modundayken kişisel yedek geri yüklenebiliyor ve sonrasında örnek veri modu kapanıyor; yalnızca
+   örnek kayıt içeren dosya reddediliyor (B2). Örnek veri modunda geri yükleme tamamen reddedilsin mi?
+3. İçgörüler yeni birleşik ilişki hesabını, Bugün/Rehber/PDF eski hesabı kullanıyor; aynı ilişkinin q değeri
+   ekranlar arasında farklı çıkabilir (D1). Hepsi aynı hesaba geçsin mi?
+4. Örnek veri modunda haftalık bildirime dokununca haftanın örnek verisi açılıyor (A4). Böyle kalsın mı?
+5. "Bu cihazdaki tüm verileri sil" satırı uyarı rengi (amber) kullanıyor; AGENTS.md uyarı rengini teknik
+   sorunlara ayırıyor.
+6. StorageGate: şifre anahtarı kaybolursa ne olacağı hâlâ karar bekliyor (yayından önce kapanmalı).
+
+### Ne doğrulanmadı
+- Gerçek telefonda hiçbir şey; temiz kurulum; tam günlük ölçüm akışı; etkin görev ve sonuç ekranı en büyük
+  yazı boyutunda; B3, B4, D2/D3 değişiklikleri simülatörde.
+- Simülatör zamanlaması cihaz zamanlaması değildir; zamanlama için yayın sürümü + gerçek iPhone gerekir.
+
+### Bırakılan durum
+- Simülatör kapatıldı. 8081'deki Metro sunucusu bu çalışmadan önce açılmıştı, açık bırakıldı.
+- Simülatörde test verisi: "More reading" deneyi, bir alıştırma oturumu, haftalık hatırlatıcı açık. Gece
+  boyunca uygulama dili/teması/örnek veri ayarı bu çalışma dışında değiştirildi (senin denemelerin olabilir).
+
+### Önerilen sıradaki adım
+Yeni özellik yerine: yayın sürümünü kendi iPhone'unda bir hafta kullan, DEVICE_TIMING_PROTOCOL.md'yi uygula,
+yukarıdaki kararları ver, sonra dalı main'e birleştirmeyi düşün.
+
+### Nasıl incelenir
+```bash
+git log --oneline main..overnight/2026-12-16
+git diff --stat main...overnight/2026-12-16
+```
+
+### Madde notları
 - A1: pod install, iOS derlemesi ve kurulum başarılı; ilk açılış simülatör açılırken zaman aşımına uğradı,
   simülatör bir kez yeniden başlatılınca uygulama açıldı ve JS paketi yüklendi.
 - A2: şifreli DB açılıyor; deneyin if-then planı ve kurulum adımları uygulama kapatılıp açılınca korunuyor.
