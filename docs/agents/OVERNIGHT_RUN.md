@@ -152,10 +152,15 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   not re-checked at large Dynamic Type on the simulator.
 
 ### C. Phase A (approved)
-- [ ] C1 Reliability thresholds section in SCORING_SPEC (Codex drafts). Documentation only; if it
+- [x] C1 Reliability thresholds section in SCORING_SPEC (Codex drafts). Documentation only; if it
   would change scores, stop at the document and list it for the owner.
-- [ ] C2 Pilot protocol draft `docs/PILOT_PROTOCOL.md`, marked "draft, needs owner and legal review".
+  Result: SCORING_SPEC §9.8 added (Codex draft): table of every threshold already in code with its source,
+  plus "evidence still needed". Documents existing behaviour under score-1.5.0; no score change, no version bump.
+- [x] C2 Pilot protocol draft `docs/PILOT_PROTOCOL.md`, marked "draft, needs owner and legal review".
   No recruiting, no contact with anyone.
+  Result: docs/PILOT_PROTOCOL.md (191 lines, Codex draft) headed "Draft — needs owner and legal review";
+  forbids recruitment/contact until owner, legal, independent and ethics approval; no diagnosis, no norms,
+  no causal conclusions.
 - [ ] C3 Device timing tool (dev-only screen) following `docs/release/DEVICE_TIMING_PROTOCOL.md`;
   check it on the simulator and say that simulator timing is not device timing.
 
@@ -203,3 +208,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   dil ve odak artısı etiketleri, Hareketi Azalt açıkken ekran geçişleri kapalı. Simülatörde yeniden bakılmadı.
 - B4: Türkçe terimler tek tipe getirildi ("referans düzeyi", görevler için "görev/ölçüm"); sözlük
   docs/TR_GLOSSARY.md'de. Rehber metinlerine ve tıbbi uyarılara dokunulmadı.
+- C1/C2: SCORING_SPEC'e güvenilirlik eşikleri bölümü (§9.8, yalnızca mevcut kuralların belgesi) ve
+  docs/PILOT_PROTOCOL.md taslağı (sahip ve hukuk incelemesi gerekli; kimseyle iletişim yok) eklendi.
