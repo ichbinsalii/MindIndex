@@ -191,6 +191,17 @@ medians per period, at least 5 logged days in each, wording from rank-biserial Â
 index comparison. It replaces the single "related log" line. Self-reported and descriptive only.
 Split: Codex wrote the pure function, tests and spec; Claude Code wrote schema, storage and screens.
 
+## D-035 Single-task runs are practice and never count
+Before `score-1.5.0`, every task returned the same variant in every mode and analytics selected by
+task and variant only, so a morning single-task "practice" run could become the day's first valid
+session and move baselines, scores and trends. Now `isEligibleForTrend` (Daily and Full only, an
+explicit allowlist so a future mode cannot slip in) is applied before first-session-per-day
+selection in `buildAnalytics` and `buildWeeklySummary`. Raw practice results stay stored and
+visible in History, results and exports; nothing is deleted and stored scoring versions are kept.
+Derived analytics are rebuilt on load, so earlier baselines may shift for people who practised.
+Codex chose exclusion over "keep counting and explain" (selection bias, inconsistent conditions);
+Claude agreed. Codex wrote the rule, 14 tests and the spec text; Claude applied and wired the copy.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

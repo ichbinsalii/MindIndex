@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.4.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.5.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -187,6 +187,26 @@ require validation.
 **one** assessmentId + variant. The caller excludes demo data (`isDemo`) and invalid sessions. Points
 with quality `limited` may be passed in.
 
+**Session-mode eligibility (since `score-1.5.0`).** Only Daily (`mode === 'daily'`)
+and Full (`mode === 'full'`) sessions are eligible for longitudinal performance
+analysis. Single-task sessions (`mode === 'single'`) are practice, regardless of
+their assessment variant, completion status, quality or stored scoring version.
+Apply `isEligibleForTrend` before first-session-per-day selection. A practice run
+cannot occupy a day's first eligible position, advance familiarisation or
+calibration, enter a reference or rolling window, or contribute to relative
+scores, time-of-day comparisons, performance trends, chart context markers,
+composites, weekly performance summaries, performance associations, experiment
+comparisons or comparative report values. A practice-only day contributes no
+performance point. A later eligible session on that day is evaluated under the
+existing validity and first-session-per-day rules. Raw practice metrics remain
+available in History, results and exports. Lifestyle logs remain independent of
+session-mode eligibility. On the next analytics load, historical sessions,
+including previously recorded Single runs, are re-evaluated under this
+eligibility rule and all derived comparisons are rebuilt from eligible sessions.
+Historical baselines, progress and displayed scores may therefore change.
+Nothing is deleted, and stored session metrics, trials and original scoring
+versions are preserved.
+
 **Config** (`DEFAULT_BASELINE_CONFIG`, all engineering assumptions requiring validation):
 
 | Key | Default | Meaning |
@@ -207,7 +227,7 @@ Invalid config values fall back to the defaults, and `referenceSessions` is rais
 1. Drop points that are `invalid`, have non-finite values, have an invalid `localDate`, or have a
    `startedAtUtc` without an explicit zone. Offset-less timestamps are rejected because their
    meaning depends on the device's time zone.
-2. **First session per day.** Sort by start time (ties broken by sessionId), then keep only the first
+2. **First eligible session per day.** Sort by start time (ties broken by sessionId), then keep only the first
    remaining session for each `localDate`. A later re-test on the same day can never replace an
    earlier result. This removes any incentive to repeat tests until a "good" number appears
    (anti-cherry-picking and anti-compulsive). If the first session of a day is `limited`, that day
@@ -344,7 +364,7 @@ Descriptive only; it never changes a value, score, baseline or validity.
 ### 9.1 Daily series (`buildDailySeries`)
 
 - Returns one entry per calendar date in [start, end].
-- `value` = the first valid (usable or limited) session of the day, or `null` for missing days.
+- `value` = the first eligible valid (usable or limited) session of the day, or `null` for missing days.
   Missing days are **never interpolated**.
 - Dates are `YYYY-MM-DD` labels, mapped to UTC midnights, so every day is exactly 24 h. This makes
   the calculation immune to DST (tested on 2026-03-29 and 2026-10-25).

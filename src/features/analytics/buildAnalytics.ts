@@ -6,6 +6,7 @@ import {
   computeTaskBaseline,
   dataState,
   firstSessionPerDay,
+  isEligibleForTrend,
   relativeScore,
   timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
@@ -70,6 +71,11 @@ export interface Analytics {
 
 const STATUS_RANK: Record<BaselineResult['status'], number> = { calibrating: 0, provisional: 1, established: 2 };
 
+/**
+ * Extract a valid primary metric for raw display or analysis.
+ * History also uses this for practice runs. Analysis callers must
+ * apply isEligibleForTrend before selecting daily points.
+ */
 export function toPoint(s: StoredSession): BaselinePoint | null {
   if (s.status !== 'completed' || s.quality === 'invalid') return null;
   const v = s.metrics[TASK_SCORING[s.assessmentId].primaryMetric];
@@ -93,9 +99,12 @@ export function buildAnalytics(
   const cfg: BaselineConfig = { ...DEFAULT_BASELINE_CONFIG, ...(recalibratedAfterUtc ? { recalibratedAfterUtc } : {}) };
   const tasks = {} as Record<AssessmentId, TaskAnalytics>;
 
+  // Exclude practice before daily selection, baseline construction,
+  // today's fallback session and chart context are derived.
+  const eligibleSessions = sessions.filter(isEligibleForTrend);
   for (const id of BATTERY_ORDER) {
     const variant = TASKS[id].variantFor('daily');
-    const own = sessions.filter((s) => s.assessmentId === id && s.variant === variant);
+    const own = eligibleSessions.filter((s) => s.assessmentId === id && s.variant === variant);
     const raw = own.map(toPoint).filter((p): p is BaselinePoint => p !== null);
     const points = firstSessionPerDay(raw) as BaselinePoint[];
     const baseline = computeTaskBaseline(id, points, cfg);
@@ -164,8 +173,8 @@ export function buildAnalytics(
   const calibrationRemaining = Math.max(...remaining);
   const overall = BATTERY_ORDER.map((id) => tasks[id].baseline.status).sort((a, b) => STATUS_RANK[a] - STATUS_RANK[b])[0]!;
 
-  // Context markers for charts.
-  const sorted = [...sessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
+  // Context markers for charts use the same eligible population.
+  const sorted = [...eligibleSessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
   const deviceChangeDates: string[] = [];
   const versionChangeDates: string[] = [];
   const lastVersion = new Map<AssessmentId, string>();
@@ -182,7 +191,7 @@ export function buildAnalytics(
 
   const todayComposite = composites.find((c) => c.date === today)?.composite ?? null;
   const dailyDoneToday = BATTERY_ORDER.every((id) =>
-    sessions.some((s) => s.assessmentId === id && s.localDate === today && s.status === 'completed' && s.mode !== 'single'),
+    eligibleSessions.some((s) => s.assessmentId === id && s.localDate === today && s.status === 'completed'),
   );
 
   return {

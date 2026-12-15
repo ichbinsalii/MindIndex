@@ -4,6 +4,7 @@ import { median } from '@/core/statistics';
 import {
   BAND_THRESHOLD,
   addDays,
+  isEligibleForTrend,
   localDateToDayNumber,
   type RelativeBand,
 } from '@/core/scoring-engine';
@@ -57,7 +58,7 @@ export function buildWeeklySummary(
   const prevStart = addDays(weekStart, -7)!;
   const prevEnd = addDays(weekStart, -1)!;
 
-  const week = sessions.filter((s) => within(s.localDate, weekStart, weekEnd));
+  const week = sessions.filter((s) => isEligibleForTrend(s) && within(s.localDate, weekStart, weekEnd));
   const checkInDays = new Set(week.filter((s) => s.status === 'completed').map((s) => s.localDate)).size;
   const unscoredRuns = week.filter((s) => s.status !== 'completed' || s.quality === 'invalid').length;
 

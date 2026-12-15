@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { TASK_SCORING } from '@/core/scoring-engine';
+import { isEligibleForTrend, TASK_SCORING } from '@/core/scoring-engine';
 import { Button, Divider, ErrorState, LoadingState, Screen, Section, Tag, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
@@ -76,16 +76,22 @@ function ResultContent() {
   }
 
   const sessions = q.data;
+  // A practice run never counts, so it must not read as calibration progress or an index.
+  const practice = sessions.every((s) => !isEligibleForTrend(s));
   const calibrating = a.overallBaselineStatus === 'calibrating';
   // Avoid attributing an earlier battery's index to a repeat, single task or historical link.
-  const belongsToRun = !batteryId.startsWith('session:') && Object.values(a.tasks).every((task) =>
+  const belongsToRun = !practice && !batteryId.startsWith('session:') && Object.values(a.tasks).every((task) =>
     !task.todayScore || task.todaySession?.batteryId === batteryId,
   );
   const composite = belongsToRun ? a.todayComposite : null;
 
   return (
     <Screen title={t('tasks.batteryDone')}>
-      {calibrating ? (
+      {practice ? (
+        <Text variant="body" tone="secondary">
+          {t('result.practiceNote')}
+        </Text>
+      ) : calibrating ? (
         <View style={{ gap: space.xs }}>
           <Text variant="body" tone="secondary">
             {t('result.calibratingNote', { n: a.calibrationDone, m: a.calibrationRequired })}

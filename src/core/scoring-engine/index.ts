@@ -5,6 +5,7 @@
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
 export type { SessionQuality, TaskScoring } from './task-scoring';
+export { isEligibleForTrend } from './eligibility';
 
 export {
   computeSessionMetrics,

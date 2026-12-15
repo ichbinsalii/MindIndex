@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Single-task runs are now practice only: their result is shown, but they never count toward the
+  baseline, trends, MindIndex, weekly summaries or experiments (`score-1.5.0`). Earlier practice
+  runs are re-evaluated the same way; nothing is deleted.
+
 - Daily log is shorter: sleep, short video, screen time and focus by default, the rest under
   "More details". Mood and energy are rated only on Today. "Use yesterday's amounts" copies
   yesterday's screen, video, work, activity and caffeine amounts into empty fields, only when tapped,
