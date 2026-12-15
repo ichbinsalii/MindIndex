@@ -72,6 +72,9 @@ export const tr: Dictionary = {
     },
     habitsTitle: 'Rutinine kabaca bir bakış',
     habitsBody: 'İsteğe bağlı. Tahmin yeterli — sonra değiştirebilirsin.',
+    rhythmTitle: 'Her gün aynı saatte',
+    rhythmBody:
+      'Sonuçlar gün içinde değişir ve en iyi saat kişiden kişiye farklıdır. Her gün aynı saatte ölçmek günlerini karşılaştırılabilir tutar. Hatırlatıcılar isteğe bağlı; Profil’den değiştirebilirsin.',
     habits: {
       sleep: 'Genelde uyku süren',
       shortVideo: 'Günlük kısa video süresi',
@@ -356,10 +359,44 @@ export const tr: Dictionary = {
     experimentsBody: 'Belirli bir süre tek bir alışkanlığı değiştir ve kendi referans döneminle karşılaştır.',
     experimentsCta: 'Deney planla',
   },
+  rhythm: {
+    wakeTime: 'Genelde uyandığın saat',
+    wakeUnset: 'Seçilmedi',
+    sameTime:
+      'Herkes için tek bir en iyi saat yok. En önemlisi her gün aynı saatte ölçmek.',
+    suggest:
+      'Önerilen ölçüm saati: {time}. Bu, uyandıktan 1–3 saat sonrası: uyku mahmurluğu geçmiş, öğleden sonraki düşüş henüz başlamamış olur. Aynı saatte kaldığın sürece başka bir saat de olur.',
+    useSuggested: '{time} kullan',
+    testReminder: 'Ölçüm hatırlatıcısı',
+    testReminderBody: 'Her gün aynı saatte. Seri yok, baskı yok.',
+    eveningReminder: 'Akşam kaydı',
+    eveningReminderBody: 'Ekran, stres ve odaklanma için kısa bir not.',
+    weeklyReminder: 'Haftalık özet',
+    weeklyReminderBody: 'Pazar akşamı, haftan hazır olduğunda.',
+    checkInTitle: 'Bugün nasılsın?',
+    checkInBody: 'İki dokunuş. Bugünü kendi başına puanla; dünle karşılaştırmayı uygulama yapar.',
+    compare: {
+      energy: { higher: 'Enerjin dünden yüksek.', lower: 'Enerjin dünden düşük.', same: 'Enerjin dünle aynı.' },
+      mood: { higher: 'Ruh hâlin dünden iyi.', lower: 'Ruh hâlin dünden düşük.', same: 'Ruh hâlin dünle aynı.' },
+    },
+    saved: 'Bugün için kaydedildi.',
+    oneDay: 'Tek bir gün tek başına çok şey söylemez. Haftalık eğilime bak.',
+    addSleep: 'Dün geceki uykunu ekle',
+    progressEarlyTitle: 'İlk gözlemin',
+    progressEarly:
+      'Örüntüler için en az bir haftalık veri gerekiyor. Tek bir gün çok şey söylemez; asıl fark haftalar içinde görünür.',
+    progressPatternTitle: 'Daha net bir örüntüye doğru',
+    progressPattern:
+      'Erken gözlemler artık görünebilir. Test edilmiş örüntüler için iki hafta gerekiyor; uygun olduğunda kaydetmeye devam et.',
+    progressCount: 'Kaydedilen gün: {n}/{m}',
+    gapsFine: 'Atlanan günler boşluk olarak kalır',
+  },
   reminders: {
     channel: 'Günlük ölçüm hatırlatıcısı',
     title: 'MINDINDEX',
     body: 'Hazır olduğunda günlük ölçümünü yapabilirsin. Yaklaşık 4 dakika.',
+    eveningBody: 'Bugün nasıl geçti? Ekran, stres ve odaklanma, bir dakikadan kısa.',
+    weeklyBody: 'Haftana dönüp bakabilirsin.',
     time: 'Saat',
     denied: 'MINDINDEX için bildirimler sistem ayarlarında kapalı.',
     unsupported: 'Hatırlatıcılar iOS ve Android uygulamasında çalışır, web önizlemesinde çalışmaz.',
@@ -641,6 +678,7 @@ export const tr: Dictionary = {
     languageSystem: 'Sistem',
     reminders: 'Günlük hatırlatıcı',
     remindersBody: 'Tek bir nazik hatırlatma. Seri yok, baskı yok.',
+    rhythmSection: 'Günlük ritim',
     baseline: 'Referans düzeyi',
     recalibrate: 'Referansı yeniden oluştur',
     recalibrateBody:

@@ -9,6 +9,7 @@ import { DEFAULT_BASELINE_CONFIG } from '@/core/scoring-engine';
 import { BrandMark, Imprint } from '@/components/BrandMark';
 import { Button, ChoiceChips, Divider, Stepper, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
+import { RhythmSettings } from '@/features/rhythm/RhythmSettings';
 import { t } from '@/i18n';
 import { profileRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
@@ -17,7 +18,7 @@ import type { UserProfile } from '@/types/lifestyle';
 // Only goals the tasks actually speak to (no verbal fluency: nothing here measures it).
 const GOALS = ['focus', 'digital', 'performance', 'routine'] as const;
 const ROUTINES = ['study', 'office', 'mixed', 'shift', 'other'] as const;
-const STEPS = 7;
+const STEPS = 8;
 
 export default function Onboarding() {
   return <PersonalOnly><OnboardingContent /></PersonalOnly>;
@@ -190,6 +191,15 @@ function OnboardingContent() {
       break;
     case 5:
       body = (
+        <Statement title={t('onboarding.rhythmTitle')} body={t('onboarding.rhythmBody')}>
+          <View style={{ marginTop: space.lg }}>
+            <RhythmSettings />
+          </View>
+        </Statement>
+      );
+      break;
+    case 6:
+      body = (
         <Statement title={t('onboarding.baselineTitle')} body={t('onboarding.baselineBody')}>
           <CalibrationTally />
           <Divider style={{ marginTop: space.xl }} />
@@ -213,7 +223,7 @@ function OnboardingContent() {
   }
 
   const last = step === STEPS - 1;
-  const optional = step === 3 || step === 4;
+  const optional = step === 3 || step === 4 || step === 5;
 
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center', backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.md }}>

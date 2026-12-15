@@ -21,7 +21,14 @@ interface PreferencesState {
   onboardingCompleted: boolean;
   theme: ThemePreference;
   language: LanguagePreference;
+  /** Daily test reminder. */
   reminders: ReminderPrefs;
+  /** Evening log reminder (CHANGE_LOOP_PLAN §9.2). Opt-in. */
+  eveningReminder: ReminderPrefs;
+  /** Sunday evening note that the weekly summary is ready. Opt-in. */
+  weeklyReminder: boolean;
+  /** Usual wake-up time "HH:MM", used only to suggest a test time. Null until given. */
+  wakeTime: string | null;
   /** Product analytics opt-in. Off by default (privacy-first). */
   analyticsOptIn: boolean;
   /** Show the clearly labelled demo dataset instead of real data. */
@@ -30,6 +37,9 @@ interface PreferencesState {
   setLanguage: (l: LanguagePreference) => void;
   setOnboardingCompleted: (v: boolean) => void;
   setReminders: (r: ReminderPrefs) => void;
+  setEveningReminder: (r: ReminderPrefs) => void;
+  setWeeklyReminder: (v: boolean) => void;
+  setWakeTime: (v: string | null) => void;
   setAnalyticsOptIn: (v: boolean) => void;
   setDemoMode: (v: boolean) => void;
   reset: () => void;
@@ -40,6 +50,9 @@ const defaults = {
   theme: 'system' as ThemePreference,
   language: 'system' as LanguagePreference,
   reminders: { enabled: false, time: '09:00' },
+  eveningReminder: { enabled: false, time: '21:30' },
+  weeklyReminder: false,
+  wakeTime: null as string | null,
   analyticsOptIn: false,
   demoMode: false,
 };
@@ -53,6 +66,9 @@ export const usePreferences = create<PreferencesState>()(
       setLanguage: (language) => set({ language }),
       setOnboardingCompleted: (onboardingCompleted) => set({ onboardingCompleted }),
       setReminders: (reminders) => set({ reminders }),
+      setEveningReminder: (eveningReminder) => set({ eveningReminder }),
+      setWeeklyReminder: (weeklyReminder) => set({ weeklyReminder }),
+      setWakeTime: (wakeTime) => set({ wakeTime }),
       setAnalyticsOptIn: (analyticsOptIn) => set({ analyticsOptIn }),
       setDemoMode: (demoMode) => set({ demoMode }),
       reset: () => set({ ...defaults }),

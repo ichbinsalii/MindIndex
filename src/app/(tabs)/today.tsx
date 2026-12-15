@@ -23,6 +23,9 @@ import { useMilestones } from '@/features/dashboard/Milestones';
 import { guideSuggestion } from '@/features/guide/suggestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
+import { DailyCheckIn } from '@/features/rhythm/DailyCheckIn';
+import { DataProgressCard } from '@/features/rhythm/DataProgressCard';
+import { dataProgress, logFor, loggedDays, yesterdayOf } from '@/features/rhythm/checkin';
 import { useAnalytics, useAssociations, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { buildWeeklySummary, weekStartOf } from '@/features/analytics/weeklySummary';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
@@ -52,7 +55,9 @@ export default function Today() {
 
   const composite = a.todayComposite;
   const calibrating = a.overallBaselineStatus === 'calibrating';
-  const todayLog = logs.data?.find((l) => l.localDate === a.today) ?? null;
+  const todayLog = logs.data ? logFor(logs.data, a.today) : null;
+  const yesterdayLog = logs.data ? logFor(logs.data, yesterdayOf(a.today)) : null;
+  const progress = logs.data ? dataProgress(loggedDays(logs.data, a.today)) : null;
   const loggedVars = todayLog ? LIFESTYLE_VARIABLES.filter((v) => todayLog[v] !== null) : [];
   const week = Array.from({ length: 7 }, (_, i) => addDays(a.today, i - 6)).map((date) => {
     const c = a.composites.find((x) => x.date === date)?.composite;
@@ -157,6 +162,9 @@ export default function Today() {
       ) : (
         <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} disabled={demo} />
       )}
+
+      {!demo && logs.data ? <DailyCheckIn today={a.today} todayLog={todayLog} yesterdayLog={yesterdayLog} /> : null}
+      {!demo ? <DataProgressCard progress={progress} /> : null}
 
       <Section title={t('today.domains')}>
         {suggestion ? (

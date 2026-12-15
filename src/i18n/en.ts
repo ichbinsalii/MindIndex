@@ -70,6 +70,9 @@ export const en = {
     },
     habitsTitle: 'A rough picture of your routine',
     habitsBody: 'Optional. Estimates are fine — you can change them later.',
+    rhythmTitle: 'Same time, every day',
+    rhythmBody:
+      'Results shift over the day, and the best hour differs from person to person. Testing at the same time keeps your days comparable. Reminders are optional and you can change them in Profile.',
     habits: {
       sleep: 'Typical sleep',
       shortVideo: 'Short-form video per day',
@@ -354,10 +357,44 @@ export const en = {
     experimentsBody: 'Change one habit for a set period and compare against your own reference period.',
     experimentsCta: 'Plan an experiment',
   },
+  rhythm: {
+    wakeTime: 'Usual wake-up time',
+    wakeUnset: 'Not set',
+    sameTime:
+      'There is no single best hour for everyone. What matters most is testing at the same time each day.',
+    suggest:
+      'Suggested test time: {time}. That is 1–3 hours after waking: past the early grogginess and before the afternoon dip. Any time works if you keep it the same.',
+    useSuggested: 'Use {time}',
+    testReminder: 'Test reminder',
+    testReminderBody: 'At the same time each day. No streaks, no pressure.',
+    eveningReminder: 'Evening log',
+    eveningReminderBody: 'A short note on screens, stress and focus.',
+    weeklyReminder: 'Weekly summary',
+    weeklyReminderBody: 'Sunday evening, when your week is ready.',
+    checkInTitle: 'How are you today?',
+    checkInBody: 'Two taps. Rate today on its own; the app compares it with yesterday for you.',
+    compare: {
+      energy: { higher: 'Energy is higher than yesterday.', lower: 'Energy is lower than yesterday.', same: 'Energy is the same as yesterday.' },
+      mood: { higher: 'Mood is better than yesterday.', lower: 'Mood is lower than yesterday.', same: 'Mood is the same as yesterday.' },
+    },
+    saved: 'Saved for today.',
+    oneDay: 'One day says little on its own. Look at the weekly trend.',
+    addSleep: 'Add last night’s sleep',
+    progressEarlyTitle: 'Your first observation',
+    progressEarly:
+      'Patterns need at least a week of data. One day says little; the real difference shows over weeks.',
+    progressPatternTitle: 'Toward a clearer pattern',
+    progressPattern:
+      'Early observations can appear now. Tested patterns need two weeks, so keep logging when it suits you.',
+    progressCount: 'Logged days: {n}/{m}',
+    gapsFine: 'Missed days stay as gaps',
+  },
   reminders: {
     channel: 'Daily check-in reminder',
     title: 'MINDINDEX',
     body: 'Your daily check-in is ready when you are. About 4 minutes.',
+    eveningBody: 'How did today go? Screens, stress and focus, in under a minute.',
+    weeklyBody: 'Your week is ready to look back on.',
     time: 'Time',
     denied: 'Notifications are turned off for MINDINDEX in system settings.',
     unsupported: 'Reminders work in the iOS and Android app, not in the web preview.',
@@ -637,6 +674,7 @@ export const en = {
     languageSystem: 'System',
     reminders: 'Daily reminder',
     remindersBody: 'One gentle reminder. No streaks, no pressure.',
+    rhythmSection: 'Daily rhythm',
     baseline: 'Baseline',
     recalibrate: 'Recalibrate baseline',
     recalibrateBody:

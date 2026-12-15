@@ -5,7 +5,8 @@ import {
   useFonts,
 } from '@expo-google-fonts/instrument-serif';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,7 +18,7 @@ import { LaunchReveal } from '@/components/LaunchReveal';
 import { ThemeProvider, useTheme } from '@/design-system';
 import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage } from '@/i18n';
-import { applyReminder } from '@/services/notifications/reminders';
+import { applyReminders, remindersSupported, routeFromResponse } from '@/services/notifications/reminders';
 import { usePreferences } from '@/stores/preferences';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -43,10 +44,13 @@ function Navigator() {
   const languagePref = usePreferences((s) => s.language);
   const language = setLanguage(languagePref);
   const reminders = usePreferences((s) => s.reminders);
-  // Keep the scheduled reminder in step with the preference (and its text with the language).
+  const evening = usePreferences((s) => s.eveningReminder);
+  const weekly = usePreferences((s) => s.weeklyReminder);
+  // Keep the scheduled reminders in step with the preferences (and their text with the language).
   useEffect(() => {
-    void applyReminder(reminders).catch(() => undefined);
-  }, [reminders, language]);
+    void applyReminders({ test: reminders, evening, weekly }).catch(() => undefined);
+  }, [reminders, evening, weekly, language]);
+  useReminderTaps();
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -77,6 +81,23 @@ function Navigator() {
       <LaunchReveal skip={storageFailed} />
     </>
   );
+}
+
+/** A tapped reminder opens its screen: Today, the evening log or the weekly summary. */
+function useReminderTaps() {
+  useEffect(() => {
+    if (!remindersSupported) return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const route = routeFromResponse(response);
+      if (!route) return;
+      Notifications.clearLastNotificationResponse();
+      // Let the navigator mount before pushing (cold start from a notification).
+      setTimeout(() => router.push(route), 0);
+    };
+    open(Notifications.getLastNotificationResponse());
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, []);
 }
 
 export default function RootLayout() {
