@@ -36,6 +36,9 @@ const FIELDS: { key: LifestyleVariable; spec: NumericSpec | ScaleSpec }[] = [
   { key: 'caffeineCups', spec: { kind: 'number', step: 1, min: 0, max: 12, initial: 1, unit: 'cups' } },
   { key: 'stress', spec: { kind: 'scale', scale: 'scale' } },
   { key: 'fatigue', spec: { kind: 'scale', scale: 'scale' } },
+  { key: 'focus', spec: { kind: 'scale', scale: 'scale' } },
+  { key: 'mood', spec: { kind: 'scale', scale: 'scale' } },
+  { key: 'energy', spec: { kind: 'scale', scale: 'scale' } },
 ];
 
 const unitLabel = (u: NumericSpec['unit']) =>

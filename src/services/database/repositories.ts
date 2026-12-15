@@ -246,6 +246,9 @@ interface LifestyleRow {
   activity_min: number | null;
   caffeine_cups: number | null;
   fatigue: number | null;
+  mood: number | null;
+  energy: number | null;
+  focus: number | null;
   updated_at_utc: string;
   is_demo: number;
 }
@@ -262,6 +265,9 @@ const rowToLog = (r: LifestyleRow): LifestyleLog => ({
   activityMin: r.activity_min,
   caffeineCups: r.caffeine_cups,
   fatigue: r.fatigue,
+  mood: r.mood ?? null,
+  energy: r.energy ?? null,
+  focus: r.focus ?? null,
   updatedAtUtc: r.updated_at_utc,
   isDemo: r.is_demo === 1,
 });
@@ -271,8 +277,9 @@ export const lifestyleRepo = {
     const db = await getDb();
     await db.runAsync(
       `INSERT OR REPLACE INTO lifestyle_logs (local_date, sleep_hours, sleep_quality, stress, short_video_min,
-        long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, updated_at_utc, is_demo)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, mood, energy, focus,
+        updated_at_utc, is_demo)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       l.localDate,
       l.sleepHours,
       l.sleepQuality,
@@ -284,6 +291,9 @@ export const lifestyleRepo = {
       l.activityMin,
       l.caffeineCups,
       l.fatigue,
+      l.mood,
+      l.energy,
+      l.focus,
       l.updatedAtUtc,
       l.isDemo ? 1 : 0,
     );

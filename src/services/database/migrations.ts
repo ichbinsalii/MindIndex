@@ -132,6 +132,12 @@ const MIGRATIONS: string[] = [
     question TEXT NOT NULL
   );
   `,
+  // v5 — daily check-in ratings (self-report; never read by scoring).
+  `
+  ALTER TABLE lifestyle_logs ADD COLUMN mood INTEGER CHECK (mood IS NULL OR mood BETWEEN 1 AND 5);
+  ALTER TABLE lifestyle_logs ADD COLUMN energy INTEGER CHECK (energy IS NULL OR energy BETWEEN 1 AND 5);
+  ALTER TABLE lifestyle_logs ADD COLUMN focus INTEGER CHECK (focus IS NULL OR focus BETWEEN 1 AND 5);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

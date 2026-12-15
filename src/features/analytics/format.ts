@@ -32,6 +32,9 @@ export function formatLifestyle(variable: LifestyleVariable, v: number): string 
       return t(`lifestyle.sleepScale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
     case 'stress':
     case 'fatigue':
+    case 'mood':
+    case 'energy':
+    case 'focus':
       return t(`lifestyle.scale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
   }
 }
@@ -48,6 +51,9 @@ export const LIFESTYLE_NOUN = {
   activityMin: 'insights.nouns.activityMin',
   caffeineCups: 'insights.nouns.caffeineCups',
   fatigue: 'insights.nouns.fatigue',
+  mood: 'insights.nouns.mood',
+  energy: 'insights.nouns.energy',
+  focus: 'insights.nouns.focus',
 } as const satisfies Record<LifestyleVariable, string>;
 
 /** i18n key of each lifestyle variable's label. */
@@ -62,4 +68,7 @@ export const LIFESTYLE_LABEL = {
   activityMin: 'lifestyle.activity',
   caffeineCups: 'lifestyle.caffeine',
   fatigue: 'lifestyle.fatigue',
+  mood: 'lifestyle.mood',
+  energy: 'lifestyle.energy',
+  focus: 'lifestyle.focus',
 } as const satisfies Record<LifestyleVariable, string>;

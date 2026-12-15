@@ -212,3 +212,69 @@ AGENT_BOARD.md as usual.
 - **Self-report bias.** Focus ratings depend on expectations. It is labelled "your own rating"
   everywhere.
 - **Weekly snapshots are coarse.** One or two points per period: values only, no claims.
+
+## 9. Daily rhythm (decided 2026-12-15)
+
+The owner approved these defaults. They come before phases 3–7, together with phase 2.
+
+### 9.1 Test time
+
+- There is no single best hour for everyone. Time-of-day effects depend on chronotype, so the
+  rule is **test at the same time every day**.
+- Onboarding asks for the usual wake-up time. It suggests a test time **2 hours after waking**,
+  inside a 1–3 hour window: this avoids sleep inertia just after waking and the early-afternoon
+  dip. The person can change it.
+- The daily test reminder uses that time. The existing "unusual hour" flag (SCORING_SPEC §8.1)
+  stays.
+
+### 9.2 Morning and evening entries
+
+- **Morning, at test time:** last night's sleep (hours, quality) and two 1–5 ratings, energy and
+  mood. This is the daily check-in, shown on the first open of the day.
+- **Evening, default 21:30:** short video, screen time, stress and focus (1–5). The reminder opens
+  the log directly. The entry takes under 30 seconds.
+- Both reminders are opt-in and off until the person turns them on, in onboarding or Profile.
+  Copy is calm and specific, never guilt-based.
+- Ratings are absolute (1–5 each day). The app shows the comparison with yesterday itself.
+  Relative "compared with yesterday" ratings drift and cannot be compared across weeks.
+
+### 9.3 Coming back
+
+- Milestones, not streaks: "3 days to your first observation (4/7)". Missed days are gaps.
+- The weekly summary gets a Sunday evening reminder, when reminders are on.
+
+### 9.4 Observations and patterns
+
+- **Early observation, from 7 days.** For each pair in the fixed family below, days are split
+  at the person's own median of the first variable. The medians of the second variable are
+  compared. Shown only when each group has at least 3 days and the difference is at least 1
+  point on a 1–5 scale, or a comparable step for hours and minutes. Labelled "early observation,
+  not conclusive".
+- **Pattern, from 14 days.** The existing exploratory analysis (SCORING_SPEC §9.2), extended from
+  lifestyle × task to the lifestyle × lifestyle pairs below.
+- **Fixed family of pairs**, to limit chance findings:
+  - short video × stress
+  - short video × focus
+  - sleep hours × focus
+  - sleep hours × reaction (task)
+  - screen time × sleep hours
+- **Week over week.** Last 7 days against the 7 before: median change in short video, sleep,
+  stress and focus, shown as values ("this week you watched 25 min less short video a day; your
+  sleep was 40 min longer; your stress rating went from 3.4 to 2.6").
+- Wording: "you tended to …", never "caused", "because of" or "thanks to".
+
+### 9.5 One day is not enough
+
+- During the first 7 days, Today and Insights show a progress card: "Patterns need at least a
+  week of data. One day says little; the real difference shows over weeks. (3/7)".
+- Next to daily results: "Daily results naturally go up and down. Look at the weekly trend."
+
+### 9.6 Task split
+
+| Agent | Work | Files | Branch |
+| --- | --- | --- | --- |
+| Claude | Schema v5 (mood, energy, focus on `lifestyle_logs`), types, check-in UI, morning/evening entries, two reminders plus the weekly one, wake time and suggested test time in onboarding and Profile, one-week progress card, i18n, then wiring Codex's functions into Today and Insights | app, features, services, stores, types, i18n | main |
+| Codex | Pure, tested functions in `src/core/scoring-engine`: `earlyObservations`, the lifestyle × lifestyle pairs in `analyzeAssociations`, `weekOverWeek`; SCORING_SPEC sections and a `SCORING_VERSION` bump | core and its tests, SCORING_SPEC | codex/observations (own worktree) |
+
+Claude commits the schema and types first, so Codex branches from a main that already has
+`mood`, `energy` and `focus` in `LifestyleLog`. Claude reviews and merges Codex's branch.

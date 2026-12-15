@@ -7,6 +7,8 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Daily rhythm: check-in, two reminders, wake time, one-week message | src/types/lifestyle.ts, src/services/database/**, src/services/notifications/**, src/stores/preferences.ts, src/app/lifestyle.tsx, src/app/onboarding.tsx, src/app/(tabs)/**, src/features/dashboard/**, src/features/demo/**, src/features/analytics/format.ts, src/i18n/**, tests/screens/**, tests/unit/storage/**, tests/native/cipher.c, scripts/check-sqlcipher.cjs, docs/CHANGE_LOOP_PLAN.md, CHANGELOG.md, PROGRESS.md | main | 2026-12-15 |
+| Codex | Early observations, lifestyle pairs, week-over-week summary (pure core) | src/core/scoring-engine/observations.ts (new), src/core/scoring-engine/analytics.ts, src/core/scoring-engine/index.ts, src/core/scoring-engine/task-scoring.ts (SCORING_VERSION only), docs/SCORING_SPEC.md, tests/unit/analytics/** | codex/observations | 2026-12-15 |
 
 ## Messages
 

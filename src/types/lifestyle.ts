@@ -11,6 +11,10 @@ export interface LifestyleLog {
   activityMin: number | null;
   caffeineCups: number | null;
   fatigue: number | null;
+  /** Daily check-in ratings, 1–5, higher = better. */
+  mood: number | null;
+  energy: number | null;
+  focus: number | null;
   updatedAtUtc: string;
   isDemo: boolean;
 }
@@ -28,6 +32,9 @@ export const LIFESTYLE_VARIABLES: readonly LifestyleVariable[] = [
   'activityMin',
   'caffeineCups',
   'fatigue',
+  'mood',
+  'energy',
+  'focus',
 ];
 
 export function emptyLog(localDate: string, nowUtc: string): LifestyleLog {
@@ -43,6 +50,9 @@ export function emptyLog(localDate: string, nowUtc: string): LifestyleLog {
     activityMin: null,
     caffeineCups: null,
     fatigue: null,
+    mood: null,
+    energy: null,
+    focus: null,
     updatedAtUtc: nowUtc,
     isDemo: false,
   };

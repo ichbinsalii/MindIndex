@@ -82,6 +82,10 @@ export function generateDemo(today: string, days = 42): { sessions: (StoredSessi
         activityMin: Math.max(0, Math.round((30 + gauss(rng) * 20) / 5) * 5),
         caffeineCups: Math.max(0, Math.round(1.5 + gauss(rng))),
         fatigue: Math.min(5, Math.max(1, Math.round(3 - (sleep - 7) * 0.5 + gauss(rng) * 0.7))),
+        // Derived without extra random draws, so the rest of the demo series stays unchanged.
+        mood: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.5 - (shortVideo - 60) / 90))),
+        energy: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.7))),
+        focus: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.5 - (shortVideo - 60) / 60))),
         updatedAtUtc: `${date}T20:00:00.000Z`,
         isDemo: true,
       });

@@ -25,8 +25,8 @@ async function run() {
       withTransactionAsync: async (fn) => fn(),
       execAsync: async (statement) => sql.push(statement),
     });
-    assert.equal(SCHEMA_VERSION, 4, 'Update the upgrade fixture for the new schema');
-    assert.equal(sql.length, 5);
+    assert.equal(SCHEMA_VERSION, 5, 'Update the upgrade fixture for the new schema');
+    assert.equal(sql.length, 6);
     writeFileSync(join(dir, 'earlier.sql'), [sql[0], sql[1], 'PRAGMA user_version = 2;'].join('\n'));
     const upgrade = [];
     await migrate({
