@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { TASK_SCORING } from '@/core/scoring-engine';
+import { TASK_SCORING, earlyObservations } from '@/core/scoring-engine';
 import {
   Button,
   Divider,
@@ -25,6 +25,7 @@ import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
 import { DailyCheckIn } from '@/features/rhythm/DailyCheckIn';
 import { DataProgressCard } from '@/features/rhythm/DataProgressCard';
+import { observationSentence, reportableObservations } from '@/features/rhythm/observationCopy';
 import { dataProgress, logFor, loggedDays, yesterdayOf } from '@/features/rhythm/checkin';
 import { useAnalytics, useAssociations, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { buildWeeklySummary, weekStartOf } from '@/features/analytics/weeklySummary';
@@ -64,6 +65,7 @@ export default function Today() {
     return { date, value: c && c.status === 'ok' ? c.index : null };
   });
   const topPattern = assoc?.analysis.tested.filter((x) => x.reportable).sort((x, y) => Math.abs(y.rho) - Math.abs(x.rho))[0];
+  const earlyTop = !topPattern && logs.data ? reportableObservations(earlyObservations(logs.data, a.today))[0] : undefined;
   const suggestion = guideSuggestion(a);
   const lastWeekStart = addDays(weekStartOf(a.today), -7);
   const lastWeek =
@@ -270,6 +272,15 @@ export default function Today() {
           </Text>
           <Text variant="caption" tone="tertiary">
             {t('insights.caveat', { n: topPattern.n })}
+          </Text>
+        </Section>
+      ) : earlyTop ? (
+        <Section title={t('rhythm.obs.title')}>
+          <Text variant="body" style={{ paddingVertical: space.xs }}>
+            {observationSentence(earlyTop)}
+          </Text>
+          <Text variant="caption" tone="tertiary">
+            {t('rhythm.obs.caveat', { n: earlyTop.n })}
           </Text>
         </Section>
       ) : null}

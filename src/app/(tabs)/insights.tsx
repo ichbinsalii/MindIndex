@@ -5,7 +5,12 @@ import { router } from 'expo-router';
 
 import { Divider, ErrorState, LoadingState, Row, Screen, Section, Tag, Text, space, useTheme } from '@/design-system';
 import { LIFESTYLE_NOUN } from '@/features/analytics/format';
-import { useAssociationQuery } from '@/features/data/hooks';
+import { earlyObservations, weekOverWeek } from '@/core/scoring-engine';
+import { useAssociationQuery, useLifestyleLogs } from '@/features/data/hooks';
+import { DataProgressCard } from '@/features/rhythm/DataProgressCard';
+import { ObservationsSection, WeekOverWeekSection } from '@/features/rhythm/Observations';
+import { dataProgress, loggedDays } from '@/features/rhythm/checkin';
+import { todayLocal } from '@/utils/time';
 import { QuestionSection } from '@/features/research/QuestionSection';
 import { useQuestion } from '@/features/research/useQuestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -14,6 +19,7 @@ import { formatNumber, lower, t } from '@/i18n';
 export default function Insights() {
   const { data: assoc, isError, refetch } = useAssociationQuery();
   const pin = useQuestion();
+  const logs = useLifestyleLogs();
   const [showMethod, setShowMethod] = useState(false);
 
   if (!assoc || isError) {
@@ -33,6 +39,14 @@ export default function Insights() {
       <Text variant="body" tone="secondary">
         {t('insights.intro')}
       </Text>
+
+      {logs.data ? (
+        <>
+          <DataProgressCard progress={dataProgress(loggedDays(logs.data, todayLocal()))} />
+          <ObservationsSection observations={earlyObservations(logs.data, todayLocal())} />
+          <WeekOverWeekSection weeks={weekOverWeek(logs.data, todayLocal())} />
+        </>
+      ) : null}
 
       <QuestionSection key={String(pin.demo)} pin={pin} summary={assoc} />
       {!pin.selected || reportable.length > 0 ? (

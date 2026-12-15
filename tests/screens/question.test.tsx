@@ -20,6 +20,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/features/data/hooks', () => ({
   useAssociationQuery: () => ({ data: mockAssoc }),
+  useLifestyleLogs: () => ({ data: [] }),
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockDemo }),

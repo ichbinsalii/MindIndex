@@ -388,6 +388,29 @@ export const en = {
       'Early observations can appear now. Tested patterns need two weeks, so keep logging when it suits you.',
     progressCount: 'Logged days: {n}/{m}',
     gapsFine: 'Missed days stay as gaps',
+    obs: {
+      title: 'Early observations',
+      sentence: '{lead}, {tail}.',
+      lead: {
+        shortVideoMin: { low: 'On days you watched less short-form video', high: 'On days you watched more short-form video' },
+        screenTimeMin: { low: 'On days with less screen time', high: 'On days with more screen time' },
+        sleepHours: { low: 'On days you slept less', high: 'On days you slept longer' },
+      },
+      tail: {
+        stress: { up: 'you tended to report higher stress', down: 'you tended to report lower stress' },
+        focus: { up: 'you tended to report better focus', down: 'you tended to report lower focus' },
+        sleepHours: { up: 'you tended to sleep longer', down: 'you tended to sleep less' },
+      },
+      caveat: 'Early observation from {n} days, not conclusive. Other things you did not log can play a part.',
+      none: 'No clear difference yet between your lighter and heavier days. That is a result too.',
+    },
+    week: {
+      title: 'This week and last week',
+      body: 'Typical day this week, compared with the week before.',
+      previous: 'Last week {v}',
+      rating: '{n}/5',
+      caveat: 'Medians of the days you logged. Missed days are left out, not filled in.',
+    },
   },
   reminders: {
     channel: 'Daily check-in reminder',

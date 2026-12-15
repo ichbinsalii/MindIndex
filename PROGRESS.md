@@ -228,3 +228,25 @@ or cleared. This run did not assess animation timing, Reduce Motion or physical 
    maximum text size and Reduce Motion. Timed nonvisual measurement remains unvalidated.
 2. Owner release work remains separate. See docs/release/BUILD.md and the privacy policy checklist.
 3. Android screenshots and the English onboarding frames remain pending.
+
+## Session 2026-12-15 — Daily rhythm (Claude Code with Codex)
+
+Plan: docs/CHANGE_LOOP_PLAN.md §9, decision D-032.
+- Claude Code: schema v5 (`mood`, `energy`, `focus` on `lifestyle_logs`, SQLCipher v2→v5 probe
+  green), wake time and suggested test time (onboarding step 6 and Profile "Daily rhythm"), three
+  opt-in reminders with tap routing, the Today check-in and the logged-days progress card, and the
+  wiring of Codex's functions into Insights and Today.
+- Codex: `earlyObservations`, `weekOverWeek`, `analyzeAssociationsWithLifestyle` and SCORING_SPEC
+  §9.5/§9.6 on codex/observations (c841eb0), merged into local main. SCORING_VERSION score-1.3.0.
+- Checks: `npm run check` (336 Jest, 12 bridge tests, types, lint), `npm run test:cipher`.
+- Web (390 px, TR): onboarding rhythm step and suggestion, Today check-in saving and comparison,
+  progress 1/7, Insights early observations and week-over-week on demo data.
+- Not verified: notifications on a device (web cannot schedule them), tap routing from a cold
+  start, Android. Nothing pushed.
+
+### Next up
+1. Device check of the three reminders and their tap routes (iOS simulator, then Android).
+2. Show `analyzeAssociationsWithLifestyle` (tested lifestyle × lifestyle patterns, 14+ days) in Insights;
+   today Insights still calls `analyzeAssociations` for task patterns only.
+3. Evening reminder could open the log with the evening fields first.
+4. CHANGE_LOOP_PLAN phases 1 and 4 (experiment set-up and everyday-unit report).

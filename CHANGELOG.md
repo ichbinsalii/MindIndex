@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Daily rhythm. Onboarding and Profile ask for your usual wake-up time and suggest testing about
+  two hours later, at the same time each day. Three optional local reminders: test, evening log
+  and a Sunday weekly summary. Tapping one opens Today, the log or the week.
+- Today has a two-tap check-in: energy and mood, 1–5. After you answer, it says how they compare
+  with yesterday. The log also records mood, energy and focus. Self-report only; scores never change.
+- A progress card explains that one day says little: early observations come after 7 logged
+  days, tested patterns after 14. Missed days stay as gaps.
+- Insights shows early observations (for example, "On days you watched less short-form video,
+  you tended to report lower stress"), labelled as not conclusive, and this week next to last week.
+  Scoring version score-1.3.0 adds these outputs; existing scores are unchanged.
 - Interface text now uses Geist on every platform. Large figures and titles keep Instrument Serif.
 - New "trust blue" palette: a deeper blue for actions, sea green for status and the usual range,
   warm paper and blue-black night backgrounds. Task stimuli keep their earlier colours.

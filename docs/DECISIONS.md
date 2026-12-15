@@ -159,6 +159,19 @@ Instrument Serif stays for large figures and titles. Each weight is its own face
 custom families. Geist covers Turkish (latin-ext) and has tabular figures. Sizes still scale with
 Dynamic Type. Cost: about 0.3 MB of font files for three faces.
 
+## D-032 Daily rhythm: fixed test time, absolute check-ins, two-tier observations
+Time of day shifts task performance and the best hour depends on chronotype, so the app asks for a
+consistent time instead of naming one. It suggests wake-up + 2 h (inside a 1–3 h window), avoiding
+sleep inertia and the early-afternoon dip. Check-in ratings are absolute 1–5 each day; the app computes
+the comparison with yesterday, because relative "versus yesterday" answers drift and cannot be compared
+across weeks. Observations come in two tiers: descriptive "early observations" from 7 paired days
+(median split, at least 3 days per side and a minimum step), then the existing tested analysis from 14,
+extended to a fixed family of lifestyle × lifestyle pairs to limit chance findings (SCORING_SPEC §9.5,
+§9.6). Wording is "you tended to", never causal. Reminders are local, opt-in and only open known routes.
+Mood, energy and focus also enter the lifestyle × task analysis when logged, which enlarges the
+multiple-comparison family only for people who log them. Split: Codex built the pure functions on
+codex/observations (c841eb0); Claude Code built schema v5, UI, reminders and wiring.
+
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.

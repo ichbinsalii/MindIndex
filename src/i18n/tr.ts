@@ -390,6 +390,29 @@ export const tr: Dictionary = {
       'Erken gözlemler artık görünebilir. Test edilmiş örüntüler için iki hafta gerekiyor; uygun olduğunda kaydetmeye devam et.',
     progressCount: 'Kaydedilen gün: {n}/{m}',
     gapsFine: 'Atlanan günler boşluk olarak kalır',
+    obs: {
+      title: 'Erken gözlemler',
+      sentence: '{lead} {tail}.',
+      lead: {
+        shortVideoMin: { low: 'Kısa videoyu daha az izlediğin günlerde', high: 'Kısa videoyu daha çok izlediğin günlerde' },
+        screenTimeMin: { low: 'Ekran süren daha az olan günlerde', high: 'Ekran süren daha fazla olan günlerde' },
+        sleepHours: { low: 'Daha az uyuduğun günlerde', high: 'Daha uzun uyuduğun günlerde' },
+      },
+      tail: {
+        stress: { up: 'stresini daha yüksek bildirme eğilimi gösterdin', down: 'stresini daha düşük bildirme eğilimi gösterdin' },
+        focus: { up: 'odaklanmanı daha iyi bildirme eğilimi gösterdin', down: 'odaklanmanı daha düşük bildirme eğilimi gösterdin' },
+        sleepHours: { up: 'daha uzun uyuma eğilimi gösterdin', down: 'daha az uyuma eğilimi gösterdin' },
+      },
+      caveat: '{n} günlük veriden erken bir gözlem, kesin değil. Kaydetmediğin başka şeyler de etkili olabilir.',
+      none: 'Hafif ve yoğun günlerin arasında henüz belirgin bir fark yok. Bu da bir sonuç.',
+    },
+    week: {
+      title: 'Bu hafta ve geçen hafta',
+      body: 'Bu haftaki tipik günün, bir önceki haftayla karşılaştırması.',
+      previous: 'Geçen hafta {v}',
+      rating: '{n}/5',
+      caveat: 'Kaydettiğin günlerin ortancası. Atlanan günler hesaba katılmaz, doldurulmaz.',
+    },
   },
   reminders: {
     channel: 'Günlük ölçüm hatırlatıcısı',
