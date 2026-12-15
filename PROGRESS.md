@@ -241,11 +241,24 @@ Plan: docs/CHANGE_LOOP_PLAN.md §9, decision D-032.
 - Checks: `npm run check` (336 Jest, 12 bridge tests, types, lint), `npm run test:cipher`.
 - Web (390 px, TR): onboarding rhythm step and suggestion, Today check-in saving and comparison,
   progress 1/7, Insights early observations and week-over-week on demo data.
-- Not verified: notifications on a device (web cannot schedule them), tap routing from a cold
-  start, Android. Nothing pushed.
+- iOS simulator (iPhone 18 Pro Max, Debug build, Metro 8081): Profile shows Daily rhythm; turning
+  on the evening and weekly reminders scheduled three requests. Read from the simulator's pending
+  notification store: `mindindex.daily-checkin` daily 09:00 → `/(tabs)/today`,
+  `mindindex.evening-log` daily 21:30 → `/lifestyle`, `mindindex.weekly-summary` Sunday 19:00 →
+  `/week`, with the English texts. `simctl push` test notifications were delivered and listed.
+  `mindindex://week` and `mindindex://lifestyle` open their screens (the log shows the demo guard
+  while demo mode is on).
+- Not verified: tapping a delivered notification. The simulator ignored automated taps on
+  notifications (lock screen and Notification Center), so tap routing is covered by unit tests
+  (`reminders.test.ts`: only the three routes open; unknown routes, other actions and missing data
+  are ignored) but not by a real tap. Cold start from a notification and Android are also open.
+  Nothing pushed.
 
 ### Next up
-1. Device check of the three reminders and their tap routes (iOS simulator, then Android).
+1. Tap a delivered reminder by hand on the simulator or a phone (warm and cold start), then Android.
+   Seen during the check: in dark mode the off state of switches is hard to see (dark thumb on a
+   dark track, `design-system/primitives/Toggle.tsx`); a reminder that opens the log while demo
+   mode is on lands on the demo guard.
 2. Show `analyzeAssociationsWithLifestyle` (tested lifestyle × lifestyle patterns, 14+ days) in Insights;
    today Insights still calls `analyzeAssociations` for task patterns only.
 3. Evening reminder could open the log with the evening fields first.
