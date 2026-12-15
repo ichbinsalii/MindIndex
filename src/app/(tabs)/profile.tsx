@@ -121,6 +121,7 @@ export default function Profile() {
           detail={t('profile.exportBody')}
           onPress={busy ? undefined : () => void run(shareExport)}
         />
+        <Row label={t('restore.title')} detail={t('restore.rowHint')} onPress={busy ? undefined : () => router.push('/restore')} />
         {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
             contradict the store privacy declaration ("Data Not Collected"). Restore it together
             with the SDK (docs/PRIVACY.md §8). */}

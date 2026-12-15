@@ -1,0 +1,82 @@
+import type { RestoreData } from '@/features/backup/parseExport';
+
+import { getDb } from './db';
+import {
+  writeBaselineEvent,
+  writeExperiment,
+  writeExperimentDay,
+  writeLog,
+  writeProfile,
+  writeQuestion,
+  writeRunCheck,
+  writeSession,
+} from './repositories';
+
+/** An imported id is already used by a demo record. Nothing was changed. */
+export class RestoreConflictError extends Error {}
+
+export interface CurrentDataSummary {
+  sessions: number;
+  logDays: number;
+  experiments: number;
+}
+
+/** What a restore would replace: personal rows only. */
+export async function currentDataSummary(): Promise<CurrentDataSummary> {
+  const db = await getDb();
+  const count = async (sql: string) => (await db.getFirstAsync<{ n: number }>(sql))?.n ?? 0;
+  return {
+    sessions: await count('SELECT COUNT(*) AS n FROM assessment_sessions WHERE is_demo = 0'),
+    logDays: await count('SELECT COUNT(*) AS n FROM lifestyle_logs WHERE is_demo = 0'),
+    experiments: await count('SELECT COUNT(*) AS n FROM personal_experiments WHERE is_demo = 0'),
+  };
+}
+
+async function demoIds(table: 'assessment_sessions' | 'personal_experiments' | 'run_checks', column: 'id' | 'battery_id') {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ v: string }>(`SELECT ${column} AS v FROM ${table} WHERE is_demo = 1`);
+  return new Set(rows.map((r) => r.v));
+}
+
+/**
+ * Replace-all restore of validated export data (docs/SYNC_DESIGN.md). One transaction: either
+ * every personal record is replaced or nothing changes. Demo records and consent records are left
+ * as they are. Scores are not stored; they are recomputed from the restored sessions.
+ */
+export async function restoreFromExport(data: RestoreData): Promise<void> {
+  const [demoSessions, demoExperiments, demoChecks] = await Promise.all([
+    demoIds('assessment_sessions', 'id'),
+    demoIds('personal_experiments', 'id'),
+    demoIds('run_checks', 'battery_id'),
+  ]);
+  if (
+    data.sessions.some((s) => demoSessions.has(s.id)) ||
+    data.experiments.some((e) => demoExperiments.has(e.id)) ||
+    data.runChecks.some((c) => demoChecks.has(c.batteryId))
+  ) {
+    throw new RestoreConflictError();
+  }
+
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.execAsync(`
+      DELETE FROM assessment_trials WHERE session_id IN (SELECT id FROM assessment_sessions WHERE is_demo = 0);
+      DELETE FROM assessment_sessions WHERE is_demo = 0;
+      DELETE FROM lifestyle_logs WHERE is_demo = 0;
+      DELETE FROM baseline_events;
+      DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 0);
+      DELETE FROM personal_experiments WHERE is_demo = 0;
+      DELETE FROM run_checks WHERE is_demo = 0;
+      DELETE FROM research_question;
+      DELETE FROM user_profile;
+    `);
+    for (const s of data.sessions) await writeSession(db, s);
+    for (const l of data.lifestyleLogs) await writeLog(db, l);
+    for (const e of data.baselineEvents) await writeBaselineEvent(db, e);
+    for (const e of data.experiments) await writeExperiment(db, e);
+    for (const d of data.experimentDays) await writeExperimentDay(db, d.experimentId, d.date, d.adherence, d.updatedAtUtc);
+    for (const c of data.runChecks) await writeRunCheck(db, c);
+    await writeQuestion(db, data.researchQuestion);
+    if (data.profile) await writeProfile(db, data.profile);
+  });
+}

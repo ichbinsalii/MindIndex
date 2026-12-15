@@ -6,9 +6,12 @@ import type {
   TrialRecord,
 } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord, ExperimentStatus } from '@/core/experiments';
+import type { SQLiteDatabase } from 'expo-sqlite';
+
 import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
 
 import { getDb } from './db';
+import { SCHEMA_VERSION } from './migrations';
 
 export type SessionQuality = 'usable' | 'limited' | 'invalid';
 
@@ -120,66 +123,72 @@ function rowToTrial(r: TrialRow): TrialRecord {
   };
 }
 
+/** Write helpers take the database so a caller can run several inside one transaction (restore). */
+type Writer = Pick<SQLiteDatabase, 'runAsync' | 'prepareAsync'>;
+
+/** Replaces a session and its trials. Run inside a transaction. */
+export async function writeSession(db: Writer, s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+  await db.runAsync('DELETE FROM assessment_trials WHERE session_id = ?', s.id);
+  await db.runAsync(
+    `INSERT OR REPLACE INTO assessment_sessions (
+      id, assessment_id, assessment_version, variant, mode, battery_id, seed,
+      started_at_utc, ended_at_utc, local_date, utc_offset_min, local_hour, device_json,
+      status, invalid_reasons_json, interruption_count, timing_json, metrics_json, quality,
+      scoring_version, time_limit_ms, is_demo
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    s.id,
+    s.assessmentId,
+    s.assessmentVersion,
+    s.variant,
+    s.mode,
+    s.batteryId,
+    s.seed,
+    s.startedAtUtc,
+    s.endedAtUtc,
+    s.localDate,
+    s.utcOffsetMin,
+    s.localHour,
+    JSON.stringify(s.device),
+    s.status,
+    JSON.stringify(s.invalidReasons),
+    s.interruptionCount,
+    JSON.stringify(s.timing),
+    JSON.stringify(s.metrics),
+    s.quality,
+    s.scoringVersion,
+    s.timeLimitMs,
+    s.isDemo ? 1 : 0,
+  );
+  const stmt = await db.prepareAsync(
+    `INSERT INTO assessment_trials (session_id, idx, practice, stimulus, expects_response, response,
+      onset_ms, response_ms, rt_ms, outcome, flags_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  );
+  try {
+    for (const tr of s.trials) {
+      await stmt.executeAsync(
+    s.id,
+    tr.index,
+    tr.practice ? 1 : 0,
+    tr.stimulus,
+    tr.expectsResponse === null ? null : tr.expectsResponse ? 1 : 0,
+    tr.response,
+    tr.onsetMs,
+    tr.responseMs,
+    tr.rtMs,
+    tr.outcome,
+    JSON.stringify(tr.flags),
+      );
+    }
+  } finally {
+    await stmt.finalizeAsync();
+  }
+}
+
 export const sessionsRepo = {
   /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
   async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
     const db = await getDb();
-    await db.withTransactionAsync(async () => {
-      await db.runAsync('DELETE FROM assessment_trials WHERE session_id = ?', s.id);
-      await db.runAsync(
-        `INSERT OR REPLACE INTO assessment_sessions (
-          id, assessment_id, assessment_version, variant, mode, battery_id, seed,
-          started_at_utc, ended_at_utc, local_date, utc_offset_min, local_hour, device_json,
-          status, invalid_reasons_json, interruption_count, timing_json, metrics_json, quality,
-          scoring_version, time_limit_ms, is_demo
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        s.id,
-        s.assessmentId,
-        s.assessmentVersion,
-        s.variant,
-        s.mode,
-        s.batteryId,
-        s.seed,
-        s.startedAtUtc,
-        s.endedAtUtc,
-        s.localDate,
-        s.utcOffsetMin,
-        s.localHour,
-        JSON.stringify(s.device),
-        s.status,
-        JSON.stringify(s.invalidReasons),
-        s.interruptionCount,
-        JSON.stringify(s.timing),
-        JSON.stringify(s.metrics),
-        s.quality,
-        s.scoringVersion,
-        s.timeLimitMs,
-        s.isDemo ? 1 : 0,
-      );
-      const stmt = await db.prepareAsync(
-        `INSERT INTO assessment_trials (session_id, idx, practice, stimulus, expects_response, response,
-          onset_ms, response_ms, rt_ms, outcome, flags_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      );
-      try {
-        for (const tr of s.trials) {
-          await stmt.executeAsync(
-            s.id,
-            tr.index,
-            tr.practice ? 1 : 0,
-            tr.stimulus,
-            tr.expectsResponse === null ? null : tr.expectsResponse ? 1 : 0,
-            tr.response,
-            tr.onsetMs,
-            tr.responseMs,
-            tr.rtMs,
-            tr.outcome,
-            JSON.stringify(tr.flags),
-          );
-        }
-      } finally {
-        await stmt.finalizeAsync();
-      }
-    });
+    await db.withTransactionAsync(() => writeSession(db, s));
   },
 
   async list(opts: { isDemo: boolean }): Promise<StoredSession[]> {
@@ -272,31 +281,34 @@ const rowToLog = (r: LifestyleRow): LifestyleLog => ({
   isDemo: r.is_demo === 1,
 });
 
+export async function writeLog(db: Writer, l: LifestyleLog): Promise<void> {
+  await db.runAsync(
+    `INSERT OR REPLACE INTO lifestyle_logs (local_date, sleep_hours, sleep_quality, stress, short_video_min,
+      long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, mood, energy, focus,
+      updated_at_utc, is_demo)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    l.localDate,
+    l.sleepHours,
+    l.sleepQuality,
+    l.stress,
+    l.shortVideoMin,
+    l.longVideoMin,
+    l.screenTimeMin,
+    l.workHours,
+    l.activityMin,
+    l.caffeineCups,
+    l.fatigue,
+    l.mood,
+    l.energy,
+    l.focus,
+    l.updatedAtUtc,
+    l.isDemo ? 1 : 0,
+  );
+}
+
 export const lifestyleRepo = {
   async upsert(l: LifestyleLog): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      `INSERT OR REPLACE INTO lifestyle_logs (local_date, sleep_hours, sleep_quality, stress, short_video_min,
-        long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, mood, energy, focus,
-        updated_at_utc, is_demo)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      l.localDate,
-      l.sleepHours,
-      l.sleepQuality,
-      l.stress,
-      l.shortVideoMin,
-      l.longVideoMin,
-      l.screenTimeMin,
-      l.workHours,
-      l.activityMin,
-      l.caffeineCups,
-      l.fatigue,
-      l.mood,
-      l.energy,
-      l.focus,
-      l.updatedAtUtc,
-      l.isDemo ? 1 : 0,
-    );
+    await writeLog(await getDb(), l);
   },
   async list(opts: { isDemo: boolean }): Promise<LifestyleLog[]> {
     const db = await getDb();
@@ -323,6 +335,10 @@ export interface BaselineEvent {
   note: string | null;
 }
 
+export async function writeBaselineEvent(db: Writer, e: BaselineEvent): Promise<void> {
+  await db.runAsync('INSERT INTO baseline_events (id, kind, at_utc, note) VALUES (?,?,?,?)', e.id, e.kind, e.atUtc, e.note);
+}
+
 export const baselineEventsRepo = {
   async list(): Promise<BaselineEvent[]> {
     const db = await getDb();
@@ -332,8 +348,7 @@ export const baselineEventsRepo = {
     return rows.map((r) => ({ id: r.id, kind: 'recalibration', atUtc: r.at_utc, note: r.note }));
   },
   async add(e: BaselineEvent): Promise<void> {
-    const db = await getDb();
-    await db.runAsync('INSERT INTO baseline_events (id, kind, at_utc, note) VALUES (?,?,?,?)', e.id, e.kind, e.atUtc, e.note);
+    await writeBaselineEvent(await getDb(), e);
   },
 };
 
@@ -369,6 +384,41 @@ export interface ExperimentDay {
   adherence: Adherence;
 }
 
+export async function writeExperiment(db: Writer, e: ExperimentRecord): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO personal_experiments
+      (id, kind, duration_days, reference_start, start_date, end_date, status, created_at_utc, ended_at_utc, is_demo)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    e.id,
+    e.kind,
+    e.durationDays,
+    e.referenceStart,
+    e.startDate,
+    e.endDate,
+    e.status,
+    e.createdAtUtc,
+    e.endedAtUtc,
+    e.isDemo ? 1 : 0,
+  );
+}
+
+export async function writeExperimentDay(
+  db: Writer,
+  experimentId: string,
+  date: string,
+  adherence: Adherence,
+  atUtc: string,
+): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO experiment_days (experiment_id, local_date, adherence, updated_at_utc) VALUES (?,?,?,?)
+     ON CONFLICT (experiment_id, local_date) DO UPDATE SET adherence = excluded.adherence, updated_at_utc = excluded.updated_at_utc`,
+    experimentId,
+    date,
+    adherence,
+    atUtc,
+  );
+}
+
 export const experimentsRepo = {
   async list(opts: { isDemo: boolean }): Promise<ExperimentRecord[]> {
     const db = await getDb();
@@ -384,22 +434,7 @@ export const experimentsRepo = {
     return r ? rowToExperiment(r) : null;
   },
   async create(e: ExperimentRecord): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      `INSERT INTO personal_experiments
-        (id, kind, duration_days, reference_start, start_date, end_date, status, created_at_utc, ended_at_utc, is_demo)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      e.id,
-      e.kind,
-      e.durationDays,
-      e.referenceStart,
-      e.startDate,
-      e.endDate,
-      e.status,
-      e.createdAtUtc,
-      e.endedAtUtc,
-      e.isDemo ? 1 : 0,
-    );
+    await writeExperiment(await getDb(), e);
   },
   async setStatus(id: string, status: ExperimentStatus, endedAtUtc: string | null): Promise<void> {
     const db = await getDb();
@@ -416,15 +451,7 @@ export const experimentsRepo = {
     return rows.map((r) => ({ experimentId: r.experiment_id, date: r.local_date, adherence: r.adherence }));
   },
   async setDay(experimentId: string, date: string, adherence: Adherence, atUtc: string): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      `INSERT INTO experiment_days (experiment_id, local_date, adherence, updated_at_utc) VALUES (?,?,?,?)
-       ON CONFLICT (experiment_id, local_date) DO UPDATE SET adherence = excluded.adherence, updated_at_utc = excluded.updated_at_utc`,
-      experimentId,
-      date,
-      adherence,
-      atUtc,
-    );
+    await writeExperimentDay(await getDb(), experimentId, date, adherence, atUtc);
   },
 };
 
@@ -456,6 +483,19 @@ const rowToCheck = (r: RunCheckRow): RunCheck => ({
   isDemo: r.is_demo === 1,
 });
 
+export async function writeRunCheck(db: Writer, c: RunCheck): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO run_checks (battery_id, local_date, focus, setting, created_at_utc, is_demo) VALUES (?,?,?,?,?,?)
+     ON CONFLICT (battery_id) DO UPDATE SET focus = excluded.focus, setting = excluded.setting`,
+    c.batteryId,
+    c.localDate,
+    c.focus,
+    c.setting,
+    c.createdAtUtc,
+    c.isDemo ? 1 : 0,
+  );
+}
+
 export const runChecksRepo = {
   async get(batteryId: string): Promise<RunCheck | null> {
     const db = await getDb();
@@ -463,19 +503,14 @@ export const runChecksRepo = {
     return r ? rowToCheck(r) : null;
   },
   async save(c: RunCheck): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      `INSERT INTO run_checks (battery_id, local_date, focus, setting, created_at_utc, is_demo) VALUES (?,?,?,?,?,?)
-       ON CONFLICT (battery_id) DO UPDATE SET focus = excluded.focus, setting = excluded.setting`,
-      c.batteryId,
-      c.localDate,
-      c.focus,
-      c.setting,
-      c.createdAtUtc,
-      c.isDemo ? 1 : 0,
-    );
+    await writeRunCheck(await getDb(), c);
   },
 };
+
+export async function writeQuestion(db: Writer, question: string | null): Promise<void> {
+  if (question === null) await db.runAsync('DELETE FROM research_question');
+  else await db.runAsync('INSERT OR REPLACE INTO research_question (id, question) VALUES (1, ?)', question);
+}
 
 export const questionRepo = {
   async get(): Promise<string | null> {
@@ -484,11 +519,18 @@ export const questionRepo = {
     return row?.question ?? null;
   },
   async set(question: string | null): Promise<void> {
-    const db = await getDb();
-    if (question === null) await db.runAsync('DELETE FROM research_question');
-    else await db.runAsync('INSERT OR REPLACE INTO research_question (id, question) VALUES (1, ?)', question);
+    await writeQuestion(await getDb(), question);
   },
 };
+
+export async function writeProfile(db: Writer, p: UserProfile): Promise<void> {
+  await db.runAsync(
+    'INSERT OR REPLACE INTO user_profile (id, goals_json, habits_json, created_at_utc) VALUES (1, ?, ?, ?)',
+    JSON.stringify(p.goals),
+    JSON.stringify(p.habits),
+    p.createdAtUtc,
+  );
+}
 
 export const profileRepo = {
   async get(): Promise<UserProfile | null> {
@@ -504,13 +546,7 @@ export const profileRepo = {
     };
   },
   async save(p: UserProfile): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      'INSERT OR REPLACE INTO user_profile (id, goals_json, habits_json, created_at_utc) VALUES (1, ?, ?, ?)',
-      JSON.stringify(p.goals),
-      JSON.stringify(p.habits),
-      p.createdAtUtc,
-    );
+    await writeProfile(await getDb(), p);
   },
 };
 
@@ -547,6 +583,8 @@ export async function exportAll(): Promise<Record<string, unknown>> {
   return {
     format: 'mindindex-export',
     formatVersion: 1,
+    /** Local schema the file was written from. Older files lack it. */
+    schemaVersion: SCHEMA_VERSION,
     profile: await profileRepo.get(),
     researchQuestion: await questionRepo.get(),
     sessions: sessions.map((s) => ({ ...s, trials: bySession.get(s.id) ?? [] })),

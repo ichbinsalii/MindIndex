@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Restore from a file (Profile → Privacy and data). Choose a MindIndex JSON export, see what is in
+  it and what is on the device, optionally export the current data first, then replace. One
+  transaction: a bad file or a failed write changes nothing. Demo data and this device's consent
+  choices are kept; demo mode turns off afterwards. New exports also record `schemaVersion`.
+
 - Personal report as a PDF (Profile → Privacy and data): a summary, the last 28 days of task
   results and logs with missed days left as dashes, this week against the last, early
   observations and tested patterns with their caveats, and how to read it. Personal data only,
