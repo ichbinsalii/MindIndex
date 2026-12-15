@@ -50,6 +50,10 @@ export const tr: Dictionary = {
     noValue: 'bugün sonuç yok',
   },
   common: {
+    howItWorks: 'Nasıl çalışır?',
+    details: 'Ayrıntılar',
+    showMore: 'Daha fazla göster',
+    showLess: 'Daha az göster',
     continue: 'Devam',
     decrease: '{label} azalt',
     increase: '{label} artır',
@@ -124,31 +128,27 @@ export const tr: Dictionary = {
     privacyLine: 'Senkronizasyonu açmadığın sürece her şey bu cihazda kalır.',
   },
   today: {
-    taskCalibrating: '{m} kullanılabilir günden {n}',
-    lastResult: 'son: {date}',
+    latestResult: 'Son ölçüm',
     greetingMorning: 'Günaydın',
     greetingAfternoon: 'İyi günler',
     greetingEvening: 'İyi akşamlar',
     indexLabel: 'MindIndex',
     indexCaption: '100 senin referans düzeyin. 10 puan, günden güne tipik bir dalgalanma kadardır.',
-    learning: 'Bazı görevler alıştırma yaptıkça hâlâ kolaylaşıyordu; bu yüzden oradaki değişimin bir kısmı göreve alışmayı yansıtıyor olabilir. Ayrıntılar her görevin sayfasında.',
+
     calibrationDays: '{done} / {total} gün',
     establishing: 'Kişisel referans düzeyin oluşturuluyor',
-    establishingBody: 'MindIndex’in görünmesi için farklı günlerde {n} oturum daha gerekiyor.',
+
     provisional: 'Geçici referans düzeyi',
     provisionalBody: 'Referans düzeyin henüz oturuyor ({n} / {m} oturum). Bugünkü sayıyı temkinli yorumla.',
     notYetToday: 'Bugün henüz oturum yok',
     ctaDaily: 'Günlük ölçümü başlat',
     ctaDailyMeta: '4 görev · yaklaşık 4 dk',
-    doneToday: 'Bugünkü ölçüm tamam',
-    doneTodayBody: 'Trendlerde her günün yalnızca ilk günlük ölçümü ya da tam değerlendirmesi sayılır. Yarın yine bekleriz.',
+    doneToday: 'Bugünkü ölçüm tamamlandı.',
     domains: 'Göreve göre',
-    week: 'Son 7 gün',
-    lifestyle: 'Bugünkü kayıt',
     lifestyleEmpty: 'Bugün için kayıt yok.',
     lifestyleCta: 'Gününü kaydet',
     quality: 'Ölçüm',
-    insight: 'İzlenecek örüntü',
+
     bands: {
       above_usual: 'Her zamankinin üstünde',
       within_usual: 'Olağan aralığında',
@@ -182,13 +182,12 @@ export const tr: Dictionary = {
   assess: {
     title: 'Ölç',
     dailyTitle: 'Günlük ölçüm',
-    dailyBody: 'Dört görevin kısa sürümleri. Referans düzeyini oluşturan ölçüm bu.',
     fullTitle: 'Tam değerlendirme',
-    fullBody: 'Daha çok deneme içeren uzun sürümler. Daha istikrarlı sayılar, yaklaşık 9 dakika.',
+    fullBody: '4 görev · yaklaşık 9 dk',
     singleTitle: 'Tekli görevler',
-    singleBody: 'Tek bir görevle alıştırma yap ya da onu dene. Tekli görev turları alıştırmadır: sonucu görürsün ama referans düzeyine ya da trendlere hiç sayılmaz.',
-    doneTodayNote: 'Bugünkü ölçüm tamamlandı. Ek turlar kaydedilir ama trendlerini değiştirmez.',
-    tips: 'Başlamadan önce',
+    singleBody: 'Tekli görevler referans düzeyine, trendlere veya MindIndex’e katılmaz.',
+    doneTodayNote: 'Bugün yalnızca ilk günlük ölçüm veya tam değerlendirme sayılır.',
+    tips: 'Ölçüm ipuçları',
     tip1: 'Sessiz bir yer, bildirimler kapalı.',
     tip2: 'Her seferinde aynı eli ve duruşu kullan.',
     tip3: 'Bir şey seni bölerse o tur yalnızca sayılmaz.',
@@ -196,7 +195,7 @@ export const tr: Dictionary = {
   tasks: {
     reaction_time: {
       name: 'Tepki',
-      short: 'Alan yanar yanmaz dokun.',
+
       instructions:
         'Başparmağın hazır olsun. Alan, rastgele bir beklemeden sonra değişecek. Değiştiği anda herhangi bir yere dokun — öncesinde değil.',
       wait: 'Bekle…',
@@ -206,7 +205,7 @@ export const tr: Dictionary = {
     },
     sustained_attention: {
       name: 'Dikkat',
-      short: 'Dairede dokun. Karoda bekle.',
+
       instructions:
         'Şekiller tek tek belirir. Her dolu dairede dokun. İçi boş bir karo gördüğünde hiçbir şey yapma. Hızlı ama doğru ol.',
       goLabel: 'Daire: dokun',
@@ -215,7 +214,7 @@ export const tr: Dictionary = {
     },
     working_memory_nback: {
       name: 'Çalışma belleği',
-      short: 'Bu harf iki öncekiyle aynı mı?',
+
       instructions:
         'Harfler tek tek belirir. Harf, iki adım önce gösterilenle aynıysa “Eşleşme” düğmesine dokun. Değilse hiçbir şey yapma.',
       match: 'Eşleşme',
@@ -223,7 +222,7 @@ export const tr: Dictionary = {
     },
     symbol_match: {
       name: 'İşlem hızı',
-      short: 'Çift, anahtara uyuyor mu?',
+
       instructions:
         'Anahtar, her simgeye hangi sayının ait olduğunu gösterir. Altındaki her çift için anahtara uyup uymadığına hızlıca karar ver.',
       yes: 'Uyuyor',
@@ -259,12 +258,11 @@ export const tr: Dictionary = {
     batteryDone: 'Oturum tamamlandı',
   },
   result: {
-    practiceNote: 'Alıştırma turu. Sonucun aşağıda, ama alıştırmalar referans düzeyine, trendlere ya da MindIndex’e hiç sayılmaz.',
-    calibratingWhat: 'Her görevin yeterli kullanılabilir günü olana kadar bunlar puan değil, ham sonuçlarındır. Kendi olağanınla karşılaştırma bundan sonra başlar.',
-    countsToward: 'Referans düzeyine sayıldı: {m} kullanılabilir günden {n}.',
+    practiceNote: 'Alıştırma · puanlanmaz',
+    calibratingWhat: 'Referans düzeyin oluşturuluyor. Bunlar ham sonuçların.',
     unavailable: 'Kayıtlarında bu oturum bulunamadı.',
     title: 'Oturum özeti',
-    calibratingNote: 'Referans düzeyin için {m} oturumdan {n}. oturum.',
+
     vsBaseline: 'referans düzeyine göre',
     invalidTask: 'Puanlanmadı',
     invalidReason: {
@@ -286,9 +284,7 @@ export const tr: Dictionary = {
       no_scored_trials: 'Hiç deneme tamamlanmadı.',
       default: 'Bu tur ölçüm ölçütlerini karşılamadı.',
     },
-    notPenalised: 'Puanlanmayan turlar sonuçlarını asla düşürmez.',
-    logPrompt: 'Bugünkü uyku ve ekran süreni eklemek ister misin?',
-    logCta: 'Gününü kaydet',
+    notPenalised: 'Puanlanmayan turlar sonuçlarını düşürmez.',
     finish: 'Tamam',
   },
   history: {
@@ -431,26 +427,23 @@ export const tr: Dictionary = {
   rhythm: {
     wakeTime: 'Genelde uyandığın saat',
     wakeUnset: 'Seçilmedi',
-    sameTime:
-      'Herkes için tek bir en iyi saat yok. En önemlisi her gün aynı saatte ölçmek.',
-    suggest:
-      'Önerilen ölçüm saati: {time}. Bu, uyandıktan 1–3 saat sonrası: uyku mahmurluğu geçmiş, öğleden sonraki düşüş henüz başlamamış olur. Aynı saatte kaldığın sürece başka bir saat de olur.',
+    sameTime: 'Her gün benzer bir saat seç.',
+    suggest: 'Önerilen saat · {time}',
     useSuggested: '{time} kullan',
     testReminder: 'Ölçüm hatırlatıcısı',
-    testReminderBody: 'Her gün aynı saatte. Seri yok, baskı yok.',
+
     eveningReminder: 'Akşam kaydı',
-    eveningReminderBody: 'Ekran, stres ve odaklanma için kısa bir not.',
+
     weeklyReminder: 'Haftalık özet',
-    weeklyReminderBody: 'Özetlenecek bir haftan varsa pazartesi saat 09.00’da.',
+    weeklyReminderBody: 'Pazartesi 09.00 · özet varsa',
     checkInTitle: 'Bugün nasılsın?',
-    checkInBody: 'İki dokunuş. Bugünü kendi başına puanla; dünle karşılaştırmayı uygulama yapar.',
+
     compare: {
       energy: { higher: 'Enerjin dünden yüksek.', lower: 'Enerjin dünden düşük.', same: 'Enerjin dünle aynı.' },
       mood: { higher: 'Ruh hâlin dünden iyi.', lower: 'Ruh hâlin dünden düşük.', same: 'Ruh hâlin dünle aynı.' },
     },
     saved: 'Bugün için kaydedildi.',
-    oneDay: 'Tek bir gün tek başına çok şey söylemez. Haftalık eğilime bak.',
-    addSleep: 'Dün geceki uykunu ekle',
+
     progressEarlyTitle: 'İlk gözlemin',
     progressEarly:
       'Örüntüler için en az bir haftalık veri gerekiyor. Tek bir gün çok şey söylemez; asıl fark haftalar içinde görünür.',
@@ -610,7 +603,7 @@ export const tr: Dictionary = {
     resultNote: 'Bu turdan önce şunu belirtmiştin: {items}.',
     resultFocus: { focused: 'odaklı', some: 'biraz odaklı', distracted: 'dikkatin dağınık' },
     resultSetting: { quiet: 'ortam sessiz', some: 'biraz gürültü', noisy: 'ortam gürültülü' },
-    resultCaveat: 'Yalnızca bağlam; puanlar düzeltilmez.',
+
   },
   walkthrough: {
     title: 'Süresiz örnek',
@@ -692,8 +685,7 @@ export const tr: Dictionary = {
     tryIt: 'Deney olarak dene',
     evidence: { strong: 'Kanıt güçlü', moderate: 'Kanıt orta', limited: 'Kanıt sınırlı', mixed: 'Kanıt karışık' },
     refs: 'Kaynaklar: {list}',
-    suggestion: 'Son {m} puanlı günün {n} gününde sonuçların olağan aralığının altındaydı.',
-    suggestionCta: 'Rehber: {domain} sonuçlarını neler oynatabilir',
+
     insightsRow: 'Sonuçları neler oynatabilir',
     insightsRowDetail: 'Her görev için kanıta dayalı bir rehber',
     openSource: '{name} kaynağını aç',
@@ -708,7 +700,7 @@ export const tr: Dictionary = {
     days_30: '30 ölçüm günü',
     days_100: '100 ölçüm günü',
     note: 'Art arda değil, toplam olarak sayılır. Ara vermek hiçbir şeyi sıfırlamaz.',
-    todayNote: 'Bugün ulaştığın: {name}.',
+
   },
   week: {
     title: 'Haftan',
@@ -728,20 +720,16 @@ export const tr: Dictionary = {
     noDays: 'Puanlanmış gün yok',
     logged: 'Kaydedilen gün',
     empty: 'Bu hafta ölçüm veya kayıt yok. Ara vermek sorun değil.',
-    review: 'Haftalık özet',
-    calibrationProgress: 'Referans düzeyin oluşturuluyor · {done} / {total} gün',
+
     calibrationAtEnd: 'Bu haftanın sonundaki referans düzeyi ilerlemen.',
     calibrationSoFar: 'Bu hafta şu ana kadarki referans düzeyi ilerlemen.',
-    activityDetail: '{n} gün ölçüm · {l} gün kayıt',
+
     note: 'Bir hafta, tek bir günden fazlasını söyler; yine de bir aydan azını.',
-    todayRow: 'Geçen hafta',
-    todayRowDetail: '{n} gün ölçüm · tipik MindIndex {m}',
-    todayRowDetailNoIndex: '{n} gün ölçüm',
+
     trendsRow: 'Haftalık özetler',
   },
   timeOfDay: {
-    unusualShort: 'Farklı bir saatte',
-    unusual: 'Bu görevi yaklaşık {hour} saatinde yaptın; genelde {usual} civarında yapıyorsun. Günün saati sonuçlarda oynamaya yol açabilir, bu yüzden karşılaştırırken dikkatli ol.',
+    unusual: 'Bu ölçüm her zamankinden farklı bir saatte yapıldı.',
   },
   lifestyle: {
     more: 'Daha fazla ayrıntı ({n})',
@@ -790,9 +778,7 @@ export const tr: Dictionary = {
   },
   profile: {
     title: 'Profil',
-    guest: 'Misafir — bu cihazda saklanıyor',
-    account: 'Hesap',
-    accountBody: 'Giriş ve bulut senkronizasyonu bu sürümde henüz yok.',
+    guest: 'Verilerin bu cihazda saklanır.',
     appearance: 'Görünüm',
     themeSystem: 'Sistem',
     themeLight: 'Açık',
@@ -812,23 +798,22 @@ export const tr: Dictionary = {
     recalibrateConfirm: 'Yeni referans düzeyi başlat',
     privacy: 'Gizlilik ve veriler',
     export: 'Verilerimi dışa aktar',
-    exportBody: 'Şifrelenmemiş JSON dosyası, örnek veri modunda bile kendi kayıtlarını içerir. Yalnızca güvendiğin kişilerle paylaş.',
+    exportBody: 'Şifresiz JSON, örnek veri modunda bile kendi kayıtlarını içerir. Yalnızca güvendiğin kişilerle paylaş.',
     deleteAll: 'Bu cihazdaki tüm verileri sil',
     deleteAllBody: 'Her oturumu, kaydı ve tercihi kaldırır. Bu işlem geri alınamaz.',
     deleteConfirmTitle: 'Her şey silinsin mi?',
-    deleteConfirmBody: 'Bu cihazdaki tüm oturumlar, kayıtlar ve ayarlar kalıcı olarak kaldırılacak.',
+
     deleteConfirm: 'Kalıcı olarak sil',
     deleted: 'Tüm yerel veriler silindi.',
     analytics: 'Anonim kullanım istatistiklerini paylaş',
     analyticsBody: 'Varsayılan olarak kapalı. Sonuçları veya kayıtları asla içermez.',
     demo: 'Örnek verileri göster',
-    demoBody: 'Etiketli bir örnek veri setiyle keşfet. Senin verilerine dokunulmaz.',
+    demoBody: 'Örnek veriler kendi kayıtlarından ayrıdır.',
     about: 'Hakkında',
     science: 'Ölçüm nasıl çalışır',
     limits: 'Sınırlılıklar',
     version: 'Sürüm {v} · puanlama {s}',
-    subscription: 'Premium',
-    subscriptionBody: 'Bu sürümde ödeme etkin değil.',
+
   },
   report: {
     lang: 'tr',
@@ -864,7 +849,7 @@ export const tr: Dictionary = {
     method3: 'Sonuçlar cihaza, günün saatine ve alıştırmaya bağlıdır. Tek günlere temkinle bak, birkaç haftalık yöne odaklan.',
     footer: 'MindIndex · puanlama {version} · toplam {sessions} oturum',
     exportPdf: 'Raporu dışa aktar (PDF)',
-    exportPdfHint: 'Son 28 gününün saklayabileceğin ya da yazdırabileceğin okunaklı özeti.',
+    exportPdfHint: 'Son 28 gün',
     exportJson: 'Ham verileri dışa aktar (JSON)',
     noData: 'Rapora koyacak bir şey henüz yok. Önce bir ölçüm tamamla ya da bir gün kaydet.',
     col: {
@@ -879,7 +864,7 @@ export const tr: Dictionary = {
   },
   restore: {
     title: 'Dosyadan geri yükle',
-    rowHint: 'Kayıtlarını bir MindIndex JSON dışa aktarma dosyasından geri getir; örneğin yeni bir telefonda.',
+
     intro: 'Bir MindIndex JSON dışa aktarma dosyası seç. Hiçbir şey değişmeden önce içinde ne olduğunu göreceksin.',
     pick: 'Dosya seç',
     pickAnother: 'Başka bir dosya seç',

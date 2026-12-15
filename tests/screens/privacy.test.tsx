@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactElement } from 'react';
 
+import Assess from '@/app/(tabs)/assess';
+import Today from '@/app/(tabs)/today';
 import Assessment from '@/app/assessment/[mode]';
 import NewExperiment from '@/app/experiments/new';
 import LifestyleScreen from '@/app/lifestyle';
@@ -10,6 +12,7 @@ import Result from '@/app/result/[batteryId]';
 import GuideDomain from '@/app/guide/[domain]';
 import TaskDetail from '@/app/task/[id]';
 import { guide } from '@/content/guide';
+import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { buildAssociations } from '@/features/analytics/associations';
@@ -21,8 +24,10 @@ import { getDb } from '@/services/database/db';
 import { baselineEventsRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
 
 const mockDemo = generateDemo('2026-12-14');
-const mockAnalytics = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
-const mockPatterns = buildAssociations(mockAnalytics, mockDemo.logs);
+const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
+const mockPatterns = buildAssociations(mockCalibrated, mockDemo.logs);
+let mockAnalytics = mockCalibrated;
+let mockPersonalSessions: typeof mockDemo.sessions = [];
 let mockParams: Record<string, string>;
 let mockIsDemo: boolean;
 
@@ -35,8 +40,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/features/data/hooks', () => ({
-  useSessions: () => ({ data: mockIsDemo ? mockDemo.sessions : [] }),
-  useAnalytics: () => ({ data: mockAnalytics }),
+  useSessions: () => ({ data: mockIsDemo ? mockDemo.sessions : mockPersonalSessions }),
+  useAnalytics: () => ({ data: mockAnalytics, refetch: jest.fn() }),
+  useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
+  useExperiments: () => ({ data: [] }),
+  useExperimentDays: () => ({ data: [] }),
   useAssociations: () => mockIsDemo ? mockPatterns : undefined,
 }));
 jest.mock('@/stores/preferences', () => ({
@@ -59,6 +67,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockIsDemo = false;
+  mockAnalytics = mockCalibrated;
+  mockPersonalSessions = [];
   setLanguage('en');
 });
 
@@ -81,6 +91,13 @@ it.each(['daily', 'full'])('%s pre-check is optional and reveals the first task 
   await show(<Assessment />);
   expect(screen.getByText(t('check.title'))).toBeTruthy();
   expect(screen.queryByText(t('tasks.reaction_time.name'), { exact: false })).toBeNull();
+  expect(screen.queryByText(t('assess.tip1'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('assess.tips'), expanded: false }));
+  expect(screen.getByText(t('assess.tip1'))).toBeTruthy();
+  expect(screen.getByText(t('assess.tip2'))).toBeTruthy();
+  expect(screen.getByText(t('assess.tip3'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('assess.tips'), expanded: true }));
+  expect(screen.queryByText(t('assess.tip1'))).toBeNull();
   await fireEvent.press(screen.getByText(t('check.focusOptions.focused')));
   await fireEvent.press(screen.getByText(t('check.skip')));
   expect(runChecksRepo.save).not.toHaveBeenCalled();
@@ -132,16 +149,25 @@ it('does not fetch personal recalibration dates while viewing the demo', async (
   expect(baselineEventsRepo.list).not.toHaveBeenCalled();
 });
 
-it.each([true, false])('shows the daily index only on the matching run (matches: %s)', async (matches) => {
+it.each([true, false])('keeps the daily index off Result and limits bands to matching runs (matches: %s)', async (matches) => {
   expect(mockAnalytics.todayComposite?.status).toBe('ok');
   const batteryId = matches ? 'demo-2026-12-14' : mockDemo.sessions[0]!.batteryId!;
   mockParams = { batteryId };
   const rows = mockDemo.sessions.filter((s) => s.batteryId === batteryId).map((s) => ({ ...s, isDemo: false }));
   jest.mocked(sessionsRepo.byBattery).mockResolvedValueOnce(rows);
-  jest.mocked(runChecksRepo.get).mockResolvedValueOnce(null);
   await show(<Result />);
   expect(await screen.findByText(t('tasks.batteryDone'))).toBeTruthy();
-  expect(!!screen.queryByText(t('today.indexLabel'))).toBe(matches);
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
+  expect(screen.queryByText(t('today.lifestyleCta'))).toBeNull();
+  expect(screen.getByText(t('result.finish'))).toBeTruthy();
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+  expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
+  expect(sessionsRepo.get).not.toHaveBeenCalled();
+  const bands = (['above_usual', 'within_usual', 'below_usual'] as const)
+    .flatMap((band) => screen.queryAllByText(t(`today.bands.${band}`)));
+  if (matches) expect(bands.length).toBeGreaterThan(0);
+  else expect(bands).toHaveLength(0);
 });
 
 it('returns an empty state for an unavailable result instead of presenting a score', async () => {
@@ -199,6 +225,118 @@ it('marks Profile milestones as examples and shows cumulative days', async () =>
   mockIsDemo = true;
   await show(<MilestonesSection />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  expect(screen.queryByText(t('milestones.days_30'))).toBeNull();
+  expect(screen.queryByText(t('milestones.note'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('milestones.title'), expanded: false }));
   expect(screen.getByText(t('milestones.days_30'))).toBeTruthy();
   expect(screen.queryByText(t('milestones.days_100'))).toBeNull();
+  expect(screen.getByText(t('milestones.note'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('milestones.title'), expanded: true }));
+  expect(screen.queryByText(t('milestones.days_30'))).toBeNull();
+  expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+});
+
+it('shows the baseline tally and links to the latest personal assessment without exposing a score', async () => {
+  const first = mockDemo.sessions[0]!;
+  mockPersonalSessions = mockDemo.sessions
+    .filter((s) => s.batteryId === first.batteryId)
+    .map((s) => ({ ...s, isDemo: false }));
+  mockAnalytics = buildAnalytics(mockPersonalSessions, first.localDate, []);
+  expect(mockAnalytics.overallBaselineStatus).toBe('calibrating');
+  await show(<Today />);
+  expect(screen.getByText(t('today.establishing'))).toBeTruthy();
+  expect(screen.getByText(t('today.calibrationDays', {
+    done: mockAnalytics.calibrationDone,
+    total: mockAnalytics.calibrationRequired,
+  }), { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.getAllByText(t('today.lifestyleCta'))).toHaveLength(1);
+  expect(screen.getByText(t('rhythm.checkInTitle'))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t('today.latestResult')));
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/result/[batteryId]',
+    params: { batteryId: first.batteryId },
+  });
+});
+
+it('keeps task charts reachable from a closed task list on Today', async () => {
+  mockIsDemo = true;
+  await show(<Today />);
+  expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  expect(screen.queryByText(t('today.latestResult'))).toBeNull();
+  expect(screen.queryByText(t('rhythm.checkInTitle'))).toBeNull();
+  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
+  expect(screen.queryByText(t('domains.reaction'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('today.domains'), expanded: false }));
+  await fireEvent.press(screen.getByText(t('domains.reaction')));
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/task/[id]',
+    params: { id: 'reaction_time' },
+  });
+  expect(sessionsRepo.get).not.toHaveBeenCalled();
+  expect(sessionsRepo.byBattery).not.toHaveBeenCalled();
+});
+
+it('keeps Assess compact and explains single-task eligibility before practice', async () => {
+  await show(<Assess />);
+  expect(screen.getByText(t('today.ctaDailyMeta'))).toBeTruthy();
+  expect(screen.getByText(t('assess.fullBody'))).toBeTruthy();
+  expect(screen.getByText(t('assess.singleBody'))).toBeTruthy();
+  expect(screen.queryByText(t('assess.tips'))).toBeNull();
+  expect(screen.queryByText(t('assess.tip1'))).toBeNull();
+  for (const id of BATTERY_ORDER) {
+    expect(screen.getByText(t(`tasks.${id}.name`))).toBeTruthy();
+  }
+  await fireEvent.press(screen.getByText(t('tasks.reaction_time.name')));
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/assessment/[mode]',
+    params: { mode: 'single', task: 'reaction_time' },
+  });
+});
+
+it('keeps practice unscored and measurement anatomy closed on Result', async () => {
+  const session = {
+    ...mockDemo.sessions[0]!,
+    id: 'practice-example',
+    mode: 'single' as const,
+    batteryId: null,
+    isDemo: false,
+  };
+  mockParams = { batteryId: `session:${session.id}` };
+  jest.mocked(sessionsRepo.get).mockResolvedValueOnce(session);
+  await show(<Result />);
+  expect(await screen.findByText(t('result.practiceNote'))).toBeTruthy();
+  expect(screen.queryByText(t('result.calibratingWhat'))).toBeNull();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.getByRole('button', {
+    name: `${t('anatomy.title')} · ${t(`tasks.${session.assessmentId}.name`)}`,
+    expanded: false,
+  })).toBeTruthy();
+  expect(sessionsRepo.get).toHaveBeenCalledTimes(1);
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it('labels calibration results as raw and never presents a current score', async () => {
+  const first = mockDemo.sessions[0]!;
+  const rows = mockDemo.sessions
+    .filter((s) => s.batteryId === first.batteryId)
+    .map((s) => ({ ...s, isDemo: false }));
+  mockAnalytics = buildAnalytics(rows, first.localDate, []);
+  mockParams = { batteryId: first.batteryId! };
+  jest.mocked(sessionsRepo.byBattery).mockResolvedValueOnce(rows);
+  await show(<Result />);
+  expect(await screen.findByText(t('result.calibratingWhat'))).toBeTruthy();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(t('result.practiceNote'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
+  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
+  expect(sessionsRepo.get).not.toHaveBeenCalled();
 });

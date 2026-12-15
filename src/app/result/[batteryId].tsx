@@ -9,8 +9,7 @@ import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
 import { useAnalytics } from '@/features/data/hooks';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
-import { runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
-import { formatHour } from '@/utils/time';
+import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
 
 const REASONS = [
   'interrupted',
@@ -49,11 +48,7 @@ function ResultContent() {
       return sessionsRepo.byBattery(batteryId);
     },
   });
-  const check = useQuery({
-    queryKey: ['runCheck', batteryId],
-    queryFn: () => runChecksRepo.get(batteryId),
-    enabled: !!batteryId && !batteryId.startsWith('session:'),
-  });
+
   const { data: a, isError, refetch } = useAnalytics();
   const close = () => router.replace('/(tabs)/today');
 
@@ -79,11 +74,10 @@ function ResultContent() {
   // A practice run never counts, so it must not read as calibration progress or an index.
   const practice = sessions.every((s) => !isEligibleForTrend(s));
   const calibrating = a.overallBaselineStatus === 'calibrating';
-  // Avoid attributing an earlier battery's index to a repeat, single task or historical link.
+  // Current comparisons belong only to the matching battery and session.
   const belongsToRun = !practice && !batteryId.startsWith('session:') && Object.values(a.tasks).every((task) =>
     !task.todayScore || task.todaySession?.batteryId === batteryId,
   );
-  const composite = belongsToRun ? a.todayComposite : null;
 
   return (
     <Screen title={t('tasks.batteryDone')}>
@@ -92,24 +86,9 @@ function ResultContent() {
           {t('result.practiceNote')}
         </Text>
       ) : calibrating ? (
-        <View style={{ gap: space.xs }}>
-          <Text variant="body" tone="secondary">
-            {t('result.calibratingNote', { n: a.calibrationDone, m: a.calibrationRequired })}
-          </Text>
-          <Text variant="bodySm" tone="secondary">
-            {t('result.calibratingWhat')}
-          </Text>
-        </View>
-      ) : composite?.status === 'ok' ? (
-        <View>
-          <Text variant="label" tone="secondary">
-            {t('today.indexLabel')}
-          </Text>
-          <Text variant="figure">{composite.index}</Text>
-          <Text variant="caption" tone="tertiary">
-            {t('today.indexCaption')}
-          </Text>
-        </View>
+        <Text variant="bodySm" tone="secondary">
+          {t('result.calibratingWhat')}
+        </Text>
       ) : null}
 
       <Section title={t('result.title')}>
@@ -117,7 +96,7 @@ function ResultContent() {
           const scored = s.status === 'completed';
           const v = s.metrics[TASK_SCORING[s.assessmentId].primaryMetric];
           const task = a.tasks[s.assessmentId];
-          const isTodaysScored = task.todaySession?.id === s.id;
+          const isTodaysScored = !practice && isEligibleForTrend(s) && task.todaySession?.id === s.id;
           const reason = s.invalidReasons[0] ?? s.status;
           const reasonKey = (REASONS as readonly string[]).includes(reason) ? (reason as (typeof REASONS)[number]) : 'default';
           return (
@@ -131,11 +110,8 @@ function ResultContent() {
                   </Text>
                 </View>
                 {scored ? (
-                  isTodaysScored && task.baseline.status === 'calibrating' ? (
-                    <Text variant="bodySm" tone="secondary">
-                      {t('result.countsToward', { n: Math.min(task.baseline.validSessions, task.baseline.required), m: task.baseline.required })}
-                    </Text>
-                  ) : isTodaysScored && task.todayScore ? (
+                  !calibrating && belongsToRun && isTodaysScored &&
+                  task.baseline.status !== 'calibrating' && task.todayState !== 'calibrating' && task.todayScore ? (
                     <Text variant="bodySm" tone="secondary">
                       {t(`today.bands.${task.todayScore.band}`)}
                     </Text>
@@ -148,10 +124,7 @@ function ResultContent() {
                 {s.quality === 'limited' ? <Tag label={t('quality.limited')} /> : null}
                 {isTodaysScored && task.todayTimeOfDay?.status === 'ok' && task.todayTimeOfDay.unusual ? (
                   <Text variant="caption" tone="tertiary">
-                    {t('timeOfDay.unusual', {
-                      hour: formatHour(task.todayTimeOfDay.hour),
-                      usual: formatHour(task.todayTimeOfDay.typicalHour),
-                    })}
+                    {t('timeOfDay.unusual')}
                   </Text>
                 ) : null}
                 <MeasurementAnatomy session={s} />
@@ -164,31 +137,10 @@ function ResultContent() {
             {t('result.notPenalised')}
           </Text>
         ) : null}
-        {check.data && (check.data.focus || check.data.setting) ? (
-          <View style={{ marginTop: space.sm, gap: 2 }}>
-            <Text variant="bodySm" tone="secondary">
-              {t('check.resultNote', {
-                items: [
-                  check.data.focus ? t(`check.resultFocus.${check.data.focus}`) : null,
-                  check.data.setting ? t(`check.resultSetting.${check.data.setting}`) : null,
-                ]
-                  .filter(Boolean)
-                  .join(', '),
-              })}
-            </Text>
-            <Text variant="caption" tone="tertiary">
-              {t('check.resultCaveat')}
-            </Text>
-          </View>
-        ) : null}
+
       </Section>
 
-      <Section title={t('result.logPrompt')}>
-        <View style={{ gap: space.xs, paddingTop: space.xs }}>
-          <Button kind="secondary" label={t('result.logCta')} onPress={() => router.push('/lifestyle')} />
-          <Button label={t('result.finish')} onPress={close} />
-        </View>
-      </Section>
+      <Button label={t('result.finish')} onPress={close} style={{ marginTop: space.lg }} />
     </Screen>
   );
 }

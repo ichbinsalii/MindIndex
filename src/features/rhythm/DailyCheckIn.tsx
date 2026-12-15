@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, Section, Text, minTarget, radius, space, useTheme } from '@/design-system';
+import { Section, Text, minTarget, radius, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { lifestyleRepo } from '@/services/database/repositories';
@@ -51,31 +51,17 @@ export function DailyCheckIn({
 
   return (
     <Section title={t('rhythm.checkInTitle')}>
-      {!complete ? (
-        <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.xs }}>
-          {t('rhythm.checkInBody')}
-        </Text>
-      ) : null}
+
       {CHECK_IN_KEYS.map((k) => (
         <RatingRow key={k} label={t(`lifestyle.${k}`)} value={todayLog?.[k] ?? null} onRate={(v) => void rate(k, v)} />
       ))}
       {complete ? (
         <View style={{ gap: 2, paddingTop: space.xs }} accessibilityLiveRegion="polite">
           <Text variant="bodySm">{comparisons.length ? comparisons.join(' ') : t('rhythm.saved')}</Text>
-          <Text variant="caption" tone="tertiary">
-            {t('rhythm.oneDay')}
-          </Text>
+
         </View>
       ) : null}
-      {complete && todayLog?.sleepHours == null ? (
-        <Button
-          kind="quiet"
-          block={false}
-          label={t('rhythm.addSleep')}
-          onPress={() => router.push('/lifestyle')}
-          style={{ marginTop: space.xs, alignSelf: 'flex-start' }}
-        />
-      ) : null}
+
       {failed ? (
         <Text variant="bodySm" tone="secondary" accessibilityLiveRegion="polite">
           {t('common.errorBody')}

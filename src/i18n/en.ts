@@ -48,6 +48,10 @@ export const en = {
     noValue: 'no result today',
   },
   common: {
+    howItWorks: 'How it works',
+    details: 'Details',
+    showMore: 'Show more',
+    showLess: 'Show less',
     continue: 'Continue',
     decrease: 'Decrease {label}',
     increase: 'Increase {label}',
@@ -122,31 +126,27 @@ export const en = {
     privacyLine: 'Everything stays on this device unless you turn on sync.',
   },
   today: {
-    taskCalibrating: '{n} of {m} usable days',
-    lastResult: 'last {date}',
+    latestResult: 'Latest assessment',
     greetingMorning: 'Good morning',
     greetingAfternoon: 'Good afternoon',
     greetingEvening: 'Good evening',
     indexLabel: 'MindIndex',
     indexCaption: '100 is your baseline. 10 points is about one typical day-to-day swing.',
-    learning: 'Some tasks were still getting easier with practice, so part of a change there may reflect getting used to the task. Details are on each task.',
+
     calibrationDays: '{done} / {total} days',
     establishing: 'Establishing your baseline',
-    establishingBody: '{n} more sessions on separate days until MindIndex appears.',
+
     provisional: 'Provisional baseline',
     provisionalBody: 'Your baseline is still settling ({n} of {m} sessions). Treat today’s number loosely.',
     notYetToday: 'No session yet today',
     ctaDaily: 'Start daily check-in',
     ctaDailyMeta: '4 tasks · about 4 min',
-    doneToday: 'Today’s check-in is done',
-    doneTodayBody: 'Only your first daily check-in or full assessment each day counts toward trends. Come back tomorrow.',
+    doneToday: 'Today’s assessment is complete.',
     domains: 'By task',
-    week: 'Last 7 days',
-    lifestyle: 'Today’s log',
     lifestyleEmpty: 'Nothing logged today.',
     lifestyleCta: 'Log your day',
     quality: 'Measurement',
-    insight: 'Pattern to watch',
+
     bands: {
       above_usual: 'Above your usual',
       within_usual: 'Within your usual range',
@@ -180,13 +180,12 @@ export const en = {
   assess: {
     title: 'Assess',
     dailyTitle: 'Daily check-in',
-    dailyBody: 'Short versions of all four tasks. The one that builds your baseline.',
     fullTitle: 'Full assessment',
-    fullBody: 'Longer versions with more trials. Steadier numbers, about 9 minutes.',
+    fullBody: '4 tasks · about 9 min',
     singleTitle: 'Single tasks',
-    singleBody: 'Practise or try one task. Single-task runs are practice: you see the result, but it never counts toward your baseline or trends.',
-    doneTodayNote: 'Today’s check-in is complete. Extra runs are saved but don’t change your trends.',
-    tips: 'Before you start',
+    singleBody: 'Single tasks are excluded from your baseline, trends and MindIndex.',
+    doneTodayNote: 'Only today’s first daily or full assessment counts.',
+    tips: 'Measurement tips',
     tip1: 'Quiet place, notifications silenced.',
     tip2: 'Use the same hand and posture each time.',
     tip3: 'If something interrupts you, the run is simply not counted.',
@@ -194,7 +193,7 @@ export const en = {
   tasks: {
     reaction_time: {
       name: 'Reaction',
-      short: 'Tap as soon as the field lights up.',
+
       instructions:
         'Keep your thumb ready. The field will change after a random wait. Tap anywhere the moment it changes — not before.',
       wait: 'Wait…',
@@ -204,7 +203,7 @@ export const en = {
     },
     sustained_attention: {
       name: 'Attention',
-      short: 'Tap for circles. Hold back for diamonds.',
+
       instructions:
         'Shapes appear one at a time. Tap for every filled circle. Do nothing when you see an outlined diamond. Be quick, but accurate.',
       goLabel: 'Circle: tap',
@@ -213,7 +212,7 @@ export const en = {
     },
     working_memory_nback: {
       name: 'Working memory',
-      short: 'Is this letter the same as two back?',
+
       instructions:
         'Letters appear one by one. Tap “Match” when the letter is the same as the one shown two steps earlier. Otherwise, do nothing.',
       match: 'Match',
@@ -221,7 +220,7 @@ export const en = {
     },
     symbol_match: {
       name: 'Processing speed',
-      short: 'Does the pair follow the key?',
+
       instructions:
         'The key shows which number belongs to each symbol. For each pair below it, decide quickly whether it follows the key.',
       yes: 'Matches',
@@ -257,12 +256,11 @@ export const en = {
     batteryDone: 'Session complete',
   },
   result: {
-    practiceNote: 'Practice run. Your result is shown below, but practice never counts toward your baseline, trends or MindIndex.',
-    calibratingWhat: 'Until every task has enough usable days, these are your raw results, not scores. Comparisons with your own usual start after that.',
-    countsToward: 'Counts toward your baseline: {n} of {m} usable days.',
+    practiceNote: 'Practice · unscored',
+    calibratingWhat: 'Establishing your baseline. These are your raw results.',
     unavailable: 'This session is unavailable in your records.',
     title: 'Session summary',
-    calibratingNote: 'Session {n} of {m} toward your baseline.',
+
     vsBaseline: 'vs your baseline',
     invalidTask: 'Not scored',
     invalidReason: {
@@ -285,8 +283,7 @@ export const en = {
       default: 'This run did not meet the measurement criteria.',
     },
     notPenalised: 'Unscored runs never lower your results.',
-    logPrompt: 'Add today’s sleep and screen time?',
-    logCta: 'Log your day',
+
     finish: 'Done',
   },
   history: {
@@ -429,26 +426,23 @@ export const en = {
   rhythm: {
     wakeTime: 'Usual wake-up time',
     wakeUnset: 'Not set',
-    sameTime:
-      'There is no single best hour for everyone. What matters most is testing at the same time each day.',
-    suggest:
-      'Suggested test time: {time}. That is 1–3 hours after waking: past the early grogginess and before the afternoon dip. Any time works if you keep it the same.',
+    sameTime: 'Choose a similar time each day.',
+    suggest: 'Suggested time · {time}',
     useSuggested: 'Use {time}',
     testReminder: 'Test reminder',
-    testReminderBody: 'At the same time each day. No streaks, no pressure.',
+
     eveningReminder: 'Evening log',
-    eveningReminderBody: 'A short note on screens, stress and focus.',
+
     weeklyReminder: 'Weekly summary',
-    weeklyReminderBody: 'Monday at 09:00, when there is a week to review.',
+    weeklyReminderBody: 'Mondays at 09:00 when a review is available',
     checkInTitle: 'How are you today?',
-    checkInBody: 'Two taps. Rate today on its own; the app compares it with yesterday for you.',
+
     compare: {
       energy: { higher: 'Energy is higher than yesterday.', lower: 'Energy is lower than yesterday.', same: 'Energy is the same as yesterday.' },
       mood: { higher: 'Mood is better than yesterday.', lower: 'Mood is lower than yesterday.', same: 'Mood is the same as yesterday.' },
     },
     saved: 'Saved for today.',
-    oneDay: 'One day says little on its own. Look at the weekly trend.',
-    addSleep: 'Add last night’s sleep',
+
     progressEarlyTitle: 'Your first observation',
     progressEarly:
       'Patterns need at least a week of data. One day says little; the real difference shows over weeks.',
@@ -606,7 +600,7 @@ export const en = {
     resultNote: 'Before this run you noted: {items}.',
     resultFocus: { focused: 'feeling focused', some: 'somewhat focused', distracted: 'feeling distracted' },
     resultSetting: { quiet: 'quiet surroundings', some: 'some noise', noisy: 'noisy surroundings' },
-    resultCaveat: 'Context only. Scores are not adjusted.',
+
   },
   walkthrough: {
     title: 'Untimed example',
@@ -688,8 +682,7 @@ export const en = {
     tryIt: 'Try it as an experiment',
     evidence: { strong: 'Strong evidence', moderate: 'Moderate evidence', limited: 'Limited evidence', mixed: 'Mixed evidence' },
     refs: 'Sources: {list}',
-    suggestion: 'Results were below your usual on {n} of the last {m} scored days.',
-    suggestionCta: 'What can move {domain} results',
+
     insightsRow: 'What can move results',
     insightsRowDetail: 'A guide to each task, with the evidence behind it',
     openSource: 'Open {name}',
@@ -704,7 +697,7 @@ export const en = {
     days_30: '30 check-in days',
     days_100: '100 check-in days',
     note: 'Counted in total, not in a row. Breaks never reset anything.',
-    todayNote: 'Reached today: {name}.',
+
   },
   week: {
     title: 'Your week',
@@ -724,20 +717,16 @@ export const en = {
     noDays: 'No scored days',
     logged: 'Days logged',
     empty: 'No check-ins or logs this week. Gaps are fine.',
-    review: 'Weekly review',
-    calibrationProgress: 'Establishing your baseline · {done} / {total} days',
+
     calibrationAtEnd: 'Your baseline progress at the end of this week.',
     calibrationSoFar: 'Your baseline progress so far this week.',
-    activityDetail: 'Check-in days: {n} · Days logged: {l}',
+
     note: 'A week says more than a single day, and still less than a month.',
-    todayRow: 'Last week',
-    todayRowDetail: '{n} check-in days · typical MindIndex {m}',
-    todayRowDetailNoIndex: '{n} check-in days',
+
     trendsRow: 'Weekly summaries',
   },
   timeOfDay: {
-    unusualShort: 'Different time of day',
-    unusual: 'Taken around {hour}; you usually do this task around {usual}. Time of day can move results, so compare with care.',
+    unusual: 'This assessment was taken at a different time than usual.',
   },
   lifestyle: {
     more: 'More details ({n})',
@@ -786,9 +775,7 @@ export const en = {
   },
   profile: {
     title: 'Profile',
-    guest: 'Guest — stored on this device',
-    account: 'Account',
-    accountBody: 'Sign-in and cloud sync are not available in this build yet.',
+    guest: 'Your data stays on this device.',
     appearance: 'Appearance',
     themeSystem: 'System',
     themeLight: 'Light',
@@ -808,23 +795,22 @@ export const en = {
     recalibrateConfirm: 'Start new baseline',
     privacy: 'Privacy & data',
     export: 'Export my data',
-    exportBody: 'This unencrypted JSON contains your personal records, even in demo mode. Share it only with someone you trust.',
+    exportBody: 'Unencrypted JSON contains your personal records, even in demo mode. Share only with people you trust.',
     deleteAll: 'Delete all data on this device',
     deleteAllBody: 'Removes every session, log and preference. This cannot be undone.',
     deleteConfirmTitle: 'Delete everything?',
-    deleteConfirmBody: 'All sessions, logs and settings on this device will be permanently removed.',
+
     deleteConfirm: 'Delete permanently',
     deleted: 'All local data deleted.',
     analytics: 'Share anonymous usage statistics',
     analyticsBody: 'Off by default. Never includes results or logs.',
     demo: 'Show demo data',
-    demoBody: 'Explore with a labelled sample dataset. Your data is untouched.',
+    demoBody: 'Sample data is separate from your records.',
     about: 'About',
     science: 'How measurement works',
     limits: 'Limitations',
     version: 'Version {v} · scoring {s}',
-    subscription: 'Premium',
-    subscriptionBody: 'Billing is not active in this build.',
+
   },
   report: {
     lang: 'en',
@@ -860,7 +846,7 @@ export const en = {
     method3: 'Results depend on the device, the time of day and practice. Treat single days with caution and look at the direction over several weeks.',
     footer: 'MindIndex · scoring {version} · {sessions} sessions in total',
     exportPdf: 'Export report (PDF)',
-    exportPdfHint: 'A readable summary of your last 28 days to keep or print.',
+    exportPdfHint: 'Last 28 days',
     exportJson: 'Export raw data (JSON)',
     noData: 'There is nothing to put in a report yet. Complete a test or log a day first.',
     col: {
@@ -875,7 +861,7 @@ export const en = {
   },
   restore: {
     title: 'Restore from a file',
-    rowHint: 'Bring back your records from a MindIndex JSON export, for example on a new phone.',
+
     intro: 'Choose a MindIndex JSON export. You will see what is in it before anything changes.',
     pick: 'Choose a file',
     pickAnother: 'Choose another file',

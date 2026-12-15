@@ -25,8 +25,14 @@ Claude's independent notes matched it on Today, Week, Profile, Result, task intr
 - Profile: keep reminder switches visible (they are controls), remove their descriptions; collapse
   milestones and daily-rhythm explanation.
 
+## Round 2 outcome
+Codex agreed with all three open points (one limitation line per findings list, standalone findings
+keep their own; one "Latest assessment" row on Today; reminder switches visible, descriptions removed).
+
 ## Slices
-1. `Disclosure` primitive · Today · Assess · Profile · Result (audit C1, C2, C5, C6; top-10 items 1–5).
+1. ✅ `Disclosure` primitive · Today · Assess · Profile · Result (audit C1, C2, C5, C6; top-10 items 1–5).
+   Also: pre-check tips fold renamed (it repeated the screen title), dead code from removed Today
+   blocks deleted (WeekStrip, ChoiceChips, formatHour). 529 tests, lint, knip clean; seen on web.
 2. Insights · Week (gets WeekOverWeek) · Trends legend · Lifestyle copy (C3, C4, C6).
 3. Experiments · Guide (index, domain, content files) · About · Onboarding · Restore copy (C7–C11),
    plus the onboarding privacy-line vs "no sync" inconsistency.

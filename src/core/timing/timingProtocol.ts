@@ -5,7 +5,7 @@ import type { SessionRecord, TrialRecord } from '../assessment-engine/types';
  * Engineering checks from docs/release/DEVICE_TIMING_PROTOCOL.md.
  * These are diagnostics only. They never determine a performance score.
  */
-export const TIMING_PROTOCOL = {
+const TIMING_PROTOCOL = {
   normalRuns: 5,
   minimumGoodRuns: 4,
   maximumLongFrameRatio: 0.05,
@@ -47,7 +47,7 @@ export interface SessionTimingCheck {
   reactionMedianMs: number | null;
 }
 
-export interface TimingSummary {
+interface TimingSummary {
   normalRunCount: number;
   normalBatteryIds: string[];
   frameMedianMinMs: number | null;

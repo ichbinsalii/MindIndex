@@ -26,9 +26,7 @@ export default function Assess() {
       <Divider />
       <View style={{ gap: space.xs, paddingTop: space.md }}>
         <Text variant="statement">{t('assess.dailyTitle')}</Text>
-        <Text variant="bodySm" tone="secondary">
-          {t('assess.dailyBody')}
-        </Text>
+
         {a?.dailyDoneToday ? (
           <Text variant="caption" tone="tertiary">
             {t('assess.doneTodayNote')}
@@ -43,11 +41,15 @@ export default function Assess() {
         />
       </View>
 
-      <Section title={t('assess.fullTitle')}>
-        <Text variant="bodySm" tone="secondary" style={{ marginBottom: space.sm }}>
-          {t('assess.fullBody')}
-        </Text>
-        <Button kind="secondary" label={t('assess.fullTitle')} onPress={() => start('full')} disabled={demo} />
+      <Section>
+        <Button
+          kind="secondary"
+          label={t('assess.fullTitle')}
+          meta={t('assess.fullBody')}
+          onPress={() => start('full')}
+          disabled={demo}
+          style={{ marginTop: space.md }}
+        />
       </Section>
 
       <Section title={t('assess.singleTitle')}>
@@ -60,25 +62,14 @@ export default function Assess() {
             <Row
               leading={<TaskMark id={id} />}
               label={t(`tasks.${id}.name`)}
-              detail={t(`tasks.${id}.short`)}
+
               onPress={demo ? undefined : () => start('single', id)}
             />
           </View>
         ))}
       </Section>
 
-      <Section title={t('assess.tips')}>
-        {(['tip1', 'tip2', 'tip3'] as const).map((k) => (
-          <View key={k} style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.xxs }}>
-            <Text variant="bodySm" tone="tertiary">
-              —
-            </Text>
-            <Text variant="bodySm" tone="secondary" style={{ flex: 1 }}>
-              {t(`assess.${k}`)}
-            </Text>
-          </View>
-        ))}
-      </Section>
+
     </Screen>
   );
 }

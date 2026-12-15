@@ -105,7 +105,7 @@ export default function Profile() {
       <Section title={t('profile.baseline')}>
         <Row
           label={t('profile.recalibrate')}
-          detail={t('profile.recalibrateBody')}
+
           onPress={busy || prefs.demoMode ? undefined : () => setConfirm('recalibrate')}
         />
       </Section>
@@ -121,7 +121,7 @@ export default function Profile() {
           detail={t('profile.exportBody')}
           onPress={busy ? undefined : () => void run(shareExport)}
         />
-        <Row label={t('restore.title')} detail={t('restore.rowHint')} onPress={busy ? undefined : () => router.push('/restore')} />
+        <Row label={t('restore.title')} onPress={busy ? undefined : () => router.push('/restore')} />
         {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
             contradict the store privacy declaration ("Data Not Collected"). Restore it together
             with the SDK (docs/PRIVACY.md §8). */}
@@ -133,23 +133,13 @@ export default function Profile() {
         />
         <Row
           label={t('profile.deleteAll')}
-          detail={t('profile.deleteAllBody')}
+
           tone="warning"
           onPress={busy ? undefined : () => setConfirm('delete')}
         />
       </Section>
 
-      <Section title={t('profile.account')}>
-        <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
-          {t('profile.accountBody')}
-        </Text>
-      </Section>
 
-      <Section title={t('profile.subscription')}>
-        <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
-          {t('profile.subscriptionBody')}
-        </Text>
-      </Section>
 
       <Section title={t('profile.about')}>
         <Row label={t('profile.science')} onPress={() => router.push('/about')} />
@@ -162,7 +152,7 @@ export default function Profile() {
         visible={confirm === 'delete'}
         destructive
         title={t('profile.deleteConfirmTitle')}
-        body={t('profile.deleteConfirmBody')}
+        body={t('profile.deleteAllBody')}
         confirmLabel={t('profile.deleteConfirm')}
         cancelLabel={t('common.cancel')}
         onCancel={() => setConfirm(null)}

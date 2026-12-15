@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Divider, Stepper, Text, ToggleRow, space } from '@/design-system';
+import { Button, Disclosure, Divider, Stepper, Text, ToggleRow, space } from '@/design-system';
 import { t } from '@/i18n';
 import { ensureReminderPermission, remindersSupported } from '@/services/notifications/reminders';
 import {
@@ -23,6 +23,11 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
   const [note, setNote] = useState<string | null>(null);
   const wake = prefs.wakeTime;
   const suggested = suggestTestTime(wake ?? DEFAULT_WAKE);
+  const explanation = (
+    <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.sm }}>
+      {wake === null ? t('rhythm.sameTime') : t('rhythm.suggest', { time: suggested })}
+    </Text>
+  );
 
   const enable = async (apply: () => void) => {
     setNote(null);
@@ -49,9 +54,9 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
         max={12 * 60}
         emptyLabel={t('rhythm.wakeUnset')}
       />
-      <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.sm }}>
-        {wake === null ? t('rhythm.sameTime') : t('rhythm.suggest', { time: suggested })}
-      </Text>
+      {showWeekly ? (
+        <Disclosure title={t('common.howItWorks')}>{explanation}</Disclosure>
+      ) : explanation}
       {wake !== null && prefs.reminders.enabled && prefs.reminders.time !== suggested ? (
         <View style={{ alignItems: 'flex-start', paddingBottom: space.sm }}>
           <Button
@@ -64,7 +69,7 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
       <Divider />
       <ReminderBlock
         label={t('rhythm.testReminder')}
-        detail={t('rhythm.testReminderBody')}
+
         value={prefs.reminders}
         onChange={prefs.setReminders}
         enable={enable}
@@ -72,7 +77,7 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
       <Divider />
       <ReminderBlock
         label={t('rhythm.eveningReminder')}
-        detail={t('rhythm.eveningReminderBody')}
+
         value={prefs.eveningReminder}
         onChange={prefs.setEveningReminder}
         enable={enable}
@@ -99,13 +104,11 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
 
 function ReminderBlock({
   label,
-  detail,
   value,
   onChange,
   enable,
 }: {
   label: string;
-  detail: string;
   value: ReminderPrefs;
   onChange: (r: ReminderPrefs) => void;
   enable: (apply: () => void) => Promise<void>;
@@ -114,7 +117,6 @@ function ReminderBlock({
     <View>
       <ToggleRow
         label={label}
-        detail={detail}
         value={value.enabled}
         onChange={(on) => (on ? void enable(() => onChange({ ...value, enabled: true })) : onChange({ ...value, enabled: false }))}
       />
