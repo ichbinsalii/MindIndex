@@ -112,8 +112,15 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   fix: Today, week, restore, experiments, lifestyle log, task detail; nothing clipped, buttons grow with
   their text. Not checked at this size: an active task run and a result screen (no scored run yet; the
   runs are slow to drive on this simulator). Content size set back to `large`.
-- [ ] A9 One full daily run through the UI → result → Today updates. A single-task practice run
+- [!] A9 One full daily run through the UI → result → Today updates. A single-task practice run
   shows the practice note and does not count.
+  Blocked (daily run): taps on this 8 GB Mac reach the simulator 1–5 s late, while the response windows
+  are 1.5 s and a daily run has 100+ timed trials over four tasks, so a UI-driven run would only record
+  misses and false starts (not a real check of result → Today). Needs a manual run on a device or a fast
+  simulator. Done (single-task practice): Tepki practice run started from the UI and left untouched; the
+  result shows the practice note ("Alıştırma turu… hiç sayılmaz"), the task as "Puanlanmadı" (too few
+  valid trials) and Today still says 0 / 8 gün. That practiceNote and tasks.singleBody still say
+  "başlangıç ölçüne" (left for B4). One practice session was added to the simulator data.
 
 ### B. Quality
 - [ ] B1 `npm run lint:unused`: remove truly dead exports and types (~38 + ~43), keep what tests use.
@@ -166,3 +173,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - A8: en büyük yazı boyutunda iki hata düzeltildi: ekran başlıkları sınırsız büyüyüp kelimeyi ortadan bölüyordu
   (artık en çok 1,5 kat); "Kaydedilmedi" değeri eksi/artı düğmeleri arasında bölünüyordu (artık tek satır,
   sığmazsa küçülür). Etkin görev ve sonuç ekranı bu boyutta denenmedi.
+- A9 [!]: tam günlük ölçüm arayüzden yapılamadı: dokunuşlar 1–5 sn gecikiyor, yanıt penceresi 1,5 sn. Telefonda
+  elle denenmeli. Tekli alıştırma turu doğru: alıştırma notu görünüyor, Bugün ekranı değişmiyor (0 / 8 gün).
