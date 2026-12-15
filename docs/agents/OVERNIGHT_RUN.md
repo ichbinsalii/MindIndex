@@ -95,7 +95,12 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   shows `mindindex-report-2026-12-16` (local date), PDF, 61 KB, with a thumbnail of a page with a heading
   and tables. Tapping outside closes it with no error. The full-page preview did not open from the
   thumbnail, so the page content was only seen as a thumbnail (content is covered by buildReport tests).
-- [ ] A7 Light and dark appearance; Geist and Instrument Serif load natively.
+- [x] A7 Light and dark appearance; Geist and Instrument Serif load natively.
+  Result: Açık / Koyu switch at once (status bar content flips too); Sistem follows the simulator's
+  light/dark change live. Today and Profile read well in both, with no stray hard-coded colours seen.
+  Instrument Serif renders natively on titles and figures (Profil, İyi akşamlar, Haftan, 111) and Geist on
+  body text, which differs visibly from the SF status bar. "İyi akşamlar" at 01:00 is intended
+  (greetingKey: before 05:00 = evening). Left on Koyu as found; simulator appearance back to light.
 - [ ] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
   check Today, a task run, result, lifestyle log, week, restore, experiments. Fix clipped or overlapping
   text (no fixed heights). Set it back to `large`.
@@ -149,3 +154,4 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   ediliyor; gerçek bir dosya seçiciye verilmedi.
 - A6: PDF raporu yaklaşık 10 sn'de oluşuyor; paylaşım sayfası yerel tarihli 61 KB'lık PDF'i gösteriyor, iptal
   temiz. Sayfa içeriği yalnızca küçük önizlemede görüldü.
+- A7: açık, koyu ve sistem görünümü doğru çalışıyor; Instrument Serif ve Geist iOS'ta yükleniyor.
