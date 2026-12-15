@@ -90,7 +90,11 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   16 Dec it said 2026-12-15); it now uses the local date like the PDF report. Restore -> "Dosya seç" opens
   the Files picker; X cancels back to the start state with no error. Feeding a real file to the picker
   was not attempted (the simulator's Files is empty; parsing and preview are covered by unit tests and B2).
-- [ ] A6 PDF export renders and the share sheet opens (then cancel).
+- [x] A6 PDF export renders and the share sheet opens (then cancel).
+  Result: Profile -> "Raporu dışa aktar (PDF)" renders in about 10 s on this simulator, then the share sheet
+  shows `mindindex-report-2026-12-16` (local date), PDF, 61 KB, with a thumbnail of a page with a heading
+  and tables. Tapping outside closes it with no error. The full-page preview did not open from the
+  thumbnail, so the page content was only seen as a thumbnail (content is covered by buildReport tests).
 - [ ] A7 Light and dark appearance; Geist and Instrument Serif load natively.
 - [ ] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
   check Today, a task run, result, lifestyle log, week, restore, experiments. Fix clipped or overlapping
@@ -143,3 +147,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - A5: JSON dışa aktarma paylaşım sayfasını açıyor ve iptal temiz. Hata düzeltildi: dosya adı UTC tarihini
   kullanıyordu (gece yarısından sonra bir gün geride); artık yerel tarih. Geri yükleme seçicisi açılıp iptal
   ediliyor; gerçek bir dosya seçiciye verilmedi.
+- A6: PDF raporu yaklaşık 10 sn'de oluşuyor; paylaşım sayfası yerel tarihli 61 KB'lık PDF'i gösteriyor, iptal
+  temiz. Sayfa içeriği yalnızca küçük önizlemede görüldü.
