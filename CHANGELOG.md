@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Overnight run 2026-12-16: the raw data export file is named with the local date (it used the UTC
+  date, a day behind just after midnight). At the largest text sizes, screen titles stop growing at
+  1.5x so words no longer break mid-way, and values between − and + stay on one line. Switches,
+  choices and small buttons have clearer screen-reader roles and 44 pt targets; Reduce Motion turns
+  off screen transitions in the guide and experiments. Turkish copy uses one term set ("referans
+  düzeyi"). Insights shows how ready your pinned question is (paired days, what is missing), and the
+  onboarding goal suggests a question; the onboarding step asking for habit estimates (stored but
+  never used) is removed.
+
 - Insights now includes exploratory comparisons between selected daily lifestyle measures,
   alongside task associations. Each finding shows paired days, adjusted uncertainty and
   limitations. Incomplete comparisons show their own remaining days. Daily logs can be

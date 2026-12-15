@@ -190,8 +190,11 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   them). 524 tests, lint clean. Not checked on the simulator. Owner: confirm removing the habits step.
 
 ### E. Wrap-up (always last, even if items above are blocked)
-- [ ] E1 `npm run check`, `npm run lint`, `npx expo-doctor`; simulator shut down; dev servers stopped;
+- [x] E1 `npm run check`, `npm run lint`, `npx expo-doctor`; simulator shut down; dev servers stopped;
   board row removed; PROGRESS.md and CHANGELOG.md updated on the branch.
+  Result: 524 tests, lint clean, expo-doctor 20/20. Simulator shut down. The only dev server (Metro on 8081,
+  started 23:54 before this run) was left running. Board row removed; PROGRESS.md session + Next up and
+  CHANGELOG.md updated.
 - [ ] E2 Morning report below, **in Turkish**: done items with hashes, bugs found and fixed, blocked
   items and why, decisions for the owner, and how to review
   (`git log --oneline main..overnight/2026-12-16`, `git diff --stat main...overnight/2026-12-16`).

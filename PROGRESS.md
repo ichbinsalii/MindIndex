@@ -1,10 +1,5 @@
 # PROGRESS
 
-D1 — 🟡 Lifestyle insights (IMPROVEMENT_PLAN item 7). Insights opts into the combined
-association analysis, including lifestyle-only dates. Pair-specific progress, localized
-evidence, limitations and screen/unit tests added. Verify npm run check, existing pinned
-question tests, and English/Turkish demo rendering before marking complete.
-
 Status legend: ✅ implemented & verified · 🟡 implemented, not verified · 🧪 experimental ·
 🔑 needs external credentials · 🔬 needs scientific validation · 🛑 needs owner authorization · ⬜ not started
 
@@ -74,7 +69,25 @@ Plan: docs/GLOBAL_STRATEGY.md §8 (owner approved 2026-12-15). Split agreed with
   refused), so Codex wrote its part as text and Claude applied, reviewed and tested it.
 - Checks: `npm run check` (409 Jest + 12 bridge tests), `npm run test:cipher` (v2 → v6) pass.
 
+## Session 2026-12-16 — overnight run (Claude Code with Codex, docs/agents/OVERNIGHT_RUN.md)
+
+Branch `overnight/2026-12-16` (not merged, not pushed). Full log and Turkish morning report in
+docs/agents/OVERNIGHT_RUN.md. Native iOS simulator checks: build/launch, encrypted storage, EN/TR
+onboarding, weekly reminder scheduling + tap routing (warm, cold, demo), JSON/PDF export, restore
+picker, light/dark/system + native fonts, largest Dynamic Type (two fixes), practice run note.
+Blocked: a full daily run through the UI (simulator input lag 1–5 s vs 1.5 s response windows).
+Code: JSON export file name uses the local date; display text capped at 1.5x and stepper values on
+one line at the largest text size; knip dead exports removed (80/82); /week and /restore screen
+tests; accessibility pass; Turkish glossary (docs/TR_GLOSSARY.md); SCORING_SPEC §9.8 reliability
+thresholds; docs/PILOT_PROTOCOL.md draft; dev-only /dev/timing; lifestyle insights on Insights (D1);
+question readiness and goal-based suggested question, onboarding habits step removed (D2/D3).
+Most code written by Codex (read-only) and applied/verified by Claude. 524 tests, lint, expo-doctor 20/20.
+
 ## Next up
+000. After the overnight run (2026-12-16): owner reviews the branch and decides (see the morning
+   report in docs/agents/OVERNIGHT_RUN.md): habits step removal, restore in demo mode, q values on
+   Today/Guide/PDF vs Insights, delete-all row colour, StorageGate key loss. Then the most important
+   gap: a release build on a real iPhone, DEVICE_TIMING_PROTOCOL.md, and a week of real daily runs.
 00. Improvement slice 1 done 2026-12-15 (docs/IMPROVEMENT_PLAN.md): practice runs excluded
    (score-1.5.0), first-week feedback, short daily log; the "blank screen" was a preview repaint.
    Guide sources re-audited and fixed. Waiting on the owner: docs/RETURN_PLAN.md (nothing may be
