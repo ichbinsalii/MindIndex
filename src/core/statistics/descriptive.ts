@@ -5,7 +5,7 @@
  */
 
 /** Consistency constant that makes MAD estimate the SD under normality (Leys et al., 2013). */
-export const MAD_SCALE_FACTOR = 1.4826;
+const MAD_SCALE_FACTOR = 1.4826;
 
 export function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);

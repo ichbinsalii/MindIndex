@@ -20,9 +20,9 @@ import {
 import type { SessionQuality } from './task-scoring';
 
 /** RTs below this are treated as anticipations regardless of task-module flags. */
-export const MIN_PLAUSIBLE_RT_MS = 100;
+const MIN_PLAUSIBLE_RT_MS = 100;
 /** Reaction-time task: a valid RT above this counts as a lapse. */
-export const LAPSE_THRESHOLD_MS = 500;
+const LAPSE_THRESHOLD_MS = 500;
 
 export const VALIDITY_RULES = {
   reaction_time: { minValidRts: 8, minValidRtRatio: 0.6, maxFalseStartRatio: 0.3 },
@@ -193,7 +193,7 @@ function scoreSymbolMatch(
  * and must not enter baselines or scores.
  */
 /** Share of timing-unstable trials above which a failed run is attributed to timing. */
-export const TIMING_UNSTABLE_REASON_SHARE = 0.25;
+const TIMING_UNSTABLE_REASON_SHARE = 0.25;
 
 export function computeSessionMetrics(input: SessionMetricsInput): SessionMetricsResult {
   const scored = input.trials.filter(isScoredTrial);

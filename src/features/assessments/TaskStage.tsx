@@ -160,7 +160,7 @@ function NBackStage({ snap, respond }: StageProps<string>) {
   );
 }
 
-export function SymbolKey({ mapping }: { mapping: number[] }) {
+function SymbolKey({ mapping }: { mapping: number[] }) {
   const { color } = useTheme();
   const { width } = useWindowDimensions();
   const cell = Math.min(40, (width - 40) / 9 - 4);

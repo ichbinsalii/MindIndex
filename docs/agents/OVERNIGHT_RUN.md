@@ -123,7 +123,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   "başlangıç ölçüne" (left for B4). One practice session was added to the simulator data.
 
 ### B. Quality
-- [ ] B1 `npm run lint:unused`: remove truly dead exports and types (~38 + ~43), keep what tests use.
+- [x] B1 `npm run lint:unused`: remove truly dead exports and types (~38 + ~43), keep what tests use.
+  Result: Codex wrote the patch (read-only), applied with apply-codex-answer.py (60 edits, dry run clean).
+  80 of 82 knip findings gone: `export` dropped where a symbol is still used in its file, unused
+  re-exports removed from the scoring-engine/statistics barrels, four dead declarations deleted
+  (`duration` token, `__setDictionary`, `formatTime`, `DEFAULT_EVENING`). Left on purpose: two exports in
+  scripts/agents/resolve-claude-bin.mjs (bridge tooling). No scoring values changed. Lint warning that
+  followed (REMINDER_ROUTES only used as a type) fixed with a plain union type. Lint clean, 469 tests.
 - [ ] B2 Screen tests if missing: /week (empty, logs-only, calibrating, scored) and /restore
   (invalid file, preview, demo refusal).
 - [ ] B3 Accessibility pass in code: role + label on every interactive element, 44 pt targets,
@@ -175,3 +181,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   sığmazsa küçülür). Etkin görev ve sonuç ekranı bu boyutta denenmedi.
 - A9 [!]: tam günlük ölçüm arayüzden yapılamadı: dokunuşlar 1–5 sn gecikiyor, yanıt penceresi 1,5 sn. Telefonda
   elle denenmeli. Tekli alıştırma turu doğru: alıştırma notu görünüyor, Bugün ekranı değişmiyor (0 / 8 gün).
+- B1: kullanılmayan dışa aktarımlar temizlendi (knip bulgularının 80/82'si; kalan ikisi bilerek bırakılan köprü
+  betiği). Yamayı Codex yazdı, ben uyguladım ve doğruladım. Puanlama değerleri değişmedi.

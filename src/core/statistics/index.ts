@@ -4,9 +4,7 @@
  * of NaN/Infinity when a statistic is undefined for the given data.
  */
 export { mulberry32, hashStringToSeed, shuffle, randInt, pick } from './rng';
-export type { Rng } from './rng';
 export {
-  MAD_SCALE_FACTOR,
   isFiniteNumber,
   finiteValues,
   sum,

@@ -21,9 +21,9 @@ export interface Scheduler {
   onNextFrame(fn: () => void): void;
 }
 
-export type RunnerPhase = 'idle' | 'practice' | 'practice_done' | 'scored' | 'done' | 'interrupted';
-export type TrialStage = 'fore' | 'stim' | 'feedback' | null;
-export type Feedback = 'correct' | 'incorrect' | 'missed' | 'too_early' | null;
+type RunnerPhase = 'idle' | 'practice' | 'practice_done' | 'scored' | 'done' | 'interrupted';
+type TrialStage = 'fore' | 'stim' | 'feedback' | null;
+type Feedback = 'correct' | 'incorrect' | 'missed' | 'too_early' | null;
 
 export interface RunnerSnapshot<T> {
   phase: RunnerPhase;
@@ -51,7 +51,7 @@ export interface RunnerOptions {
 }
 
 /** Commit + first frame normally take 1–2 frames; beyond this the onset timestamp is suspect. */
-export const ONSET_LAG_LIMIT_MS = 50;
+const ONSET_LAG_LIMIT_MS = 50;
 
 export class TaskRunner<T> {
   private snapshot: RunnerSnapshot<T>;

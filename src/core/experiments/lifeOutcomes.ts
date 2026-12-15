@@ -16,7 +16,7 @@ export type LifeDay = {
   localDate: string;
 } & Record<LifeMetric, number | null>;
 
-export type LifeOutcome = {
+type LifeOutcome = {
   preN: number;
   duringN: number;
 } & (

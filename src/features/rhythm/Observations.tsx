@@ -8,8 +8,6 @@ import type { LifestyleVariable } from '@/types/lifestyle';
 
 import { observationSentence, reportableObservations } from './observationCopy';
 
-export { observationSentence, reportableObservations };
-
 export function ObservationsSection({ observations }: { observations: readonly EarlyObservation[] }) {
   const shown = reportableObservations(observations);
   const anyOk = observations.some((o) => o.status === 'ok');

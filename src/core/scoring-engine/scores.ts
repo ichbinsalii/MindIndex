@@ -62,7 +62,7 @@ export interface CompositeConfig {
   minDomains: number;
 }
 
-export const DEFAULT_COMPOSITE_CONFIG: Readonly<CompositeConfig> = Object.freeze({ minDomains: 3 });
+const DEFAULT_COMPOSITE_CONFIG: Readonly<CompositeConfig> = Object.freeze({ minDomains: 3 });
 
 export const COMPOSITE_MIN = 60;
 export const COMPOSITE_MAX = 140;

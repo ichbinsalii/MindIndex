@@ -6,9 +6,9 @@ export const CHECK_IN_KEYS = ['energy', 'mood'] as const;
 export type CheckInKey = (typeof CHECK_IN_KEYS)[number];
 
 /** Window the observations look back over (matches the early-observation window). */
-export const PROGRESS_WINDOW_DAYS = 28;
-export const EARLY_OBSERVATION_DAYS = 7;
-export const PATTERN_DAYS = 14;
+const PROGRESS_WINDOW_DAYS = 28;
+const EARLY_OBSERVATION_DAYS = 7;
+const PATTERN_DAYS = 14;
 
 export type Comparison = 'higher' | 'lower' | 'same';
 

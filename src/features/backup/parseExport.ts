@@ -17,11 +17,11 @@ import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 /** Longest if–then plan accepted from a file; the editor allows less. */
-export const MAX_PLAN_CHARS = 500;
+const MAX_PLAN_CHARS = 500;
 const MAX_RECORDS = 50_000;
 
-export type ImportSession = StoredSession & { trials: TrialRecord[] };
-export interface ImportExperimentDay {
+type ImportSession = StoredSession & { trials: TrialRecord[] };
+interface ImportExperimentDay {
   experimentId: string;
   date: string;
   adherence: Adherence;

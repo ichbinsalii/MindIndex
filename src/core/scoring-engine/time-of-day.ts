@@ -13,7 +13,7 @@ export interface TimeOfDayConfig {
   shiftHours: number;
 }
 
-export const DEFAULT_TIME_OF_DAY_CONFIG: Readonly<TimeOfDayConfig> = Object.freeze({ minHistory: 5, shiftHours: 4 });
+const DEFAULT_TIME_OF_DAY_CONFIG: Readonly<TimeOfDayConfig> = Object.freeze({ minHistory: 5, shiftHours: 4 });
 
 export type TimeOfDayContext =
   | { status: 'insufficient'; n: number; required: number }

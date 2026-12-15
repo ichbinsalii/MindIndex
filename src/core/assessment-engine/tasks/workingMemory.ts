@@ -8,7 +8,7 @@ import { classifyGoNoGo } from './shared';
  * placed among eligible positions (index ≥ n), so every form has the same target density.
  * Variant "n2" is part of the baseline key: results at different n are never compared.
  */
-export const NBACK_LETTERS = ['B', 'F', 'H', 'K', 'M', 'Q', 'R', 'T'] as const;
+const NBACK_LETTERS = ['B', 'F', 'H', 'K', 'M', 'Q', 'R', 'T'] as const;
 
 export const NBACK_CONFIG = {
   n: 2,

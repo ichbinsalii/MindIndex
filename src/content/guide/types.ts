@@ -8,14 +8,14 @@ import type { LifestyleVariable } from '@/types/lifestyle';
 export type Evidence = 'strong' | 'moderate' | 'limited' | 'mixed';
 
 /** Experiment template keys (see src/features/experiments/templates.ts). */
-export type GuideExperimentKind =
+type GuideExperimentKind =
   | 'less_short_video'
   | 'consistent_sleep'
   | 'less_late_screen'
   | 'more_reading'
   | 'focused_work';
 
-export interface GuideFactor {
+interface GuideFactor {
   id: string;
   title: string;
   body: string;
@@ -25,7 +25,7 @@ export interface GuideFactor {
   relatedVariable?: LifestyleVariable;
 }
 
-export interface GuideAction {
+interface GuideAction {
   id: string;
   title: string;
   body: string;
@@ -35,7 +35,7 @@ export interface GuideAction {
   experimentKind?: GuideExperimentKind;
 }
 
-export interface DomainGuide {
+interface DomainGuide {
   domain: DomainId;
   /** What the task measures, one or two sentences. */
   measures: string;
@@ -47,7 +47,7 @@ export interface DomainGuide {
   weakEvidence: string;
 }
 
-export interface InfoCard {
+interface InfoCard {
   id: string;
   title: string;
   body: string;

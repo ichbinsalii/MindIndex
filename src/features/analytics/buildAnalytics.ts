@@ -26,7 +26,7 @@ import type { StoredSession } from '@/services/database/repositories';
  *
  * Leakage rule: a day's session is scored against a baseline built ONLY from earlier days.
  */
-export interface TaskAnalytics {
+interface TaskAnalytics {
   assessmentId: AssessmentId;
   domain: DomainId;
   variant: string;
@@ -43,7 +43,7 @@ export interface TaskAnalytics {
   todayTimeOfDay: TimeOfDayContext | null;
 }
 
-export interface DayComposite {
+interface DayComposite {
   date: string;
   composite: CompositeResult;
 }

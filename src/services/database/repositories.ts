@@ -13,7 +13,7 @@ import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
 
-export type SessionQuality = 'usable' | 'limited' | 'invalid';
+type SessionQuality = 'usable' | 'limited' | 'invalid';
 
 /** A session as stored, with scoring outputs. Trials are loaded on demand. */
 export interface StoredSession extends Omit<SessionRecord, 'trials'> {
