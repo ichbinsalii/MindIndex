@@ -57,6 +57,7 @@ export type {
 export {
   buildDailySeries,
   analyzeAssociations,
+  analyzeAssociationsWithLifestyle,
   compareExperimentPeriods,
   DEFAULT_ASSOCIATION_CONFIG,
   DEFAULT_EXPERIMENT_CONFIG,
@@ -71,6 +72,7 @@ export type {
   TestedAssociation,
   UntestedAssociation,
   AssociationAnalysis,
+  ExtendedAssociationAnalysis,
   ExperimentConfig,
   ExperimentComparison,
 } from './analytics';
@@ -91,3 +93,6 @@ export {
   DEFAULT_TIME_OF_DAY_CONFIG,
 } from './time-of-day';
 export type { TimeOfDayConfig, TimeOfDayContext } from './time-of-day';
+
+export { earlyObservations, weekOverWeek, LIFESTYLE_PAIRS } from './observations';
+export type { EarlyObservation, ObservationConfig, LifestylePair, WeekComparison } from './observations';
