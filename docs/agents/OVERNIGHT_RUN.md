@@ -130,8 +130,12 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   (`duration` token, `__setDictionary`, `formatTime`, `DEFAULT_EVENING`). Left on purpose: two exports in
   scripts/agents/resolve-claude-bin.mjs (bridge tooling). No scoring values changed. Lint warning that
   followed (REMINDER_ROUTES only used as a type) fixed with a plain union type. Lint clean, 469 tests.
-- [ ] B2 Screen tests if missing: /week (empty, logs-only, calibrating, scored) and /restore
+- [x] B2 Screen tests if missing: /week (empty, logs-only, calibrating, scored) and /restore
   (invalid file, preview, demo refusal).
+  Result: Codex wrote tests/screens/week.test.tsx (5) and restore.test.tsx (4); all passed first run.
+  Finding: /restore has no demo-mode refusal. It rejects files with demo records, allows a personal
+  backup in demo mode and switches demo off after restoring. Tests cover that; owner decision whether
+  restore should refuse while demo mode is on.
 - [ ] B3 Accessibility pass in code: role + label on every interactive element, 44 pt targets,
   Reduce Motion respected.
 - [ ] B4 Turkish terminology (görev / test / oturum / tur): Codex proposes a glossary and the edits;
@@ -183,3 +187,5 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   elle denenmeli. Tekli alıştırma turu doğru: alıştırma notu görünüyor, Bugün ekranı değişmiyor (0 / 8 gün).
 - B1: kullanılmayan dışa aktarımlar temizlendi (knip bulgularının 80/82'si; kalan ikisi bilerek bırakılan köprü
   betiği). Yamayı Codex yazdı, ben uyguladım ve doğruladım. Puanlama değerleri değişmedi.
+- B2: Haftan (5) ve Geri yükle (4) ekran testleri eklendi (Codex yazdı). Karar: örnek veri modunda geri yükleme
+  reddedilmiyor, yalnızca örnek kayıt içeren dosya reddediliyor.
