@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.2.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.3.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -370,6 +370,13 @@ For every lifestyle variable × domain pair:
 6. `reportable` = n ≥ minPairs **and** q < alpha **and** |ρ| ≥ minAbsRho. The thresholds use the
    rounded ρ, so the displayed value agrees with the flag.
 
+Since `score-1.3.0`, `analyzeAssociationsWithLifestyle` adds the four ordered pairs in §9.5
+to the same analysis. Their second value comes from lifestyle logs (`outcome`) instead of a
+task (`domain`). The same engineering thresholds and detrending apply, including the default
+14 complete days. One BH correction covers both families together, so domain q-values and
+reportability may change in this opt-in analysis. Sleep hours × reaction is already a domain
+pair and appears only once. `analyzeAssociations` retains its original domain-only family.
+
 Only data is returned. Wording lives in the UI and i18n layer, and must be non-causal ("tended
 to…", "more observations are needed").
 
@@ -418,6 +425,37 @@ days. Count usable scored days (`recent`) and days whose band is `below_usual` (
 guide for a domain when `recent ≥ minScoredDays (4)`, `below ≥ minBelowDays (3)` and
 `2·below ≥ recent`. If several domains qualify, pick the one with the most below-usual days.
 Missing days are not counted as below. Shown as one line on Today; never a notification.
+
+### 9.5 Early observations (`earlyObservations`, since `score-1.3.0`)
+
+The fixed `LIFESTYLE_PAIRS` in order are short video minutes × stress, short video minutes ×
+focus, sleep hours × focus, and screen minutes × sleep hours. These descriptive comparisons
+are inconclusive and carry the self-report and confounding limitations in §9.2. They do not
+change performance scores or undergo significance testing.
+
+For §§9.5–9.6 use the first log per valid local date, ignoring future dates and keeping gaps.
+Use demo logs only for an entirely demo input. Invalid today yields an empty window.
+Windows and thresholds are **engineering assumptions**.
+
+- Within the last 28 calendar days including today (`windowDays`), retain finite pairs.
+  Require at least 7 paired days (`minDays` can raise this). Split on the personal median
+  of the first variable. Equal values count toward n but join neither low nor high.
+- Require at least 3 days per group. Insufficient results give counts and available medians,
+  with reason `too_few_days`, `too_few_per_group` or `non_finite` for numerical overflow.
+- Difference is the high group's second-variable median minus the low group's. Direction
+  follows its sign (positive, negative or flat). Report only absolute differences of at least
+  1 rating point, 0.5 hours or 30 minutes, according to the second variable's unit.
+- For reportable differences, `agreeingDays` counts low-group values strictly below the high
+  median for a positive difference, strictly above for a negative one. The denominator is
+  `nLow`. Otherwise the count is zero.
+
+### 9.6 Week over week (`weekOverWeek`, since `score-1.3.0`)
+
+Compare today through 6 days ago with 7 through 13 days ago, inclusive. For short video
+minutes, sleep hours, stress, focus and screen minutes separately, return each week's finite
+count and median (null if unavailable). Change is current minus previous in original units.
+Fewer than 3 observations in either week or non-finite arithmetic yields `insufficient` and
+null change. The 7-day windows and 3-day minimum are **engineering assumptions**.
 
 ## 10. Versioning policy
 

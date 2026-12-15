@@ -16,6 +16,7 @@ import {
   spearman,
   type MannWhitneyResult,
 } from '@/core/statistics';
+import { LIFESTYLE_PAIRS, type LifestylePair } from './observations';
 import { firstSessionPerDay, type BaselinePoint } from './baseline';
 import { dayNumberToLocalDate, localDateToDayNumber } from './dates';
 
@@ -141,6 +142,31 @@ export function analyzeAssociations(
   days: readonly AssociationDay[],
   cfg: AssociationConfig = DEFAULT_ASSOCIATION_CONFIG,
 ): AssociationAnalysis {
+  return analyzePairs<never>(days, cfg, []);
+}
+
+type DomainPair = Pick<TestedAssociation, 'variable' | 'domain'>;
+type Tested<P> = P & Omit<TestedAssociation, keyof DomainPair>;
+type Untested<P> = P & Omit<UntestedAssociation, keyof DomainPair>;
+
+export interface ExtendedAssociationAnalysis {
+  tested: Tested<DomainPair | LifestylePair>[];
+  untested: Untested<DomainPair | LifestylePair>[];
+}
+
+/** One BH adjustment across domain and lifestyle outcomes. Narrow with 'outcome' in row. */
+export function analyzeAssociationsWithLifestyle(
+  days: readonly AssociationDay[],
+  cfg: AssociationConfig = DEFAULT_ASSOCIATION_CONFIG,
+): ExtendedAssociationAnalysis {
+  return analyzePairs(days, cfg, LIFESTYLE_PAIRS);
+}
+
+function analyzePairs<P extends LifestylePair>(
+  days: readonly AssociationDay[],
+  cfg: AssociationConfig,
+  extra: readonly P[],
+) {
   const minPairs = Math.max(3, Math.floor(cfg.minPairs));
   const rows: (AssociationDay & { dayNum: number })[] = [];
   const seen = new Set<number>();
@@ -155,53 +181,55 @@ export function analyzeAssociations(
   }
 
   const variables = Array.from(new Set(rows.flatMap((r) => Object.keys(r.lifestyle)))).sort();
-  const pending: Omit<TestedAssociation, 'q' | 'reportable'>[] = [];
-  const untested: UntestedAssociation[] = [];
+  type Pair = DomainPair | P;
+  const pending: (Pair & Omit<TestedAssociation, keyof DomainPair | 'q' | 'reportable'>)[] = [];
+  const untested: Untested<Pair>[] = [];
+  const pairs: Pair[] = variables.flatMap((variable) =>
+    DOMAIN_IDS.map((domain) => ({ variable, domain })),
+  );
+  pairs.push(...extra);
 
-  for (const variable of variables) {
-    for (const domain of DOMAIN_IDS) {
-      const xs: number[] = [];
-      const ys: number[] = [];
-      const ts: number[] = [];
-      for (const r of rows) {
-        const x = r.lifestyle[variable];
-        const y = r.domainZ[domain];
-        if (isFiniteNumber(x) && isFiniteNumber(y)) {
-          xs.push(x);
-          ys.push(y);
-          ts.push(r.dayNum);
-        }
+  for (const pair of pairs) {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    const ts: number[] = [];
+    for (const r of rows) {
+      const x = r.lifestyle[pair.variable];
+      const y = 'domain' in pair ? r.domainZ[pair.domain] : r.lifestyle[pair.outcome];
+      if (isFiniteNumber(x) && isFiniteNumber(y)) {
+        xs.push(x);
+        ys.push(y);
+        ts.push(r.dayNum);
       }
-      const n = xs.length;
-      if (n < minPairs) {
-        untested.push({ variable, domain, n, reason: 'insufficient_pairs' });
-        continue;
-      }
-      const rx = linearResiduals(xs, ts);
-      const ry = linearResiduals(ys, ts);
-      const rho = rx && ry && !nothingLeftAfterDetrend(xs, rx) && !nothingLeftAfterDetrend(ys, ry)
-        ? spearman(rx, ry)
-        : null;
-      const p = rho === null ? null : correlationPValue(rho, n);
-      if (rho === null || p === null) {
-        untested.push({ variable, domain, n, reason: 'no_variation' });
-        continue;
-      }
-      const rhoR = roundTo(rho, 2);
-      pending.push({
-        variable,
-        domain,
-        n,
-        rho: rhoR,
-        p,
-        direction: rhoR < 0 ? 'negative' : 'positive',
-        strength: strengthOf(Math.abs(rhoR)),
-      });
     }
+    const n = xs.length;
+    if (n < minPairs) {
+      untested.push({ ...pair, n, reason: 'insufficient_pairs' });
+      continue;
+    }
+    const rx = linearResiduals(xs, ts);
+    const ry = linearResiduals(ys, ts);
+    const rho = rx && ry && !nothingLeftAfterDetrend(xs, rx) && !nothingLeftAfterDetrend(ys, ry)
+      ? spearman(rx, ry)
+      : null;
+    const p = rho === null ? null : correlationPValue(rho, n);
+    if (rho === null || p === null) {
+      untested.push({ ...pair, n, reason: 'no_variation' });
+      continue;
+    }
+    const rhoR = roundTo(rho, 2);
+    pending.push({
+      ...pair,
+      n,
+      rho: rhoR,
+      p,
+      direction: rhoR < 0 ? 'negative' : 'positive',
+      strength: strengthOf(Math.abs(rhoR)),
+    });
   }
 
   const qs = benjaminiHochberg(pending.map((r) => r.p));
-  const tested: TestedAssociation[] = pending.map((r, i) => {
+  const tested: Tested<Pair>[] = pending.map((r, i) => {
     const q = qs[i] ?? 1;
     return {
       ...r,
