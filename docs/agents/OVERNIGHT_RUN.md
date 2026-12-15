@@ -71,10 +71,18 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   /onboarding shows the demo notice and "Kendi verilerime dön" turns demo off and shows step 1 at once.
   İ in serif titles ("İlk oturumuna hazır mısın?") and body text keeps its dot, not clipped. Left the app
   in Turkish. Seen: a dev-only LogBox "Open debugger to view warnings" toast (Metro log not readable here).
-- [ ] A4 Weekly review (D-037): turn the weekly reminder on; confirm in the simulator log that one
+- [x] A4 Weekly review (D-037): turn the weekly reminder on; confirm in the simulator log that one
   dated request for Monday 09:00 exists and the old Sunday one is gone; an empty week schedules none.
   Tap routing with `xcrun simctl push` and a payload carrying the same data: warm start, cold start
   (terminate first), and with demo mode on. Each opens the dated completed week.
+  Result: switching "Haftalık özet" on (no iOS permission prompt; already granted) left exactly one pending
+  request in the simulator's UserNotifications store: id `mindindex.weekly-summary`, non-repeating, fires
+  Mon 21 Dec 09:00 (request 00:48:05 + 461515 s), data `{route:'/week', start:'2026-12-14'}`; no Sunday
+  repeating request (the store was empty before, so "old one gone" could not be shown on this device).
+  Empty week -> none: only covered by unit tests (this data has activity in the week of 14 Dec).
+  `simctl push` with `body:{route:'/week',start:'2026-12-07'}`: warm start, cold start (terminated first)
+  and demo on each opened "7 Aralık haftası" (7-13 Ara); in demo it shows demo data with the badge.
+  Weekly reminder left on; demo turned back off.
 - [ ] A5 Backup: export works; the restore screen's native file picker opens and cancels cleanly.
   If a file cannot be fed to the picker without a dialog, mark the rest `[!]`.
 - [ ] A6 PDF export renders and the share sheet opens (then cancel).
@@ -124,3 +132,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   Temiz kurulum denenmedi (simülatördeki uygulama verisini silmek gerekirdi).
 - A3: onboarding iOS'ta EN ve TR'de boş ekran olmadan açılıyor; örnek veri → "Kendi verilerime dön" yeniden
   yükleme olmadan onboarding'i gösteriyor; Türkçe İ kesilmiyor. Geliştirici modunda bir LogBox uyarısı görüldü.
+- A4: haftalık özet açılınca tek bir tarihli istek (21 Ara Pzt 09:00, 14 Ara haftası) kuruluyor, Pazar tekrarı yok.
+  Bildirime dokunma sıcak, soğuk başlangıçta ve örnek veri modunda tarihli haftayı açıyor. Boş hafta yalnızca
+  birim testleriyle doğrulandı.
