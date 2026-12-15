@@ -83,8 +83,13 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
   `simctl push` with `body:{route:'/week',start:'2026-12-07'}`: warm start, cold start (terminated first)
   and demo on each opened "7 Aralık haftası" (7-13 Ara); in demo it shows demo data with the badge.
   Weekly reminder left on; demo turned back off.
-- [ ] A5 Backup: export works; the restore screen's native file picker opens and cancels cleanly.
+- [x] A5 Backup: export works; the restore screen's native file picker opens and cancels cleanly.
   If a file cannot be fed to the picker without a dialog, mark the rest `[!]`.
+  Result: Profile -> "Ham verileri dışa aktar (JSON)" opens the iOS share sheet with a 31 KB JSON file;
+  tapping outside closes it with no error. Bug fixed: the file name used the UTC date (at 00:54 local on
+  16 Dec it said 2026-12-15); it now uses the local date like the PDF report. Restore -> "Dosya seç" opens
+  the Files picker; X cancels back to the start state with no error. Feeding a real file to the picker
+  was not attempted (the simulator's Files is empty; parsing and preview are covered by unit tests and B2).
 - [ ] A6 PDF export renders and the share sheet opens (then cancel).
 - [ ] A7 Light and dark appearance; Geist and Instrument Serif load natively.
 - [ ] A8 Dynamic Type: `xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large`, then
@@ -135,3 +140,6 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - A4: haftalık özet açılınca tek bir tarihli istek (21 Ara Pzt 09:00, 14 Ara haftası) kuruluyor, Pazar tekrarı yok.
   Bildirime dokunma sıcak, soğuk başlangıçta ve örnek veri modunda tarihli haftayı açıyor. Boş hafta yalnızca
   birim testleriyle doğrulandı.
+- A5: JSON dışa aktarma paylaşım sayfasını açıyor ve iptal temiz. Hata düzeltildi: dosya adı UTC tarihini
+  kullanıyordu (gece yarısından sonra bir gün geride); artık yerel tarih. Geri yükleme seçicisi açılıp iptal
+  ediliyor; gerçek bir dosya seçiciye verilmedi.
