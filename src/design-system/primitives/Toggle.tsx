@@ -15,7 +15,9 @@ export function ToggleRow({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const { color } = useTheme();
+  const { color, scheme } = useTheme();
+  // A light thumb on a visible track in both themes; a dark thumb on a dark track was hard to see.
+  const thumb = scheme === 'dark' ? color.text : color.surface;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.md }}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -30,9 +32,9 @@ export function ToggleRow({
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: color.surfaceAlt, true: color.accent }}
-        thumbColor={color.surface}
-        ios_backgroundColor={color.surfaceAlt}
+        trackColor={{ false: color.outline, true: color.accent }}
+        thumbColor={thumb}
+        ios_backgroundColor={color.outline}
       />
     </View>
   );

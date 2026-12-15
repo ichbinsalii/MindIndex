@@ -16,6 +16,7 @@ import {
 } from '@/design-system';
 import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { seedDemo } from '@/features/demo/seedDemo';
+import { NothingToReportError, shareReport } from '@/features/report/shareReport';
 import { RhythmSettings } from '@/features/rhythm/RhythmSettings';
 import { t, type LanguagePreference } from '@/i18n';
 import { wipeAllUserData } from '@/services/database/db';
@@ -39,8 +40,8 @@ export default function Profile() {
       await fn();
       await qc.invalidateQueries();
       if (done) setStatus(done);
-    } catch {
-      setStatus(t('common.errorBody'));
+    } catch (e) {
+      setStatus(e instanceof NothingToReportError ? t('report.noData') : t('common.errorBody'));
     } finally {
       setBusy(false);
     }
@@ -111,7 +112,12 @@ export default function Profile() {
 
       <Section title={t('profile.privacy')}>
         <Row
-          label={t('profile.export')}
+          label={t('report.exportPdf')}
+          detail={t('report.exportPdfHint')}
+          onPress={busy ? undefined : () => void run(shareReport)}
+        />
+        <Row
+          label={t('report.exportJson')}
           detail={t('profile.exportBody')}
           onPress={busy ? undefined : () => void run(shareExport)}
         />
