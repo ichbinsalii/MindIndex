@@ -60,7 +60,7 @@ export type MinScaleFn = (median: number) => number;
  */
 const FALLBACK_MIN_SCALE: MinScaleFn = (m) => Math.max(1e-6, 0.01 * Math.abs(m));
 
-export interface BaselineReference {
+interface BaselineReference {
   median: number;
   /** max(scaled MAD, task minScale(median)); always > 0. */
   scale: number;
@@ -70,7 +70,7 @@ export interface BaselineReference {
   lastUtc: string;
 }
 
-export interface CalibratingBaseline {
+interface CalibratingBaseline {
   status: 'calibrating';
   /** Usable first-of-day sessions so far (familiarisation sessions included). */
   validSessions: number;
@@ -87,7 +87,7 @@ export interface CalibratingBaseline {
  * - `persisting`: the familiarisation cap was reached while the trend was still present; the
  *   reference was frozen anyway and later scores may partly reflect continued practice.
  */
-export type LearningTrend = 'none' | 'settling' | 'persisting';
+type LearningTrend = 'none' | 'settling' | 'persisting';
 
 export interface ActiveBaseline {
   status: 'provisional' | 'established';

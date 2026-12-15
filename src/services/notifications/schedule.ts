@@ -6,12 +6,11 @@
  * placing the test about 2 hours after the usual wake-up time.
  */
 
-export const TEST_OFFSET_MIN = 120;
+const TEST_OFFSET_MIN = 120;
 /** Reminder times the app offers, in minutes after midnight. */
 export const REMINDER_MIN = 6 * 60;
 export const REMINDER_MAX = 22 * 60;
 export const DEFAULT_WAKE = '07:00';
-export const DEFAULT_EVENING = '21:30';
 /** Monday morning in the device's local calendar. */
 export const WEEKLY_SUMMARY = { hour: 9, minute: 0 } as const;
 

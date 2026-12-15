@@ -97,7 +97,7 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
   const stim = snap.stimulusVisible ? snap.trial?.stimulus : null;
   return (
     <ResponseSurface
-      accessibilityLabel={stim === 'go' ? t('tasks.sustained_attention.goLabel') : stim === 'nogo' ? t('tasks.sustained_attention.nogoLabel') : '+'}
+      accessibilityLabel={stim === 'go' ? t('tasks.sustained_attention.goLabel') : stim === 'nogo' ? t('tasks.sustained_attention.nogoLabel') : t('tasks.sustained_attention.fixationLabel')}
       onRespond={() => respond('tap')}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}
     >
@@ -160,7 +160,7 @@ function NBackStage({ snap, respond }: StageProps<string>) {
   );
 }
 
-export function SymbolKey({ mapping }: { mapping: number[] }) {
+function SymbolKey({ mapping }: { mapping: number[] }) {
   const { color } = useTheme();
   const { width } = useWindowDimensions();
   const cell = Math.min(40, (width - 40) / 9 - 4);
@@ -246,7 +246,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
       return (
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1 }}>
-            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
               <Text variant="label" tone="tertiary">
                 {t('tasks.reaction_time.wait')}
               </Text>
@@ -254,7 +254,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
             {caption('1–4 s')}
           </View>
           <View style={{ flex: 1 }}>
-            <View style={{ height: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color.onStimulus }} />
             </View>
             {caption(t('tasks.reaction_time.tapNow'))}

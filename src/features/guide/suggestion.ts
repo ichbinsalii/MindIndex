@@ -5,7 +5,7 @@ import { addDays } from '@/core/scoring-engine';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 
 /** Engineering defaults, not validated thresholds (see docs/SCORING_SPEC.md §9.4). */
-export const GUIDE_SUGGESTION = { windowDays: 7, minScoredDays: 4, minBelowDays: 3 } as const;
+const GUIDE_SUGGESTION = { windowDays: 7, minScoredDays: 4, minBelowDays: 3 } as const;
 
 export interface GuideSuggestion {
   domain: DomainId;

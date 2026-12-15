@@ -554,6 +554,82 @@ Performance scores retain their existing calibration requirements.
 
 Weekly snapshots are outside this version of the comparison.
 
+### 9.8 Reliability thresholds
+
+**Status:** Engineering assumptions under `score-1.5.0`. These rules determine
+data sufficiency and comparability. Their presence does not establish measurement
+reliability. This section documents existing behaviour without changing scores.
+
+#### Implemented thresholds
+
+File names below are relative to `src/core/scoring-engine/`.
+
+| Source | Current rule |
+|---|---|
+| `session-metrics.ts` — `MIN_PLAUSIBLE_RT_MS`, `LAPSE_THRESHOLD_MS` | Exclude RTs below 100 ms from RT statistics. Count valid reaction-task RTs above 500 ms as lapses. A lapse alone does not invalidate a session. |
+| `session-metrics.ts` — `VALIDITY_RULES.reaction_time` | ≥8 valid hit RTs, valid RTs ≥60% of scored trials, false starts ≤30%. |
+| `session-metrics.ts` — `VALIDITY_RULES.sustained_attention` | ≥20 go and ≥5 no-go trials, omission rate <50%. The RT coefficient of variation separately requires ≥5 valid go-hit RTs. |
+| `session-metrics.ts` — `VALIDITY_RULES.working_memory_nback` | ≥5 targets, ≥10 non-targets and ≥1 response. |
+| `session-metrics.ts` — `VALIDITY_RULES.symbol_match` | ≥10 responses, error rate ≤50% and a determinable positive duration. |
+| `session-metrics.ts` — `computeSessionMetrics`, `TIMING_UNSTABLE_REASON_SHARE` | Poor timing invalidates reaction time and limits other otherwise valid tasks. Fair timing limits reaction time. An interruption during an otherwise valid completed session limits quality. At ≥25% unstable scored trials, an already invalid completed session can receive a timing explanation first. This percentage does not independently invalidate a session. |
+| `eligibility.ts` — `isEligibleForTrend` | Daily and Full only. Exclude Single practice before first-eligible-session selection. |
+| `baseline.ts` — `DEFAULT_BASELINE_CONFIG` | Initially exclude 1 usable day for familiarisation. Require 7 subsequent usable days for a provisional reference and 14 for an established reference. On a full task reference, improving drift ≥1 reference-scale unit extends familiarisation one day at a time, up to 6 days. Freeze at the cap even if improvement persists. |
+| `baseline.ts` — `computeBaseline` | Only usable first eligible day-sessions enter the reference. A limited first session retains that day's position. The rolling window includes usable and limited sessions, up to 7 by default. Reference slope requires ≥5 points. |
+| `task-scoring.ts` — `TASK_SCORING` | Minimum reference scales are max(10 ms, 3% of absolute median) for reaction time, 0.15 for each d′ task and max(1, 3% of absolute median) for symbol match. |
+| `scores.ts` — `dataState`, `DEFAULT_COMPOSITE_CONFIG` | No relative score before calibration. Provisional references or limited sessions give limited data status. The experimental composite requires ≥3 usable domains with finite z values. |
+| `scores.ts` — `BAND_THRESHOLD`, `Z_CLAMP` | Bands start at ±1 reference-scale unit. Clamp z to ±4. Neither threshold establishes a reliably detectable change. |
+| `time-of-day.ts` — `DEFAULT_TIME_OF_DAY_CONFIG` | Require ≥5 historical hours. A circular shift ≥4 hours is unusual. Descriptive only. |
+| `analytics.ts` — `DEFAULT_ASSOCIATION_CONFIG`, `DEFAULT_EXPERIMENT_CONFIG` | Associations require ≥14 complete paired days, variation after detrending, BH-adjusted q <0.10 and rounded absolute ρ ≥0.30 to be reportable. Experiment comparisons default to ≥5 observations per period, with a floor of 3. |
+| `observations.ts` — `earlyObservations`, `minStep`, `weekOverWeek` | Early observations default to ≥7 paired days in 28 days and ≥3 per median-split group. Reporting requires an absolute difference ≥1 rating point, 0.5 hours or 30 minutes according to outcome. Weekly comparisons require ≥3 observations in each 7-day window. |
+
+Sections 2–9 specify exclusions, ordering and boundary conditions. Lifestyle
+and contextual analyses never modify task scores.
+
+#### Evidence still needed
+
+- Estimate test-retest agreement, within-person measurement error and the
+  smallest distinguishable change for each task and variant.
+- Evaluate familiarisation length, reference stability, scale floors, trial
+  counts and the proportion of participants reaching calibration.
+- Examine timing variability, device switches and interruption handling on
+  real phones. `computeBaseline` reports `deviceChanged` from installation
+  identifiers. That flag alone does not establish device equivalence or
+  enforce separate references.
+- Evaluate composite stability and whether its interpretation is understood.
+  Assess association stability under missingness and repeated analysis.
+
+No reliability coefficient, individual confidence interval or validated
+change threshold is currently supplied. Simulated data and passing unit
+tests establish no human measurement properties. Real-device engineering
+checks in `docs/release/DEVICE_TIMING_PROTOCOL.md` are separate from human
+reliability studies.
+
+#### Proposed study criteria — needs owner decision, not implemented
+
+These are candidate review criteria for discussion with a qualified
+researcher before data collection. They have no effect on product behaviour.
+
+| Candidate criterion | Proposed review threshold |
+|---|---|
+| Feasibility | ≥80% of scheduled sessions completed and ≥85% of completed task sessions usable. Report both denominators and uncertainty. |
+| Calibration feasibility | ≥70% of enrolled participants reach a provisional reference for each scheduled daily task variant within 21 days. Report withdrawals and missing days separately. |
+| Repeatability, subsequent measurement study | Per task and variant, review an absolute-agreement test-retest ICC with a candidate lower 95% confidence bound ≥0.70. Select the ICC model and sampling design before analysis. Also report within-person error in original units. |
+
+The proposed numbers are planning assumptions. An ICC alone cannot establish
+the precision of an individual's change. Report inconclusive estimates and
+review device-specific results before making any reliability claim.
+
+#### For the owner
+
+**Proposals only — needs owner decision, not implemented.** After independent
+review of measurement data, consider whether to require 14 usable reference
+days before displaying any score, revise task-specific minimum trial counts
+or scale floors, require recalibration after a confirmed device change, or
+replace the ±1 band boundary with an empirically supported within-person
+change threshold. Each could change displayed scores or their availability.
+Any adoption requires evidence, explicit approval, tests and the versioning
+process in §10.
+
 ## 10. Versioning policy
 
 - `SCORING_VERSION` must be bumped for **any** change that can alter a stored or displayed output:

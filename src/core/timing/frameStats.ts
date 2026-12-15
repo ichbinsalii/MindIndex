@@ -4,7 +4,7 @@ import type { TimingReport } from '../assessment-engine/types';
  * Summarise animation-frame intervals collected during a task into a timing-quality report.
  * Thresholds are engineering assumptions (see docs/SCORING_SPEC.md), not validated limits.
  */
-export const FRAME_THRESHOLDS = {
+const FRAME_THRESHOLDS = {
   /** A frame is "long" when it exceeds this multiple of the median interval. */
   longFrameMultiple: 2,
   goodMaxLongRatio: 0.05,

@@ -4,18 +4,15 @@
  * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
-export type { SessionQuality, TaskScoring } from './task-scoring';
 export { isEligibleForTrend } from './eligibility';
 
 export {
   computeSessionMetrics,
   isScoredTrial,
   hasValidRt,
-  MIN_PLAUSIBLE_RT_MS,
-  LAPSE_THRESHOLD_MS,
   VALIDITY_RULES,
 } from './session-metrics';
-export type { SessionMetricsInput, SessionMetricsResult } from './session-metrics';
+export type { SessionMetricsInput } from './session-metrics';
 
 export {
   computeBaseline,
@@ -27,12 +24,8 @@ export {
 export type {
   BaselinePoint,
   BaselineConfig,
-  BaselineReference,
   BaselineResult,
-  CalibratingBaseline,
   ActiveBaseline,
-  LearningTrend,
-  MinScaleFn,
 } from './baseline';
 
 export {
@@ -44,15 +37,12 @@ export {
   BAND_THRESHOLD,
   COMPOSITE_MIN,
   COMPOSITE_MAX,
-  DEFAULT_COMPOSITE_CONFIG,
 } from './scores';
 export type {
   RelativeScore,
   RelativeBand,
-  CompositeConfig,
   CompositeResult,
   DataState,
-  DataStateInput,
 } from './scores';
 
 export {
@@ -62,19 +52,10 @@ export {
   compareExperimentPeriods,
   DEFAULT_ASSOCIATION_CONFIG,
   DEFAULT_EXPERIMENT_CONFIG,
-  MAX_SERIES_DAYS,
 } from './analytics';
 export type {
-  DailySeriesEntry,
-  DailySeriesPoint,
   AssociationDay,
-  AssociationConfig,
-  AssociationStrength,
-  TestedAssociation,
-  UntestedAssociation,
   AssociationAnalysis,
-  ExtendedAssociationAnalysis,
-  ExperimentConfig,
   ExperimentComparison,
 } from './analytics';
 
@@ -91,9 +72,8 @@ export {
   timeOfDayContext,
   typicalHour,
   hourDistance,
-  DEFAULT_TIME_OF_DAY_CONFIG,
 } from './time-of-day';
-export type { TimeOfDayConfig, TimeOfDayContext } from './time-of-day';
+export type { TimeOfDayContext } from './time-of-day';
 
 export { earlyObservations, weekOverWeek, LIFESTYLE_PAIRS } from './observations';
-export type { EarlyObservation, ObservationConfig, LifestylePair, WeekComparison } from './observations';
+export type { EarlyObservation, WeekComparison } from './observations';

@@ -12,6 +12,7 @@ import {
   Segmented,
   Stepper,
   Text,
+  minTarget,
   space,
 } from '@/design-system';
 import { addDays } from '@/core/scoring-engine';
@@ -59,7 +60,8 @@ export default function LifestyleScreen() {
 function LifestyleScreenContent() {
   const date = todayLocal();
   const yesterday = addDays(date, -1);
-  const { selected } = useQuestion();
+  const { selected: pinned, suggested } = useQuestion();
+  const selected = pinned ?? suggested;
   const fields = selected
     ? [...FIELDS].sort((a, b) => Number(b.key === selected.variable) - Number(a.key === selected.variable))
     : FIELDS;
@@ -121,7 +123,9 @@ function LifestyleScreenContent() {
     <Screen
       title={t('lifestyle.title')}
       accessory={
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()}
+          hitSlop={space.sm}
+          style={{ minWidth: minTarget, minHeight: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
           <Text variant="label" tone="secondary">
             {t('common.close')}
           </Text>
@@ -147,13 +151,16 @@ function LifestyleScreenContent() {
             <View key={key}>
               {i > 0 ? <Divider /> : null}
               {key === selected?.variable ? (
-                <Text variant="label" tone="accent">{t('research.priority')}</Text>
+                <Text variant="label" tone="accent">
+                  {t(pinned ? 'research.priority' : 'research.suggestedPriority')}
+                </Text>
               ) : null}
               <View style={{ paddingVertical: space.md, gap: space.sm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
                   <Text variant="body" style={{ flexShrink: 1 }}>{t(LIFESTYLE_LABEL[key])}</Text>
                   {log[key] !== null ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${t('lifestyle.clear')} ${t(LIFESTYLE_LABEL[key])}`} onPress={() => set(key, null)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t('lifestyle.clear')} ${t(LIFESTYLE_LABEL[key])}`} onPress={() => set(key, null)}
+                      style={{ minWidth: minTarget, minHeight: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
                       <Text variant="caption" tone="tertiary">
                         {t('lifestyle.clear')}
                       </Text>
@@ -182,7 +189,11 @@ function LifestyleScreenContent() {
                       accessibilityLabel={t(LIFESTYLE_LABEL[key])}
                       value={log[key] === null ? null : (String(log[key]) as '1')}
                       onChange={(v) => set(key, Number(v))}
-                      options={(['1', '2', '3', '4', '5'] as const).map((n) => ({ value: n, label: n }))}
+                      options={(['1', '2', '3', '4', '5'] as const).map((n) => ({
+                        value: n,
+                        label: n,
+                        accessibilityLabel: `${t(LIFESTYLE_LABEL[key])}: ${n}, ${t(`lifestyle.${spec.scale}.v${n}`)}`,
+                      }))}
                     />
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text variant="caption" tone="tertiary">{`1 · ${t(`lifestyle.${spec.scale}.v1`)}`}</Text>

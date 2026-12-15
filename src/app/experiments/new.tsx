@@ -117,7 +117,7 @@ function NewExperimentContent() {
                 {i > 0 ? <Divider /> : null}
                 <Pressable
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
+                  accessibilityState={{ selected: on, checked: on }}
                   accessibilityLabel={t(`experiments.kinds.${tpl.kind}.title`)}
                   accessibilityHint={t(`experiments.kinds.${tpl.kind}.body`)}
                   onPress={() => {

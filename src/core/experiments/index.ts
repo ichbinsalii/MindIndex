@@ -54,7 +54,7 @@ function req(d: string | null): string {
 }
 
 /** Inclusive date-range membership on YYYY-MM-DD strings. */
-export function inRange(date: string, from: string, to: string): boolean {
+function inRange(date: string, from: string, to: string): boolean {
   return date >= from && date <= to;
 }
 

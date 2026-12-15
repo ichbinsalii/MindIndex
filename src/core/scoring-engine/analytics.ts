@@ -21,7 +21,7 @@ import { firstSessionPerDay, type BaselinePoint } from './baseline';
 import { dayNumberToLocalDate, localDateToDayNumber } from './dates';
 
 /** Upper bound on series length (~100 years) so a malformed range cannot allocate unboundedly. */
-export const MAX_SERIES_DAYS = 36_600;
+const MAX_SERIES_DAYS = 36_600;
 
 export interface DailySeriesEntry {
   date: string;
@@ -80,9 +80,9 @@ export const DEFAULT_ASSOCIATION_CONFIG: Readonly<AssociationConfig> = Object.fr
   minAbsRho: 0.3,
 });
 
-export type AssociationStrength = 'weak' | 'moderate' | 'strong';
+type AssociationStrength = 'weak' | 'moderate' | 'strong';
 
-export interface TestedAssociation {
+interface TestedAssociation {
   variable: string;
   domain: DomainId;
   n: number;
@@ -97,7 +97,7 @@ export interface TestedAssociation {
   reportable: boolean;
 }
 
-export interface UntestedAssociation {
+interface UntestedAssociation {
   variable: string;
   domain: DomainId;
   n: number;

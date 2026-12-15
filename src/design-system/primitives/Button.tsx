@@ -1,6 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+
+import { t } from '@/i18n';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space, touchTarget } from '../tokens/space';
@@ -39,6 +42,7 @@ export function Button({
 }: ButtonProps) {
   const { color } = useTheme();
   const { width, fontScale } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
   const stack = !!meta && (fontScale > 1.05 || width < 420);
   const isPrimary = kind === 'primary';
   const bg = isPrimary ? color.accent : 'transparent';
@@ -49,7 +53,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={meta ? `${label}. ${meta}` : label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
       disabled={disabled || loading}
       onPress={() => {
         if (Platform.OS !== 'web') void Haptics.selectionAsync();
@@ -74,7 +78,11 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? color.onAccent : color.text} />
+        reduceMotion ? (
+          <Text variant="heading" tone={fg}>{t('common.loading')}</Text>
+        ) : (
+          <ActivityIndicator color={isPrimary ? color.onAccent : color.text} />
+        )
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>

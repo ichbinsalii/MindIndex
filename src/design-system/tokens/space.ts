@@ -26,9 +26,3 @@ export const minTarget = 44;
 
 /** Horizontal page gutter. */
 export const gutter = 20;
-
-export const duration = {
-  fast: 140,
-  base: 220,
-  slow: 380,
-} as const;

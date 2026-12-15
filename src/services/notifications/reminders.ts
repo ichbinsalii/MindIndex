@@ -10,7 +10,7 @@ import { t } from '@/i18n';
 import type { ReminderPrefs } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
-import { fromMinutes, toMinutes } from './schedule';
+import { toMinutes } from './schedule';
 import {
   weeklyReviewReminders,
   type ReviewActivity,
@@ -30,13 +30,7 @@ const CHANNEL_ID = 'reminders';
 
 const WEEKLY_IDS = [WEEKLY_ID, NEXT_WEEKLY_ID] as const;
 
-export const REMINDER_ROUTES = [
-  '/(tabs)/today',
-  '/lifestyle',
-  '/week',
-] as const;
-
-export type ReminderRoute = (typeof REMINDER_ROUTES)[number];
+type ReminderRoute = '/(tabs)/today' | '/lifestyle' | '/week';
 
 export type ReminderDestination =
   | '/(tabs)/today'
@@ -46,16 +40,12 @@ export type ReminderDestination =
       params: { start: string };
     };
 
-export function parseTime(hhmm: string): {
+function parseTime(hhmm: string): {
   hour: number;
   minute: number;
 } {
   const m = toMinutes(hhmm);
   return { hour: Math.floor(m / 60), minute: m % 60 };
-}
-
-export function formatTime(minutesSinceMidnight: number): string {
-  return fromMinutes(minutesSinceMidnight);
 }
 
 /** Requests permission only when explicitly called by the existing UI. */

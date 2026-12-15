@@ -2,7 +2,7 @@ import type { StoredSession } from '@/services/database/repositories';
 
 import type { Analytics } from './buildAnalytics';
 
-export type MilestoneId =
+type MilestoneId =
   | 'first_session'
   | 'first_index'
   | 'days_7'

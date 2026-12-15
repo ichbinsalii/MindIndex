@@ -15,7 +15,7 @@ type Leaves<T, P extends string = ''> = {
 
 export type TKey = Leaves<Dictionary>;
 
-export const LANGUAGES = ['en', 'tr'] as const;
+const LANGUAGES = ['en', 'tr'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export type LanguagePreference = 'system' | Language;
 
@@ -87,11 +87,6 @@ export function tPlural(key: PluralKey, n: number, params?: Record<string, strin
         : 'other';
   const out = lookup(`${key}.${category}`) ?? lookup(`${key}.other`) ?? key;
   return interpolate(out, { n, ...params });
-}
-
-/** Test hook. */
-export function __setDictionary(d: Dictionary) {
-  active = d;
 }
 
 export function formatNumber(n: number, maximumFractionDigits = 0): string {

@@ -2,6 +2,8 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
+import { todayLocal } from '@/utils/time';
+
 import { exportAll } from './repositories';
 
 /**
@@ -12,7 +14,8 @@ import { exportAll } from './repositories';
 export async function shareExport(): Promise<void> {
   const data = await exportAll();
   const json = JSON.stringify({ exportedAtUtc: new Date().toISOString(), ...data }, null, 2);
-  const name = `mindindex-export-${new Date().toISOString().slice(0, 10)}.json`;
+  // Local date, like the PDF report: just after midnight the UTC date would still be yesterday.
+  const name = `mindindex-export-${todayLocal()}.json`;
   if (Platform.OS === 'web') {
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

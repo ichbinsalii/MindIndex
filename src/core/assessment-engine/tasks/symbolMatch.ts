@@ -15,7 +15,7 @@ export interface SymbolStimulus {
   isMatch: boolean;
 }
 
-export const SYMBOL_CONFIG = {
+const SYMBOL_CONFIG = {
   glyphCount: 9,
   practiceTrials: 6,
   /** Pool size; the scored phase ends at the time limit, not when the pool is used. */

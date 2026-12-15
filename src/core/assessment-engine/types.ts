@@ -93,7 +93,7 @@ export type SessionStatus =
   /** User quit. Not scored. */
   | 'abandoned';
 
-export type TimingQuality = 'good' | 'fair' | 'poor';
+type TimingQuality = 'good' | 'fair' | 'poor';
 
 export interface TimingReport {
   /** Name of the clock used, e.g. "performance.now". */

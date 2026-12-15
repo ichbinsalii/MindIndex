@@ -6,13 +6,14 @@ import { ChartReadings } from '@/design-system/charts/ChartReadings';
 import type { AssociationSummary } from '@/features/analytics/associations';
 import { evidenceFor, questions } from '@/features/research/questions';
 import { setLanguage, t } from '@/i18n';
-import { questionRepo } from '@/services/database/repositories';
+import { profileRepo, questionRepo } from '@/services/database/repositories';
 
 let mockDemo = false;
-const mockAssoc: AssociationSummary = {
+const initialAssoc: AssociationSummary = {
   analysis: { tested: [], untested: [{ variable: 'shortVideoMin', domain: 'attention', n: 6, reason: 'insufficient_pairs' }] },
   minPairs: 14, pairedDays: 31,
 };
+let mockAssoc: AssociationSummary = initialAssoc;
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -27,12 +28,15 @@ jest.mock('@/stores/preferences', () => ({
 }));
 jest.mock('@/services/database/repositories', () => ({
   questionRepo: { get: jest.fn(), set: jest.fn() },
+  profileRepo: { get: jest.fn() },
 }));
 
 beforeEach(() => {
   setLanguage('tr');
   mockDemo = false;
   jest.clearAllMocks();
+  mockAssoc = initialAssoc;
+  jest.mocked(profileRepo.get).mockResolvedValue(null);
   jest.mocked(questionRepo.get).mockResolvedValue(null);
   jest.mocked(questionRepo.set).mockResolvedValue(undefined);
 });
@@ -48,14 +52,16 @@ it('uses pair-specific counts, preserves progress across changes, and removes th
   await mount();
   await tap(t('research.choose'));
   await tap(t('research.video'));
-  expect(await screen.findByText(t('research.matched', { n: 6 }))).toBeTruthy();
+  expect(await screen.findByText(t('research.matched', { n: 6, min: 14 }))).toBeTruthy();
+  expect(screen.getByText(t('research.more', { remaining: 8 }))).toBeTruthy();
+  expect(screen.getByText(t('research.variation.pending'))).toBeTruthy();
   expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
   await tap(t('research.change'));
   await tap(t('research.sleep'));
-  expect(await screen.findByText(t('research.matched', { n: 0 }))).toBeTruthy();
+  expect(await screen.findByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
   await tap(t('research.change'));
   await tap(t('research.video'));
-  expect(await screen.findByText(t('research.matched', { n: 6 }))).toBeTruthy();
+  expect(await screen.findByText(t('research.matched', { n: 6, min: 14 }))).toBeTruthy();
   await tap(t('research.remove'));
   expect(await screen.findByText(t('research.choose'))).toBeTruthy();
   expect(jest.mocked(questionRepo.set).mock.calls).toEqual([['video'], ['sleep'], ['video'], [null]]);
@@ -80,8 +86,145 @@ it('can try a question in the sample without reading or writing a real question'
   await tap(t('research.stress'));
   await waitFor(() => expect(screen.getByText(t('research.change'))).toBeTruthy());
   expect(questionRepo.get).not.toHaveBeenCalled();
+  expect(profileRepo.get).not.toHaveBeenCalled();
   expect(questionRepo.set).not.toHaveBeenCalled();
   expect(screen.queryByText(t('research.log'))).toBeNull();
+});
+
+it('suggests the first recognized goal without saving it and allows another choice', async () => {
+  setLanguage('en');
+  jest.mocked(profileRepo.get).mockResolvedValue({
+    goals: ['routine', 'digital'],
+    habits: {},
+    createdAtUtc: '2026-12-01T00:00:00Z',
+  });
+  await mount();
+  expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
+  expect(screen.getByText(t('research.sleep'))).toBeTruthy();
+  expect(screen.getByText(t('research.suggestedLog', {
+    variable: t('lifestyle.sleepHours'),
+  }))).toBeTruthy();
+  expect(questionRepo.set).not.toHaveBeenCalled();
+  expect(screen.queryByText(t('research.remove'))).toBeNull();
+  await tap(t('research.choose'));
+  expect(screen.getByRole('button', {
+    name: t('research.sleep'), selected: true,
+  })).toBeTruthy();
+  await tap(t('research.activity'));
+  expect(await screen.findByText(t('research.change'))).toBeTruthy();
+  expect(questionRepo.set).toHaveBeenCalledWith('activity');
+  expect(screen.queryByText(t('research.suggested'))).toBeNull();
+});
+
+it('pins a suggestion only after confirmation and offers it again after unpinning', async () => {
+  jest.mocked(profileRepo.get).mockResolvedValue({
+    goals: ['performance'],
+    habits: {},
+    createdAtUtc: '2026-12-01T00:00:00Z',
+  });
+  await mount();
+  expect(await screen.findByText(t('research.stress'))).toBeTruthy();
+  expect(questionRepo.set).not.toHaveBeenCalled();
+  await tap(t('research.pinSuggestion'));
+  await tap(t('research.remove'));
+  expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
+  expect(jest.mocked(questionRepo.set).mock.calls).toEqual([['stress'], [null]]);
+});
+
+it('preserves an existing pin and never reads goals for its suggestion', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('activity');
+  await mount();
+  expect(await screen.findByText(t('research.activity'))).toBeTruthy();
+  expect(screen.queryByText(t('research.suggested'))).toBeNull();
+  expect(profileRepo.get).not.toHaveBeenCalled();
+  expect(questionRepo.set).not.toHaveBeenCalled();
+});
+
+it('falls back safely for a retired question identifier without rewriting storage', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('retired-question');
+  await mount();
+  expect(await screen.findByText(t('research.choose'))).toBeTruthy();
+  expect(screen.queryByText(t('research.remove'))).toBeNull();
+  expect(questionRepo.set).not.toHaveBeenCalled();
+});
+
+it('names the missing habit when usable task days exist', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockAssoc = {
+    ...initialAssoc,
+    inputDays: [{
+      localDate: '2026-12-01', domainZ: { attention: 0 }, lifestyle: { shortVideoMin: null },
+    }],
+  };
+  await mount();
+  expect(await screen.findByText(t('research.missing.habit', {
+    variable: t('lifestyle.shortVideo'), domain: t('domains.attention'),
+  }))).toBeTruthy();
+});
+
+it('names the missing task with habit-only records and handles one remaining day', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockAssoc = {
+    ...initialAssoc,
+    analysis: {
+      tested: [],
+      untested: [{ ...questions[0], n: 13, reason: 'insufficient_pairs' }],
+    },
+    inputDays: [{
+      localDate: '2026-12-01', domainZ: {}, lifestyle: { shortVideoMin: 0 },
+    }],
+  };
+  await mount();
+  expect(await screen.findByText(t('research.missing.task', {
+    variable: t('lifestyle.shortVideo'), domain: t('domains.attention'),
+  }))).toBeTruthy();
+  expect(screen.getByText(t('research.oneMore'))).toBeTruthy();
+});
+
+it('gives a same-day next step with no records', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('sleep');
+  mockAssoc = {
+    ...initialAssoc, analysis: { tested: [], untested: [] }, pairedDays: 0, inputDays: [],
+  };
+  await mount();
+  expect(await screen.findByText(t('research.missing.both', {
+    variable: t('lifestyle.sleepHours'), domain: t('domains.working_memory'),
+  }))).toBeTruthy();
+  expect(screen.getByText(t('research.variation.pending'))).toBeTruthy();
+});
+
+it('shows insufficient variation without asking for more paired days', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockAssoc = {
+    ...initialAssoc,
+    analysis: {
+      tested: [],
+      untested: [{ ...questions[0], n: 20, reason: 'no_variation' }],
+    },
+  };
+  await mount();
+  expect(await screen.findByText(t('research.variation.insufficient'))).toBeTruthy();
+  expect(screen.getByText(t('research.matched', { n: 20, min: 14 }))).toBeTruthy();
+  expect(screen.queryByText(t('research.variation.pending'))).toBeNull();
+  expect(screen.queryByText(t('research.calibration'))).toBeNull();
+});
+
+it('distinguishes sufficient variation from a reportable pattern', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockAssoc = {
+    ...initialAssoc,
+    analysis: {
+      tested: [{
+        ...questions[0], n: 20, rho: 0.4, p: 0.1, q: 0.2,
+        direction: 'positive', strength: 'strong', reportable: false,
+      }],
+      untested: [],
+    },
+  };
+  await mount();
+  expect(await screen.findByText(t('research.variation.present'))).toBeTruthy();
+  expect(screen.getByText(t('research.unclear'))).toBeTruthy();
+  expect(screen.queryByText(t('research.observed'))).toBeNull();
 });
 
 it('respects no variation and the engine reportability decision without retesting', () => {

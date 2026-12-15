@@ -15,7 +15,7 @@ const A4 = { width: 595, height: 842 };
 export class NothingToReportError extends Error {}
 
 /** Personal data only: the report never includes demo sessions or logs. */
-export async function personalReportHtml(): Promise<string> {
+async function personalReportHtml(): Promise<string> {
   const [sessions, events, logs] = await Promise.all([
     sessionsRepo.list({ isDemo: false }),
     baselineEventsRepo.list(),
