@@ -36,7 +36,7 @@ export const guideTr: GuideContent = {
           body: 'Araştırmalarda ölçülü miktarda kafein bir süre için tepkileri hızlandırma ve uyanıklığı artırma eğilimindeydi. Günün geç saatlerinde alınan kafein ise o gece daha kısa ve daha hafif uykuyla ilişkiliydi.',
           evidence: 'moderate',
           refs: ['mclellan2016', 'gardiner2023'],
-          relatedVariable: 'caffeineCups',
+
         },
         {
           id: 'reaction-alcohol',

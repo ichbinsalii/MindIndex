@@ -1,4 +1,5 @@
-import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
+import { hasAnalysisValue, isCurrentRating } from '@/core/lifestyle/eligibility';
+import type { LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 /** Check-in ratings asked on the first open of the day (CHANGE_LOOP_PLAN §9.2). */
@@ -14,7 +15,7 @@ export type Comparison = 'higher' | 'lower' | 'same';
 
 /** Absolute ratings each day; the comparison with yesterday is computed, never asked for. */
 export function compareWithYesterday(today: number | null, yesterday: number | null): Comparison | null {
-  if (today === null || yesterday === null) return null;
+  if (!isCurrentRating(today) || !isCurrentRating(yesterday)) return null;
   return today > yesterday ? 'higher' : today < yesterday ? 'lower' : 'same';
 }
 
@@ -26,13 +27,13 @@ export function yesterdayOf(today: string): string {
   return addDays(today, -1);
 }
 
-/** Days in the window ending today with at least one logged value. Missing days are not filled. */
+/** Distinct dates with eligible analytical data. Archived fields alone do not advance progress. */
 export function loggedDays(logs: readonly LifestyleLog[], today: string, windowDays = PROGRESS_WINDOW_DAYS): number {
   const from = addDays(today, -(windowDays - 1));
   const dates = new Set<string>();
   for (const l of logs) {
     if (l.localDate < from || l.localDate > today) continue;
-    if (ACTIVE_ANALYSIS_KEYS.some((v) => l[v] !== null)) dates.add(l.localDate);
+    if (hasAnalysisValue(l)) dates.add(l.localDate);
   }
   return dates.size;
 }

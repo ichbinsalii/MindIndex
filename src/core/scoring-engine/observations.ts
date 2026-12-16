@@ -1,5 +1,6 @@
 import { isFiniteNumber, median } from '@/core/statistics';
-import type { LifestyleLog, LifestyleVariable } from '@/types/lifestyle';
+import { eligibleValue } from '@/core/lifestyle/eligibility';
+import type { ActiveLifestyleVariable, LifestyleLog } from '@/types/lifestyle';
 import { localDateToDayNumber } from './dates';
 
 export const LIFESTYLE_PAIRS = [
@@ -7,7 +8,7 @@ export const LIFESTYLE_PAIRS = [
   { variable: 'shortVideoMin', outcome: 'focus' },
   { variable: 'sleepHours', outcome: 'focus' },
   { variable: 'screenTimeMin', outcome: 'sleepHours' },
-] as const satisfies readonly { variable: LifestyleVariable; outcome: LifestyleVariable }[];
+] as const satisfies readonly { variable: ActiveLifestyleVariable; outcome: ActiveLifestyleVariable }[];
 
 export type LifestylePair = (typeof LIFESTYLE_PAIRS)[number];
 
@@ -15,7 +16,7 @@ const weeklyVariables = ['shortVideoMin', 'sleepHours', 'stress', 'focus', 'scre
 type WeeklyVariable = (typeof weeklyVariables)[number];
 
 const minStep: Record<WeeklyVariable, number> = {
-  shortVideoMin: 30, sleepHours: 0.5, stress: 1, focus: 1, screenTimeMin: 30,
+  shortVideoMin: 30, sleepHours: 0.5, stress: 2.5, focus: 2.5, screenTimeMin: 30,
 };
 
 export interface ObservationConfig {
@@ -77,8 +78,8 @@ export function earlyObservations(
   const rows = Array.from(recent(logs, today, windowDays).values());
   return LIFESTYLE_PAIRS.map((pair): EarlyObservation => {
     const complete = rows.flatMap((row) => {
-      const x = row[pair.variable];
-      const y = row[pair.outcome];
+      const x = eligibleValue(pair.variable, row[pair.variable]);
+      const y = eligibleValue(pair.outcome, row[pair.outcome]);
       return isFiniteNumber(x) && isFiniteNumber(y) ? [{ x, y }] : [];
     });
     const split = finiteMedian(complete.map(({ x }) => x));
@@ -122,8 +123,8 @@ export function weekOverWeek(logs: readonly LifestyleLog[], today: string): Week
     const current: number[] = [];
     const previous: number[] = [];
     for (const [age, log] of rows) {
-      const value = log[variable];
-      if (isFiniteNumber(value)) (age < 7 ? current : previous).push(value);
+      const value = eligibleValue(variable, log[variable]);
+      if (value !== null) (age < 7 ? current : previous).push(value);
     }
     const currentMedian = finiteMedian(current);
     const previousMedian = finiteMedian(previous);

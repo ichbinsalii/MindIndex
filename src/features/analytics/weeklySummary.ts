@@ -9,6 +9,7 @@ import {
   type RelativeBand,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
+import { hasRecordedValue } from '@/core/lifestyle/eligibility';
 import type { LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
@@ -28,6 +29,7 @@ export interface WeeklySummary {
   /** MindIndex days by band (100 ± 10 is the usual range). */
   bandDays: Record<RelativeBand, number>;
   domains: { domain: DomainId; days: number; medianZ: number | null; band: RelativeBand | null }[];
+  /** Distinct nonempty historical log dates. Metric eligibility is counted by weekOverWeek. */
   loggedDays: number;
 }
 
@@ -150,6 +152,10 @@ export function buildWeeklySummary(
     previousCompositeMedian: med(lastWeek.map((c) => c.index)),
     bandDays,
     domains,
-    loggedDays: logs.filter((l) => within(l.localDate, weekStart, weekEnd)).length,
+    loggedDays: new Set(
+      logs
+        .filter((l) => within(l.localDate, weekStart, weekEnd) && hasRecordedValue(l))
+        .map((l) => l.localDate),
+    ).size,
   };
 }

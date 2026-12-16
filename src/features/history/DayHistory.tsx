@@ -6,7 +6,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { addDays } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touchTarget, useTheme } from '@/design-system';
 import { type Analytics, toPoint } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
+import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { formatDate, formatNumber, t, type TKey } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
@@ -183,7 +183,7 @@ function DayDetail({ date, index, analytics, demo }: {
             return (
               <View key={`legacy-${key}`} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
                 <Text variant="bodySm">{t(LIFESTYLE_LABEL[key])}</Text>
-                <Text variant="metricSm">{t('rhythm.week.legacyRating', { n: String(value) })}</Text>
+                <Text variant="metricSm">{formatLegacyRating(value)}</Text>
               </View>
             );
           }) : null}

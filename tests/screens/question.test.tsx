@@ -71,14 +71,14 @@ it('uses pair-specific counts, preserves progress across changes, and removes th
 });
 
 it('keeps a failed edit recoverable and the saved selection intact', async () => {
-  jest.mocked(questionRepo.get).mockResolvedValue('activity');
+  jest.mocked(questionRepo.get).mockResolvedValue('stress');
   jest.mocked(questionRepo.set).mockRejectedValueOnce(new Error('storage'));
   await mount();
   await tap(t('research.change'));
   await tap(t('research.video'));
   expect(await screen.findByText(t('common.errorBody'))).toBeTruthy();
   await tap(t('common.cancel'));
-  expect(screen.getByText(t('research.activity'))).toBeTruthy();
+  expect(screen.getByText(t('research.stress'))).toBeTruthy();
 });
 
 it('can try a question in the sample without reading or writing a real question', async () => {
@@ -117,9 +117,10 @@ it('suggests the first recognized goal without saving it and allows another choi
   expect(screen.getByRole('button', {
     name: t('research.sleep'), selected: true,
   })).toBeTruthy();
-  await tap(t('research.activity'));
+  expect(screen.queryByText(t('research.activity'))).toBeNull();
+  await tap(t('research.stress'));
   expect(await screen.findByText(t('research.change'))).toBeTruthy();
-  expect(questionRepo.set).toHaveBeenCalledWith('activity');
+  expect(questionRepo.set).toHaveBeenCalledWith('stress');
   expect(screen.queryByText(t('research.suggested'))).toBeNull();
 });
 
@@ -139,9 +140,9 @@ it('pins a suggestion only after confirmation and offers it again after unpinnin
 });
 
 it('preserves an existing pin and never reads goals for its suggestion', async () => {
-  jest.mocked(questionRepo.get).mockResolvedValue('activity');
+  jest.mocked(questionRepo.get).mockResolvedValue('sleep');
   await mount();
-  expect(await screen.findByText(t('research.activity'))).toBeTruthy();
+  expect(await screen.findByText(t('research.sleep'))).toBeTruthy();
   expect(screen.queryByText(t('research.suggested'))).toBeNull();
   expect(profileRepo.get).not.toHaveBeenCalled();
   expect(questionRepo.set).not.toHaveBeenCalled();
@@ -294,4 +295,20 @@ it('shows standalone evidence and its limitation without a second readiness figu
   expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
   expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
+});
+
+it('offers a goal suggestion for stored activity without rewriting the retired selection', async () => {
+  setLanguage('en');
+  jest.mocked(questionRepo.get).mockResolvedValue('activity');
+  jest.mocked(profileRepo.get).mockResolvedValue({
+    goals: ['performance'],
+    habits: {},
+    createdAtUtc: '2026-12-01T00:00:00Z',
+  });
+  await mount();
+  expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
+  expect(screen.getByText(t('research.stress'))).toBeTruthy();
+  expect(screen.queryByText(t('research.activity'))).toBeNull();
+  expect(screen.queryByText(t('research.remove'))).toBeNull();
+  expect(questionRepo.set).not.toHaveBeenCalled();
 });

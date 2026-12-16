@@ -14,6 +14,12 @@ export function formatTaskValue(id: AssessmentId, v: number): string {
   }
 }
 
+/** Historical ratings retain their original precision and explicit scale. */
+export function formatLegacyRating(value: number): string {
+  return t('rhythm.week.legacyRating', { n: String(value) });
+}
+
+/** Current ratings and their medians use the numeric 0–10 scale. */
 export function formatLifestyle(variable: LifestyleVariable, v: number): string {
   switch (variable) {
     case 'sleepHours':

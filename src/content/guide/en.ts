@@ -35,7 +35,7 @@ export const guideEn: GuideContent = {
           body: 'In studies, moderate amounts of caffeine tended to speed up responses and raise alertness for a while. Caffeine later in the day was also linked to shorter, lighter sleep that night.',
           evidence: 'moderate',
           refs: ['mclellan2016', 'gardiner2023'],
-          relatedVariable: 'caffeineCups',
+
         },
         {
           id: 'reaction-alcohol',

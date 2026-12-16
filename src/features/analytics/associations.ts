@@ -8,6 +8,7 @@ import {
   type AssociationAnalysis,
   type AssociationDay,
 } from '@/core/scoring-engine';
+import { eligibleValue, hasAnalysisValue } from '@/core/lifestyle/eligibility';
 import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
@@ -44,12 +45,17 @@ export function buildAssociations(
       byDate.set(d.date, day);
     }
   }
-  const logByDate = new Map(logs.map((l) => [l.localDate, l]));
+  // Match the engine's first-row-per-date rule in both analysis modes.
+  const logByDate = new Map<string, LifestyleLog>();
+  for (const log of logs) {
+    if (log.localDate > analytics.today || localDateToDayNumber(log.localDate) === null) continue;
+    if (!logByDate.has(log.localDate)) logByDate.set(log.localDate, log);
+  }
   const days: AssociationDay[] = [];
   for (const day of byDate.values()) {
     const log = logByDate.get(day.localDate);
-    if (!log || !ACTIVE_ANALYSIS_KEYS.some((key) => log[key] !== null)) continue;
-    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = log[v];
+    if (!log || !hasAnalysisValue(log)) continue;
+    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = eligibleValue(v, log[v]);
     days.push(day);
   }
   days.sort((a, b) => a.localDate.localeCompare(b.localDate));
@@ -61,16 +67,15 @@ export function buildAssociations(
   }
 
   // Lifestyle outcomes can have complete pairs even before task calibration.
-  // Preserve input order so the engine can keep the first log for each date.
+  // Keep dates without eligible habits for question-specific logging guidance.
   const extendedDays: AssociationDay[] = [];
-  for (const log of logs) {
-    if (log.localDate > analytics.today) continue;
+  for (const log of logByDate.values()) {
     const day: AssociationDay = {
       localDate: log.localDate,
       lifestyle: {},
       domainZ: byDate.get(log.localDate)?.domainZ ?? {},
     };
-    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = log[v];
+    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = eligibleValue(v, log[v]);
     extendedDays.push(day);
   }
 

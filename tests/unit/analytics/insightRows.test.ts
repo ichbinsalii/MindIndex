@@ -118,3 +118,42 @@ it('ignores future logs and counts duplicated dates once', () => {
     reason: 'insufficient_pairs',
   });
 });
+
+it('excludes archived fields from visible, pending and tested insight states', () => {
+  for (const variable of ['activityMin', 'caffeineCups', 'longVideoMin', 'legacyRatings']) {
+    const result = insightRows(summary({
+      tested: [{ ...domain, variable }],
+      untested: [{ variable, domain: 'attention', n: 12, reason: 'insufficient_pairs' }],
+    }));
+    expect(result).toEqual({ reportable: [], pending: [], tested: false });
+  }
+});
+
+it('keeps historical durations and counts only complete current rating pairs', () => {
+  const analytics = buildAnalytics([], '2026-12-14');
+  const rows = Array.from({ length: minPairs }, (_, i) => {
+    const row = emptyLog(`2026-11-${String(i + 1).padStart(2, '0')}`, '');
+    row.sleepHours = 6 + i % 3;
+    row.shortVideoMin = i % 4;
+    row.screenTimeMin = 60 + i % 3;
+    row.legacyRatings.focus = 5;
+    row.focus = i < 3 ? null : i % 11;
+    row.caffeineCups = i % 3;
+    row.activityMin = i % 4;
+    row.longVideoMin = i % 5;
+    return row;
+  });
+  const result = buildAssociations(analytics, rows, true);
+  expect(result.extended?.untested).toContainEqual({
+    variable: 'sleepHours', outcome: 'focus', n: minPairs - 3, reason: 'insufficient_pairs',
+  });
+  expect(result.extended?.tested).toContainEqual(expect.objectContaining({
+    variable: 'screenTimeMin', outcome: 'sleepHours', n: minPairs,
+  }));
+  for (const day of result.inputDays ?? []) {
+    expect(day.lifestyle).not.toHaveProperty('legacyRatings');
+    expect(day.lifestyle).not.toHaveProperty('activityMin');
+    expect(day.lifestyle).not.toHaveProperty('caffeineCups');
+    expect(day.lifestyle).not.toHaveProperty('longVideoMin');
+  }
+});

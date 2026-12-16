@@ -16,6 +16,7 @@ import {
   spearman,
   type MannWhitneyResult,
 } from '@/core/statistics';
+import { eligibleValue, isActiveVariable } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_PAIRS, type LifestylePair } from './observations';
 import { firstSessionPerDay, type BaselinePoint } from './baseline';
 import { dayNumberToLocalDate, localDateToDayNumber } from './dates';
@@ -180,7 +181,10 @@ function analyzePairs<P extends LifestylePair>(
     rows.push(r);
   }
 
-  const variables = Array.from(new Set(rows.flatMap((r) => Object.keys(r.lifestyle)))).sort();
+  // Restrict the family before complete-pair counts, testing and BH adjustment.
+  const variables = Array.from(
+    new Set(rows.flatMap((r) => Object.keys(r.lifestyle).filter(isActiveVariable))),
+  ).sort();
   type Pair = DomainPair | P;
   const pending: (Pair & Omit<TestedAssociation, keyof DomainPair | 'q' | 'reportable'>)[] = [];
   const untested: Untested<Pair>[] = [];
@@ -194,8 +198,12 @@ function analyzePairs<P extends LifestylePair>(
     const ys: number[] = [];
     const ts: number[] = [];
     for (const r of rows) {
-      const x = r.lifestyle[pair.variable];
-      const y = 'domain' in pair ? r.domainZ[pair.domain] : r.lifestyle[pair.outcome];
+      const x = isActiveVariable(pair.variable)
+        ? eligibleValue(pair.variable, r.lifestyle[pair.variable])
+        : null;
+      const y = 'domain' in pair
+        ? r.domainZ[pair.domain]
+        : eligibleValue(pair.outcome, r.lifestyle[pair.outcome]);
       if (isFiniteNumber(x) && isFiniteNumber(y)) {
         xs.push(x);
         ys.push(y);

@@ -18,6 +18,7 @@ import {
   Text,
   space,
 } from '@/design-system';
+import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { useAnalytics, useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -167,7 +168,14 @@ export default function ExperimentDetail() {
   const variable = templateFor(e.kind)?.variable ?? null;
   const everyday = (() => {
     if (!logs.data) return null;
-    const outcomes = compareLifeOutcomes(logs.data, e, LIFE_MIN_DAYS);
+    const days = logs.data.map((log) => ({
+      localDate: log.localDate,
+      sleepHours: log.sleepHours,
+      screenTimeMin: log.screenTimeMin,
+      shortVideoMin: log.shortVideoMin,
+      focus: eligibleValue('focus', log.focus),
+    }));
+    const outcomes = compareLifeOutcomes(days, e, LIFE_MIN_DAYS);
     // The measure the experiment is about comes first.
     const order = [...LIFE_METRICS].sort((x, y) => Number(y === variable) - Number(x === variable));
     return order.map((m) => ({ metric: m, outcome: outcomes[m] }));
