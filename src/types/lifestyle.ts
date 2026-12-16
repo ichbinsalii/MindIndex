@@ -13,7 +13,8 @@ export type DailyLogKey = (typeof DAILY_LOG_KEYS)[number];
 export const ACTIVE_ANALYSIS_KEYS = [...DAILY_LOG_KEYS, 'energy', 'mood'] as const;
 export type ActiveLifestyleVariable = (typeof ACTIVE_ANALYSIS_KEYS)[number];
 
-const RETIRED_KEYS = ['activityMin', 'caffeineCups', 'longVideoMin'] as const;
+/** Retired fields: kept in storage and exports, never collected or analysed. */
+type RetiredKey = 'activityMin' | 'caffeineCups' | 'longVideoMin';
 
 /** Backup metadata is independent of the SQLite schema version. */
 export const RATING_SCALES = {
@@ -59,7 +60,7 @@ export interface LifestyleLog {
 }
 
 /** All numeric log fields retained for export and history, including retired fields. */
-export type LifestyleVariable = ActiveLifestyleVariable | (typeof RETIRED_KEYS)[number];
+export type LifestyleVariable = ActiveLifestyleVariable | RetiredKey;
 
 export type LifestylePatch = Partial<Pick<LifestyleLog, ActiveLifestyleVariable>>;
 
