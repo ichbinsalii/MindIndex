@@ -88,10 +88,14 @@ async function slide(label: string, offset: number) {
     nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
   });
   const strip = screen.getByTestId(`hour-ruler-${label}`);
+  const at = { nativeEvent: { contentOffset: { x: offset, y: 0 } } };
   await fireEvent(strip, 'scrollBeginDrag');
-  await fireEvent.scroll(strip, { nativeEvent: { contentOffset: { x: offset, y: 0 } } });
-  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  await fireEvent.scroll(strip, at);
+  await fireEvent(strip, 'scrollEndDrag', at);
+  await settle();
 }
+
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 
 it('shows ten fields in three groups with only the first empty field open', async () => {
   await mount();
@@ -199,6 +203,39 @@ it('records nothing while an empty ruler rests, and starts from the rest on an a
   expect(screen.getByText('7 h 30 min')).toBeTruthy();
   await fireEvent(field('Sleep last night'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
   expect(screen.getByText('7 h')).toBeTruthy();
+});
+
+it('keeps a slide that is still settling when another field opens', async () => {
+  await mount();
+  await screen.findByText('Sleep');
+  await fireEvent(field('Sleep last night'), 'layout', {
+    nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
+  });
+  const strip = screen.getByTestId('hour-ruler-Sleep last night');
+  await fireEvent(strip, 'scrollBeginDrag');
+  await fireEvent.scroll(strip, { nativeEvent: { contentOffset: { x: 16 * 28, y: 0 } } });
+  await open('Stress');
+  await settle();
+  expect(row('Sleep last night').props.accessibilityLabel).toBe('Sleep last night. 8 h');
+});
+
+it('does not bring back a cleared value from a slide that was still settling', async () => {
+  jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), sleepHours: 7 });
+  await mount();
+  await screen.findByText('7 h');
+  await open('Sleep last night');
+  await fireEvent(field('Sleep last night'), 'layout', {
+    nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
+  });
+  // Momentum after a flick: scroll events without a finger down.
+  await fireEvent.scroll(screen.getByTestId('hour-ruler-Sleep last night'), {
+    nativeEvent: { contentOffset: { x: 18 * 28, y: 0 } },
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Clear Sleep last night' }));
+  await settle();
+  expect(row('Sleep last night').props.accessibilityLabel).toBe('Sleep last night. Not recorded');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledWith({ ...metadata, sleepHours: null }));
 });
 
 it('preserves an above-range restored duration when editing a different field', async () => {
