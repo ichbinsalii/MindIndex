@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { ChartNoAxesCombined, CircleUserRound, ScanLine, Sun, Timer } from 'lucide-react-native';
-import { View, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, useTheme } from '@/design-system';
@@ -13,10 +13,7 @@ export default function TabsLayout() {
   const icon = (Icon: typeof Sun) => {
     function TabIcon({ color: c, focused }: { color: unknown; focused: boolean }) {
       return (
-        <View style={{ alignItems: 'center' }}>
-          {focused && <View style={{ position: 'absolute', top: -10, width: 24, height: 2, backgroundColor: color.accent }} />}
-          <Icon size={21} color={String(c)} strokeWidth={focused ? 2 : 1.65} />
-        </View>
+        <Icon size={21} color={String(c)} strokeWidth={focused ? 2 : 1.65} />
       );
     }
     return TabIcon;

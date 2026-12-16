@@ -1,5 +1,13 @@
 # PROGRESS
 
+## Visual quieting (2026-12-16)
+
+- ✅ Owner: too many dots and lines felt cheap. Scrubber pips 4 px and hidden under the fill,
+  thin 4 px fill; CalibrationTally is one thin bar; IndexScale 41 ticks → baseline + 3 ticks;
+  `Section` divider now defaults to off (whitespace separates sections); tab underline removed;
+  Today's divider under the header removed. Checked on simulator (Today demo, Profile) and web
+  (Today personal, slider). Row hairlines inside lists are kept.
+
 ## Colour redesign — Slice 1 (2026-12-16)
 
 - 🟡 Semantic palettes, explicit control states, focus treatment, neutral

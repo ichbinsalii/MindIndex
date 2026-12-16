@@ -87,8 +87,7 @@ export default function Today() {
         </Text>
       ) : null}
 
-      <Divider />
-      <View style={{ paddingTop: space.md, paddingBottom: space.lg }}>
+      <View style={{ paddingTop: space.sm, paddingBottom: space.lg }}>
         {calibrating ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>

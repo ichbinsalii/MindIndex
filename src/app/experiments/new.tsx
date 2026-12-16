@@ -96,7 +96,7 @@ function NewExperimentContent() {
 
   return (
     <Screen title={t('experiments.start')} accessory={<CloseAction />}>
-      <Section title={t('experiments.chooseKind')} divider={false}>
+      <Section title={t('experiments.chooseKind')}>
         <View accessibilityRole="radiogroup" accessibilityLabel={t('experiments.chooseKind')}>
           {EXPERIMENT_TEMPLATES.map((tpl, i) => {
             const on = kind === tpl.kind;

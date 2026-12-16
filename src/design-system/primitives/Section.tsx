@@ -6,13 +6,14 @@ import { Divider } from './Divider';
 import { Text } from './Text';
 
 /**
- * A titled block. Sections are separated by whitespace and a hairline — not boxed in cards.
+ * A titled block. Sections are separated by whitespace alone — not boxed in cards and not ruled
+ * off; pass `divider` only where two blocks would otherwise read as one.
  */
 export function Section({
   title,
   accessory,
   children,
-  divider = true,
+  divider = false,
   style,
 }: PropsWithChildren<{ title?: string; accessory?: ReactNode; divider?: boolean; style?: ViewStyle }>) {
   return (

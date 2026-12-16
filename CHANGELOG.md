@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Calmer screens: slider points are small and only shown on the part you have not chosen;
+  the baseline progress is one thin bar instead of eight rings; the index ruler keeps three ticks;
+  sections are separated by space instead of lines; the tab bar has no active underline.
+
 - New colours: petrol accent and brand dot; calmer neutral tags; each task chart has its own colour and
   marker; the usual range is neutral grey-blue; delete-all is neutral until the final confirmation.
   Daily log ratings are 0–10 with a dotted slider; Today shows a log card until you log your day.

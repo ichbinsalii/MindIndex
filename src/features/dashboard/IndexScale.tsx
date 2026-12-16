@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { COMPOSITE_MAX, COMPOSITE_MIN } from '@/core/scoring-engine';
-import { Text, progressColor, space, useTheme } from '@/design-system';
+import { Text, radius, space, useTheme } from '@/design-system';
 import { tPlural } from '@/i18n';
 
 /**
@@ -27,14 +27,12 @@ export function IndexScale({ value }: { value: number }) {
             borderColor: color.bandEdge,
           }}
         />
-        {Array.from({ length: 41 }, (_, i) => {
-          const v = COMPOSITE_MIN + i * (COMPOSITE_MAX - COMPOSITE_MIN) / 40;
-          const major = i % 5 === 0;
-          return (
-            <View key={i} style={{ position: 'absolute', left: pos(v), width: 1, height: major ? 20 : 9,
-              backgroundColor: major ? color.textSecondary : color.outline }} />
-          );
-        })}
+        {/* One baseline and three labelled ticks: a calm ruler, not a dense comb. */}
+        <View style={{ height: 1, backgroundColor: color.outline }} />
+        {[COMPOSITE_MIN, 100, COMPOSITE_MAX].map((v) => (
+          <View key={v} style={{ position: 'absolute', left: pos(v), marginLeft: v === COMPOSITE_MAX ? -1 : 0,
+            width: 1, height: 12, backgroundColor: color.textSecondary }} />
+        ))}
         <View style={{ position: 'absolute', alignItems: 'center', left: pos(value), marginLeft: -4 }}>
           <View testID="index-marker-dot" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.chartComposite }} />
           <View testID="index-marker-line" style={{ width: 2, height: 29, backgroundColor: color.chartComposite }} />
@@ -51,25 +49,14 @@ export function IndexScale({ value }: { value: number }) {
   );
 }
 
-/** One position per required day. Empty circles remain unfilled, including day one. */
+/** A single thin bar filled to the completed share of the required days. */
 export function CalibrationTally({ done, required }: { done: number; required: number }) {
   const { color } = useTheme();
+  const share = required > 0 ? Math.min(1, Math.max(0, done / required)) : 0;
   return (
     <View accessible accessibilityLabel={tPlural('spoken.calibrationTally', done, { b: required })}
-      style={{ flexDirection: 'row', alignItems: 'center', marginVertical: space.md }}>
-      {Array.from({ length: required }, (_, i) => (
-        <View key={i} style={{ flex: i === required - 1 ? undefined : 1, flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{
-            width: 13, height: 13, borderRadius: 7,
-            borderWidth: i === done ? 2.5 : 1.5,
-            borderColor: progressColor(color, i, done),
-            backgroundColor: i < done ? color.progressComplete : color.progressEmpty,
-          }} />
-          {i < required - 1 ? (
-            <View style={{ height: 1, flex: 1, backgroundColor: i < done ? color.progressComplete : color.progressPending }} />
-          ) : null}
-        </View>
-      ))}
+      style={{ marginVertical: space.md, height: 4, borderRadius: radius.pill, backgroundColor: color.hairline, overflow: 'hidden' }}>
+      <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: color.progressComplete }} />
     </View>
   );
 }
