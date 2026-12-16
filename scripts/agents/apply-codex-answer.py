@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Apply a Codex answer written as text edits (Codex's sandbox cannot write to this repo).
 
-Usage:
+Usage (run from the repository root; every path must stay inside it):
   python3 scripts/agents/apply-codex-answer.py <answer.md> dry     # check every edit, write nothing
   python3 scripts/agents/apply-codex-answer.py <answer.md> apply   # write only if every edit applies
+  ... apply --allow-protected   # also allow CI, agent scripts, package manifests (review those first)
+
+Path rules (docs/SECURITY_AUDIT.md F-07): absolute paths, "..", ".git/" and anything that resolves
+outside the current directory (also through a symlink) are refused, and nothing is written.
+Protected paths (PROTECTED below) need --allow-protected, because they run code on the owner's
+machine or in CI.
 
 Format Codex must use (one section per file, fenced code blocks):
   ## `path/to/file.ts`            or   ## New file `path/to/file.ts`
@@ -20,6 +26,29 @@ import re
 import sys
 
 STOP = ('Files summary', 'Project documentation', 'What Claude must verify')
+# Files that execute code on the owner's machine or in CI when changed.
+PROTECTED = ('.github/', '.claude/', '.codex/', '.husky/', 'scripts/', 'package.json', 'package-lock.json', '.npmrc')
+
+
+def check_path(p, root, allow_protected):
+    """Returns an error message for an unsafe path, or None. `root` is a realpath."""
+    if not p or p != p.strip() or '\0' in p or '\\' in p:
+        return 'unusual characters'
+    if os.path.isabs(p) or p.startswith('~'):
+        return 'absolute path'
+    parts = p.split('/')
+    if '..' in parts:
+        return '".." in path'
+    # macOS file systems are case-insensitive by default: compare in lower case.
+    if any(part.lower() == '.git' for part in parts):
+        return '.git is never written'
+    real = os.path.realpath(os.path.join(root, p))
+    if os.path.commonpath([root, real]) != root or real == root:
+        return 'resolves outside the repository'
+    rel = os.path.relpath(real, root).replace(os.sep, '/').lower()
+    if not allow_protected and any(rel == x or rel.startswith(x) for x in PROTECTED):
+        return 'protected path (needs --allow-protected)'
+    return None
 
 
 def parse(lines):
@@ -79,9 +108,18 @@ def parse(lines):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[2] not in ('dry', 'apply'):
+    args = sys.argv[1:]
+    allow_protected = '--allow-protected' in args
+    args = [a for a in args if a != '--allow-protected']
+    if len(args) != 2 or args[1] not in ('dry', 'apply'):
         raise SystemExit(__doc__)
-    ops = parse(open(sys.argv[1], encoding='utf-8').read().split('\n'))
+    ops = parse(open(args[0], encoding='utf-8').read().split('\n'))
+    root = os.path.realpath(os.getcwd())
+    unsafe = [(op[1], why) for op in ops for why in [check_path(op[1], root, allow_protected)] if why]
+    for p, why in unsafe:
+        print('REFUSED', repr(p), '-', why)
+    if unsafe:
+        raise SystemExit(f'{len(unsafe)} unsafe path(s); nothing written.')
     files, bad = {}, 0
 
     def get(p):
@@ -110,7 +148,7 @@ def main():
     print(len(ops), 'edits,', bad, 'problems; files:', ', '.join(sorted(files)))
     if bad:
         raise SystemExit(1)
-    if sys.argv[2] == 'apply':
+    if args[1] == 'apply':
         for p, s in files.items():
             d = os.path.dirname(p)
             if d:

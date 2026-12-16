@@ -1,0 +1,181 @@
+/// <reference types="node" />
+/**
+ * Static security invariants over src/ and the app config (docs/SECURITY_AUDIT.md).
+ * These fail if a change adds network egress, logging, dynamic code, a cleartext URL or an
+ * unexpected native permission without a review. Update the allowlists deliberately.
+ * `it.failing` marks a confirmed gap (F-03, F-04) and must be removed once fixed.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import * as Notifications from 'expo-notifications';
+
+import { guide } from '@/content/guide';
+import { escapeHtml } from '@/features/report/buildReport';
+import { setLanguage } from '@/i18n';
+import { routeFromResponse } from '@/services/notifications/reminders';
+
+jest.mock('expo-notifications', () => ({ DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT' }));
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const SRC = path.join(ROOT, 'src');
+
+function sourceFiles(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(p);
+    return /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [p] : [];
+  });
+}
+const files = sourceFiles(SRC).map((p) => ({ rel: path.relative(ROOT, p), text: fs.readFileSync(p, 'utf8') }));
+const hits = (re: RegExp, allow: RegExp[] = []) =>
+  files.filter((f) => re.test(f.text) && !allow.some((a) => a.test(f.rel))).map((f) => f.rel);
+
+describe('source invariants (production code under src/)', () => {
+  it('scans a realistic number of files (guards against an empty glob)', () => {
+    expect(files.length).toBeGreaterThan(100);
+  });
+
+  it('has no network client: fetch, XMLHttpRequest, WebSocket, EventSource, axios', () => {
+    expect(hits(/\bfetch\s*\(|XMLHttpRequest|new WebSocket|EventSource|from ['"]axios['"]/)).toEqual([]);
+  });
+
+  it('has no console logging that could leak personal records', () => {
+    expect(hits(/\bconsole\.(log|info|warn|error|debug|trace)\s*\(/)).toEqual([]);
+  });
+
+  it('has no dynamic code execution or raw HTML injection', () => {
+    expect(hits(/\beval\s*\(|new Function\s*\(|dangerouslySetInnerHTML|\.innerHTML\s*=|document\.write\s*\(/)).toEqual([]);
+  });
+
+  it('does not use AsyncStorage or localStorage for data', () => {
+    expect(hits(/AsyncStorage|localStorage|sessionStorage/)).toEqual([]);
+  });
+
+  it('uses SecureStore only in the two reviewed places', () => {
+    expect(hits(/expo-secure-store/).sort()).toEqual(['src/services/database/db.ts', 'src/services/device/index.ts']);
+  });
+
+  it('builds SQL from template literals only in reviewed files', () => {
+    // Template SQL with ${...} is allowed where identifiers come from constants (see audit §5.3).
+    const sqlTemplate = /`[^`]*\b(SELECT|INSERT|UPDATE|DELETE|PRAGMA)\b[^`]*\$\{[^`]*`/;
+    expect(hits(sqlTemplate).sort()).toEqual([
+      'src/services/database/db.ts',
+      'src/services/database/migrations.ts',
+      'src/services/database/repositories.ts',
+      'src/services/database/restore.ts',
+    ]);
+  });
+
+  it('contains no cleartext http:// URL', () => {
+    expect(hits(/['"`]http:\/\/(?!localhost|127\.0\.0\.1)/)).toEqual([]);
+  });
+
+  it('opens external links only from static guide content', () => {
+    expect(hits(/Linking\.openURL/)).toEqual(['src/app/guide/sources.tsx']);
+  });
+});
+
+describe('guide links are static https URLs in every language', () => {
+  it.each(['en', 'tr'] as const)('%s references use https and a known host', (lang) => {
+    setLanguage(lang);
+    const refs = guide().references;
+    expect(refs.length).toBeGreaterThan(0);
+    for (const r of refs) {
+      const u = new URL(r.url);
+      expect(u.protocol).toBe('https:');
+      expect(u.username + u.password).toBe('');
+    }
+    setLanguage('en');
+  });
+});
+
+describe('notification deep links are allowlisted', () => {
+  const response = (data: unknown, action = Notifications.DEFAULT_ACTION_IDENTIFIER) =>
+    ({ actionIdentifier: action, notification: { request: { content: { data } } } }) as unknown as Notifications.NotificationResponse;
+
+  it.each([
+    '/restore',
+    '/dev/timing',
+    '/assessment/full',
+    'javascript:alert(1)',
+    'mindindex://restore',
+    '//evil.example/today',
+    '/(tabs)/today/../../restore',
+    ' /lifestyle',
+  ])('ignores route %p', (route) => {
+    expect(routeFromResponse(response({ route }), '2026-12-14')).toBeNull();
+  });
+
+  it.each([{ route: ['/lifestyle'] }, { route: { toString: (): string => '/lifestyle' } }, null, 'string-payload'])(
+    'ignores non-string payload %p',
+    (data) => {
+      expect(routeFromResponse(response(data), '2026-12-14')).toBeNull();
+    },
+  );
+
+  it('ignores a week start that is not a Monday or is in the future', () => {
+    expect(routeFromResponse(response({ route: '/week', start: '2026-12-08' }), '2026-12-14')).toBeNull();
+    expect(routeFromResponse(response({ route: '/week', start: '2026-12-14' }), '2026-12-14')).toBeNull();
+    expect(routeFromResponse(response({ route: '/week', start: "2026-12-07' OR 1=1" }), '2026-12-14')).toBeNull();
+  });
+});
+
+describe('PDF report HTML escaping', () => {
+  it.each([
+    ['<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
+    ['"><img src=x onerror=alert(1)>', '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;'],
+    ["' onmouseover='x", '&#39; onmouseover=&#39;x'],
+    ['&lt;already&gt;', '&amp;lt;already&amp;gt;'],
+  ])('escapes %p', (input, expected) => {
+    expect(escapeHtml(input)).toBe(expected);
+  });
+});
+
+describe('native app configuration (app.json)', () => {
+  const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8')).expo;
+  const plugins: unknown[] = app.plugins;
+  const plugin = (name: string) => plugins.find((p) => p === name || (Array.isArray(p) && p[0] === name));
+
+  it('enables SQLCipher for expo-sqlite', () => {
+    expect(plugin('expo-sqlite')).toEqual(['expo-sqlite', { useSQLCipher: true }]);
+  });
+
+  it('does not disable the SecureStore Android backup exclusion', () => {
+    const p = plugin('expo-secure-store');
+    expect(p).toBeDefined();
+    expect(Array.isArray(p) ? (p[1] as Record<string, unknown>).configureAndroidBackup : undefined).not.toBe(false);
+  });
+
+  it('does not allow cleartext traffic or arbitrary loads', () => {
+    const text = JSON.stringify(app);
+    expect(text).not.toMatch(/NSAllowsArbitraryLoads"\s*:\s*true/);
+    expect(text).not.toMatch(/usesCleartextTraffic"\s*:\s*true/);
+  });
+
+  it('contains no secret-looking values', () => {
+    expect(JSON.stringify(app)).not.toMatch(/(secret|password|token|apikey|api_key|service_role)/i);
+  });
+
+  it('keeps the iOS bundle and Android package ids aligned', () => {
+    expect(app.ios.bundleIdentifier).toBe(app.android.package);
+  });
+
+  // Expo adds its template permissions (SYSTEM_ALERT_WINDOW, READ/WRITE_EXTERNAL_STORAGE, …) unless
+  // they are blocked. The app uses none of them (expo config --type introspect, audit F-03).
+  it.failing('F-03: blocks Android permissions the app does not use', () => {
+    const blocked: string[] = app.android.blockedPermissions ?? [];
+    for (const p of [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ]) {
+      expect(blocked).toContain(p);
+    }
+  });
+
+  // expo-secure-store adds NSFaceIDUsageDescription by default; the app never uses biometrics.
+  it.failing('F-04: does not declare a Face ID usage string the app never uses', () => {
+    const p = plugin('expo-secure-store');
+    expect(Array.isArray(p) ? (p[1] as Record<string, unknown>).faceIDPermission : undefined).toBe(false);
+  });
+});

@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Security audit (2026-12-16, branch security/audit, not merged)
+
+- 🟡 Audit docs: `SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/SECURITY_AUDIT.md`. No `src/**` changes.
+- ✅ Negative security tests (`tests/security/`, synthetic data), secret scanner, lint security
+  rules, CI hardening (`ci.yml`), `security.yml` (npm audit gate, gitleaks, CodeQL when public),
+  Dependabot. `npm run check` green locally; workflows not yet run on GitHub.
+- ✅ Owner approved the tooling fixes: bridge input validation + prompt on stdin (F-01, S-01),
+  no npm scripts under allow_edits and exact check rules (F-02), applier path containment with
+  `--allow-protected` (F-07). Regression tests in `tests/security/`.
+- 🛑 Remaining plan (SECURITY_AUDIT.md §9, items 4–10, incl. `app.json` and `src/**`) awaits
+  owner approval. S-02 (git `--output`) still open.
+
 ## Visual quieting (2026-12-16)
 
 - ✅ Owner: daily log lines not premium. Scrubber is a 10 pt surfaceAlt capsule with accent fill,

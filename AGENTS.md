@@ -77,7 +77,10 @@ Claude Code and Codex may both be working in this repo at the same time, and eac
 - **Codex → Claude Code:** the `claude_code` MCP server's `ask_claude` tool
   (`scripts/agents/claude-bridge-mcp.mjs`). Read-only by default (read, git inspect, `npm run check`);
   pass `allow_edits: true` only for a task you hand over, after claiming its files on the board for
-  Claude. Pass back the returned `session_id` to continue the same conversation.
+  Claude. With `allow_edits` Claude may edit but cannot run npm scripts, so the caller runs
+  `npm run check` afterwards (writing and running code in one session is code execution,
+  docs/SECURITY_AUDIT.md F-02). Pass back the returned `session_id` (a UUID) to continue the same
+  conversation. The bridge rejects unknown arguments and values that could be read as CLI flags.
   The bridge finds the CLI in this order: `CLAUDE_BIN`, then `claude` on PATH, then
   `~/.local/bin/claude` and the other known locations (`resolve-claude-bin.mjs`). The CLI needs its
   own login: the owner runs `claude auth login` once. It is stored in the macOS Keychain, which the

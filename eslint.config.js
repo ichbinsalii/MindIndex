@@ -23,4 +23,28 @@ module.exports = defineConfig([
     files: ['src/design-system/tokens/**'],
     rules: { 'no-restricted-syntax': 'off' },
   },
+  {
+    // Security rules (docs/SECURITY_AUDIT.md §7). Core ESLint only, so no extra dependency.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      // Personal records must never reach device logs or crash reporters.
+      'no-console': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@react-native-async-storage/async-storage',
+              message: 'Unencrypted. Personal data belongs in the SQLCipher database (src/services/database).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);
