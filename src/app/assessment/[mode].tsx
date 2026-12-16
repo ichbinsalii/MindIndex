@@ -177,7 +177,16 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
       {stage !== 'check' ? (
         <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: gutter }}>
           {order.map((id, i) => (
-            <View key={id} style={{ flex: 1, height: 2, backgroundColor: i <= taskIdx ? color.stimulusInk : color.stimulusHairline }} />
+            <View
+              key={id}
+              style={{
+                flex: 1,
+                height: 2,
+                backgroundColor: i < taskIdx
+                  ? color.progressComplete
+                  : i === taskIdx ? color.progressCurrent : color.progressPending,
+              }}
+            />
           ))}
         </View>
       ) : null}

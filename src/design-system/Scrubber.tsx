@@ -80,7 +80,7 @@ export function adjustScrubberValue(
 }
 
 /** Values marked with a dot: every step, or every whole hour on dense minute grids. */
-export function scrubberDots(min: number, max: number, step: number): number[] {
+function scrubberDots(min: number, max: number, step: number): number[] {
   const every = (max - min) / step + 1 <= maxDots ? step : 60;
   const dots: number[] = [];
   for (let v = Math.ceil(min / every) * every; v <= max + 1e-9; v += every) dots.push(v);

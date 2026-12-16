@@ -1,9 +1,55 @@
-"""MINDINDEX mark: Instrument Serif lowercase 'm' with one accent point (today's reading)."""
+"""MINDINDEX mark: Instrument Serif lowercase 'm' in ink with one petrol dot."""
+import json
+import re
 import sys
-from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+
+from PIL import Image, ImageColor, ImageDraw, ImageFont
+
 FONT = sys.argv[2]
-PAPER=(244,242,237); INK=(14,20,28); ACC=(45,91,168)
-NIGHT=(11,16,24); NIGHT_INK=(244,247,251); NIGHT_ACC=(140,183,255)
+ROOT = Path(__file__).resolve().parents[1]
+TOKENS = (ROOT / 'src/design-system/tokens/color.ts').read_text(encoding='utf-8')
+
+
+def palette(name):
+    """Read the runtime palette and fail explicitly if its declaration changes."""
+    match = re.search(
+        rf'export const {name}Colors\s*=\s*\{{(.*?)\}}\s*as const',
+        TOKENS,
+        re.S,
+    )
+    if not match:
+        raise ValueError(f'Cannot find {name}Colors in color.ts')
+    values = dict(re.findall(
+        r"^\s*(bg|text|accent):\s*['\"](#[0-9a-fA-F]{6})['\"]",
+        match.group(1),
+        re.M,
+    ))
+    if set(values) != {'bg', 'text', 'accent'}:
+        raise ValueError(f'Incomplete {name} brand palette in color.ts')
+    return values
+
+
+light = palette('light')
+dark = palette('dark')
+PAPER, INK, ACC = (ImageColor.getrgb(light[key]) for key in ('bg', 'text', 'accent'))
+NIGHT, NIGHT_INK, NIGHT_ACC = (ImageColor.getrgb(dark[key]) for key in ('bg', 'text', 'accent'))
+
+# Refuse to generate a launch image against a mismatched native canvas.
+expo = json.loads((ROOT / 'app.json').read_text(encoding='utf-8'))['expo']
+splash = next(
+    plugin[1] for plugin in expo['plugins']
+    if isinstance(plugin, list) and plugin[0] == 'expo-splash-screen'
+)
+for label, actual, expected in (
+    ('root', expo['backgroundColor'], light['bg']),
+    ('adaptive icon', expo['android']['adaptiveIcon']['backgroundColor'], light['bg']),
+    ('light splash', splash['backgroundColor'], light['bg']),
+    ('dark splash', splash['dark']['backgroundColor'], dark['bg']),
+):
+    if actual.upper() != expected.upper():
+        raise ValueError(f'{label} background in app.json must match {expected}')
+
 def mark(size, bg, ink, acc, scale=1.0):
     S=size*4
     im=Image.new('RGBA',(S,S),bg+(255,) if bg else (0,0,0,0)); d=ImageDraw.Draw(im)

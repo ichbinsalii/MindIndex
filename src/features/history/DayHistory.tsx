@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
+import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { addDays } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touchTarget, useTheme } from '@/design-system';
@@ -40,9 +41,12 @@ function DatePicker({ date, today, index, select }: {
         accessibilityState={{ disabled: !target }}
         disabled={!target}
         onPress={() => target && select(target)}
-        style={{ width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' }}
+        style={({ pressed }) => ({
+          width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: pressed && target ? color.surfaceAlt : 'transparent',
+        })}
       >
-        <Icon size={20} color={target ? color.text : color.outline} />
+        <Icon size={20} color={target ? color.text : color.disabledFg} />
       </Pressable>
     );
   };
@@ -81,7 +85,11 @@ function DatePicker({ date, today, index, select }: {
                 onPress={() => select(day)}
                 style={({ pressed }) => ({
                   flex: weekly ? undefined : 1, minHeight: minTarget, alignItems: 'center', justifyContent: 'center',
-                  paddingVertical: space.xxs, gap: space.hair, backgroundColor: selected ? color.accentSoft : pressed ? color.surfaceAlt : undefined,
+                  paddingVertical: space.xxs,
+                  gap: space.hair,
+                  borderWidth: 1,
+                  borderColor: selected ? color.accent : 'transparent',
+                  backgroundColor: pressed ? color.surfaceAlt : selected ? color.accentSoft : 'transparent',
                 })}
               >
                 <Text variant={selected ? 'metric' : 'bodySm'} tone={selected ? 'accent' : marked ? 'primary' : 'tertiary'} align="center">

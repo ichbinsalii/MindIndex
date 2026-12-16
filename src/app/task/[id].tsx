@@ -77,6 +77,7 @@ export default function TaskDetail() {
     <Screen kicker={domainLabel !== title ? domainLabel : undefined} title={title} accessory={header}>
       <Section title={t('task.history')}>
         <TrendChart
+          series={taskId}
           points={series}
           band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
           higherIsBetter={scoring.higherIsBetter}
@@ -99,7 +100,7 @@ export default function TaskDetail() {
             </Text>
           ) : null}
           {ref ? (
-            <Text variant="caption" tone="tertiary">
+            <Text variant="caption" tone="secondary">
               {t('task.usualRange', {
                 lo: fmt(ref.median - ref.scale),
                 hi: fmt(ref.median + ref.scale),

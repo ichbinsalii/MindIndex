@@ -228,7 +228,7 @@ export function buildReportHtml(input: ReportInput): string {
 <style>
   @page { size: A4; margin: 18mm 16mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: ${c.text}; background: #ffffff; font: 10.5pt/1.45 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  body { margin: 0; color: ${c.text}; background: ${c.printPaper}; font: 10.5pt/1.45 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
   header { border-bottom: 1px solid ${c.outline}; padding-bottom: 10pt; margin-bottom: 14pt; }
   .brand { letter-spacing: 3pt; font-size: 8.5pt; color: ${c.textSecondary}; font-weight: 600; }
   h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 24pt; margin: 4pt 0 2pt; }

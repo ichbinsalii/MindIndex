@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import type { EarlyObservation, WeekComparison } from '@/core/scoring-engine';
-import { Disclosure, Divider, Row, Section, Text, space } from '@/design-system';
+import { Disclosure, Divider, Section, Text, space } from '@/design-system';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { t } from '@/i18n';
 
@@ -61,11 +61,15 @@ export function WeekOverWeekSection({ weeks }: { weeks: readonly WeekComparison[
       {ok.map((w, i) => (
         <View key={w.variable}>
           {i > 0 ? <Divider /> : null}
-          <Row
-            label={t(LIFESTYLE_LABEL[w.variable])}
-            detail={t('rhythm.week.previous', { v: formatLifestyle(w.variable, w.previousMedian as number) })}
-            value={formatLifestyle(w.variable, w.currentMedian as number)}
-          />
+          <View style={{ paddingVertical: space.sm, gap: space.xxs }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: space.sm }}>
+              <Text variant="body">{t(LIFESTYLE_LABEL[w.variable])}</Text>
+              <Text variant="metric">{formatLifestyle(w.variable, w.currentMedian as number)}</Text>
+            </View>
+            <Text variant="bodySm">
+              {t('rhythm.week.previous', { v: formatLifestyle(w.variable, w.previousMedian as number) })}
+            </Text>
+          </View>
         </View>
       ))}
       <Text variant="caption" tone="tertiary" style={{ paddingTop: space.xs }}>
