@@ -34,12 +34,16 @@ export interface ScrubberProps {
   disabled?: boolean;
 }
 
-const thumbSize = space.md;
-/** Quiet pips on the unfilled track: visible grid points without a row of loud dots. */
+/** A soft capsule with a white thumb: a solid control rather than a thin ruled line. */
+const thumbSize = 24;
+const trackHeight = 10;
 const dotSize = 4;
-const fillHeight = 4;
+const clearSize = 32;
+const clearSlop = (minTarget - clearSize) / 2;
 /** More grid points than this would crowd the track: mark whole hours (60 units) instead. */
 const maxDots = 25;
+/** Hour marks on long duration ranges are thinned to at most this many. */
+const maxHourDots = 12;
 /** Settle glide after a tap or release. Built lazily so module load never touches Easing. */
 const SETTLE_MS = 180;
 const inset = thumbSize / 2;
@@ -79,9 +83,13 @@ export function adjustScrubberValue(
   return clamp(min + next * step, min, max);
 }
 
-/** Values marked with a dot: every step, or every whole hour on dense minute grids. */
+/** Values marked with a dot: every step, or whole hours (every 2 h, 3 h … on long ranges). */
 function scrubberDots(min: number, max: number, step: number): number[] {
-  const every = (max - min) / step + 1 <= maxDots ? step : 60;
+  let every = step;
+  if ((max - min) / step + 1 > maxDots) {
+    every = 60;
+    while ((max - min) / every + 1 > maxHourDots) every += 60;
+  }
   const dots: number[] = [];
   for (let v = Math.ceil(min / every) * every; v <= max + 1e-9; v += every) dots.push(v);
   return dots;
@@ -126,7 +134,7 @@ export function Scrubber({
   }, [displayed, position, reduceMotion, target]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    width: position.value,
+    width: position.value + inset,
   }));
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: position.value }],
@@ -206,7 +214,7 @@ export function Scrubber({
     : {};
 
   return (
-    <View style={{ paddingTop: space.xxs, paddingBottom: space.md }}>
+    <View style={{ paddingTop: space.xxs, paddingBottom: space.lg }}>
       <View
         style={{
           flexDirection: 'row',
@@ -214,7 +222,8 @@ export function Scrubber({
           alignItems: 'center',
           justifyContent: 'space-between',
           columnGap: space.xs,
-          minHeight: minTarget,
+          // Constant height whether or not the clear button shows, so the track never jumps.
+          minHeight: clearSize,
         }}
       >
         <Text variant="body" style={{ flexShrink: 1 }}>{label}</Text>
@@ -244,9 +253,11 @@ export function Scrubber({
                 setPreview(null);
                 onChange(null);
               }}
+              // 32 pt visible, 44 pt to the finger.
+              hitSlop={clearSlop}
               style={({ pressed }) => ({
-                minWidth: minTarget,
-                minHeight: minTarget,
+                minWidth: clearSize,
+                minHeight: clearSize,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: radius.pill,
@@ -295,28 +306,33 @@ export function Scrubber({
             {
               minHeight: minTarget,
               minWidth: minTarget,
+              // The 44 pt touch band overlaps the space around it, so the capsule sits
+              // close to its label and endpoints while the target stays full size.
+              marginVertical: -space.xs,
               justifyContent: 'center',
               borderRadius: radius.sm,
               backgroundColor: disabled ? color.disabledBg : 'transparent',
             },
-            !disabled && focus.focusStyle,
           ]}
         >
           <View
             pointerEvents="none"
-            style={{
-              marginHorizontal: inset,
-              height: space.hair,
-              borderRadius: radius.pill,
-              backgroundColor: disabled ? color.disabledOutline : color.controlTrack,
-              justifyContent: 'center',
-            }}
+            style={[
+              {
+                height: trackHeight,
+                borderRadius: radius.pill,
+                backgroundColor: disabled ? color.disabledBg : color.surfaceAlt,
+                overflow: 'hidden',
+              },
+              // The ring hugs the capsule, not the larger touch band that overlaps the labels.
+              !disabled && focus.focusStyle,
+            ]}
           >
             {recorded ? (
               <Animated.View
                 style={[
                   {
-                    height: fillHeight,
+                    height: trackHeight,
                     borderRadius: radius.pill,
                     backgroundColor: disabled ? color.disabledOutline : color.controlFill,
                   },
@@ -355,9 +371,9 @@ export function Scrubber({
                   width: thumbSize,
                   height: thumbSize,
                   borderRadius: radius.pill,
-                  backgroundColor: disabled ? color.disabledOutline : color.controlThumb,
+                  backgroundColor: disabled ? color.disabledBg : color.bg,
                   borderWidth: 2,
-                  borderColor: disabled ? color.disabledBg : color.controlThumbEdge,
+                  borderColor: disabled ? color.disabledOutline : color.controlFill,
                 },
                 thumbStyle,
               ]}

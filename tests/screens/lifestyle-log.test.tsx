@@ -131,7 +131,7 @@ it('converts duration grids to the correct storage units only on Save', async ()
   await screen.findByRole('adjustable', { name: 'Sleep last night' });
   await tap('Sleep last night', 115);
   await tap('Total screen time', 53);
-  await tap('Short-form video', 20.5);
+  await tap('Short-form video', 24);
   await tap('Study or work', 83);
 
   expect(screen.getByText('7 h 30 min')).toBeTruthy();

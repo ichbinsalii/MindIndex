@@ -2,6 +2,11 @@
 
 ## Visual quieting (2026-12-16)
 
+- ✅ Owner: daily log lines not premium. Scrubber is a 10 pt surfaceAlt capsule with accent fill,
+  24 pt white thumb ringed in accent, 4 pt pips; duration ranges thin hour pips to ≤ 12 (every 2 h);
+  32 pt clear button with hitSlop to 44; touch band overlaps labels by 8 pt; focus ring on the
+  capsule. Log divider replaced by space. Checked on web (light); not yet on the simulator
+  (demo mode is on there and hides the log).
 - ✅ Owner: too many dots and lines felt cheap. Scrubber pips 4 px and hidden under the fill,
   thin 4 px fill; CalibrationTally is one thin bar; IndexScale 41 ticks → baseline + 3 ticks;
   `Section` divider now defaults to off (whitespace separates sections); tab underline removed;
