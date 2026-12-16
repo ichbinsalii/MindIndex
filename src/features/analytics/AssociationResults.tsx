@@ -36,7 +36,7 @@ function Result({ row }: { row: InsightRow }) {
 
   return (
     <View style={{ paddingVertical: space.md, gap: space.xs }}>
-      <Tag label={t(`insights.strength.${row.strength}`)} tone="accent" />
+      <Tag label={t(`insights.strength.${row.strength}`)} tone="info" />
       <Text variant="body">{sentence}</Text>
       <Text variant="metricSm" tone="secondary">
         {t('insights.evidence', {

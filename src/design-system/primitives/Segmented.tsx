@@ -1,7 +1,9 @@
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { minTarget, radius, space } from '../tokens/space';
+import { fontFamily } from '../typography';
+import { FocusPressable } from './Focus';
 import { Text } from './Text';
 
 interface SegmentedProps<T extends string> {
@@ -13,8 +15,7 @@ interface SegmentedProps<T extends string> {
 
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const { color } = useTheme();
-  // At accessibility text sizes three options no longer fit side by side and words such as
-  // "Sistem" broke mid-word. Stack them instead: every option keeps its full width.
+  // Preserve full labels at accessibility text sizes.
   const stacked = useWindowDimensions().fontScale >= 1.6;
   return (
     <View
@@ -25,13 +26,13 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <Pressable
+          <FocusPressable
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected, checked: selected }}
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             onPress={() => onChange(o.value)}
-            style={{
+            style={({ pressed }) => ({
               flex: stacked ? undefined : 1,
               minHeight: minTarget,
               minWidth: minTarget,
@@ -39,15 +40,20 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               justifyContent: 'center',
               borderRadius: radius.sm + 2,
               paddingHorizontal: space.xxs,
-              backgroundColor: selected ? color.surface : 'transparent',
-              borderWidth: selected ? 1 : 0,
-              borderColor: color.hairline,
-            }}
+              backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
+              borderWidth: 1,
+              borderColor: selected ? color.accent : 'transparent',
+            })}
           >
-            <Text variant="label" align="center" tone={selected ? 'primary' : 'secondary'}>
+            <Text
+              variant="label"
+              align="center"
+              tone={selected ? 'accent' : 'secondary'}
+              style={{ fontFamily: selected ? fontFamily.uiSemiBold : fontFamily.uiMedium }}
+            >
               {o.label}
             </Text>
-          </Pressable>
+          </FocusPressable>
         );
       })}
     </View>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import {
   GestureDetector,
   useCompetingGestures,
@@ -16,6 +16,7 @@ import Animated, {
 
 import { t } from '@/i18n';
 
+import { FocusPressable, useFocusRing } from './primitives/Focus';
 import { Text } from './primitives/Text';
 import { useTheme } from './themes/ThemeProvider';
 import { minTarget, radius, space } from './tokens';
@@ -35,6 +36,8 @@ export interface ScrubberProps {
 
 const thumbSize = space.md;
 const dotSize = 6;
+// The fill surrounds the contrasting dot cutouts, including at the first mark.
+const fillHeight = dotSize + 2;
 /** More grid points than this would crowd the track: mark whole hours (60 units) instead. */
 const maxDots = 25;
 /** Settle glide after a tap or release. Built lazily so module load never touches Easing. */
@@ -102,6 +105,7 @@ export function Scrubber({
   disabled = false,
 }: ScrubberProps) {
   const { color } = useTheme();
+  const focus = useFocusRing();
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const [preview, setPreview] = useState<number | null>(null);
@@ -224,14 +228,14 @@ export function Scrubber({
         >
           <Text
             variant="label"
-            tone={recorded ? 'primary' : 'tertiary'}
+            tone={disabled ? 'disabled' : recorded ? 'primary' : 'tertiary'}
             align="right"
             style={{ flexShrink: 1, fontVariant: ['tabular-nums'] }}
           >
             {displayText}
           </Text>
           {value !== null ? (
-            <Pressable
+            <FocusPressable
               accessibilityRole="button"
               accessibilityLabel={t('lifestyle.clearField', { field: label })}
               accessibilityState={{ disabled }}
@@ -240,15 +244,24 @@ export function Scrubber({
                 setPreview(null);
                 onChange(null);
               }}
-              style={{
+              style={({ pressed }) => ({
                 minWidth: minTarget,
                 minHeight: minTarget,
                 alignItems: 'center',
                 justifyContent: 'center',
-              }}
+                borderRadius: radius.pill,
+                backgroundColor: disabled ? 'transparent' : pressed ? color.accentSoft : 'transparent',
+              })}
             >
-              <Text variant="body" tone="secondary">×</Text>
-            </Pressable>
+              {({ pressed }) => (
+                <Text
+                  variant="body"
+                  style={{ color: disabled ? color.disabledFg : pressed ? color.accent : color.controlClear }}
+                >
+                  ×
+                </Text>
+              )}
+            </FocusPressable>
           ) : null}
         </View>
       </View>
@@ -276,12 +289,18 @@ export function Scrubber({
             if (nativeEvent.actionName === 'decrement') adjust(-1);
           }}
           onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-          style={{
-            minHeight: minTarget,
-            minWidth: minTarget,
-            justifyContent: 'center',
-            opacity: disabled ? 0.6 : 1,
-          }}
+          onFocus={focus.onFocus}
+          onBlur={focus.onBlur}
+          style={[
+            {
+              minHeight: minTarget,
+              minWidth: minTarget,
+              justifyContent: 'center',
+              borderRadius: radius.sm,
+              backgroundColor: disabled ? color.disabledBg : 'transparent',
+            },
+            !disabled && focus.focusStyle,
+          ]}
         >
           <View
             pointerEvents="none"
@@ -289,16 +308,16 @@ export function Scrubber({
               marginHorizontal: inset,
               height: space.hair,
               borderRadius: radius.pill,
-              backgroundColor: color.outline,
+              backgroundColor: disabled ? color.disabledOutline : color.controlTrack,
+              justifyContent: 'center',
             }}
           >
             {recorded ? (
               <Animated.View
                 style={[
                   {
-                    height: space.hair,
-                    borderRadius: radius.pill,
-                    backgroundColor: color.accent,
+                    height: fillHeight,
+                    backgroundColor: disabled ? color.disabledOutline : color.controlFill,
                   },
                   fillStyle,
                 ]}
@@ -318,7 +337,13 @@ export function Scrubber({
                       width: dotSize,
                       height: dotSize,
                       borderRadius: radius.pill,
-                      backgroundColor: filled ? color.accent : color.outline,
+                      backgroundColor: disabled
+                        ? filled ? color.disabledBg : color.disabledOutline
+                        : filled ? color.controlDotFilled : color.controlDot,
+                      // The outer half of the first dot sits before the fill.
+                      // Give it its own backing so the cutout stays visible.
+                      borderWidth: filled && dot === min ? 1 : 0,
+                      borderColor: disabled ? color.disabledOutline : color.controlFill,
                     }}
                   />
                 );
@@ -335,7 +360,9 @@ export function Scrubber({
                   width: thumbSize,
                   height: thumbSize,
                   borderRadius: radius.pill,
-                  backgroundColor: color.accent,
+                  backgroundColor: disabled ? color.disabledOutline : color.controlThumb,
+                  borderWidth: 2,
+                  borderColor: disabled ? color.disabledBg : color.controlThumbEdge,
                 },
                 thumbStyle,
               ]}

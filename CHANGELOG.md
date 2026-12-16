@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Updated light and dark controls with a petrol accent, clearer outlines,
+  keyboard focus rings and readable pressed and disabled states. Demo labels
+  have their own colour. Evidence and association labels use neutral colours.
+  Irreversible confirmations keep Cancel prominent.
+
 - Today shows a single daily-log prompt until you record a daily field, then an edit row.
   Energy and mood remain separate. Completed daily and full assessments show their local
   completion time when available.

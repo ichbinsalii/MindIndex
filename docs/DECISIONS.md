@@ -249,3 +249,29 @@ by script, ran the check and the tests in three time zones. Native delivery not 
 ## D-014 TanStack Query over local SQLite
 Queries are local (`networkMode: 'always'`, `staleTime: Infinity`), invalidated after writes.
 Ready for server state when Supabase sync arrives.
+
+## D-039 Semantic colour roles and fixed assessment colours (2026-12-16)
+
+Supersedes D-030's application accent and status palette. The warm paper, night
+background and text hierarchy remain unchanged. Petrol teal identifies interaction.
+Opaque hairlines separate content, while essential boundaries use an outline with
+at least 3:1 contrast. Explicit foreground and background pairs replace opacity
+for pressed and disabled controls.
+
+Informational labels use neutral colours. Demo data has its own slate label.
+Amber is reserved for technical issues. Brick appears only on the final
+irreversible confirmation, alongside a prominent Cancel action. There is no
+global success colour or colour scale for performance.
+
+Chart series identify tasks independently of their results. Working memory uses
+olive to distinguish it from interactive controls. The usual-range band is
+neutral blue-grey. Chart rendering and brand asset migration follow in slice 2.
+
+Timed stimuli, task surfaces, glyphs, waiting labels and translucent response
+boundaries have independent literal tokens pinned to their previous rendered
+values. Changes to the application's palette must not silently change the
+assessment environment. Practice feedback uses neutral wording and colour.
+
+The token tests calculate WCAG contrast from the exported palette and pin the
+assessment values. Native system tinting and actual focus rendering still
+require visual verification.

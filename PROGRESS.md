@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Colour redesign — Slice 1 (2026-12-16)
+
+- 🟡 Semantic palettes, explicit control states, focus treatment, neutral
+  informational labels, demo labels and destructive confirmation styling.
+- 🟡 Assessment colours isolated from shared UI tokens. Contrast and stimulus
+  regression tests added. No scoring, timing or assessment geometry changes.
+- Verify with `npm run check`, lint and light/dark visual checks before marking
+  complete. Check native switch tinting and keyboard focus separately.
+- Next up for colour work: slice 2 in docs/COLOR_PLAN.md. Wire charts and
+  marker shapes, index scale, calibration and feature screens, then regenerate
+  brand assets and update PDF colours.
+
 ## Daily log redesign — Slice 4 (2026-12-16)
 
 - 🟡 Today uses the eight daily fields to choose between the outlined log prompt and an edit

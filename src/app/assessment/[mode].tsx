@@ -155,7 +155,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top, paddingBottom: insets.bottom + space.sm }}>
+    <View style={{ flex: 1, backgroundColor: color.stimulusBackground, paddingTop: insets.top, paddingBottom: insets.bottom + space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, minHeight: 52, gap: space.sm, justifyContent: 'flex-end' }}>
         {stage !== 'check' ? (
           <Text variant="label" tone="secondary" style={{ flex: 1 }}>
@@ -177,7 +177,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
       {stage !== 'check' ? (
         <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: gutter }}>
           {order.map((id, i) => (
-            <View key={id} style={{ flex: 1, height: 2, backgroundColor: i <= taskIdx ? color.text : color.hairline }} />
+            <View key={id} style={{ flex: 1, height: 2, backgroundColor: i <= taskIdx ? color.stimulusInk : color.stimulusHairline }} />
           ))}
         </View>
       ) : null}

@@ -112,7 +112,7 @@ function OnboardingContent() {
                         height: 22,
                         borderRadius: radius.sm,
                         borderWidth: on ? 0 : 1.5,
-                        borderColor: color.outline,
+                        borderColor: on ? color.accent : color.outline,
                         backgroundColor: on ? color.accent : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -120,7 +120,7 @@ function OnboardingContent() {
                     >
                       {on ? <Check size={15} color={color.onAccent} strokeWidth={3} /> : null}
                     </View>
-                    <Text variant="body" style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
+                    <Text variant="body" tone={on ? 'secondary' : 'primary'} style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
                   </Pressable>
                 </View>
               );
@@ -269,8 +269,8 @@ function PairedTraces() {
   );
   return (
     <View style={{ marginTop: space.xl, gap: space.sm }} aria-hidden>
-      <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.textTertiary, i))}</View>
-      <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.signal, i))}</View>
+      <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.chartLifestyle, i))}</View>
+      <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.chartComposite, i))}</View>
     </View>
   );
 }

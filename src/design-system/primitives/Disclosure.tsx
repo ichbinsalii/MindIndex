@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useState, type PropsWithChildren } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { minTarget, space } from '../tokens/space';
+import { FocusPressable } from './Focus';
 import { Text } from './Text';
 
 interface DisclosureProps {
@@ -27,7 +28,7 @@ export function Disclosure({
 
   return (
     <View>
-      <Pressable
+      <FocusPressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ expanded }}
@@ -38,14 +39,14 @@ export function Disclosure({
           alignItems: 'center',
           gap: space.sm,
           paddingVertical: space.xs,
-          opacity: pressed ? 0.6 : 1,
+          backgroundColor: pressed ? color.surfaceAlt : 'transparent',
         })}
       >
         <Text variant="body" style={{ flex: 1 }}>
           {title}
         </Text>
         <Icon size={18} color={color.textSecondary} />
-      </Pressable>
+      </FocusPressable>
       {expanded ? <View style={{ gap: space.sm, paddingBottom: space.sm }}>{children}</View> : null}
     </View>
   );

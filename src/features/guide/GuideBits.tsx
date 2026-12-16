@@ -4,17 +4,12 @@ import { shortCitation, type Evidence, type GuideReference } from '@/content/gui
 import { Tag, Text } from '@/design-system';
 import { t } from '@/i18n';
 
-const TONE: Record<Evidence, 'accent' | 'neutral'> = {
-  strong: 'accent',
-  moderate: 'accent',
-  limited: 'neutral',
-  mixed: 'neutral',
-};
+
 
 export function EvidenceTag({ level }: { level: Evidence }) {
   return (
     <View style={{ flexDirection: 'row' }}>
-      <Tag label={t(`guide.evidence.${level}`)} tone={TONE[level]} />
+      <Tag label={t(`guide.evidence.${level}`)} tone="info" />
     </View>
   );
 }

@@ -1,6 +1,8 @@
 import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+
+import { FocusPressable } from './Focus';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { space, touchTarget } from '../tokens/space';
@@ -13,20 +15,20 @@ interface RowProps {
   onPress?: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
-  tone?: 'primary' | 'warning';
+
   accessibilityHint?: string;
   /** Spoken form of `value` (defaults to `value` when it is a string). */
   valueLabel?: string;
 }
 
 /** A list row separated by hairlines. Used for settings, metrics and navigation lists. */
-export function Row({ label, detail, value, onPress, leading, trailing, tone = 'primary', accessibilityHint, valueLabel }: RowProps) {
+export function Row({ label, detail, value, onPress, leading, trailing, accessibilityHint, valueLabel }: RowProps) {
   const { color } = useTheme();
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.sm }}>
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="body" tone={tone === 'warning' ? 'warning' : 'primary'}>
+        <Text variant="body">
           {label}
         </Text>
         {detail ? (
@@ -47,16 +49,16 @@ export function Row({ label, detail, value, onPress, leading, trailing, tone = '
   );
   if (!onPress) return content;
   return (
-    <Pressable
+    <FocusPressable
       accessibilityRole="button"
       accessibilityLabel={[label, valueLabel ?? (typeof value === 'string' ? value : undefined), detail]
         .filter(Boolean)
         .join('. ')}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ backgroundColor: pressed ? color.surfaceAlt : 'transparent' })}
     >
       {content}
-    </Pressable>
+    </FocusPressable>
   );
 }

@@ -48,7 +48,7 @@ function FeedbackLine({ snap }: { snap: RunnerSnapshot<unknown> }) {
           ? t('tasks.missed')
           : t('tasks.incorrect');
   return (
-    <Text variant="subheading" tone={snap.feedback === 'correct' ? 'signal' : 'secondary'} align="center" accessibilityLiveRegion="polite">
+    <Text variant="subheading" tone="secondary" align="center" accessibilityLiveRegion="polite">
       {label}
     </Text>
   );
@@ -64,9 +64,9 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
       style={{
         flex: 1,
         borderRadius: radius.lg,
-        backgroundColor: lit ? color.stimulusLit : color.surface,
+        backgroundColor: lit ? color.stimulusLit : color.stimulusSurface,
         borderWidth: 1,
-        borderColor: lit ? color.stimulusLit : color.hairline,
+        borderColor: lit ? color.stimulusLit : color.stimulusHairline,
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.md,
@@ -78,13 +78,13 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
         <>
           <FeedbackLine snap={snap} />
           {snap.feedback === 'too_early' ? (
-            <Text variant="bodySm" tone="secondary" align="center" style={{ maxWidth: 260 }}>
+            <Text variant="bodySm" align="center" style={{ maxWidth: 260, color: color.stimulusSecondary }}>
               {t('tasks.reaction_time.tooEarlyBody')}
             </Text>
           ) : null}
         </>
       ) : (
-        <Text variant="subheading" tone="tertiary">
+        <Text variant="subheading" style={{ color: color.stimulusTertiary }}>
           {t('tasks.reaction_time.wait')}
         </Text>
       )}
@@ -110,12 +110,12 @@ function AttentionStage({ snap, respond }: StageProps<AttentionStimulus>) {
               width: 92,
               height: 92,
               borderWidth: 6,
-              borderColor: color.text,
+              borderColor: color.stimulusInk,
               transform: [{ rotate: '45deg' }],
             }}
           />
         ) : (
-          <Text variant="title" tone="tertiary">
+          <Text variant="title" style={{ color: color.stimulusTertiary }}>
             +
           </Text>
         )}
@@ -134,7 +134,7 @@ function NBackStage({ snap, respond }: StageProps<string>) {
         <View style={{ minHeight: 140, justifyContent: 'center' }}>
           <Text
             variant="figure"
-            style={{ fontSize: 120, lineHeight: 132 }}
+            style={{ fontSize: 120, lineHeight: 132, color: color.stimulusInk }}
             accessibilityLiveRegion="assertive"
           >
             {snap.stimulusVisible ? snap.trial?.stimulus : ' '}
@@ -149,12 +149,12 @@ function NBackStage({ snap, respond }: StageProps<string>) {
           minHeight: 88,
           borderRadius: radius.lg,
           borderWidth: 1.5,
-          borderColor: accepting ? color.outline : color.hairline,
+          borderColor: accepting ? color.stimulusOutline : color.stimulusHairline,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Text variant="heading">{t('tasks.working_memory_nback.match')}</Text>
+        <Text variant="heading" style={{ color: color.stimulusInk }}>{t('tasks.working_memory_nback.match')}</Text>
       </ResponseSurface>
     </View>
   );
@@ -172,14 +172,14 @@ function SymbolKey({ mapping }: { mapping: number[] }) {
         justifyContent: 'space-between',
         borderTopWidth: 1,
         borderBottomWidth: 1,
-        borderColor: color.hairline,
+        borderColor: color.stimulusHairline,
         paddingVertical: space.xs,
       }}
     >
       {mapping.map((digit, glyph) => (
         <View key={glyph} accessible accessibilityLabel={glyphPair(glyph, digit)} style={{ alignItems: 'center', gap: 2 }}>
-          <Glyph index={glyph} size={cell} color={color.text} />
-          <Text variant="metric" tone="secondary">
+          <Glyph index={glyph} size={cell} color={color.stimulusInk} />
+          <Text variant="metric" style={{ color: color.stimulusSecondary }}>
             {digit}
           </Text>
         </View>
@@ -200,12 +200,12 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
         minHeight: 88,
         borderRadius: radius.lg,
         borderWidth: 1.5,
-        borderColor: color.outline,
+        borderColor: color.stimulusOutline,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text variant="heading">{label}</Text>
+      <Text variant="heading" style={{ color: color.stimulusInk }}>{label}</Text>
     </ResponseSurface>
   );
   return (
@@ -216,8 +216,8 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl, minHeight: 110 }}>
           {stim ? (
             <>
-              <Glyph index={stim.glyph} size={88} color={color.text} />
-              <Text variant="figure" style={{ fontSize: 80, lineHeight: 92 }}>
+              <Glyph index={stim.glyph} size={88} color={color.stimulusInk} />
+              <Text variant="figure" style={{ fontSize: 80, lineHeight: 92, color: color.stimulusInk }}>
                 {stim.digit}
               </Text>
             </>
@@ -246,8 +246,8 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
       return (
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }} aria-hidden>
           <View style={{ flex: 1 }}>
-            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.hairline, alignItems: 'center', justifyContent: 'center' }}>
-              <Text variant="label" tone="tertiary">
+            <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.stimulusSurface, borderWidth: 1, borderColor: color.stimulusHairline, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="label" style={{ color: color.stimulusTertiary }}>
                 {t('tasks.reaction_time.wait')}
               </Text>
             </View>
@@ -272,7 +272,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
           </View>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <View style={{ height: 96, justifyContent: 'center' }}>
-              <View style={{ width: 48, height: 48, borderWidth: 4, borderColor: color.text, transform: [{ rotate: '45deg' }] }} />
+              <View style={{ width: 48, height: 48, borderWidth: 4, borderColor: color.stimulusInk, transform: [{ rotate: '45deg' }] }} />
             </View>
             {caption(t('tasks.sustained_attention.nogoLabel'))}
           </View>
@@ -285,10 +285,10 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.xl }}>
             {seq.map((l, i) => (
               <View key={i} style={{ alignItems: 'center', gap: space.xs }}>
-                <Text variant="figureSm" tone={i === 1 ? 'tertiary' : 'primary'}>
+                <Text variant="figureSm" style={{ color: i === 1 ? color.stimulusTertiary : color.stimulusInk }}>
                   {l}
                 </Text>
-                <View style={{ width: 28, height: 2, backgroundColor: i === 1 ? color.hairline : color.accent }} />
+                <View style={{ width: 28, height: 2, backgroundColor: i === 1 ? color.stimulusHairline : color.accent }} />
               </View>
             ))}
           </View>
@@ -301,9 +301,9 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
         <View style={{ marginTop: space.xl, gap: space.md }}>
           <SymbolKey mapping={mapping} />
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg }} aria-hidden>
-            <Glyph index={0} size={40} color={color.text} />
-            <Text variant="figureSm">{mapping[0]}</Text>
-            <Text variant="label" tone="signal">
+            <Glyph index={0} size={40} color={color.stimulusInk} />
+            <Text variant="figureSm" style={{ color: color.stimulusInk }}>{mapping[0]}</Text>
+            <Text variant="label" tone="secondary">
               {t('tasks.symbol_match.yes')}
             </Text>
           </View>

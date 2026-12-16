@@ -74,7 +74,13 @@ export function Screen({
       contentInsetAdjustmentBehavior="never"
       refreshControl={
         onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.textSecondary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={color.textSecondary}
+            colors={[color.textSecondary]}
+            progressBackgroundColor={color.surface}
+          />
         ) : undefined
       }
     >

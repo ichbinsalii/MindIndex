@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Platform, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { t } from '@/i18n';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space, touchTarget } from '../tokens/space';
-import { Text } from './Text';
+import { FocusPressable } from './Focus';
+import { Text, type TextProps } from './Text';
 
-type Kind = 'primary' | 'secondary' | 'quiet';
+type Kind = 'primary' | 'secondary' | 'quiet' | 'destructive';
 
 interface ButtonProps {
   label: string;
@@ -34,8 +35,8 @@ export function Button({
   meta,
   icon,
   trailing,
-  disabled,
-  loading,
+  disabled = false,
+  loading = false,
   accessibilityHint,
   style,
   block = true,
@@ -44,17 +45,51 @@ export function Button({
   const { width, fontScale } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const stack = !!meta && (fontScale > 1.05 || width < 420);
-  const isPrimary = kind === 'primary';
-  const bg = isPrimary ? color.accent : 'transparent';
-  const fg = isPrimary ? 'onAccent' : kind === 'secondary' ? 'primary' : 'accent';
+  const unavailable = disabled || loading;
+  const inactive = disabled && !loading;
+  const outlined = kind === 'secondary' || kind === 'destructive';
+
+  const appearance = {
+    primary: {
+      rest: color.accent,
+      pressed: color.accentPressed,
+      fg: 'onAccent',
+      spinner: color.onAccent,
+      border: color.accent,
+    },
+    secondary: {
+      rest: loading ? color.surface : 'transparent',
+      pressed: color.surfaceAlt,
+      fg: 'primary',
+      spinner: color.text,
+      border: color.outline,
+    },
+    quiet: {
+      rest: 'transparent',
+      pressed: color.accentSoft,
+      fg: 'accent',
+      spinner: color.accent,
+      border: 'transparent',
+    },
+    destructive: {
+      rest: 'transparent',
+      pressed: color.destructiveSoft,
+      fg: 'destructive',
+      spinner: color.destructive,
+      border: color.destructive,
+    },
+  } as const;
+
+  const current = appearance[kind];
+  const fg: TextProps['tone'] = inactive ? 'disabled' : current.fg;
 
   return (
-    <Pressable
+    <FocusPressable
       accessibilityRole="button"
       accessibilityLabel={meta ? `${label}. ${meta}` : label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: unavailable, busy: loading }}
+      disabled={unavailable}
       onPress={() => {
         if (Platform.OS !== 'web') void Haptics.selectionAsync();
         onPress();
@@ -65,24 +100,26 @@ export function Button({
           alignSelf: block ? 'stretch' : 'flex-start',
           paddingHorizontal: kind === 'quiet' ? space.xs : space.lg,
           borderRadius: radius.md,
-          backgroundColor: bg,
-          borderWidth: kind === 'secondary' ? 1 : 0,
-          borderColor: color.outline,
+          backgroundColor: inactive
+            ? kind === 'primary' ? color.disabledBg : 'transparent'
+            : pressed && !loading ? current.pressed : current.rest,
+          borderWidth: outlined ? 1 : 0,
+          borderColor: inactive ? color.disabledOutline : current.border,
           flexDirection: stack ? 'column' : 'row',
           alignItems: stack ? 'flex-start' : 'center',
           paddingVertical: space.xs,
-          justifyContent: (meta || trailing) && !stack ? 'space-between' : 'center',
-          opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
+          justifyContent: !loading && (meta || trailing) && !stack ? 'space-between' : 'center',
         },
         style,
       ]}
     >
       {loading ? (
-        reduceMotion ? (
-          <Text variant="heading" tone={fg}>{t('common.loading')}</Text>
-        ) : (
-          <ActivityIndicator color={isPrimary ? color.onAccent : color.text} />
-        )
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
+          {!reduceMotion ? <ActivityIndicator color={current.spinner} /> : null}
+          <Text variant="heading" tone={fg} style={{ flexShrink: 1 }}>
+            {reduceMotion ? t('common.loading') : label}
+          </Text>
+        </View>
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
@@ -99,6 +136,6 @@ export function Button({
           ) : null}
         </>
       )}
-    </Pressable>
+    </FocusPressable>
   );
 }

@@ -38,7 +38,7 @@ export function Imprint({ compact = false }: { compact?: boolean }) {
     <View aria-hidden style={{ width: '100%', aspectRatio: 400 / 184 }}>
       <Svg width="100%" height="100%" viewBox="0 0 400 184">
         {contours.map((d, i) => compact && i % 2 ? null : (
-          <Path key={i} d={d} fill="none" stroke={i < 20 ? color.accent : color.signal}
+          <Path key={i} d={d} fill="none" stroke={i < 20 ? color.accent : color.textSecondary}
             strokeOpacity={0.92 - (i % 20) * 0.022} strokeWidth={compact ? 1.5 : 0.95} />
         ))}
         {!compact && <Circle cx={124} cy={16} r={4.4} fill={color.accent} />}
