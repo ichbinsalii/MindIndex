@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { Button, Disclosure, Divider, Stepper, Text, ToggleRow, space } from '@/design-system';
 import { t } from '@/i18n';
@@ -144,9 +144,12 @@ function TimeRow(props: {
   max: number;
   emptyLabel: string;
 }) {
+  const stacked = useWindowDimensions().fontScale >= 1.6;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingVertical: space.sm }}>
-      <Text variant="body" style={{ flex: 1 }}>
+    // At accessibility text sizes the stepper goes below the label instead of squeezing it
+    // to a few letters per line.
+    <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', justifyContent: 'space-between', gap: space.sm, paddingVertical: space.sm }}>
+      <Text variant="body" style={stacked ? undefined : { flex: 1 }}>
         {props.label}
       </Text>
       <Stepper
