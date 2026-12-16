@@ -1,3 +1,4 @@
+import { durationRange, type DurationField, type DurationRange } from '@/core/lifestyle/durationLimits';
 import { formatNumber, t } from '@/i18n';
 import type { ActiveLifestyleVariable, LifestyleLog } from '@/types/lifestyle';
 
@@ -67,4 +68,38 @@ export function logSummary(log: Pick<LifestyleLog, LogKey> | null): string | nul
     if (parts.length === SUMMARY_LIMIT) break;
   }
   return parts.length ? parts.join(' · ') : null;
+}
+
+const FIELD: Record<DurationKey, DurationField> = {
+  sleepHours: 'sleep',
+  screenTimeMin: 'screen',
+  shortVideoMin: 'shortVideo',
+  workHours: 'work',
+};
+
+/** The range a duration may take now, given the other durations in the log (D-041). */
+export function durationLimitFor(key: DurationKey, log: Pick<LifestyleLog, LogKey>): DurationRange {
+  return durationRange(
+    FIELD[key],
+    {
+      sleep: controlValue('sleepHours', log),
+      screen: controlValue('screenTimeMin', log),
+      shortVideo: controlValue('shortVideoMin', log),
+      work: controlValue('workHours', log),
+    },
+    durationFor(key).step,
+  );
+}
+
+/** Why the strip stops early, or null when only the fixed ceiling applies. */
+export function durationLimitNote(key: DurationKey, range: DurationRange): string | null {
+  const format = durationFor(key).format;
+  if (range.minBy === 'shortVideo') return t('lifestyle.limits.screenMin', { value: format(range.min) });
+  if (range.maxBy === 'screen') return t('lifestyle.limits.videoMax', { value: format(range.max) });
+  if (range.maxBy === 'day') {
+    return key === 'sleepHours'
+      ? t('lifestyle.limits.sleepMax', { value: format(range.max) })
+      : t('lifestyle.limits.awakeMax', { value: format(range.max) });
+  }
+  return null;
 }

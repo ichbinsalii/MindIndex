@@ -5,6 +5,8 @@
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
 export { isEligibleForTrend } from './eligibility';
+export { nbackTally } from './nbackTally';
+export type { NBackTally } from './nbackTally';
 
 export {
   computeSessionMetrics,

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { isEligibleForTrend, TASK_SCORING } from '@/core/scoring-engine';
-import { Button, Divider, ErrorState, LoadingState, Screen, Section, Tag, Text, space } from '@/design-system';
+import { Button, Divider, ErrorState, LoadingState, Row, Screen, Section, Tag, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
 import { useAnalytics } from '@/features/data/hooks';
@@ -128,6 +128,10 @@ function ResultContent() {
                   </Text>
                 ) : null}
                 <MeasurementAnatomy session={s} />
+                <Row
+                  label={t('task.guide')}
+                  onPress={() => router.push({ pathname: '/guide/[domain]', params: { domain: task.domain } })}
+                />
               </View>
             </View>
           );

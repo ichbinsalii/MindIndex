@@ -23,6 +23,8 @@ import {
   LOG_KEYS,
   controlValue,
   durationFor,
+  durationLimitFor,
+  durationLimitNote,
   formatLogValue,
   isDuration,
   ratingFor,
@@ -32,7 +34,7 @@ import {
 import { formatDate, t } from '@/i18n';
 import { lifestyleRepo } from '@/services/database/repositories';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
-import { emptyLog, type LifestylePatch } from '@/types/lifestyle';
+import { emptyLog, type LifestyleLog, type LifestylePatch } from '@/types/lifestyle';
 import { todayLocal } from '@/utils/time';
 
 export default function LifestyleScreen() {
@@ -139,6 +141,7 @@ function LifestyleScreenContent() {
                 <LedgerRow
                   key={key}
                   field={key}
+                  log={log}
                   value={controlValue(key, log)}
                   open={openKey === key}
                   disabled={saving}
@@ -175,6 +178,7 @@ function LifestyleScreenContent() {
 /** One ledger line: name and value; tapping it opens only that field's control. */
 function LedgerRow({
   field,
+  log,
   value,
   open,
   disabled,
@@ -182,6 +186,7 @@ function LedgerRow({
   onChange,
 }: {
   field: LogKey;
+  log: Pick<LifestyleLog, LogKey>;
   value: number | null;
   open: boolean;
   disabled: boolean;
@@ -194,9 +199,28 @@ function LedgerRow({
 
   let control: ReactNode = null;
   if (open) {
-    control = isDuration(field) ? (
-      <HourRuler {...durationFor(field)} label={label} value={value} disabled={disabled} onChange={onChange} />
-    ) : (
+    if (isDuration(field)) {
+      const range = durationLimitFor(field, log);
+      const note = durationLimitNote(field, range);
+      control = (
+        <>
+          <HourRuler
+            {...durationFor(field)}
+            min={range.min}
+            max={range.max}
+            label={label}
+            value={value}
+            disabled={disabled}
+            onChange={onChange}
+          />
+          {note ? (
+            <Text variant="caption" tone="secondary" style={{ marginTop: space.xs }}>
+              {note}
+            </Text>
+          ) : null}
+        </>
+      );
+    } else control = (
       <Scrubber
         {...ratingFor(field)}
         label={label}

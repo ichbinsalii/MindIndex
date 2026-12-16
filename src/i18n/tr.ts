@@ -176,6 +176,8 @@ export const tr: Dictionary = {
     interrupted: 'Kesintili oturum',
   },
   assess: {
+    guideLink: 'Görevler neyi ölçer?',
+    guideLinkDetail: 'Rehber: her görevin neyi ölçtüğü ve sonuçları neyin etkileyebileceği.',
     title: 'Ölç',
     dailyTitle: 'Günlük ölçüm',
     fullTitle: 'Tam değerlendirme',
@@ -245,6 +247,13 @@ export const tr: Dictionary = {
     quitBody: 'Bitmemiş görevlerin sonuçları puanlanmaz. Hiçbir şey aleyhine sayılmaz.',
     quitConfirm: 'Çık',
     keepGoing: 'Devam et',
+    nbackTally: {
+      hits: '{targets} eşleşmeden {hits} tanesini yakaladın.',
+      falseAlarms: { one: 'Eşleşmeyen harflere {n} kez dokundun.', other: 'Eşleşmeyen harflere {n} kez dokundun.' },
+      noFalseAlarms: 'Eşleşmeyen harflere hiç dokunmadın.',
+      next: 'Sonraki görev',
+      results: 'Sonuçları gör',
+    },
     paused: 'Oturum duraklatıldı',
     pausedBody:
       'Uygulama ön plandan çıktı; bu görev artık güvenilir biçimde zamanlanamıyor ve puanlanmayacak. Görevi yeniden başlatabilirsin.',
@@ -716,6 +725,12 @@ export const tr: Dictionary = {
     clearField: '{field} değerini temizle',
     adjustHint: 'Değer seçmek için dokun veya sürükle. Boş bir alanı ayarlamaya sıfırdan başlarsın.',
     rulerHint: 'Saatleri işaretin altına kaydır ya da bir saate dokun.',
+    limits: {
+      awakeMax: 'En fazla {value}: dünkü uykuyla birlikte gün 24 saat.',
+      sleepMax: 'En fazla {value}: gün içine girdiğin sürelerle birlikte gün 24 saat.',
+      videoMax: 'En fazla {value}: kısa video ekran süresinin bir parçası.',
+      screenMin: 'En az {value}: kısa video da ekran süresine dahil.',
+    },
     add: 'Ekle',
     clear: 'Temizle',
     groups: {

@@ -69,7 +69,13 @@ export default function Assess() {
         ))}
       </Section>
 
-
+      <Section>
+        <Row
+          label={t('assess.guideLink')}
+          detail={t('assess.guideLinkDetail')}
+          onPress={() => router.navigate({ pathname: '/insights', params: { view: 'guide' } })}
+        />
+      </Section>
     </Screen>
   );
 }

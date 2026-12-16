@@ -174,6 +174,8 @@ export const en = {
     interrupted: 'Interrupted session',
   },
   assess: {
+    guideLink: 'What the tasks measure',
+    guideLinkDetail: 'Guide: what each task measures and what can move it.',
     title: 'Assess',
     dailyTitle: 'Daily check-in',
     fullTitle: 'Full assessment',
@@ -243,6 +245,13 @@ export const en = {
     quitBody: 'Results from unfinished tasks are not scored. Nothing counts against you.',
     quitConfirm: 'Leave',
     keepGoing: 'Keep going',
+    nbackTally: {
+      hits: 'You caught {hits} of {targets} matches.',
+      falseAlarms: { one: '{n} tap on a letter that did not match.', other: '{n} taps on letters that did not match.' },
+      noFalseAlarms: 'No taps on letters that did not match.',
+      next: 'Next task',
+      results: 'See results',
+    },
     paused: 'Session paused',
     pausedBody:
       'The app left the foreground, so this task can’t be timed reliably. It won’t be scored. You can restart the task.',
@@ -715,6 +724,12 @@ export const en = {
     clearField: 'Clear {field}',
     adjustHint: 'Tap or drag to set a value. Adjusting an empty field starts at zero.',
     rulerHint: 'Slide the hours under the marker, or tap an hour.',
+    limits: {
+      awakeMax: 'Up to {value}: with last night’s sleep the day has 24 hours.',
+      sleepMax: 'Up to {value}: with the times you logged for the day, it has 24 hours.',
+      videoMax: 'Up to {value}: short-form video is part of your screen time.',
+      screenMin: 'At least {value}: your short-form video is part of it.',
+    },
     add: 'Add',
     clear: 'Clear',
     groups: {
