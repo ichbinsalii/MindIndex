@@ -117,7 +117,7 @@ it('suggests the first recognized goal without saving it and allows another choi
   expect(screen.getByRole('button', {
     name: t('research.sleep'), selected: true,
   })).toBeTruthy();
-  expect(screen.queryByText(t('research.activity'))).toBeNull();
+  expect(screen.queryByText(/physical activity|fiziksel aktivite/i)).toBeNull();
   await tap(t('research.stress'));
   expect(await screen.findByText(t('research.change'))).toBeTruthy();
   expect(questionRepo.set).toHaveBeenCalledWith('stress');
@@ -308,7 +308,7 @@ it('offers a goal suggestion for stored activity without rewriting the retired s
   await mount();
   expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
   expect(screen.getByText(t('research.stress'))).toBeTruthy();
-  expect(screen.queryByText(t('research.activity'))).toBeNull();
+  expect(screen.queryByText(/physical activity|fiziksel aktivite/i)).toBeNull();
   expect(screen.queryByText(t('research.remove'))).toBeNull();
   expect(questionRepo.set).not.toHaveBeenCalled();
 });

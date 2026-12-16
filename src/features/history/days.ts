@@ -1,7 +1,15 @@
+import { hasRecordedValue } from '@/core/lifestyle/eligibility';
 import { addDays, daysBetween, isValidLocalDate, parseUtc } from '@/core/scoring-engine';
 import { weekStartOf } from '@/features/analytics/weeklySummary';
 import type { StoredSession } from '@/services/database/repositories';
-import { LIFESTYLE_VARIABLES, RATING_KEYS, type LifestyleLog } from '@/types/lifestyle';
+import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog, type LifestyleVariable } from '@/types/lifestyle';
+
+/** Archive display order is independent of the storage/export column order. */
+export const HISTORY_KEYS = [...ACTIVE_ANALYSIS_KEYS] as const;
+
+export const RETIRED_HISTORY_KEYS = [
+  'activityMin', 'caffeineCups', 'longVideoMin',
+] as const satisfies readonly Exclude<LifestyleVariable, (typeof HISTORY_KEYS)[number]>[];
 
 const firstOfMonth = (date: string) => date.slice(0, 8) + '01';
 const nextMonth = (date: string) => firstOfMonth(addDays(firstOfMonth(date), 31)!);
@@ -51,10 +59,7 @@ export function historyIndex(today: string, demo: boolean, sessions: StoredSessi
   }
   for (const log of logs) {
     if (log.isDemo !== demo || !isValidLocalDate(log.localDate) || log.localDate > today) continue;
-    if (
-      !LIFESTYLE_VARIABLES.some((k) => log[k] !== null) &&
-      !RATING_KEYS.some((k) => log.legacyRatings[k] !== null)
-    ) continue;
+    if (!hasRecordedValue(log)) continue;
     note(log.localDate);
     entries.set(log.localDate, log);
   }

@@ -3,8 +3,7 @@ import { View } from 'react-native';
 import type { EarlyObservation, WeekComparison } from '@/core/scoring-engine';
 import { Disclosure, Divider, Row, Section, Text, space } from '@/design-system';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
-import { formatNumber, t } from '@/i18n';
-import type { LifestyleVariable } from '@/types/lifestyle';
+import { t } from '@/i18n';
 
 import { DataProgressCard } from './DataProgressCard';
 import type { DataProgress } from './checkin';
@@ -51,11 +50,7 @@ export function ObservationsSection({
   );
 }
 
-const RATINGS = new Set<LifestyleVariable>(['stress', 'focus', 'mood', 'energy', 'fatigue', 'sleepQuality']);
 
-function formatWeekly(variable: LifestyleVariable, v: number): string {
-  return RATINGS.has(variable) ? t('rhythm.week.rating', { n: formatNumber(v, 1) }) : formatLifestyle(variable, v);
-}
 
 export function WeekOverWeekSection({ weeks }: { weeks: readonly WeekComparison[] }) {
   const ok = weeks.filter((w) => w.status === 'ok' && w.currentMedian !== null && w.previousMedian !== null);
@@ -68,8 +63,8 @@ export function WeekOverWeekSection({ weeks }: { weeks: readonly WeekComparison[
           {i > 0 ? <Divider /> : null}
           <Row
             label={t(LIFESTYLE_LABEL[w.variable])}
-            detail={t('rhythm.week.previous', { v: formatWeekly(w.variable, w.previousMedian as number) })}
-            value={formatWeekly(w.variable, w.currentMedian as number)}
+            detail={t('rhythm.week.previous', { v: formatLifestyle(w.variable, w.previousMedian as number) })}
+            value={formatLifestyle(w.variable, w.currentMedian as number)}
           />
         </View>
       ))}

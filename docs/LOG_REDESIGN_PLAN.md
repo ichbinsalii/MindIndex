@@ -24,6 +24,7 @@ sliders instead of steppers or 11 buttons, and keeping old ratings out of analys
 - `SCORING_VERSION` -> score-1.6.0 for the lifestyle-analysis change; checked: the baseline
   fingerprint is not used for gating, so no recalibration is triggered. Performance scoring unchanged.
 
-## Slices
-1. Storage and restore · 2. Analytical eligibility + SCORING_SPEC · 3. Shared slider + daily log ·
-4. Today + check-in · 5. History, week, PDF, demo, guide links.
+## Slices (all done 2026-12-16)
+1. ✅ Storage and restore (7a9aa14) · 2. ✅ Analytical eligibility + SCORING_SPEC, score-1.6.0 (818e509) ·
+3. ✅ Shared slider + daily log (a67700f) · 4. ✅ Today card + completion time (b235aec) ·
+5. ✅ History, PDF, observation order, retired labels. Performance scores unchanged (fixture hash).

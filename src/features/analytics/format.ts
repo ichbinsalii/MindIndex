@@ -1,6 +1,6 @@
 import type { AssessmentId } from '@/core/assessment-engine/types';
 import { formatNumber, t } from '@/i18n';
-import type { LifestyleVariable } from '@/types/lifestyle';
+import type { ActiveLifestyleVariable, LifestyleVariable } from '@/types/lifestyle';
 
 export function formatTaskValue(id: AssessmentId, v: number): string {
   switch (id) {
@@ -50,18 +50,17 @@ export const LIFESTYLE_NOUN = {
   sleepQuality: 'insights.nouns.sleepQuality',
   stress: 'insights.nouns.stress',
   shortVideoMin: 'insights.nouns.shortVideoMin',
-  longVideoMin: 'insights.nouns.longVideoMin',
+
   screenTimeMin: 'insights.nouns.screenTimeMin',
   workHours: 'insights.nouns.workHours',
-  activityMin: 'insights.nouns.activityMin',
-  caffeineCups: 'insights.nouns.caffeineCups',
+
   fatigue: 'insights.nouns.fatigue',
   mood: 'insights.nouns.mood',
   energy: 'insights.nouns.energy',
   focus: 'insights.nouns.focus',
-} as const satisfies Record<LifestyleVariable, string>;
+} as const satisfies Record<ActiveLifestyleVariable, string>;
 
-/** i18n key of each lifestyle variable's label. */
+/** Includes retired labels for historical display. */
 export const LIFESTYLE_LABEL = {
   sleepHours: 'lifestyle.sleepHours',
   sleepQuality: 'lifestyle.sleepQuality',

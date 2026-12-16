@@ -5,10 +5,16 @@ import { median } from '@/core/statistics';
 import { lightColors } from '@/design-system/tokens/color';
 import { buildAssociations } from '@/features/analytics/associations';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLifestyle } from '@/features/analytics/format';
+import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
 import { observationSentence, reportableObservations } from '@/features/rhythm/observationCopy';
 import { formatDate, formatNumber, localeTag, lower, t } from '@/i18n';
-import type { LifestyleLog, LifestyleVariable } from '@/types/lifestyle';
+import {
+  ACTIVE_ANALYSIS_KEYS,
+  RATING_KEYS,
+  type ActiveLifestyleVariable,
+  type LifestyleLog,
+  type LifestyleVariable,
+} from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 /**
@@ -25,9 +31,18 @@ export interface ReportInput {
   periodDays?: number;
 }
 
-const LOG_COLUMNS: LifestyleVariable[] = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'stress', 'focus', 'mood', 'energy'];
-const RATINGS = new Set<LifestyleVariable>(['stress', 'focus', 'mood', 'energy', 'fatigue', 'sleepQuality']);
+// Preserve the daily-log order, followed by the two check-in ratings.
+// Split the ten columns so the full labels fit on portrait A4.
+const LOG_TABLES = [ACTIVE_ANALYSIS_KEYS.slice(0, 4), ACTIVE_ANALYSIS_KEYS.slice(4)];
 const DASH = '—';
+
+function hasLegacyRating(log: LifestyleLog): boolean {
+  return RATING_KEYS.some((key) => Number.isFinite(log.legacyRatings[key]));
+}
+
+function hasReportValue(log: LifestyleLog): boolean {
+  return ACTIVE_ANALYSIS_KEYS.some((key) => Number.isFinite(log[key])) || hasLegacyRating(log);
+}
 
 /** Short column names for printed tables; the app's labels are full questions. */
 function col(v: LifestyleVariable): string {
@@ -71,13 +86,8 @@ function taskValue(id: AssessmentId, v: number): string {
   }
 }
 
-function logValue(variable: LifestyleVariable, v: number | null): string {
-  if (v === null || !Number.isFinite(v)) return DASH;
-  return RATINGS.has(variable) ? t('rhythm.week.rating', { n: formatNumber(v, 0) }) : formatLifestyle(variable, v);
-}
-
-function weeklyValue(variable: LifestyleVariable, v: number): string {
-  return RATINGS.has(variable) ? t('rhythm.week.rating', { n: formatNumber(v, 1) }) : formatLifestyle(variable, v);
+function logValue(variable: ActiveLifestyleVariable, v: number | null): string {
+  return v === null || !Number.isFinite(v) ? DASH : formatLifestyle(variable, v);
 }
 
 function indexOn(a: Analytics, date: string): number | null {
@@ -107,7 +117,7 @@ export function buildReportHtml(input: ReportInput): string {
   const logByDate = new Map(logs.map((l) => [l.localDate, l]));
   const loggedDays = dates.filter((d) => {
     const l = logByDate.get(d);
-    return l ? LOG_COLUMNS.some((v) => l[v] !== null) || l.sleepQuality !== null : false;
+    return l !== undefined && hasReportValue(l);
   }).length;
   const testedDays = dates.filter((d) => BATTERY_ORDER.some((id) => taskValueOn(a, id, d) !== null)).length;
   const c = lightColors;
@@ -148,14 +158,31 @@ export function buildReportHtml(input: ReportInput): string {
       return `<tr><td class="date">${date(d)}</td><td class="strong">${idx === null ? DASH : idx}</td>${cells}</tr>`;
     })
     .join('');
-  const logHead = LOG_COLUMNS.map((v) => `<th>${h(col(v))}</th>`).join('');
-  const logRows = dates
-    .map((d) => {
-      const l = logByDate.get(d);
-      const cells = LOG_COLUMNS.map((v) => `<td>${h(logValue(v, l ? l[v] : null))}</td>`).join('');
+  const logTables = LOG_TABLES.map((columns) => {
+    const head = columns.map((v) => `<th>${h(col(v))}</th>`).join('');
+    const body = dates.map((d) => {
+      const log = logByDate.get(d);
+      const cells = columns.map((v) => `<td>${h(logValue(v, log?.[v] ?? null))}</td>`).join('');
       return `<tr><td class="date">${date(d)}</td>${cells}</tr>`;
-    })
-    .join('');
+    }).join('');
+    return `<table class="log"><thead><tr><th>${h(t('report.date'))}</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }).join('');
+
+  // Historical values can coexist with current ratings for the same date and field.
+  // Keep them out of the current cells and preserve fractional values from v1 backups.
+  const legacyRows = dates.map((d) => {
+    const log = logByDate.get(d);
+    if (!log || !hasLegacyRating(log)) return '';
+    const values = RATING_KEYS.flatMap((key) => {
+      const value = log.legacyRatings[key];
+      if (value === null || !Number.isFinite(value)) return [];
+      return [`${h(col(key))} ${h(formatLegacyRating(value))}`];
+    });
+    return `<tr><td class="date">${date(d)}</td><td>${values.join(' · ')}</td></tr>`;
+  }).join('');
+  const legacyBlock = legacyRows
+    ? `<h2>${h(t('report.legacyTitle'))}</h2><table class="legacy"><thead><tr><th>${h(t('report.date'))}</th><th>${h(t('report.legacyRatings'))}</th></tr></thead><tbody>${legacyRows}</tbody></table>`
+    : '';
 
   // Week over week
   const weeks = weekOverWeek(logs, today).filter(
@@ -165,7 +192,7 @@ export function buildReportHtml(input: ReportInput): string {
     ? `<table class="compact"><thead><tr><th></th><th>${h(t('report.lastWeekCol'))}</th><th>${h(t('report.thisWeekCol'))}</th></tr></thead><tbody>${weeks
         .map(
           (w) =>
-            `<tr><td>${h(col(w.variable))}</td><td>${h(weeklyValue(w.variable, w.previousMedian as number))}</td><td class="strong">${h(weeklyValue(w.variable, w.currentMedian as number))}</td></tr>`,
+            `<tr><td>${h(col(w.variable))}</td><td>${h(logValue(w.variable, w.previousMedian))}</td><td class="strong">${h(logValue(w.variable, w.currentMedian))}</td></tr>`,
         )
         .join('')}</tbody></table><p class="note">${h(t('rhythm.week.caveat'))}</p>`
     : `<p class="muted">${h(t('report.weekNotEnough'))}</p>`;
@@ -179,7 +206,9 @@ export function buildReportHtml(input: ReportInput): string {
   const findings = [
     ...early.map((o) => `<li>${h(observationSentence(o))}<span class="note">${h(t('rhythm.obs.caveat', { n: o.n }))}</span></li>`),
     ...patterns.map((p) => {
-      const variable = p.variable in LIFESTYLE_NOUN ? t(LIFESTYLE_NOUN[p.variable as LifestyleVariable]) : p.variable;
+      const variable = Object.prototype.hasOwnProperty.call(LIFESTYLE_NOUN, p.variable)
+        ? t(LIFESTYLE_NOUN[p.variable as ActiveLifestyleVariable])
+        : p.variable;
       const sentence = t(`insights.pattern.${p.direction}`, { variable, domain: lower(t(`domains.${p.domain}`)) });
       return `<li>${h(sentence)}<span class="note">${h(t('insights.caveat', { n: p.n }))} ρ ${h(formatNumber(p.rho, 2))}</span></li>`;
     }),
@@ -218,6 +247,11 @@ export function buildReportHtml(input: ReportInput): string {
   tr { break-inside: avoid; }
   table.summary td { font-size: 10pt; }
   table.compact { width: auto; min-width: 60%; }
+  table.log + table.log { margin-top: 14pt; }
+  table.log td { white-space: nowrap; }
+  table.legacy th, table.legacy td { text-align: left; }
+  table.legacy td:last-child { overflow-wrap: anywhere; }
+  thead { display: table-header-group; }
   ul.findings { padding-left: 14pt; margin: 0; }
   ul.findings li { margin-bottom: 6pt; }
   .page-break { break-before: page; }
@@ -241,8 +275,9 @@ export function buildReportHtml(input: ReportInput): string {
 <p class="note">${h(t('report.tasksNote'))}</p>
 
 <h2 class="page-break">${h(t('report.logTitle'))}</h2>
-<table><thead><tr><th>${h(t('report.date'))}</th>${logHead}</tr></thead><tbody>${logRows}</tbody></table>
 <p class="note">${h(t('report.logNote'))}</p>
+${logTables}
+${legacyBlock}
 
 <h2>${h(t('rhythm.week.title'))}</h2>
 ${weekBlock}
