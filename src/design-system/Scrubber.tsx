@@ -35,9 +35,9 @@ export interface ScrubberProps {
 }
 
 const thumbSize = space.md;
-const dotSize = 6;
-// The fill surrounds the contrasting dot cutouts, including at the first mark.
-const fillHeight = dotSize + 2;
+/** Quiet pips on the unfilled track: visible grid points without a row of loud dots. */
+const dotSize = 4;
+const fillHeight = 4;
 /** More grid points than this would crowd the track: mark whole hours (60 units) instead. */
 const maxDots = 25;
 /** Settle glide after a tap or release. Built lazily so module load never touches Easing. */
@@ -317,6 +317,7 @@ export function Scrubber({
                 style={[
                   {
                     height: fillHeight,
+                    borderRadius: radius.pill,
                     backgroundColor: disabled ? color.disabledOutline : color.controlFill,
                   },
                   fillStyle,
@@ -325,9 +326,10 @@ export function Scrubber({
             ) : null}
           </View>
           {available > 0
-            ? dots.map((dot) => {
-                const filled = displayed !== null && dot <= displayed;
-                return (
+            ? dots
+                // The fill already marks chosen values; pips only show what is left to pick.
+                .filter((dot) => displayed === null || dot > displayed)
+                .map((dot) => (
                   <View
                     key={dot}
                     pointerEvents="none"
@@ -337,17 +339,10 @@ export function Scrubber({
                       width: dotSize,
                       height: dotSize,
                       borderRadius: radius.pill,
-                      backgroundColor: disabled
-                        ? filled ? color.disabledBg : color.disabledOutline
-                        : filled ? color.controlDotFilled : color.controlDot,
-                      // The outer half of the first dot sits before the fill.
-                      // Give it its own backing so the cutout stays visible.
-                      borderWidth: filled && dot === min ? 1 : 0,
-                      borderColor: disabled ? color.disabledOutline : color.controlFill,
+                      backgroundColor: disabled ? color.disabledOutline : color.controlDot,
                     }}
                   />
-                );
-              })
+                ))
             : null}
           {recorded ? (
             <Animated.View
