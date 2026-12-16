@@ -1,0 +1,24 @@
+# Dependabot version updates (free on private repositories). Expo SDK packages must still be
+# upgraded with `npx expo install` (AGENTS.md); treat Dependabot PRs for expo-* and react-native*
+# as notifications and re-run them through expo install before merging.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      dev-tooling:
+        dependency-type: development
+    ignore:
+      - dependency-name: 'expo*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-native*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

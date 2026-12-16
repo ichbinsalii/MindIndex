@@ -60,7 +60,10 @@
     "lint": "expo lint",
     "test:bridge": "node --test scripts/agents/",
     "test:cipher": "node --experimental-strip-types scripts/check-sqlcipher.cjs",
-    "check": "npm run typecheck && npm run lint && npm test -- --ci && npm run test:bridge",
+    "test:security": "node --test \"tests/security/*.test.mjs\"",
+    "scan:secrets": "node scripts/security/scan-secrets.mjs && node scripts/security/scan-secrets.mjs --history",
+    "audit:prod": "npm audit --package-lock-only --omit=dev --audit-level=high",
+    "check": "npm run typecheck && npm run lint && npm test -- --ci && npm run test:bridge && npm run test:security",
     "lint:unused": "knip"
   },
   "private": true,

@@ -2,6 +2,9 @@
 
 Status: working document, version 0.1. Written against `docs/DIRECTIVE.md` section 16 and section 15.
 
+> As-built view and audit (2026-12-16): `docs/THREAT_MODEL.md`, `docs/SECURITY_AUDIT.md`. That audit
+> is AI-assisted and is not the external review planned in section 7.
+
 Labels: **planned** = decided but not built or not tested. **implemented** = in the codebase and covered by passing tests. At the time of writing, this document does not verify that any mitigation is implemented, so everything below is **planned** unless an engineer changes it after checking the code. No security audit or penetration test has been done. No security claim is made to users from this document.
 
 ---
