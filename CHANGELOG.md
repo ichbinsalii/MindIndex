@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Guide sits at the top of the Insights tab: the title is two words, "Insights · Guide", and
+  tapping one switches the view. Assess and each task on the Result screen link to the Guide.
+- Daily log durations stay within one day: screen time and study or work end at 24 h minus last
+  night's sleep, short-form video stays within screen time, and a short line says why a strip stops.
+- After a valid 2-back run you see how many matches you caught and how many times you tapped a
+  letter that did not match. Scored trials still give no feedback, so the task stays the same.
+
 - Daily log as a quiet ledger in three groups (Sleep, How you feel, During the day): each line shows
   its value or "Add", and tapping it opens only that field. Durations are set by sliding a strip of
   hour numerals under a fixed marker, or by tapping an hour. Energy and mood moved from Today into

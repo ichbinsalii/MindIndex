@@ -25,6 +25,11 @@
   marker shapes, index scale, calibration and feature screens, then regenerate
   brand assets and update PDF colours.
 
+## Guide switch, duration limits, 2-back counts (2026-12-16, branch ui/guide-and-limits)
+
+- D-041 duration limits, D-042 2-back counts after the run (no scored feedback), D-043 Insights ·
+  Guide switch plus links from Assess and Result. Owner sees it on the simulator before main.
+
 ## Daily edition — direction A (2026-12-16, branch ui/daily-edition)
 
 - Owner chose direction A from the design canvas. Ledger log with HourRuler, Today log line,

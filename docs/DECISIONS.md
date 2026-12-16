@@ -284,3 +284,28 @@ open at a time; durations use an hour-numeral strip (`HourRuler`) that snaps to 
 records nothing while an empty field rests. Today drops the energy/mood check-in and the outlined
 log card for one row with a summary of up to three recorded values. The yesterday comparison
 sentences of the check-in are no longer shown. Storage, units and analysis are unchanged.
+
+## D-041 Daily log durations stay within one day (2026-12-16, owner request, agreed with Codex)
+
+`core/lifestyle/durationLimits` bounds new input: screen time and study/work ≤ 24 h − sleep,
+short-form video ≤ screen time and ≤ 24 h − sleep, screen time ≥ short-form video, sleep ≤ 24 h −
+the longest waking-hour field. Screen and study/work may overlap, so their sum is not capped.
+Limits round inwards to the control step; the strip ends at the maximum and springs back to the
+minimum, with a one-line reason. Stored values outside the limits are shown and kept as they are.
+Sleep "last night" and today's activity are treated as one daily cycle (an approximation).
+
+## D-042 No trial feedback in scored 2-back; neutral counts after the run (2026-12-16)
+
+The owner asked for practice-style feedback in the scored 2-back unless it would compromise the
+test. It would: a feedback pause lengthens and varies the retention interval, invites post-error
+adjustment and breaks comparability with existing baselines. Scored trials stay silent for every
+task. After a valid completed 2-back run the battery shows caught matches out of targets and taps
+on non-matching letters (`nbackTally`, scored trials only). These counts are descriptive, never a
+score, grade, norm or comparison; they do not change SCORING_VERSION.
+
+## D-043 Guide shares the Insights tab (2026-12-16, owner request, agreed with Codex)
+
+Five tabs stay (six would give ~62 pt per tab on a 375 pt phone, tighter with Turkish labels).
+The Insights tab title becomes a two-word switch "Insights · Guide" with equal weight; the Guide
+row at the bottom of Insights is gone. `/insights?view=guide` opens the Guide; Assess and each
+task on Result link to it. Revisit a sixth tab only if people still miss the Guide.

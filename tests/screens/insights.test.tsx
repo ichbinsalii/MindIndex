@@ -19,7 +19,7 @@ let mockLogs: LifestyleLog[];
 let mockSummary: AssociationSummary | undefined;
 let mockError: boolean;
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }));
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -291,7 +291,7 @@ it('collapses early observations and retains a sample size per observation', asy
   expect(screen.queryByText(t('rhythm.obs.limit'))).toBeNull();
 });
 
-it('keeps method details closed and both destination rows actionable', async () => {
+it('keeps method details closed and the experiments row actionable', async () => {
   await mount();
   const method = t('insights.method');
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
@@ -299,10 +299,25 @@ it('keeps method details closed and both destination rows actionable', async () 
   expect(screen.getByText(t('insights.methodBody'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: method, expanded: true }));
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('guide.title') }));
-  expect(router.push).toHaveBeenCalledWith('/guide');
   await fireEvent.press(screen.getByRole('button', { name: t('insights.experiments') }));
   expect(router.push).toHaveBeenCalledWith('/experiments');
+});
+
+it('switches between Insights and the Guide at the top of the tab', async () => {
+  await mount();
+  const insightsTab = screen.getByRole('tab', { name: t('insights.title') });
+  const guideTab = screen.getByRole('tab', { name: t('guide.title') });
+  expect(insightsTab.props.accessibilityState.selected).toBe(true);
+  expect(guideTab.props.accessibilityState.selected).toBe(false);
+  expect(screen.queryByText(t('guide.byTask'))).toBeNull();
+  await fireEvent.press(guideTab);
+  expect(screen.getByRole('tab', { name: t('guide.title') }).props.accessibilityState.selected).toBe(true);
+  expect(screen.getByText(t('guide.byTask'))).toBeTruthy();
+  expect(screen.queryByText(t('insights.method'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('domains.working_memory') }));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[domain]', params: { domain: 'working_memory' } });
+  await fireEvent.press(screen.getByRole('tab', { name: t('insights.title') }));
+  expect(screen.getByText(t('insights.method'))).toBeTruthy();
 });
 
 it('shows a tested but inconclusive comparison without inventing evidence', async () => {

@@ -10,6 +10,7 @@ import { TASKS, batteryFor } from '@/core/assessment-engine/registry';
 import { NBACK_CONFIG } from '@/core/assessment-engine/tasks/workingMemory';
 import { symbolMapping } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId, AssessmentMode, TrialPlan } from '@/core/assessment-engine/types';
+import { nbackTally, type NBackTally } from '@/core/scoring-engine';
 import { Button, Divider, Screen, Text, gutter, space, useTheme } from '@/design-system';
 import { Walkthrough } from '@/features/assessments/Walkthrough';
 import { PreCheck } from '@/features/assessments/PreCheck';
@@ -18,14 +19,14 @@ import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
 import { useScreenReaderEnabled } from '@/features/assessments/useScreenReaderEnabled';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
-import { t } from '@/i18n';
+import { t, tPlural } from '@/i18n';
 import { runChecksRepo, type CheckFocus, type CheckSetting } from '@/services/database/repositories';
 import { newId, randomSeed } from '@/services/device';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
 type HostRef = React.ComponentRef<typeof View>;
-type BatteryStage = 'check' | 'run' | 'interrupted' | 'saving' | 'error';
+type BatteryStage = 'check' | 'run' | 'summary' | 'interrupted' | 'saving' | 'error';
 
 const MODES: AssessmentMode[] = ['daily', 'full', 'single'];
 const TASK_IDS = Object.keys(TASKS) as AssessmentId[];
@@ -61,6 +62,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
   const [stage, setStage] = useState<BatteryStage>(() => (mode === 'single' ? 'run' : 'check'));
   const [plan, setPlan] = useState<TrialPlan<unknown> | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [tally, setTally] = useState<NBackTally | null>(null);
   const savedIds = useRef<string[]>([]);
   const quitButtonRef = useRef<HostRef>(null);
   const quitTitleRef = useRef<HostRef>(null);
@@ -103,23 +105,19 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
   };
 
   const persist = async (run: FinishedRun) => {
-    if (run.trials.length === 0) return;
+    if (run.trials.length === 0) return null;
     try {
       const s = await saveRun(run);
       savedIds.current.push(s.id);
+      return s;
     } catch {
       setStage('error');
       throw new Error('save failed');
     }
   };
 
-  const onFinished = async (run: FinishedRun) => {
-    setStage('saving');
-    try {
-      await persist(run);
-    } catch {
-      return;
-    }
+  const advance = () => {
+    setTally(null);
     if (taskIdx + 1 < order.length) {
       setTaskIdx(taskIdx + 1);
       setStage('run');
@@ -128,6 +126,24 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
       if (batteryId) router.replace({ pathname: '/result/[batteryId]', params: { batteryId } });
       else router.replace({ pathname: '/result/[batteryId]', params: { batteryId: `session:${savedIds.current.at(-1)}` } });
     }
+  };
+
+  const onFinished = async (run: FinishedRun) => {
+    setStage('saving');
+    let saved;
+    try {
+      saved = await persist(run);
+    } catch {
+      return;
+    }
+    // Scored 2-back trials give no feedback (it would change the task); a valid run ends with
+    // neutral counts instead (D-042).
+    if (run.plan.assessmentId === 'working_memory_nback' && saved?.status === 'completed') {
+      setTally(nbackTally(run.trials));
+      setStage('summary');
+      return;
+    }
+    advance();
   };
 
   const onInterrupted = async (run: FinishedRun) => {
@@ -206,6 +222,23 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
             onLeave={leave}
             quitRequested={confirmQuit}
           />
+        ) : stage === 'summary' && tally ? (
+          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+            <Text variant="label" tone="secondary">{t(`tasks.${taskId}.name`)}</Text>
+            <Text variant="statement" accessibilityRole="header">
+              {t('tasks.nbackTally.hits', { hits: tally.hits, targets: tally.targets })}
+            </Text>
+            <Text variant="body" tone="secondary">
+              {tally.falseAlarms === 0
+                ? t('tasks.nbackTally.noFalseAlarms')
+                : tPlural('tasks.nbackTally.falseAlarms', tally.falseAlarms)}
+            </Text>
+            <View style={{ height: space.lg }} />
+            <Button
+              label={taskIdx + 1 < order.length ? t('tasks.nbackTally.next') : t('tasks.nbackTally.results')}
+              onPress={advance}
+            />
+          </View>
         ) : stage === 'interrupted' ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
             <Text variant="title" accessibilityRole="header">{t('tasks.paused')}</Text>

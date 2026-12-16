@@ -20,7 +20,10 @@ export interface HourRulerProps {
   label: string;
   /** Minutes, or null when not recorded. */
   value: number | null;
+  /** End of the strip: the largest value that can be chosen now. */
   max: number;
+  /** Smallest value that can be chosen now; the strip springs back to it. Defaults to 0. */
+  min?: number;
   step: number;
   /** Where the strip rests while the field is empty. Resting there records nothing. */
   rest: number;
@@ -51,7 +54,7 @@ type ArrowEvent = { key: string; preventDefault: () => void };
  * Values snap to the grid; an empty field shows the strip at `rest` without recording it.
  * Tapping a numeral or a point between them picks that step.
  */
-export function HourRuler({ label, value, max, step, rest, format, onChange, disabled = false }: HourRulerProps) {
+export function HourRuler({ label, value, max, min = 0, step, rest, format, onChange, disabled = false }: HourRulerProps) {
   const { color } = useTheme();
   const { fontScale } = useWindowDimensions();
   const scroller = useRef<ScrollViewInstance>(null);
@@ -61,13 +64,15 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
   const perHour = Math.max(1, Math.round(60 / step));
   // Larger text needs a taller strip so numerals never run into the marker.
   const height = Math.round(baseHeight + Math.max(0, fontScale - 1) * 28);
+  const minIndex = Math.min(count - 1, Math.max(0, Math.ceil(min / step - 1e-9)));
+  const allowed = (index: number) => Math.max(minIndex, Math.min(count - 1, index));
   const snapped = (minutes: number) => Math.max(0, Math.min(count - 1, Math.round(minutes / step)));
-  const shown = snapped(value ?? rest);
+  const shown = value === null ? allowed(snapped(rest)) : snapped(value);
 
   // Timers read the latest props, never the ones from the render that started them.
-  const latest = useRef({ value, disabled, onChange });
+  const latest = useRef({ value, disabled, onChange, minIndex });
   useLayoutEffect(() => {
-    latest.current = { value, disabled, onChange };
+    latest.current = { value, disabled, onChange, minIndex };
   });
   // A programmatic scroll lands on `expected`; reaching it must not record a value.
   const expected = useRef<number | null>(shown);
@@ -87,12 +92,13 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
     scroller.current?.scrollTo({ x: index * stepPx, y: 0, animated });
   };
 
-  const commit = (index: number) => {
+  const commit = (landed: number) => {
     pending.current = null;
-    const programmatic = expected.current === index;
+    const programmatic = expected.current === landed;
+    const index = allowed(landed);
     expected.current = null;
     // Web ignores snapToInterval, so settle exactly on the step when the strip stopped between two.
-    if (lastOffset.current !== null && Math.abs(lastOffset.current - index * stepPx) > 0.5) {
+    if (index !== landed || (lastOffset.current !== null && Math.abs(lastOffset.current - index * stepPx) > 0.5)) {
       scrollTo(index, true);
     }
     const now = latest.current;
@@ -124,7 +130,8 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
     if (left === null) return;
     const now = latest.current;
     if (expected.current === left || now.disabled) return;
-    if (left * step !== now.value) now.onChange(left * step);
+    const kept = Math.max(now.minIndex, left) * step;
+    if (kept !== now.value) now.onChange(kept);
     // Unmount only; step is fixed for a mounted field.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -141,12 +148,13 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
   // From an empty field the first step records the resting value itself.
   const adjust = (direction: -1 | 1) => {
     if (disabled) return;
-    const index = value === null ? shown : Math.max(0, Math.min(count - 1, snapped(value) + direction));
+    const index = value === null ? shown : allowed(snapped(value) + direction);
     onChange(index * step);
   };
 
-  const pick = (index: number) => {
+  const pick = (tapped: number) => {
     if (disabled) return;
+    const index = allowed(tapped);
     cancelPending();
     scrollTo(index, true);
     onChange(index * step);
@@ -178,7 +186,7 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
       accessibilityLabel={label}
       accessibilityHint={t('lifestyle.rulerHint')}
       accessibilityState={{ disabled }}
-      accessibilityValue={{ min: 0, max, ...(value === null ? {} : { now: value }), text: displayText }}
+      accessibilityValue={{ min, max, ...(value === null ? {} : { now: value }), text: displayText }}
       accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === 'increment') adjust(1);
@@ -220,6 +228,7 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
           {Array.from({ length: count }, (_, index) => {
             const hour = index % perHour === 0;
             const current = value !== null && index === snapped(value);
+            const below = index < minIndex;
             return (
               // Every step is a full-height tap target; numerals mark the hours.
               <FocusPressable
@@ -234,7 +243,7 @@ export function HourRuler({ label, value, max, step, rest, format, onChange, dis
                   <Text
                     numberOfLines={1}
                     variant={current ? 'metric' : 'body'}
-                    tone={current ? 'primary' : 'tertiary'}
+                    tone={current ? 'primary' : below || disabled ? 'disabled' : 'tertiary'}
                     align="center"
                     style={{ width: 44, fontVariant: ['tabular-nums'] }}
                   >

@@ -238,6 +238,41 @@ it('does not bring back a cleared value from a slide that was still settling', a
   await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledWith({ ...metadata, sleepHours: null }));
 });
 
+it('stops waking-hour durations at 24 hours minus sleep and says why', async () => {
+  jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), sleepHours: 10 });
+  await mount();
+  await screen.findByText('10 h');
+  await open('Total screen time');
+  expect(field('Total screen time').props.accessibilityValue).toMatchObject({ min: 0, max: 14 * 60 });
+  expect(screen.getByText('Up to 14 h: with last night’s sleep the day has 24 hours.')).toBeTruthy();
+  await slide('Total screen time', 40 * 28);
+  expect(row('Total screen time').props.accessibilityLabel).toBe('Total screen time. 14 h');
+});
+
+it('keeps short-form video within screen time in both directions', async () => {
+  jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), screenTimeMin: 90, shortVideoMin: 60 });
+  await mount();
+  await screen.findByText('1 h 30 min');
+  await open('Short-form video');
+  expect(field('Short-form video').props.accessibilityValue.max).toBe(90);
+  expect(screen.getByText('Up to 1 h 30 min: short-form video is part of your screen time.')).toBeTruthy();
+  await open('Total screen time');
+  expect(screen.getByText('At least 1 h: your short-form video is part of it.')).toBeTruthy();
+  // Sliding below the short-form video springs back to it.
+  await slide('Total screen time', 0);
+  expect(row('Total screen time').props.accessibilityLabel).toBe('Total screen time. 1 h');
+  await fireEvent(field('Total screen time'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  expect(row('Total screen time').props.accessibilityLabel).toBe('Total screen time. 1 h');
+});
+
+it('limits sleep by the longest waking-hour duration', async () => {
+  jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), screenTimeMin: 13 * 60 });
+  await mount();
+  await screen.findByText('13 h');
+  expect(field('Sleep last night').props.accessibilityValue.max).toBe(11 * 60);
+  expect(screen.getByText('Up to 11 h: with the times you logged for the day, it has 24 hours.')).toBeTruthy();
+});
+
 it('preserves an above-range restored duration when editing a different field', async () => {
   jest.mocked(lifestyleRepo.get).mockResolvedValue({
     ...emptyLog(today, 'old'),
