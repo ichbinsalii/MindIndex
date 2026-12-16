@@ -457,7 +457,8 @@ export const tr: Dictionary = {
       title: 'Bu hafta ve geçen hafta',
 
       previous: 'Geçen hafta {v}',
-      rating: '{n}/5',
+      rating: '{n}/10',
+      legacyRating: '{n}/5 (önceki ölçek)',
       caveat: 'Yalnızca kayıtlı günlerin medyanı.',
     },
   },
@@ -817,7 +818,7 @@ export const tr: Dictionary = {
     tasksTitle: 'Günlük sonuçlar',
     tasksNote: 'Her günün ilk geçerli oturumu. Çizgi o gün ölçüm yapılmadığını gösterir; eksik günler doldurulmaz.',
     logTitle: 'Günlük kayıt',
-    logNote: 'Puanlar senin girdiğin gibi 1–5 arasıdır. Çizgi o gün kayıt girilmediğini gösterir.',
+    logNote: 'Puanlar 0–10 arasındadır. Çizgi, güncel ölçekte değer girilmediğini gösterir.',
     lastWeekCol: 'Önceki hafta',
     thisWeekCol: 'Son 7 gün',
     weekNotEnough: 'Karşılaştırma için her haftada en az 3 kayıtlı gün gerekir.',

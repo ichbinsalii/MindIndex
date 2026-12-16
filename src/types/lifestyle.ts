@@ -1,4 +1,42 @@
-/** Self-reported daily lifestyle log. Every field is optional: null = not recorded (≠ 0). */
+export const RATING_KEYS = ['sleepQuality', 'stress', 'fatigue', 'focus', 'energy', 'mood'] as const;
+export type RatingKey = (typeof RATING_KEYS)[number];
+
+/** Historical self-reports, 1–5. Preserve fractional values accepted by older backups. */
+export type LegacyRatings = Record<RatingKey, number | null>;
+
+export const DAILY_LOG_KEYS = [
+  'sleepQuality', 'stress', 'fatigue', 'focus',
+  'sleepHours', 'screenTimeMin', 'shortVideoMin', 'workHours',
+] as const;
+export type DailyLogKey = (typeof DAILY_LOG_KEYS)[number];
+
+export const ACTIVE_ANALYSIS_KEYS = [...DAILY_LOG_KEYS, 'energy', 'mood'] as const;
+export type ActiveLifestyleVariable = (typeof ACTIVE_ANALYSIS_KEYS)[number];
+
+const RETIRED_KEYS = ['activityMin', 'caffeineCups', 'longVideoMin'] as const;
+
+/** Backup metadata is independent of the SQLite schema version. */
+export const RATING_SCALES = {
+  current: '0-10',
+  legacy: '1-5',
+} as const;
+
+export function emptyLegacyRatings(): LegacyRatings {
+  return {
+    sleepQuality: null,
+    stress: null,
+    fatigue: null,
+    focus: null,
+    energy: null,
+    mood: null,
+  };
+}
+
+/**
+ * Self-reported daily lifestyle log. Null means unrecorded. Zero is a valid observation.
+ * Top-level ratings are integers on the current 0–10 scale.
+ * Historical ratings remain separate even when the date has current ratings too.
+ */
 export interface LifestyleLog {
   localDate: string;
   sleepHours: number | null;
@@ -11,15 +49,19 @@ export interface LifestyleLog {
   activityMin: number | null;
   caffeineCups: number | null;
   fatigue: number | null;
-  /** Daily check-in ratings, 1–5, higher = better. */
+  /** Daily check-in ratings, 0–10, higher = better. */
   mood: number | null;
   energy: number | null;
   focus: number | null;
+  legacyRatings: LegacyRatings;
   updatedAtUtc: string;
   isDemo: boolean;
 }
 
-export type LifestyleVariable = Exclude<keyof LifestyleLog, 'localDate' | 'updatedAtUtc' | 'isDemo'>;
+/** All numeric log fields retained for export and history, including retired fields. */
+export type LifestyleVariable = ActiveLifestyleVariable | (typeof RETIRED_KEYS)[number];
+
+export type LifestylePatch = Partial<Pick<LifestyleLog, ActiveLifestyleVariable>>;
 
 export const LIFESTYLE_VARIABLES: readonly LifestyleVariable[] = [
   'sleepHours',
@@ -53,6 +95,7 @@ export function emptyLog(localDate: string, nowUtc: string): LifestyleLog {
     mood: null,
     energy: null,
     focus: null,
+    legacyRatings: emptyLegacyRatings(),
     updatedAtUtc: nowUtc,
     isDemo: false,
   };

@@ -5,7 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * Never edit a released migration — append a new one.
  * Cloud schema lives in supabase/migrations and mirrors these entities.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: readonly string[] = [
   // v1 — initial local-first schema
   `
   CREATE TABLE user_profile (
@@ -142,6 +142,22 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE personal_experiments ADD COLUMN if_then_plan TEXT;
   ALTER TABLE personal_experiments ADD COLUMN setup_done TEXT NOT NULL DEFAULT '[]';
+  `,
+  // v7 — independent 0–10 ratings. Existing 1–5 columns remain historical.
+  // SQLite INTEGER affinity alone also accepts non-integral REAL values.
+  `
+  ALTER TABLE lifestyle_logs ADD COLUMN sleep_quality_10 INTEGER
+    CHECK (sleep_quality_10 IS NULL OR (typeof(sleep_quality_10) = 'integer' AND sleep_quality_10 BETWEEN 0 AND 10));
+  ALTER TABLE lifestyle_logs ADD COLUMN stress_10 INTEGER
+    CHECK (stress_10 IS NULL OR (typeof(stress_10) = 'integer' AND stress_10 BETWEEN 0 AND 10));
+  ALTER TABLE lifestyle_logs ADD COLUMN fatigue_10 INTEGER
+    CHECK (fatigue_10 IS NULL OR (typeof(fatigue_10) = 'integer' AND fatigue_10 BETWEEN 0 AND 10));
+  ALTER TABLE lifestyle_logs ADD COLUMN focus_10 INTEGER
+    CHECK (focus_10 IS NULL OR (typeof(focus_10) = 'integer' AND focus_10 BETWEEN 0 AND 10));
+  ALTER TABLE lifestyle_logs ADD COLUMN energy_10 INTEGER
+    CHECK (energy_10 IS NULL OR (typeof(energy_10) = 'integer' AND energy_10 BETWEEN 0 AND 10));
+  ALTER TABLE lifestyle_logs ADD COLUMN mood_10 INTEGER
+    CHECK (mood_10 IS NULL OR (typeof(mood_10) = 'integer' AND mood_10 BETWEEN 0 AND 10));
   `,
 ];
 

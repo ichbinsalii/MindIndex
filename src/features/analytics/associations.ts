@@ -8,7 +8,7 @@ import {
   type AssociationAnalysis,
   type AssociationDay,
 } from '@/core/scoring-engine';
-import { LIFESTYLE_VARIABLES, type LifestyleLog } from '@/types/lifestyle';
+import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
 
@@ -48,8 +48,8 @@ export function buildAssociations(
   const days: AssociationDay[] = [];
   for (const day of byDate.values()) {
     const log = logByDate.get(day.localDate);
-    if (!log) continue;
-    for (const v of LIFESTYLE_VARIABLES) day.lifestyle[v] = log[v];
+    if (!log || !ACTIVE_ANALYSIS_KEYS.some((key) => log[key] !== null)) continue;
+    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = log[v];
     days.push(day);
   }
   days.sort((a, b) => a.localDate.localeCompare(b.localDate));
@@ -70,7 +70,7 @@ export function buildAssociations(
       lifestyle: {},
       domainZ: byDate.get(log.localDate)?.domainZ ?? {},
     };
-    for (const v of LIFESTYLE_VARIABLES) day.lifestyle[v] = log[v];
+    for (const v of ACTIVE_ANALYSIS_KEYS) day.lifestyle[v] = log[v];
     extendedDays.push(day);
   }
 

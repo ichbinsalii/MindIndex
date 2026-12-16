@@ -72,7 +72,7 @@ describe('personal report', () => {
   it('shows ratings as entered and escapes HTML', () => {
     const log = { ...emptyLog(today, generatedAtUtc), focus: 4, mood: 2 };
     const html = buildReportHtml({ analytics: buildAnalytics([], today, []), logs: [log], today, generatedAtUtc });
-    expect(rows(html, 'Daily log')[0]).toContain('<td>4/5</td>');
+    expect(rows(html, 'Daily log')[0]).toContain('<td>4/10</td>');
     expect(escapeHtml(`<b>"x" & 'y'</b>`)).toBe('&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;');
   });
 });

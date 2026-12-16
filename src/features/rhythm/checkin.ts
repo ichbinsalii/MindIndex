@@ -1,4 +1,4 @@
-import { LIFESTYLE_VARIABLES, type LifestyleLog } from '@/types/lifestyle';
+import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 /** Check-in ratings asked on the first open of the day (CHANGE_LOOP_PLAN §9.2). */
@@ -32,7 +32,7 @@ export function loggedDays(logs: readonly LifestyleLog[], today: string, windowD
   const dates = new Set<string>();
   for (const l of logs) {
     if (l.localDate < from || l.localDate > today) continue;
-    if (LIFESTYLE_VARIABLES.some((v) => l[v] !== null)) dates.add(l.localDate);
+    if (ACTIVE_ANALYSIS_KEYS.some((v) => l[v] !== null)) dates.add(l.localDate);
   }
   return dates.size;
 }

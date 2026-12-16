@@ -29,13 +29,12 @@ export function formatLifestyle(variable: LifestyleVariable, v: number): string 
     case 'caffeineCups':
       return `${formatNumber(v, 1)} ${t('lifestyle.cupsUnit')}`;
     case 'sleepQuality':
-      return t(`lifestyle.sleepScale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
     case 'stress':
     case 'fatigue':
     case 'mood':
     case 'energy':
     case 'focus':
-      return t(`lifestyle.scale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
+      return t('rhythm.week.rating', { n: formatNumber(v, Number.isInteger(v) ? 0 : 1) });
   }
 }
 

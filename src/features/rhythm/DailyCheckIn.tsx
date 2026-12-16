@@ -7,14 +7,14 @@ import { Section, Text, minTarget, radius, space, useTheme } from '@/design-syst
 import { t } from '@/i18n';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { lifestyleRepo } from '@/services/database/repositories';
-import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+import type { LifestyleLog } from '@/types/lifestyle';
 
 import { CHECK_IN_KEYS, compareWithYesterday, type CheckInKey } from './checkin';
 
-const VALUES = [1, 2, 3, 4, 5] as const;
+const VALUES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /**
- * Ten-second check-in on Today: energy and mood, 1–5, rated on their own. The comparison with
+ * Ten-second check-in on Today: energy and mood, 0–10, rated on their own. The comparison with
  * yesterday is shown after answering. Self-report only; it never changes a score.
  */
 export function DailyCheckIn({
@@ -34,9 +34,8 @@ export function DailyCheckIn({
   const rate = async (key: CheckInKey, value: number) => {
     setFailed(false);
     const now = new Date().toISOString();
-    const base = todayLog ?? emptyLog(today, now);
     try {
-      await lifestyleRepo.upsert({ ...base, [key]: value, updatedAtUtc: now, isDemo: false });
+      await lifestyleRepo.upsert({ localDate: today, [key]: value, updatedAtUtc: now, isDemo: false });
       reviewActivityChanged();
       await qc.invalidateQueries();
     } catch {
@@ -71,11 +70,24 @@ export function DailyCheckIn({
   );
 }
 
-function RatingRow({ label, value, onRate }: { label: string; value: number | null; onRate: (v: number) => void }) {
+/** Temporary shared numeric input until the scrubber slice. */
+export function RatingRow({
+  label,
+  value,
+  onRate,
+  scale = 'scale',
+  showLabel = true,
+}: {
+  label: string;
+  value: number | null;
+  onRate: (v: number) => void;
+  scale?: 'scale' | 'sleepScale';
+  showLabel?: boolean;
+}) {
   const { color } = useTheme();
   return (
     <View style={{ paddingVertical: space.sm, gap: space.xs }}>
-      <Text variant="body">{label}</Text>
+      {showLabel ? <Text variant="body">{label}</Text> : null}
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
         {VALUES.map((v) => {
           const on = value === v;
@@ -84,7 +96,7 @@ function RatingRow({ label, value, onRate }: { label: string; value: number | nu
               key={v}
               accessibilityRole="radio"
               accessibilityState={{ selected: on, checked: on }}
-              accessibilityLabel={`${label}: ${v}, ${t(`lifestyle.scale.v${v}`)}`}
+              accessibilityLabel={`${label}, ${t('rhythm.week.rating', { n: v })}`}
               onPress={() => onRate(v)}
               style={{
                 flexGrow: 1,
@@ -108,10 +120,10 @@ function RatingRow({ label, value, onRate }: { label: string; value: number | nu
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} aria-hidden>
         <Text variant="caption" tone="tertiary">
-          {t('lifestyle.scale.v1')}
+          {`0 · ${t(`lifestyle.${scale}.v1`)}`}
         </Text>
         <Text variant="caption" tone="tertiary">
-          {t('lifestyle.scale.v5')}
+          {`${t(`lifestyle.${scale}.v5`)} · 10`}
         </Text>
       </View>
     </View>

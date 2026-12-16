@@ -3,7 +3,7 @@ import type { AssessmentId, MetricValues } from '@/core/assessment-engine/types'
 import { SCORING_VERSION } from '@/core/scoring-engine';
 import { mulberry32 } from '@/core/statistics/rng';
 import type { StoredSession } from '@/services/database/repositories';
-import type { LifestyleLog } from '@/types/lifestyle';
+import { emptyLegacyRatings, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 /**
@@ -70,22 +70,31 @@ export function generateDemo(today: string, days = 42): { sessions: (StoredSessi
       });
     });
     if (rng() < 0.85) {
+      const rating = (value: number) => Math.min(10, Math.max(0, Math.round(value)));
+      const sleepQuality = rating(5 + (sleep - 7) * 2.5 + gauss(rng) * 1.5);
+      const stress = rating(5 + gauss(rng) * 2.5);
+      // Consume the retired fields' draws to preserve the seeded session series.
+      gauss(rng);
+      const screenTimeMin = Math.max(60, Math.round((300 + gauss(rng) * 80) / 15) * 15);
+      const workHours = Math.max(0, Math.round((6 + gauss(rng) * 1.5) * 2) / 2);
+      gauss(rng);
+      gauss(rng);
       logs.push({
         localDate: date,
         sleepHours: sleep,
-        sleepQuality: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) + gauss(rng) * 0.6))),
-        stress: Math.min(5, Math.max(1, Math.round(3 + gauss(rng)))),
+        sleepQuality,
+        stress,
         shortVideoMin: shortVideo,
-        longVideoMin: Math.max(0, Math.round((40 + gauss(rng) * 30) / 5) * 5),
-        screenTimeMin: Math.max(60, Math.round((300 + gauss(rng) * 80) / 15) * 15),
-        workHours: Math.max(0, Math.round((6 + gauss(rng) * 1.5) * 2) / 2),
-        activityMin: Math.max(0, Math.round((30 + gauss(rng) * 20) / 5) * 5),
-        caffeineCups: Math.max(0, Math.round(1.5 + gauss(rng))),
-        fatigue: Math.min(5, Math.max(1, Math.round(3 - (sleep - 7) * 0.5 + gauss(rng) * 0.7))),
-        // Derived without extra random draws, so the rest of the demo series stays unchanged.
-        mood: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.5 - (shortVideo - 60) / 90))),
-        energy: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.7))),
-        focus: Math.min(5, Math.max(1, Math.round(3 + (sleep - 7) * 0.5 - (shortVideo - 60) / 60))),
+        longVideoMin: null,
+        screenTimeMin,
+        workHours,
+        activityMin: null,
+        caffeineCups: null,
+        fatigue: rating(5 - (sleep - 7) * 1.25 + gauss(rng) * 1.75),
+        mood: rating(5 + (sleep - 7) * 1.25 - (shortVideo - 60) / 36),
+        energy: rating(5 + (sleep - 7) * 1.75),
+        focus: rating(5 + (sleep - 7) * 1.25 - (shortVideo - 60) / 24),
+        legacyRatings: emptyLegacyRatings(),
         updatedAtUtc: `${date}T20:00:00.000Z`,
         isDemo: true,
       });

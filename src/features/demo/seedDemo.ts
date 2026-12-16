@@ -21,7 +21,23 @@ export async function seedDemo(): Promise<void> {
   );
 
   for (const s of sessions) await sessionsRepo.save(s);
-  for (const l of demoLogs) await lifestyleRepo.upsert(l);
+  for (const l of demoLogs) {
+    await lifestyleRepo.upsert({
+      localDate: l.localDate,
+      updatedAtUtc: l.updatedAtUtc,
+      isDemo: true,
+      sleepHours: l.sleepHours,
+      sleepQuality: l.sleepQuality,
+      stress: l.stress,
+      fatigue: l.fatigue,
+      focus: l.focus,
+      energy: l.energy,
+      mood: l.mood,
+      screenTimeMin: l.screenTimeMin,
+      shortVideoMin: l.shortVideoMin,
+      workHours: l.workHours,
+    });
+  }
 
   const id = 'demo-experiment-1';
   await experimentsRepo.create({

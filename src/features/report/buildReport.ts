@@ -73,11 +73,11 @@ function taskValue(id: AssessmentId, v: number): string {
 
 function logValue(variable: LifestyleVariable, v: number | null): string {
   if (v === null || !Number.isFinite(v)) return DASH;
-  return RATINGS.has(variable) ? `${formatNumber(v, 0)}/5` : formatLifestyle(variable, v);
+  return RATINGS.has(variable) ? t('rhythm.week.rating', { n: formatNumber(v, 0) }) : formatLifestyle(variable, v);
 }
 
 function weeklyValue(variable: LifestyleVariable, v: number): string {
-  return RATINGS.has(variable) ? `${formatNumber(v, 1)}/5` : formatLifestyle(variable, v);
+  return RATINGS.has(variable) ? t('rhythm.week.rating', { n: formatNumber(v, 1) }) : formatLifestyle(variable, v);
 }
 
 function indexOn(a: Analytics, date: string): number | null {

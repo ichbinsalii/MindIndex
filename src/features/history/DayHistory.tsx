@@ -11,7 +11,7 @@ import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { formatDate, formatNumber, t, type TKey } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { LIFESTYLE_VARIABLES } from '@/types/lifestyle';
+import { LIFESTYLE_VARIABLES, RATING_KEYS } from '@/types/lifestyle';
 
 import { calendarPage, historyIndex, recordedTime } from './days';
 
@@ -177,6 +177,16 @@ function DayDetail({ date, index, analytics, demo }: {
               </View>
             );
           }) : <Text variant="bodySm" tone="secondary">{t('history.noLog')}</Text>}
+          {log ? RATING_KEYS.map((key) => {
+            const value = log.legacyRatings[key];
+            if (value === null) return null;
+            return (
+              <View key={`legacy-${key}`} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
+                <Text variant="bodySm">{t(LIFESTYLE_LABEL[key])}</Text>
+                <Text variant="metricSm">{t('rhythm.week.legacyRating', { n: String(value) })}</Text>
+              </View>
+            );
+          }) : null}
         </>
       )}
     </View>

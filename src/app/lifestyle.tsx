@@ -9,7 +9,6 @@ import {
   ErrorState,
   LoadingState,
   Screen,
-  Segmented,
   Stepper,
   Text,
   minTarget,
@@ -22,21 +21,21 @@ import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { lifestyleRepo } from '@/services/database/repositories';
-import { emptyLog, type LifestyleLog, type LifestyleVariable } from '@/types/lifestyle';
+import { RatingRow } from '@/features/rhythm/DailyCheckIn';
+import { emptyLog, type DailyLogKey, type LifestyleLog, type LifestylePatch, type LifestyleVariable } from '@/types/lifestyle';
 import { todayLocal } from '@/utils/time';
 
 type NumericSpec = { kind: 'number'; step: number; min: number; max: number; initial: number; unit: 'h' | 'min' | 'cups'; displayHours?: boolean };
 type ScaleSpec = { kind: 'scale'; scale: 'scale' | 'sleepScale' };
 
-const FIELDS: { key: LifestyleVariable; spec: NumericSpec | ScaleSpec }[] = [
+const FIELDS: { key: DailyLogKey; spec: NumericSpec | ScaleSpec }[] = [
   { key: 'sleepHours', spec: { kind: 'number', step: 0.5, min: 0, max: 14, initial: 7, unit: 'h' } },
   { key: 'sleepQuality', spec: { kind: 'scale', scale: 'sleepScale' } },
   { key: 'shortVideoMin', spec: { kind: 'number', step: 15, min: 0, max: 720, initial: 60, unit: 'min' } },
-  { key: 'longVideoMin', spec: { kind: 'number', step: 15, min: 0, max: 720, initial: 30, unit: 'min' } },
+
   { key: 'screenTimeMin', spec: { kind: 'number', step: 30, min: 0, max: 1200, initial: 240, unit: 'min', displayHours: true } },
   { key: 'workHours', spec: { kind: 'number', step: 0.5, min: 0, max: 16, initial: 6, unit: 'h' } },
-  { key: 'activityMin', spec: { kind: 'number', step: 10, min: 0, max: 300, initial: 30, unit: 'min' } },
-  { key: 'caffeineCups', spec: { kind: 'number', step: 1, min: 0, max: 12, initial: 1, unit: 'cups' } },
+
   { key: 'stress', spec: { kind: 'scale', scale: 'scale' } },
   { key: 'fatigue', spec: { kind: 'scale', scale: 'scale' } },
   { key: 'focus', spec: { kind: 'scale', scale: 'scale' } },
@@ -48,7 +47,7 @@ const CORE: readonly LifestyleVariable[] = ['sleepHours', 'shortVideoMin', 'scre
  * Amounts that are often similar from day to day, so a person may copy yesterday's on purpose.
  * Never sleep or ratings, and never without a tap: silent defaults would invent patterns.
  */
-const REUSABLE: readonly LifestyleVariable[] = ['shortVideoMin', 'longVideoMin', 'screenTimeMin', 'workHours', 'activityMin', 'caffeineCups'];
+const REUSABLE: readonly DailyLogKey[] = ['shortVideoMin', 'screenTimeMin', 'workHours'];
 
 const unitLabel = (u: NumericSpec['unit']) =>
   u === 'h' ? t('lifestyle.hoursUnit') : u === 'min' ? t('lifestyle.minutesUnit') : t('lifestyle.cupsUnit');
@@ -73,17 +72,20 @@ function LifestyleScreenContent() {
   });
   const [showMore, setShowMore] = useState(false);
   const [reused, setReused] = useState(false);
-  // Edits start from the stored log (or an empty one) once it has loaded; no effect needed.
-  const [edits, setEdits] = useState<LifestyleLog | null>(null);
-  const [blank] = useState(() => emptyLog(date, new Date().toISOString()));
-  const log: LifestyleLog | null = edits ?? (q.isSuccess ? (q.data ?? blank) : null);
+  // Keep the user's edits separate from the query snapshot. A refetch can safely
+  // update untouched fields, and saving never submits another screen's values.
+  const [draft, setDraft] = useState<{ date: string; fields: LifestylePatch }>({ date, fields: {} });
+  const edits = draft.date === date ? draft.fields : {};
+  const log: LifestyleLog | null = q.isSuccess
+    ? { ...(q.data ?? emptyLog(date, '')), ...edits }
+    : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
-  const set = (k: LifestyleVariable, v: number | null) => setEdits((l) => {
-    const base = l ?? log;
-    return base ? { ...base, [k]: v } : base;
-  });
+  const set = (k: DailyLogKey, v: number | null) => setDraft((previous) => ({
+    date,
+    fields: { ...(previous.date === date ? previous.fields : {}), [k]: v },
+  }));
 
   const isMain = (k: LifestyleVariable) => CORE.includes(k) || k === selected?.variable;
   // A detail that already has a value stays in view, so nothing recorded is hidden.
@@ -93,12 +95,10 @@ function LifestyleScreenContent() {
   const reuse = () => {
     const from = prev.data;
     if (!from) return;
-    setEdits((l) => {
-      const base = l ?? log;
-      if (!base) return base;
-      const next = { ...base };
+    setDraft((previous) => {
+      const next: LifestylePatch = { ...(previous.date === date ? previous.fields : {}) };
       for (const k of reusable) next[k] = from[k];
-      return next;
+      return { date, fields: next };
     });
     setReused(true);
   };
@@ -108,7 +108,7 @@ function LifestyleScreenContent() {
     setSaving(true);
     setError(false);
     try {
-      await lifestyleRepo.upsert({ ...log, updatedAtUtc: new Date().toISOString(), isDemo: false });
+      await lifestyleRepo.upsert({ localDate: date, ...edits, updatedAtUtc: new Date().toISOString(), isDemo: false });
       reviewActivityChanged();
       await qc.invalidateQueries();
       router.back();
@@ -184,25 +184,13 @@ function LifestyleScreenContent() {
                     }
                   />
                 ) : (
-                  <>
-                    <Segmented
-                      accessibilityLabel={t(LIFESTYLE_LABEL[key])}
-                      value={log[key] === null ? null : (String(log[key]) as '1')}
-                      onChange={(v) => set(key, Number(v))}
-                      options={(['1', '2', '3', '4', '5'] as const).map((n) => ({
-                        value: n,
-                        label: n,
-                        accessibilityLabel: `${t(LIFESTYLE_LABEL[key])}: ${n}, ${t(`lifestyle.${spec.scale}.v${n}`)}`,
-                      }))}
-                    />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text variant="caption" tone="tertiary">{`1 · ${t(`lifestyle.${spec.scale}.v1`)}`}</Text>
-                      <Text variant="caption" tone="tertiary">
-                        {log[key] !== null ? t(`lifestyle.${spec.scale}.v${log[key] as 1}`) : ''}
-                      </Text>
-                      <Text variant="caption" tone="tertiary">{`${t(`lifestyle.${spec.scale}.v5`)} · 5`}</Text>
-                    </View>
-                  </>
+                  <RatingRow
+                    label={t(LIFESTYLE_LABEL[key])}
+                    value={log[key]}
+                    onRate={(v) => set(key, v)}
+                    scale={spec.scale}
+                    showLabel={false}
+                  />
                 )}
               </View>
             </View>

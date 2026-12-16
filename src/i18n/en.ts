@@ -456,7 +456,8 @@ export const en = {
       title: 'This week and last week',
 
       previous: 'Last week {v}',
-      rating: '{n}/5',
+      rating: '{n}/10',
+      legacyRating: '{n}/5 (previous scale)',
       caveat: 'Median of recorded days only.',
     },
   },
@@ -816,7 +817,7 @@ export const en = {
     tasksTitle: 'Daily results',
     tasksNote: 'First valid session of each day. A dash means no test that day; missing days are not filled in.',
     logTitle: 'Daily log',
-    logNote: 'Ratings are 1 to 5 as you entered them. A dash means nothing was logged.',
+    logNote: 'Ratings use the 0–10 scale. A dash means no current value was recorded.',
     lastWeekCol: 'Week before',
     thisWeekCol: 'Last 7 days',
     weekNotEnough: 'At least 3 logged days in each week are needed for a comparison.',
