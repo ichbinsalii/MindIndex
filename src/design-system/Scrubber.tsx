@@ -32,6 +32,8 @@ export interface ScrubberProps {
   format: (value: number) => string;
   onChange: (value: number | null) => void;
   disabled?: boolean;
+  /** False inside a list row that already shows the label, value and clear action. */
+  showHeader?: boolean;
 }
 
 /** A soft capsule with a white thumb: a solid control rather than a thin ruled line. */
@@ -111,6 +113,7 @@ export function Scrubber({
   format,
   onChange,
   disabled = false,
+  showHeader = true,
 }: ScrubberProps) {
   const { color } = useTheme();
   const focus = useFocusRing();
@@ -214,7 +217,8 @@ export function Scrubber({
     : {};
 
   return (
-    <View style={{ paddingTop: space.xxs, paddingBottom: space.lg }}>
+    <View style={{ paddingTop: space.xxs, paddingBottom: showHeader ? space.lg : space.xs }}>
+      {showHeader ? (
       <View
         style={{
           flexDirection: 'row',
@@ -276,6 +280,7 @@ export function Scrubber({
           ) : null}
         </View>
       </View>
+      ) : null}
 
       <GestureDetector gesture={gesture} touchAction="pan-y">
         <View

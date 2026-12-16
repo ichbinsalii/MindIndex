@@ -163,7 +163,7 @@ it.each([true, false])('keeps the daily index off Result and limits bands to mat
   expect(await screen.findByText(t('tasks.batteryDone'))).toBeTruthy();
   expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
   expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
-  expect(screen.queryByText(t('today.lifestyleCta'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.title'))).toBeNull();
   expect(screen.getByText(t('result.finish'))).toBeTruthy();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
   expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
@@ -355,11 +355,7 @@ it('shows the baseline tally and links to the latest personal assessment without
   expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
   expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
   expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
-  expect(screen.getAllByText(t('today.lifestyleCta'))).toHaveLength(1);
-  expect(screen.getByRole('button', { name: t('today.openDailyLog') })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: t('today.lifestyleCta') })).toBeNull();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
-  expect(screen.getByText(t('rhythm.checkInTitle'))).toBeTruthy();
+  expect(screen.getByRole('button', { name: `${t('lifestyle.title')}. ${t('today.lifestyleSummary')}` })).toBeTruthy();
   await fireEvent.press(screen.getByText(t('today.latestResult')));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/result/[batteryId]',
@@ -372,10 +368,7 @@ it('keeps task charts reachable from a closed task list on Today', async () => {
   await show(<Today />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(screen.queryByText(t('today.latestResult'))).toBeNull();
-  expect(screen.queryByText(t('today.lifestyleCta'))).toBeNull();
-  expect(screen.queryByText(t('today.openDailyLog'))).toBeNull();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
-  expect(screen.queryByText(t('rhythm.checkInTitle'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.title'))).toBeNull();
   expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
   expect(screen.queryByText(t('domains.reaction'))).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: t('today.domains'), expanded: false }));

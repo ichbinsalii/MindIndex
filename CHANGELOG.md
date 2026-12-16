@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Daily log as a quiet ledger in three groups (Sleep, How you feel, During the day): each line shows
+  its value or "Add", and tapping it opens only that field. Durations are set by sliding a strip of
+  hour numerals under a fixed marker, or by tapping an hour. Energy and mood moved from Today into
+  the log; Today shows one "Daily log" line with up to three recorded values.
+
 - Daily log sliders are soft capsules with a white handle instead of thin lines; long duration
   ranges mark every two hours; the label, slider and endpoints sit together and fields are
   separated by space.

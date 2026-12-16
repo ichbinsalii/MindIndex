@@ -139,10 +139,8 @@ export const en = {
     doneToday: 'Today’s assessment is complete.',
     domains: 'By task',
 
-    lifestyleCta: 'Log your day',
-    lifestyleSummary: 'Sleep, stress, focus and time spent.',
-    openDailyLog: 'Open daily log',
-    editDailyLog: 'Edit daily log',
+    lifestyleSummary: 'Sleep, how you feel and time spent.',
+    todaySection: 'Today',
     quality: 'Measurement',
 
     bands: {
@@ -716,6 +714,26 @@ export const en = {
     title: 'Daily log',
     clearField: 'Clear {field}',
     adjustHint: 'Tap or drag to set a value. Adjusting an empty field starts at zero.',
+    rulerHint: 'Slide the hours under the marker, or tap an hour.',
+    add: 'Add',
+    clear: 'Clear',
+    groups: {
+      sleep: 'Sleep',
+      feel: 'How you feel',
+      day: 'During the day',
+    },
+    short: {
+      sleepHours: 'Sleep',
+      sleepQuality: 'Sleep quality',
+      energy: 'Energy',
+      mood: 'Mood',
+      stress: 'Stress',
+      fatigue: 'Fatigue',
+      focus: 'Focus',
+      screenTimeMin: 'Screen',
+      shortVideoMin: 'Short video',
+      workHours: 'Study or work',
+    },
     endpoints: {
       veryPoor: 'Very poor',
       excellent: 'Excellent',

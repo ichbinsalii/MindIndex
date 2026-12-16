@@ -44,9 +44,6 @@ jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) =>
     select({ demoMode: mockDemo }),
 }));
-jest.mock('@/features/rhythm/DailyCheckIn', () => ({
-  DailyCheckIn: () => null,
-}));
 
 function log(date = today): LifestyleLog {
   return emptyLog(date, `${date}T08:00:00.000Z`);
@@ -71,17 +68,16 @@ function completedBattery(mode: 'daily' | 'full'): StoredSession[] {
   });
 }
 
-function expectCard() {
-  expect(screen.getAllByText(t('today.lifestyleCta'))).toHaveLength(1);
-  expect(screen.getByText(t('today.lifestyleSummary'))).toBeTruthy();
-  expect(screen.getByRole('button', { name: t('today.openDailyLog') })).toBeTruthy();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
+const EMPTY = 'Sleep, how you feel and time spent.';
+
+function expectRow(detail: string) {
+  expect(screen.getAllByText(t('lifestyle.title'))).toHaveLength(1);
+  expect(screen.getByRole('button', { name: `${t('lifestyle.title')}. ${detail}` })).toBeTruthy();
+  expect(screen.getByText(t('today.todaySection'))).toBeTruthy();
 }
 
-function expectNoCard() {
-  expect(screen.queryByText(t('today.lifestyleCta'))).toBeNull();
-  expect(screen.queryByText(t('today.lifestyleSummary'))).toBeNull();
-  expect(screen.queryByText(t('today.openDailyLog'))).toBeNull();
+function expectNoRow() {
+  expect(screen.queryByText(t('lifestyle.title'))).toBeNull();
 }
 
 beforeEach(() => {
@@ -95,95 +91,82 @@ beforeEach(() => {
   mockDemo = false;
 });
 
-it('shows one missing-log card and opens the daily log', async () => {
+it('shows one daily log line with a hint and opens the daily log', async () => {
   await render(<Today />);
-  expectCard();
-  await fireEvent.press(screen.getByRole('button', { name: t('today.openDailyLog') }));
+  expectRow(EMPTY);
+  // The energy and mood sliders moved into the daily log.
+  expect(screen.queryAllByRole('adjustable')).toHaveLength(0);
+  await fireEvent.press(screen.getByRole('button', { name: `${t('lifestyle.title')}. ${EMPTY}` }));
   expect(router.push).toHaveBeenCalledWith('/lifestyle');
 });
 
-it('keeps the card when only energy and mood are recorded', async () => {
-  mockLogs = [{ ...log(), energy: 0, mood: 8 }];
+it('summarises up to three recorded values in log order, zero included', async () => {
+  mockLogs = [{ ...log(), stress: 0, energy: 7, sleepHours: 7.5, workHours: 3 }];
   await render(<Today />);
-  expectCard();
+  expectRow('Sleep 7 h 30 min · Energy 7 · Stress 0');
 });
 
-it('does not use yesterday’s log to hide today’s card', async () => {
+it('does not use yesterday’s log for today’s summary', async () => {
   mockLogs = [{ ...log('2026-12-15'), sleepHours: 8 }];
   await render(<Today />);
-  expectCard();
-});
-
-it.each([0, 7])('replaces the card with one edit row for stress %i', async (stress) => {
-  mockLogs = [{ ...log(), stress }];
-  await render(<Today />);
-  expectNoCard();
-  const edit = screen.getByRole('button', { name: t('today.editDailyLog') });
-  expect(screen.getAllByText(t('today.editDailyLog'))).toHaveLength(1);
-  await fireEvent.press(edit);
-  expect(router.push).toHaveBeenCalledWith('/lifestyle');
+  expectRow(EMPTY);
 });
 
 it('responds to refreshed logs, clearing the last field and local-date rollover', async () => {
   const page = await render(<Today />);
-  expectCard();
+  expectRow(EMPTY);
 
   mockLogs = [{ ...log(), screenTimeMin: 0 }];
   await page.rerender(<Today />);
-  expectNoCard();
-  expect(screen.getByText(t('today.editDailyLog'))).toBeTruthy();
+  expectRow('Screen 0 h');
 
-  mockLogs = [{ ...log(), mood: 4 }];
+  mockLogs = [{ ...log() }];
   await page.rerender(<Today />);
-  expectCard();
+  expectRow(EMPTY);
 
   mockLogs = [{ ...log(), workHours: 3 }];
   await page.rerender(<Today />);
-  expectNoCard();
+  expectRow('Study or work 3 h');
 
   mockAnalytics = buildAnalytics([], '2026-12-17', []);
   await page.rerender(<Today />);
-  expectCard();
+  expectRow(EMPTY);
 });
 
-it('shows neither personal logging action in demo mode', async () => {
+it('shows no personal logging line in demo mode', async () => {
   mockDemo = true;
   mockSessions = sample.sessions;
   mockAnalytics = buildAnalytics(mockSessions, today, []);
   mockLogs = sample.logs;
   const page = await render(<Today />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
-  expectNoCard();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
+  expectNoRow();
 
   mockLogs = [];
   await page.rerender(<Today />);
-  expectNoCard();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
+  expectNoRow();
 });
 
-it('waits for the logs query before deciding whether the log is missing', async () => {
+it('waits for the logs query before showing the line', async () => {
   mockLoading = true;
   mockLogs = undefined;
   const page = await render(<Today />);
-  expectNoCard();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
+  expectNoRow();
 
   mockLogs = [];
   await page.rerender(<Today />);
-  expectNoCard();
+  expectNoRow();
 
   mockLoading = false;
   await page.rerender(<Today />);
-  expectCard();
+  expectRow(EMPTY);
 });
 
-it('keeps retry on a logs error and hides both actions even with cached data', async () => {
+it('keeps retry on a logs error and hides the line even with cached data', async () => {
   mockError = true;
   mockLogs = [{ ...log(), stress: 3 }];
   await render(<Today />);
-  expectNoCard();
-  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
+  expectNoRow();
   expect(screen.getByText(t('common.errorTitle'))).toBeTruthy();
   await fireEvent.press(screen.getByText(t('common.retry')));
   expect(mockRefetch).toHaveBeenCalledTimes(1);
@@ -233,18 +216,16 @@ it('keeps calibration, the daily action and the domains disclosure before baseli
   expect(screen.queryByText(/^\d{2,3}$/)).toBeNull();
   expect(screen.getByText(t('today.ctaDaily'))).toBeTruthy();
   expect(screen.getByText(t('today.domains'))).toBeTruthy();
-  expectCard();
+  expectRow(EMPTY);
 });
 
-it('uses the Turkish card and edit labels', async () => {
+it('uses Turkish labels and summary', async () => {
   setLanguage('tr');
   const page = await render(<Today />);
-  expect(screen.getByText('Gününü kaydet')).toBeTruthy();
-  expect(screen.getByText('Uyku, stres, odaklanma ve gün içindeki süreler.')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Günlüğü aç' })).toBeTruthy();
+  expect(screen.getByText('Bugün')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Günlük kayıt. Uyku, nasıl hissettiğin ve gün içindeki süreler.' })).toBeTruthy();
 
-  mockLogs = [{ ...log(), focus: 0 }];
+  mockLogs = [{ ...log(), sleepHours: 7.5, stress: 4, energy: 7 }];
   await page.rerender(<Today />);
-  expect(screen.getByRole('button', { name: 'Günlüğü düzenle' })).toBeTruthy();
-  expectNoCard();
+  expect(screen.getByRole('button', { name: 'Günlük kayıt. Uyku 7 sa 30 dk · Enerji 7 · Stres 4' })).toBeTruthy();
 });

@@ -141,10 +141,8 @@ export const tr: Dictionary = {
     doneToday: 'Bugünkü ölçüm tamamlandı.',
     domains: 'Göreve göre',
 
-    lifestyleCta: 'Gününü kaydet',
-    lifestyleSummary: 'Uyku, stres, odaklanma ve gün içindeki süreler.',
-    openDailyLog: 'Günlüğü aç',
-    editDailyLog: 'Günlüğü düzenle',
+    lifestyleSummary: 'Uyku, nasıl hissettiğin ve gün içindeki süreler.',
+    todaySection: 'Bugün',
     quality: 'Ölçüm',
 
     bands: {
@@ -717,6 +715,26 @@ export const tr: Dictionary = {
     title: 'Günlük kayıt',
     clearField: '{field} değerini temizle',
     adjustHint: 'Değer seçmek için dokun veya sürükle. Boş bir alanı ayarlamaya sıfırdan başlarsın.',
+    rulerHint: 'Saatleri işaretin altına kaydır ya da bir saate dokun.',
+    add: 'Ekle',
+    clear: 'Temizle',
+    groups: {
+      sleep: 'Uyku',
+      feel: 'Nasıl hissediyorsun',
+      day: 'Gün içinde',
+    },
+    short: {
+      sleepHours: 'Uyku',
+      sleepQuality: 'Uyku kalitesi',
+      energy: 'Enerji',
+      mood: 'Ruh hâli',
+      stress: 'Stres',
+      fatigue: 'Yorgunluk',
+      focus: 'Odak',
+      screenTimeMin: 'Ekran',
+      shortVideoMin: 'Kısa video',
+      workHours: 'Ders veya iş',
+    },
     endpoints: {
       veryPoor: 'Çok kötü',
       excellent: 'Mükemmel',

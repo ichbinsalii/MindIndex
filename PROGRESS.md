@@ -25,6 +25,11 @@
   marker shapes, index scale, calibration and feature screens, then regenerate
   brand assets and update PDF colours.
 
+## Daily edition — direction A (2026-12-16, branch ui/daily-edition)
+
+- Owner chose direction A from the design canvas. Ledger log with HourRuler, Today log line,
+  check-in removed (D-040). Not merged to main: owner sees it first in Turkish on the simulator.
+
 ## Daily log redesign — Slice 4 (2026-12-16)
 
 - 🟡 Today uses the eight daily fields to choose between the outlined log prompt and an edit
