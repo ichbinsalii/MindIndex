@@ -6,14 +6,14 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { addDays } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touchTarget, useTheme } from '@/design-system';
 import { type Analytics, toPoint } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
+import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { formatDate, formatNumber, t, type TKey } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { LIFESTYLE_VARIABLES } from '@/types/lifestyle';
+import { RATING_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
-import { calendarPage, historyIndex, recordedTime } from './days';
+import { HISTORY_KEYS, RETIRED_HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from './days';
 
 function dateLabel(date: string) {
   return formatDate(date, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
@@ -120,6 +120,45 @@ function reasons(run: StoredSession) {
   }))].join(' ');
 }
 
+function LogRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
+      <Text variant="bodySm">{label}</Text>
+      <Text variant="metricSm">{value}</Text>
+    </View>
+  );
+}
+
+function HistoryLog({ log }: { log: LifestyleLog }) {
+  const retired = RETIRED_HISTORY_KEYS.filter((key) => Number.isFinite(log[key]));
+  return (
+    <>
+      {HISTORY_KEYS.map((key) => {
+        const value = log[key];
+        if (value === null || !Number.isFinite(value)) return null;
+        return <LogRow key={key} label={t(LIFESTYLE_LABEL[key])} value={formatLifestyle(key, value)} />;
+      })}
+      {RATING_KEYS.map((key) => {
+        const value = log.legacyRatings[key];
+        if (value === null || !Number.isFinite(value)) return null;
+        return <LogRow key={`legacy-${key}`} label={t(LIFESTYLE_LABEL[key])} value={formatLegacyRating(value)} />;
+      })}
+      {retired.length > 0 && (
+        <>
+          <Text variant="label" tone="tertiary" accessibilityRole="header">
+            {t('history.retired')}
+          </Text>
+          {retired.map((key) => {
+            const value = log[key];
+            if (value === null) return null;
+            return <LogRow key={key} label={t(LIFESTYLE_LABEL[key])} value={formatLifestyle(key, value)} />;
+          })}
+        </>
+      )}
+    </>
+  );
+}
+
 function DayDetail({ date, index, analytics, demo }: {
   date: string;
   index: ReturnType<typeof historyIndex>;
@@ -167,16 +206,7 @@ function DayDetail({ date, index, analytics, demo }: {
           })}
           <Divider />
           <Text variant="label" tone="tertiary">{t('lifestyle.selfReported')}</Text>
-          {log ? LIFESTYLE_VARIABLES.map((key) => {
-            const value = log[key];
-            if (value === null) return null;
-            return (
-              <View key={key} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
-                <Text variant="bodySm">{t(LIFESTYLE_LABEL[key])}</Text>
-                <Text variant="metricSm">{formatLifestyle(key, value)}</Text>
-              </View>
-            );
-          }) : <Text variant="bodySm" tone="secondary">{t('history.noLog')}</Text>}
+          {log ? <HistoryLog log={log} /> : <Text variant="bodySm" tone="secondary">{t('history.noLog')}</Text>}
         </>
       )}
     </View>

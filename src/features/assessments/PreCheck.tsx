@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Button, Segmented, Text, space } from '@/design-system';
+import { Button, Disclosure, Segmented, Text, space } from '@/design-system';
 import { t } from '@/i18n';
 import type { CheckFocus, CheckSetting } from '@/services/database/repositories';
 
@@ -24,6 +24,13 @@ export function PreCheck({
           {t('check.body')}
         </Text>
       </View>
+      <Disclosure title={t('assess.tips')}>
+        {(['tip1', 'tip2', 'tip3'] as const).map((key) => (
+          <Text key={key} variant="bodySm" tone="secondary">
+            {t(`assess.${key}`)}
+          </Text>
+        ))}
+      </Disclosure>
       <View style={{ gap: space.sm }}>
         <Text variant="subheading">{t('check.focus')}</Text>
         <Segmented

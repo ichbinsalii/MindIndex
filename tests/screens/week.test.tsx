@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import WeekScreen from '@/app/week';
+import { addDays } from '@/core/scoring-engine';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
+import { formatLifestyle } from '@/features/analytics/format';
 import { buildWeeklySummary } from '@/features/analytics/weeklySummary';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { formatDate, formatNumber, setLanguage, t } from '@/i18n';
@@ -76,6 +78,8 @@ it('shows the empty copy when there are no sessions or logs', async () => {
   expect(screen.getByText(t('week.thisWeek'))).toBeTruthy();
   expect(screen.getByText(t('week.empty'))).toBeTruthy();
   expect(screen.queryByText(t('week.logged'))).toBeNull();
+  expect(screen.queryByText(t('rhythm.week.title'))).toBeNull();
+  expect(screen.queryByText(t('rhythm.week.caveat'))).toBeNull();
   expect(screen.queryByText(t('today.establishing'))).toBeNull();
   expectNoScore();
 });
@@ -134,6 +138,9 @@ it('shows the scored figure for the completed week selected by start', async () 
   expect(screen.getByText(t('week.index'))).toBeTruthy();
   expect(screen.getByText(formatNumber(summary.compositeMedian!))).toBeTruthy();
   expect(screen.getByText(t('week.byTask'))).toBeTruthy();
+  expect(screen.getByText(t('rhythm.week.title'))).toBeTruthy();
+  expect(screen.getAllByText(t('rhythm.week.caveat'))).toHaveLength(1);
+  expect(screen.queryByText(/A week says more than a single day/)).toBeNull();
   expect(screen.queryByText(t('today.establishing'))).toBeNull();
   expect(screen.queryByText(t('week.noIndex'))).toBeNull();
 
@@ -157,5 +164,48 @@ it('uses Sunday calibration for a dated week that was still calibrating', async 
   }))).toBeTruthy();
   expect(screen.getByText(t('week.calibrationAtEnd'))).toBeTruthy();
   expect(screen.queryByText(t('week.calibrationSoFar'))).toBeNull();
+  expectNoScore();
+});
+
+
+it('compares the selected calendar week with its predecessor without exposing scores', async () => {
+  mockParams = { start: '2026-12-09' };
+  mockLogs = [
+    ...Array.from({ length: 7 }, (_, i) => ({
+      ...emptyLog(addDays('2026-11-30', i)!, ''), sleepHours: 6,
+    })),
+    ...Array.from({ length: 7 }, (_, i) => ({
+      ...emptyLog(addDays('2026-12-07', i)!, ''), sleepHours: 8,
+    })),
+    ...Array.from({ length: 3 }, (_, i) => ({
+      ...emptyLog(addDays('2026-12-14', i)!, ''), sleepHours: 10,
+    })),
+  ];
+  await open();
+  expect(screen.getByText(t('rhythm.week.title'))).toBeTruthy();
+  expect(screen.getByText(formatLifestyle('sleepHours', 8))).toBeTruthy();
+  expect(screen.getByText(t('rhythm.week.previous', {
+    v: formatLifestyle('sleepHours', 6),
+  }))).toBeTruthy();
+  expect(screen.queryByText(formatLifestyle('sleepHours', 10))).toBeNull();
+  expect(screen.getByText(t('week.calibrationAtEnd'))).toBeTruthy();
+  expect(screen.getByText(t('rhythm.week.caveat'))).toBeTruthy();
+  expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
+  expectNoScore();
+});
+
+it('does not borrow last week’s days or future logs to complete the current week', async () => {
+  mockLogs = [
+    ...Array.from({ length: 7 }, (_, i) => ({
+      ...emptyLog(addDays('2026-12-07', i)!, ''), sleepHours: 7,
+    })),
+    { ...emptyLog('2026-12-14', ''), sleepHours: 8 },
+    { ...emptyLog('2026-12-15', ''), sleepHours: 8 },
+    { ...emptyLog('2026-12-17', ''), sleepHours: 10 },
+  ];
+  await open();
+  expect(screen.getByText(t('week.calibrationSoFar'))).toBeTruthy();
+  expect(screen.queryByText(t('rhythm.week.title'))).toBeNull();
+  expect(screen.queryByText(t('rhythm.week.caveat'))).toBeNull();
   expectNoScore();
 });

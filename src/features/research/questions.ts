@@ -1,16 +1,21 @@
 import type { DomainId } from '@/core/assessment-engine/types';
 import type { AssociationSummary } from '@/features/analytics/associations';
 import { remainingDays } from '@/features/analytics/insightRows';
-import type { LifestyleVariable } from '@/types/lifestyle';
+import type { ActiveLifestyleVariable } from '@/types/lifestyle';
 
 export const questions = [
   { id: 'video', variable: 'shortVideoMin', domain: 'attention' },
   { id: 'sleep', variable: 'sleepHours', domain: 'working_memory' },
-  { id: 'activity', variable: 'activityMin', domain: 'reaction' },
+
   { id: 'stress', variable: 'stress', domain: 'processing_speed' },
-] as const satisfies readonly { id: string; variable: LifestyleVariable; domain: DomainId }[];
+] as const satisfies readonly { id: string; variable: ActiveLifestyleVariable; domain: DomainId }[];
 
 export type Question = typeof questions[number];
+
+/** Unknown and retired identifiers have no active selection. Leave storage untouched. */
+export function selectedQuestion(id: string | null | undefined): Question | undefined {
+  return questions.find((question) => question.id === id);
+}
 
 export const GOALS = ['focus', 'digital', 'performance', 'routine'] as const;
 type Goal = typeof GOALS[number];

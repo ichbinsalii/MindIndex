@@ -1,15 +1,23 @@
 import type { AssessmentId, TrialRecord } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
 import type { BaselineEvent, RunCheck, StoredSession } from '@/services/database/repositories';
-import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
+import {
+  RATING_KEYS,
+  RATING_SCALES,
+  emptyLegacyRatings,
+  type LifestyleLog,
+  type RatingKey,
+  type UserProfile,
+} from '@/types/lifestyle';
 
 /**
  * Validates a MindIndex export file before anything is written (restore is replace-all and runs
  * in one transaction, so a file is either fully accepted here or rejected). Pure: no I/O.
  *
  * Rules (agreed with Codex, docs/SYNC_DESIGN.md):
- * - Only `format: 'mindindex-export'`, `formatVersion: 1`. Older files have no `schemaVersion`;
- *   fields added later (mood, energy, focus) default to null.
+ * - v1 top-level ratings are historical 1–5 values. Older files can lack schemaVersion
+ *   and individual ratings. v2 requires explicit scales and both sets of rating fields.
+ * - The backup format determines interpretation, never the rating's numeric value.
  * - Demo records are rejected: an export never contains them, so their presence means the file
  *   was edited or is not ours.
  * - Consent records are never restored: consent is a decision on this device, not data.
@@ -185,10 +193,30 @@ function session(v: unknown, at: string): ImportSession {
   };
 }
 
-function lifestyle(v: unknown, at: string): LifestyleLog {
+function lifestyle(v: unknown, at: string, version: 1 | 2): LifestyleLog {
   const o = obj(v, at);
   personal(o, at);
-  const rating = (k: string) => numOrNull(o, k, at, 1, 5);
+  if (version === 1 && 'legacyRatings' in o) {
+    throw new Invalid('invalid_records', `${at}.legacyRatings`);
+  }
+  const legacyAt = version === 1 ? at : `${at}.legacyRatings`;
+  const historical = version === 1 ? o : obj(o.legacyRatings, legacyAt);
+  const legacyRatings = emptyLegacyRatings();
+  for (const key of RATING_KEYS) {
+    if (version === 2 && (!(key in o) || !(key in historical))) {
+      throw new Invalid('invalid_records', `${at}.${key}`);
+    }
+    // Historical validation intentionally permits the fractions accepted by v1.
+    legacyRatings[key] = numOrNull(historical, key, legacyAt, 1, 5);
+  }
+  const rating = (key: RatingKey): number | null => {
+    if (version === 1) return null;
+    const value = numOrNull(o, key, at, 0, 10);
+    if (value !== null && !Number.isInteger(value)) {
+      throw new Invalid('invalid_records', `${at}.${key}`);
+    }
+    return value;
+  };
   return {
     localDate: date(o, 'localDate', at),
     sleepHours: numOrNull(o, 'sleepHours', at, 0, 24),
@@ -201,7 +229,7 @@ function lifestyle(v: unknown, at: string): LifestyleLog {
     activityMin: numOrNull(o, 'activityMin', at, 0, 1440),
     caffeineCups: numOrNull(o, 'caffeineCups', at, 0, 20),
     fatigue: rating('fatigue'),
-    // Added in schema v5; older files have none.
+    legacyRatings,
     mood: rating('mood'),
     energy: rating('energy'),
     focus: rating('focus'),
@@ -286,11 +314,30 @@ export function parseExport(text: string): ParseResult {
     return { ok: false, error: 'not_json' };
   }
   if (!isObj(root) || root.format !== 'mindindex-export') return { ok: false, error: 'wrong_format' };
-  if (typeof root.formatVersion !== 'number' || root.formatVersion < 1) return { ok: false, error: 'wrong_format' };
-  if (root.formatVersion > 1) return { ok: false, error: 'newer_version' };
+  const version = root.formatVersion;
+  if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
+    return { ok: false, error: 'wrong_format' };
+  }
+  if (version > 2) return { ok: false, error: 'newer_version' };
+  if (version !== 1 && version !== 2) return { ok: false, error: 'wrong_format' };
   try {
+    if (version === 2) {
+      const scales = obj(root.ratingScales, 'ratingScales');
+      if (
+        scales.current !== RATING_SCALES.current ||
+        scales.legacy !== RATING_SCALES.legacy ||
+        Object.keys(scales).length !== 2
+      ) {
+        throw new Invalid('invalid_records', 'ratingScales');
+      }
+      if (!Array.isArray(root.lifestyleLogs)) {
+        throw new Invalid('invalid_records', 'lifestyleLogs');
+      }
+    } else if ('ratingScales' in root) {
+      throw new Invalid('invalid_records', 'ratingScales');
+    }
     const sessions = list(root.sessions, 'sessions').map((x, i) => session(x, `sessions[${i}]`));
-    const lifestyleLogs = list(root.lifestyleLogs, 'lifestyleLogs').map((x, i) => lifestyle(x, `lifestyleLogs[${i}]`));
+    const lifestyleLogs = list(root.lifestyleLogs, 'lifestyleLogs').map((x, i) => lifestyle(x, `lifestyleLogs[${i}]`, version));
     const baselineEvents = list(root.baselineEvents, 'baselineEvents').map((x, i) => {
       const at = `baselineEvents[${i}]`;
       const o = obj(x, at);

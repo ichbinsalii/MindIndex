@@ -8,7 +8,15 @@ import type {
 import type { Adherence, ExperimentRecord, ExperimentStatus } from '@/core/experiments';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { LifestyleLog, UserProfile } from '@/types/lifestyle';
+import {
+  ACTIVE_ANALYSIS_KEYS,
+  RATING_KEYS,
+  RATING_SCALES,
+  type ActiveLifestyleVariable,
+  type LifestyleLog,
+  type LifestylePatch,
+  type UserProfile,
+} from '@/types/lifestyle';
 
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
@@ -244,6 +252,12 @@ export const sessionsRepo = {
 };
 
 interface LifestyleRow {
+  sleep_quality_10: number | null;
+  stress_10: number | null;
+  fatigue_10: number | null;
+  focus_10: number | null;
+  energy_10: number | null;
+  mood_10: number | null;
   local_date: string;
   sleep_hours: number | null;
   sleep_quality: number | null;
@@ -265,50 +279,110 @@ interface LifestyleRow {
 const rowToLog = (r: LifestyleRow): LifestyleLog => ({
   localDate: r.local_date,
   sleepHours: r.sleep_hours,
-  sleepQuality: r.sleep_quality,
-  stress: r.stress,
+  sleepQuality: r.sleep_quality_10,
+  stress: r.stress_10,
   shortVideoMin: r.short_video_min,
   longVideoMin: r.long_video_min,
   screenTimeMin: r.screen_time_min,
   workHours: r.work_hours,
   activityMin: r.activity_min,
   caffeineCups: r.caffeine_cups,
-  fatigue: r.fatigue,
-  mood: r.mood ?? null,
-  energy: r.energy ?? null,
-  focus: r.focus ?? null,
+  fatigue: r.fatigue_10,
+  mood: r.mood_10,
+  energy: r.energy_10,
+  focus: r.focus_10,
+  legacyRatings: {
+    sleepQuality: r.sleep_quality,
+    stress: r.stress,
+    fatigue: r.fatigue,
+    focus: r.focus,
+    energy: r.energy,
+    mood: r.mood,
+  },
   updatedAtUtc: r.updated_at_utc,
   isDemo: r.is_demo === 1,
 });
 
+/** Whole-record replacement is reserved for a validated restore transaction. */
 export async function writeLog(db: Writer, l: LifestyleLog): Promise<void> {
   await db.runAsync(
     `INSERT OR REPLACE INTO lifestyle_logs (local_date, sleep_hours, sleep_quality, stress, short_video_min,
       long_video_min, screen_time_min, work_hours, activity_min, caffeine_cups, fatigue, mood, energy, focus,
+      sleep_quality_10, stress_10, fatigue_10, focus_10, energy_10, mood_10,
       updated_at_utc, is_demo)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     l.localDate,
     l.sleepHours,
-    l.sleepQuality,
-    l.stress,
+    l.legacyRatings.sleepQuality,
+    l.legacyRatings.stress,
     l.shortVideoMin,
     l.longVideoMin,
     l.screenTimeMin,
     l.workHours,
     l.activityMin,
     l.caffeineCups,
+    l.legacyRatings.fatigue,
+    l.legacyRatings.mood,
+    l.legacyRatings.energy,
+    l.legacyRatings.focus,
+    l.sleepQuality,
+    l.stress,
     l.fatigue,
-    l.mood,
-    l.energy,
     l.focus,
+    l.energy,
+    l.mood,
     l.updatedAtUtc,
     l.isDemo ? 1 : 0,
   );
 }
 
+const LIVE_COLUMNS = {
+  sleepQuality: 'sleep_quality_10',
+  stress: 'stress_10',
+  fatigue: 'fatigue_10',
+  focus: 'focus_10',
+  energy: 'energy_10',
+  mood: 'mood_10',
+  sleepHours: 'sleep_hours',
+  screenTimeMin: 'screen_time_min',
+  shortVideoMin: 'short_video_min',
+  workHours: 'work_hours',
+} as const satisfies Record<ActiveLifestyleVariable, string>;
+
+type LifestyleEdit = Pick<LifestyleLog, 'localDate' | 'updatedAtUtc' | 'isDemo'> & LifestylePatch;
+
 export const lifestyleRepo = {
-  async upsert(l: LifestyleLog): Promise<void> {
-    await writeLog(await getDb(), l);
+  /**
+   * One atomic SQLite statement per edit. The conflict branch updates only supplied
+   * fields, so independently submitted edits cannot replace each other's values.
+   * Omitted fields are untouched. Explicit null clears a field.
+   * Only allowlisted column identifiers enter the SQL.
+   */
+  async upsert(edit: LifestyleEdit): Promise<void> {
+    const keys = ACTIVE_ANALYSIS_KEYS.filter((key) => edit[key] !== undefined);
+    if (!keys.length) return;
+    for (const key of RATING_KEYS) {
+      const value = edit[key];
+      if (value != null && (!Number.isInteger(value) || value < 0 || value > 10)) {
+        throw new Error(`Invalid lifestyle rating: ${key}`);
+      }
+    }
+    const columns = keys.map((key) => LIVE_COLUMNS[key]);
+    const values = keys.map((key) => edit[key] ?? null);
+    const db = await getDb();
+    // SQLite runs each statement in a transaction. No read/modify/write window,
+    // and no overlapping explicit BEGINs on the shared Expo connection.
+    await db.runAsync(
+      `INSERT INTO lifestyle_logs (local_date, is_demo, updated_at_utc, ${columns.join(', ')})
+       VALUES (?, ?, ?, ${columns.map(() => '?').join(', ')})
+       ON CONFLICT(local_date, is_demo) DO UPDATE SET
+         updated_at_utc = excluded.updated_at_utc,
+         ${columns.map((column) => `${column} = excluded.${column}`).join(', ')}`,
+      edit.localDate,
+      edit.isDemo ? 1 : 0,
+      edit.updatedAtUtc,
+      ...values,
+    );
   },
   async list(opts: { isDemo: boolean }): Promise<LifestyleLog[]> {
     const db = await getDb();
@@ -608,7 +682,8 @@ export async function exportAll(): Promise<Record<string, unknown>> {
   }
   return {
     format: 'mindindex-export',
-    formatVersion: 1,
+    formatVersion: 2,
+    ratingScales: { ...RATING_SCALES },
     /** Local schema the file was written from. Older files lack it. */
     schemaVersion: SCHEMA_VERSION,
     profile: await profileRepo.get(),

@@ -6,7 +6,7 @@ import { pickExportFile } from '@/features/backup/pickExportFile';
 import { formatDate, setLanguage, t } from '@/i18n';
 import { currentDataSummary, restoreFromExport } from '@/services/database/restore';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
-import { emptyLog } from '@/types/lifestyle';
+import { RATING_SCALES, emptyLegacyRatings, emptyLog } from '@/types/lifestyle';
 
 const date = '2026-12-16';
 const exportedAtUtc = '2026-12-16T12:00:00Z';
@@ -52,7 +52,7 @@ function exportText(isDemo = false) {
     exportedAtUtc,
     sessions: [],
     lifestyleLogs: [
-      { ...emptyLog(date, exportedAtUtc), sleepHours: 8, isDemo },
+      { localDate: date, updatedAtUtc: exportedAtUtc, sleepHours: 8, focus: 4, isDemo },
     ],
     baselineEvents: [],
     experiments: [],
@@ -86,6 +86,7 @@ async function openAndPick(text: string) {
       <Restore />
     </QueryClientProvider>,
   );
+  expect(screen.getByText(t('restore.intro'))).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(t('restore.pick')));
 }
 
@@ -116,6 +117,10 @@ it('previews a valid export and waits for replacement confirmation before writin
 
   expect(await screen.findByText(t('restore.inFile'))).toBeTruthy();
   expect(screen.getByText('backup.json')).toBeTruthy();
+  expect(screen.queryByText(t('restore.intro'))).toBeNull();
+  for (const note of ['replace', 'kept', 'consent', 'demo'] as const) {
+    expect(screen.getByText(t(`restore.notes.${note}`))).toBeTruthy();
+  }
   expect(screen.getByText(t('restore.sessionsValue', { n: 0, d: 0 }))).toBeTruthy();
   expect(screen.getByText('1')).toBeTruthy();
   const day = formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -127,6 +132,7 @@ it('previews a valid export and waits for replacement confirmation before writin
 
   await fireEvent.press(screen.getByLabelText(t('restore.restore')));
   expect(await screen.findByText(t('restore.confirmTitle'))).toBeTruthy();
+  expect(screen.getByText(t('restore.confirmBody'))).toBeTruthy();
   expectNoWrite();
 
   await fireEvent.press(screen.getByLabelText(t('restore.confirm')));
@@ -135,11 +141,52 @@ it('previews a valid export and waits for replacement confirmation before writin
   expect(restoreFromExport).toHaveBeenCalledWith(expect.objectContaining({
     sessions: [],
     lifestyleLogs: [
-      expect.objectContaining({ localDate: date, sleepHours: 8, isDemo: false }),
+      expect.objectContaining({
+        localDate: date, sleepHours: 8, isDemo: false, focus: null,
+        legacyRatings: { ...emptyLegacyRatings(), focus: 4 },
+      }),
     ],
   }));
   expect(reviewActivityChanged).toHaveBeenCalledTimes(1);
   expect(mockSetDemoMode).toHaveBeenCalledWith(false);
+});
+
+it('previews and restores both v2 rating sets only after confirmation', async () => {
+  const log = {
+    ...emptyLog(date, exportedAtUtc),
+    energy: 0, focus: 3, stress: 10,
+    legacyRatings: { ...emptyLegacyRatings(), focus: 3, stress: 2.5 },
+    activityMin: 30, caffeineCups: 1, longVideoMin: 45,
+  };
+  await openAndPick(JSON.stringify({
+    format: 'mindindex-export', formatVersion: 2, schemaVersion: 7,
+    ratingScales: RATING_SCALES, exportedAtUtc, lifestyleLogs: [log],
+  }));
+  expect(await screen.findByText(t('restore.inFile'))).toBeTruthy();
+  expectNoWrite();
+  await fireEvent.press(screen.getByLabelText(t('restore.restore')));
+  expect(await screen.findByText(t('restore.confirmTitle'))).toBeTruthy();
+  expectNoWrite();
+  await fireEvent.press(screen.getByLabelText(t('restore.confirm')));
+  expect(await screen.findByText(t('restore.done', { n: 0, d: 1 }))).toBeTruthy();
+  expect(restoreFromExport).toHaveBeenCalledWith(expect.objectContaining({ lifestyleLogs: [log] }));
+});
+
+it.each([
+  { ratingScales: null, energy: 0 },
+  { ratingScales: { current: '1-5', legacy: '1-5' }, energy: 3 },
+  { ratingScales: RATING_SCALES, energy: 2.5 },
+  { ratingScales: RATING_SCALES, energy: 11 },
+])('rejects malformed v2 data before preview or write %#', async ({ ratingScales, energy }) => {
+  await openAndPick(JSON.stringify({
+    format: 'mindindex-export', formatVersion: 2, schemaVersion: 7,
+    ratingScales, exportedAtUtc,
+    lifestyleLogs: [{ ...emptyLog(date, exportedAtUtc), energy }],
+  }));
+  expect(await screen.findByText(t('restore.errors.invalidRecords'))).toBeTruthy();
+  expect(screen.queryByText(t('restore.inFile'))).toBeNull();
+  expect(currentDataSummary).not.toHaveBeenCalled();
+  expectNoWrite();
 });
 
 it('rejects files containing demo records before preview or write', async () => {

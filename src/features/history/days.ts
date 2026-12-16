@@ -1,7 +1,15 @@
+import { hasRecordedValue } from '@/core/lifestyle/eligibility';
 import { addDays, daysBetween, isValidLocalDate, parseUtc } from '@/core/scoring-engine';
 import { weekStartOf } from '@/features/analytics/weeklySummary';
 import type { StoredSession } from '@/services/database/repositories';
-import { LIFESTYLE_VARIABLES, type LifestyleLog } from '@/types/lifestyle';
+import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog, type LifestyleVariable } from '@/types/lifestyle';
+
+/** Archive display order is independent of the storage/export column order. */
+export const HISTORY_KEYS = [...ACTIVE_ANALYSIS_KEYS] as const;
+
+export const RETIRED_HISTORY_KEYS = [
+  'activityMin', 'caffeineCups', 'longVideoMin',
+] as const satisfies readonly Exclude<LifestyleVariable, (typeof HISTORY_KEYS)[number]>[];
 
 const firstOfMonth = (date: string) => date.slice(0, 8) + '01';
 const nextMonth = (date: string) => firstOfMonth(addDays(firstOfMonth(date), 31)!);
@@ -22,9 +30,13 @@ export function calendarPage(selected: string, today: string, earliest: string, 
 }
 
 /** Keep the original clock time, including offsets with half hours and quarter hours. */
+export function recordedClock(stamp: number, utcOffsetMin: number): string {
+  return new Date(stamp + utcOffsetMin * 60000).toISOString().slice(11, 16);
+}
+
 export function recordedTime(session: StoredSession) {
   const stamp = parseUtc(session.startedAtUtc);
-  return stamp === null ? '—' : new Date(stamp + session.utcOffsetMin * 60000).toISOString().slice(11, 16);
+  return stamp === null ? '—' : recordedClock(stamp, session.utcOffsetMin);
 }
 
 export function historyIndex(today: string, demo: boolean, sessions: StoredSession[], logs: LifestyleLog[]) {
@@ -46,7 +58,8 @@ export function historyIndex(today: string, demo: boolean, sessions: StoredSessi
     byDay.set(s.localDate, runs);
   }
   for (const log of logs) {
-    if (log.isDemo !== demo || !isValidLocalDate(log.localDate) || log.localDate > today || !LIFESTYLE_VARIABLES.some((k) => log[k] !== null)) continue;
+    if (log.isDemo !== demo || !isValidLocalDate(log.localDate) || log.localDate > today) continue;
+    if (!hasRecordedValue(log)) continue;
     note(log.localDate);
     entries.set(log.localDate, log);
   }

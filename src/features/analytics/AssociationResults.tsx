@@ -1,14 +1,12 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Divider, Section, Tag, Text, space, touchTarget } from '@/design-system';
+import { Disclosure, Divider, Section, Tag, Text, space } from '@/design-system';
 import { formatNumber, lower, t } from '@/i18n';
 
 import type { AssociationSummary } from './associations';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN } from './format';
 import {
   insightRows,
-  remainingDays,
   type InsightRow,
   type PendingRow,
 } from './insightRows';
@@ -47,9 +45,7 @@ function Result({ row }: { row: InsightRow }) {
           q: formatNumber(row.q, 3),
         })}
       </Text>
-      <Text variant="caption" tone="tertiary">
-        {t('insights.limitations')}
-      </Text>
+
     </View>
   );
 }
@@ -58,94 +54,86 @@ function Pending({ row, minPairs }: { row: PendingRow; minPairs: number }) {
   const outcome = 'domain' in row
     ? t(`domains.${row.domain}`)
     : t(LIFESTYLE_LABEL[row.outcome]);
-  const remaining = remainingDays(row.n, minPairs);
+  const variable = row.variable === 'sleepHours' || row.variable === 'shortVideoMin' ||
+    row.variable === 'screenTimeMin' || row.variable === 'stress'
+    ? t(`chartText.${row.variable}`)
+    : t(LIFESTYLE_LABEL[row.variable]);
+  const pair = t('insights.pair', { variable, outcome });
+  const insufficientVariation = row.reason === 'no_variation';
 
   return (
     <View style={{ paddingVertical: space.sm, gap: space.xs }}>
-      <Text variant="bodySm">
-        {t('insights.pair', {
-          variable: t(LIFESTYLE_LABEL[row.variable]),
-          outcome,
-        })}
-      </Text>
-      <Text variant="caption" tone="secondary">
-        {row.reason === 'no_variation'
-          ? t('insights.littleVariation', { n: row.n })
-          : t(
-              remaining === 1 ? 'insights.oneRemaining' : 'insights.remaining',
-              { n: row.n, remaining },
-            )}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
+        <Text variant="bodySm" style={{ flex: 1 }}>{pair}</Text>
+        <Text
+          variant="metricSm"
+          tone="secondary"
+          accessibilityLabel={insufficientVariation
+            ? t('research.sampleSize', { n: row.n })
+            : t('research.matched', { n: row.n, min: minPairs })}
+        >
+          {insufficientVariation
+            ? t('research.sampleSize', { n: row.n })
+            : t('insights.count', { n: row.n, min: minPairs })}
+        </Text>
+      </View>
+      {insufficientVariation ? (
+        <Text variant="caption" tone="secondary">
+          {t('research.variation.insufficient')}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 export function AssociationResults({ summary, pin }: Props) {
-  const [expanded, setExpanded] = useState(false);
   const { reportable, pending, tested } = insightRows(summary, pin);
   const started = pending.filter((row) => row.n > 0);
   const unstarted = pending.filter((row) => row.n === 0);
-  const toggle = t(expanded ? 'insights.hideUnstarted' : 'insights.showUnstarted', {
-    n: unstarted.length,
-  });
+  const count = reportable.length + pending.length;
+  const label = t(pin ? 'research.other' : 'insights.comparisons');
+  const title = count ? t('insights.listTitle', { label, n: count }) : label;
 
   if (!reportable.length && !pending.length && !tested) return null;
 
   return (
-    <Section title={pin ? t('research.other') : t('insights.comparisons')}>
-      {reportable.map((row, index) => (
-        <View key={resultKey(row)}>
-          {index > 0 ? <Divider /> : null}
-          <Result row={row} />
-        </View>
-      ))}
+    <Section>
+      <Disclosure title={title}>
+        {reportable.map((row, index) => (
+          <View key={resultKey(row)}>
+            {index > 0 ? <Divider /> : null}
+            <Result row={row} />
+          </View>
+        ))}
+        {reportable.length ? (
+          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
+        ) : tested ? (
+          <Text variant="bodySm" tone="secondary">{t('insights.noneFound')}</Text>
+        ) : null}
 
-      {!reportable.length && tested ? (
-        <View style={{ paddingVertical: space.md, gap: space.xs }}>
-          <Text variant="heading">{t('insights.noneFound')}</Text>
-          <Text variant="bodySm" tone="secondary">
-            {t('insights.noneFoundBody')}
-          </Text>
-        </View>
-      ) : null}
-
-      {pending.length ? (
-        <View style={{ gap: space.xs, paddingVertical: space.sm }}>
-          {reportable.length || tested ? <Divider /> : null}
-          <Text variant="subheading">{t('insights.pendingTitle')}</Text>
-          <Text variant="bodySm" tone="secondary">
-            {t('insights.pairedExplanation', { n: summary.minPairs })}
-          </Text>
-          {started.map((row) => (
-            <View key={resultKey(row)}>
-              <Divider />
-              <Pending row={row} minPairs={summary.minPairs} />
-            </View>
-          ))}
-          {unstarted.length ? (
-            <>
-              <Text variant="caption" tone="secondary">
-                {t('insights.unstarted', { remaining: summary.minPairs })}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={toggle}
-                accessibilityState={{ expanded }}
-                onPress={() => setExpanded((value) => !value)}
-                style={{ minHeight: touchTarget, justifyContent: 'center' }}
-              >
-                <Text variant="bodySm" tone="accent">{toggle}</Text>
-              </Pressable>
-              {expanded ? unstarted.map((row) => (
-                <View key={resultKey(row)}>
-                  <Divider />
-                  <Pending row={row} minPairs={summary.minPairs} />
-                </View>
-              )) : null}
-            </>
-          ) : null}
-        </View>
-      ) : null}
+        {pending.length ? (
+          <View style={{ gap: space.xs }}>
+            {reportable.length || tested ? <Divider /> : null}
+            <Text variant="subheading">{t('insights.pendingTitle')}</Text>
+            {started.map((row) => (
+              <View key={resultKey(row)}>
+                <Divider />
+                <Pending row={row} minPairs={summary.minPairs} />
+              </View>
+            ))}
+            {unstarted.length ? (
+              <Disclosure title={t('insights.showUnstarted', { n: unstarted.length })}>
+                {unstarted.map((row) => (
+                  <View key={resultKey(row)}>
+                    <Divider />
+                    <Pending row={row} minPairs={summary.minPairs} />
+                  </View>
+                ))}
+              </Disclosure>
+            ) : null}
+          </View>
+        ) : null}
+      </Disclosure>
     </Section>
   );
 }

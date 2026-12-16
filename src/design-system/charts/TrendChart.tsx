@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-import { formatNumber, t } from '@/i18n';
 import { ChartReadings } from './ChartReadings';
 import { useTheme } from '../themes/ThemeProvider';
 import { space } from '../tokens/space';
@@ -182,88 +181,6 @@ function Plot({
         <Text variant="caption" tone="tertiary">
           {points.at(-1) ? formatDate(points.at(-1)!.date) : ''}
         </Text>
-      </View>
-    </View>
-  );
-}
-
-/**
- * Seven-day strip: one column per day; a dot's height is the day's value relative to the
- * band, an empty ring marks a day without a session. Used on Today.
- */
-export function WeekStrip(props: Parameters<typeof WeekPlot>[0]) {
-  return (
-    <ChartReadings points={props.days} label={t('today.indexLabel')} formatValue={formatNumber} band={props.band}>
-      <WeekPlot {...props} />
-    </ChartReadings>
-  );
-}
-
-function WeekPlot({
-  days,
-  band,
-  formatDay,
-  accessibilityLabel,
-}: {
-  days: readonly TrendPoint[];
-  band: { lo: number; hi: number };
-  formatDay: (d: string) => string;
-  accessibilityLabel: string;
-}) {
-  const { color } = useTheme();
-  const h = 64;
-  const vals = days.map((d) => d.value).filter((v): v is number => v !== null);
-  const lo = Math.min(band.lo, ...vals) - 4;
-  const hi = Math.max(band.hi, ...vals) + 4;
-  const y = (v: number) => h - ((v - lo) / (hi - lo)) * h;
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
-      <View style={{ height: h, flexDirection: 'row' }}>
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: y(band.hi),
-            height: Math.max(1, y(band.lo) - y(band.hi)),
-            backgroundColor: color.band,
-          }}
-        />
-        {days.map((d) => (
-          <View key={d.date} style={{ flex: 1, alignItems: 'center' }}>
-            {d.value === null ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: h / 2 - 4,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  borderWidth: 1,
-                  borderColor: color.textTertiary,
-                }}
-              />
-            ) : (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: y(d.value) - 5,
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  backgroundColor: color.accent,
-                }}
-              />
-            )}
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', marginTop: space.xs }}>
-        {days.map((d) => (
-          <Text key={d.date} variant="caption" tone="tertiary" align="center" style={{ flex: 1 }}>
-            {formatDay(d.date)}
-          </Text>
-        ))}
       </View>
     </View>
   );

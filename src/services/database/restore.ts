@@ -71,6 +71,8 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
       DELETE FROM user_profile;
     `);
     for (const s of data.sessions) await writeSession(db, s);
+    // Parsed v1 and v2 records already have separate current and historical ratings.
+    // Restore every field, including retired values, inside the replacement transaction.
     for (const l of data.lifestyleLogs) await writeLog(db, l);
     for (const e of data.baselineEvents) await writeBaselineEvent(db, e);
     for (const e of data.experiments) await writeExperiment(db, e);

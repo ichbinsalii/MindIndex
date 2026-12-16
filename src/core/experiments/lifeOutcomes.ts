@@ -3,6 +3,7 @@
  * Observational comparisons only. Never used in performance scoring.
  * See SCORING_SPEC §9.7.
  */
+import { isCurrentRating } from '../lifestyle/eligibility';
 import { isFiniteNumber, mannWhitney, median } from '../statistics';
 import type { ExperimentRecord } from './index';
 
@@ -45,7 +46,7 @@ interface MetricConfig {
 
 const CONFIG: Record<LifeMetric, MetricConfig> = {
   sleepHours: { min: 0, max: 24, scale: 12 },
-  focus: { min: 1, max: 5, scale: 10 },
+  focus: { min: 0, max: 10, scale: 10 },
   screenTimeMin: { min: 0, max: 1440, scale: 1 },
   shortVideoMin: { min: 0, max: 1440, scale: 1 },
 };
@@ -65,6 +66,7 @@ function compareMetric(
   for (const day of days) {
     const value = day[metric];
     if (!isFiniteNumber(value) || value < min || value > max) continue;
+    if (metric === 'focus' && !isCurrentRating(value)) continue;
 
     if (day.localDate < startDate) {
       pre.push(value);

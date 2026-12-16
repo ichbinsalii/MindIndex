@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.5.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.6.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -374,6 +374,8 @@ Descriptive only; it never changes a value, score, baseline or validity.
 
 Defaults: `minPairs 14`, `alpha 0.10`, `minAbsRho 0.3` (engineering assumptions).
 
+Eligible lifestyle variables are sleep hours, sleep quality, stress, mental fatigue, focus, energy, mood, screen minutes, short-form video minutes and study/work hours. Ratings are integer observations from 0 through 10 inclusive. Zero is recorded data. Null is missing. Historical 1–5 ratings are excluded from analysis without conversion. Historical durations remain eligible. Physical activity, caffeine and long-form video are excluded from the tested family. Apply eligibility before calculating complete pairs and the Benjamini–Hochberg adjustment.
+
 For every lifestyle variable × domain pair:
 
 1. Complete pairs = days where both values are finite. Duplicate dates keep the first after
@@ -464,7 +466,9 @@ Windows and thresholds are **engineering assumptions**.
   with reason `too_few_days`, `too_few_per_group` or `non_finite` for numerical overflow.
 - Difference is the high group's second-variable median minus the low group's. Direction
   follows its sign (positive, negative or flat). Report only absolute differences of at least
-  1 rating point, 0.5 hours or 30 minutes, according to the second variable's unit.
+  2.5 rating points on the 0–10 scale, 0.5 hours or 30 minutes, according to the second variable's unit.
+  Apply the rating threshold to the unrounded difference between group medians.
+  Historical 1–5 ratings do not contribute to paired counts, group medians or agreement counts.
 - For reportable differences, `agreeingDays` counts low-group values strictly below the high
   median for a positive difference, strictly above for a negative one. The denominator is
   `nLow`. Otherwise the count is zero.
@@ -476,6 +480,8 @@ minutes, sleep hours, stress, focus and screen minutes separately, return each w
 count and median (null if unavailable). Change is current minus previous in original units.
 Fewer than 3 observations in either week or non-finite arithmetic yields `insufficient` and
 null change. The 7-day windows and 3-day minimum are **engineering assumptions**.
+
+Stress and focus use only eligible 0–10 ratings. Calculate each metric's valid count independently within each seven-day window. A week containing fewer than three eligible observations for that metric produces an insufficient comparison. Historical duration observations remain eligible across the scale transition.
 
 ### 9.7 Daily experiment outcomes (`compareLifeOutcomes`, since `score-1.4.0`)
 
@@ -491,7 +497,7 @@ data set and only observations available at the time of the report.
 | Metric | Accepted range | Display precision | Returned unit |
 | --- | --- | --- | --- |
 | `sleepHours` | 0–24 | 5 minutes | hours |
-| `focus` | 1–5 | 0.1 | self-reported rating |
+| `focus` | 0–10 | 0.1 | self-reported rating |
 | `screenTimeMin` | 0–1440 | 1 minute | minutes |
 | `shortVideoMin` | 0–1440 | 1 minute | minutes |
 
@@ -504,8 +510,9 @@ entire earlier row, including null fields. There is no field-by-field merge.
 Each local date contributes at most one observation per metric.
 
 **Missing data.** Process metrics independently. Ignore null, non-finite and
-out-of-range observations. Retain valid zero durations. A zero focus rating is
-outside the accepted range. Never fill missing dates or substitute zero.
+out-of-range observations. Retain valid zero durations and zero focus ratings.
+Exclude historical 1–5 focus observations from both periods. Missing focus does not exclude other valid metrics from that date.
+Never fill missing dates or substitute zero.
 A day does not need a task score or an adherence entry to contribute.
 
 **Minimum observations.** Require `minPerPeriod` usable days per metric in
@@ -556,7 +563,7 @@ Weekly snapshots are outside this version of the comparison.
 
 ### 9.8 Reliability thresholds
 
-**Status:** Engineering assumptions under `score-1.5.0`. These rules determine
+**Status:** Engineering assumptions under `score-1.6.0`. These rules determine
 data sufficiency and comparability. Their presence does not establish measurement
 reliability. This section documents existing behaviour without changing scores.
 
@@ -580,7 +587,7 @@ File names below are relative to `src/core/scoring-engine/`.
 | `scores.ts` — `BAND_THRESHOLD`, `Z_CLAMP` | Bands start at ±1 reference-scale unit. Clamp z to ±4. Neither threshold establishes a reliably detectable change. |
 | `time-of-day.ts` — `DEFAULT_TIME_OF_DAY_CONFIG` | Require ≥5 historical hours. A circular shift ≥4 hours is unusual. Descriptive only. |
 | `analytics.ts` — `DEFAULT_ASSOCIATION_CONFIG`, `DEFAULT_EXPERIMENT_CONFIG` | Associations require ≥14 complete paired days, variation after detrending, BH-adjusted q <0.10 and rounded absolute ρ ≥0.30 to be reportable. Experiment comparisons default to ≥5 observations per period, with a floor of 3. |
-| `observations.ts` — `earlyObservations`, `minStep`, `weekOverWeek` | Early observations default to ≥7 paired days in 28 days and ≥3 per median-split group. Reporting requires an absolute difference ≥1 rating point, 0.5 hours or 30 minutes according to outcome. Weekly comparisons require ≥3 observations in each 7-day window. |
+| `observations.ts` — `earlyObservations`, `minStep`, `weekOverWeek` | Early observations default to ≥7 paired days in 28 days and ≥3 per median-split group. Reporting requires an absolute difference ≥2.5 rating points on the 0–10 scale, 0.5 hours or 30 minutes according to outcome. Weekly comparisons require ≥3 observations in each 7-day window. |
 
 Sections 2–9 specify exclusions, ordering and boundary conditions. Lifestyle
 and contextual analyses never modify task scores.
@@ -631,6 +638,11 @@ Any adoption requires evidence, explicit approval, tests and the versioning
 process in §10.
 
 ## 10. Versioning policy
+
+`score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
+session eligibility, calibration, baseline selection and performance scoring remain
+unchanged. Existing sessions retain their stored versions. This revision requires
+no recalibration.
 
 - `SCORING_VERSION` must be bumped for **any** change that can alter a stored or displayed output:
   formulas, thresholds, exclusion rules, floors, rounding, defaults, or statistical approximations.

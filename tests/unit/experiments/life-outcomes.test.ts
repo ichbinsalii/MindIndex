@@ -217,7 +217,7 @@ describe('compareLifeOutcomes', () => {
     });
   });
 
-  it('keeps recorded zero durations and excludes zero focus ratings', () => {
+  it('keeps recorded zero durations and zero focus ratings', () => {
     const zero = {
       sleepHours: 0,
       focus: 0,
@@ -229,7 +229,7 @@ describe('compareLifeOutcomes', () => {
     const result = compareLifeOutcomes(rows, plan);
 
     for (const metric of metrics) {
-      if (metric === 'focus') continue;
+
 
       expect(result[metric]).toEqual({
         status: 'ok',
@@ -241,19 +241,19 @@ describe('compareLifeOutcomes', () => {
       });
     }
 
-    expect(result.focus).toEqual(insufficient(0, 0));
+
   });
 
   it('ignores observations outside the supported metric ranges', () => {
     const low = {
       sleepHours: -1,
-      focus: 0,
+      focus: -1,
       screenTimeMin: -1,
       shortVideoMin: -1,
     };
     const high = {
       sleepHours: 25,
-      focus: 6,
+      focus: 11,
       screenTimeMin: 1441,
       shortVideoMin: 1441,
     };
@@ -274,7 +274,7 @@ describe('compareLifeOutcomes', () => {
   it('includes valid upper bounds', () => {
     const upper = {
       sleepHours: 24,
-      focus: 5,
+      focus: 10,
       screenTimeMin: 1440,
       shortVideoMin: 1440,
     };
@@ -384,18 +384,15 @@ describe('compareLifeOutcomes', () => {
     expect(result.duringMedian).toBeCloseTo(7.25, 10);
   });
 
-  it('rounds focus medians to one decimal place', () => {
+  it('rejects fractional input ratings while preserving other metrics on those dates', () => {
     const rows = values(
       'focus',
       [1, 2, 2.26, 3, 4],
       [2, 3, 3.84, 4, 5],
     );
-
-    expect(compareLifeOutcomes(rows, plan).focus).toMatchObject({
-      status: 'ok',
-      preMedian: 2.3,
-      duringMedian: 3.8,
-    });
+    const result = compareLifeOutcomes(rows, plan);
+    expect(result.focus).toEqual(insufficient(4, 4));
+    expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 5, duringN: 5 });
   });
 
   it('preserves half-point focus medians from integer ratings', () => {
@@ -583,5 +580,21 @@ describe('compareLifeOutcomes', () => {
         }
       }
     }
+  });
+});
+
+it('keeps current focus separate from legacy ratings in both experiment periods', () => {
+  const rows = [...period(0, 7), ...period(7, 7)].map((row, i) => ({
+    ...row,
+    focus: i < 3 || i === 7 ? null : i < 7 ? 0 : 10,
+    legacyRatings: { focus: 5 },
+  }));
+  const result = compareLifeOutcomes(rows, plan);
+  expect(result.focus).toEqual(insufficient(4, 6));
+  expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 7, duringN: 7 });
+
+  const sufficient = compareLifeOutcomes(rows, plan, 4);
+  expect(sufficient.focus).toMatchObject({
+    status: 'ok', preN: 4, duringN: 6, preMedian: 0, duringMedian: 10, wording: 'higher',
   });
 });

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Today shows a single daily-log prompt until you record a daily field, then an edit row.
+  Energy and mood remain separate. Completed daily and full assessments show their local
+  completion time when available.
+
+- Calmer, shorter screens (Claude Code with Codex, docs/UI_DECLUTTER_PLAN.md): each piece of information
+  now has one home. Today shows only the baseline/figure, the daily action, the check-in and one log
+  action; Insights starts with your question and folds the rest; the weekly lifestyle comparison moved
+  to the week screen; Profile, Assess, Result, Experiments, Guide, About, onboarding and restore lost
+  repeated explanations, which now sit behind consistent "How it works" folds. Safety notes (medical
+  scope, association limits, baseline gate, demo label, export/restore/delete) are kept, once each.
+
 - Overnight run 2026-12-16: the raw data export file is named with the local date (it used the UTC
   date, a day behind just after midnight). At the largest text sizes, screen titles stop growing at
   1.5x so words no longer break mid-way, and values between − and + stay on one line. Switches,

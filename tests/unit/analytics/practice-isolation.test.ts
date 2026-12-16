@@ -1,4 +1,8 @@
+/// <reference types="node" />
+import { createHash } from 'node:crypto';
+
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
+import { emptyLog } from '@/types/lifestyle';
 import {
   addDays,
   isEligibleForTrend,
@@ -179,7 +183,7 @@ describe('practice session isolation', () => {
     const expected = buildAnalytics(historical, lastDay);
     const actual = buildAnalytics(stored, lastDay);
 
-    expect(SCORING_VERSION).toBe('score-1.5.0');
+    expect(SCORING_VERSION).toBe('score-1.6.0');
 
     // Ensure the fixture has progressed beyond calibration.
     expect(expected.overallBaselineStatus).not.toBe('calibrating');
@@ -383,4 +387,80 @@ describe('practice session isolation', () => {
     expect(a.tasks.reaction_time.points).toEqual([]);
     expect(a.totalSessions).toBe(1);
   });
+});
+
+it('preserves the score-1.5.0 composites and all task baselines for the same sessions', () => {
+  // Captured from 7a9aa14 before changing lifestyle eligibility.
+  // generateDemo('2026-12-14', 70), evaluated at its last recorded date.
+  const historical = sessions.map((session) => ({
+    ...session, scoringVersion: 'score-1.5.0',
+  }));
+  const previous = buildAnalytics(historical, lastDay);
+  const current = buildAnalytics(sessions, lastDay);
+  expect(lastDay).toBe('2026-12-13');
+  expect(current.composites).toHaveLength(52);
+  expect(current.composites).toEqual(previous.composites);
+  for (const id of BATTERY_ORDER) {
+    expect(current.tasks[id].baseline).toEqual(previous.tasks[id].baseline);
+    expect(current.tasks[id].dailyScores).toEqual(previous.tasks[id].dailyScores);
+  }
+
+  const performance = JSON.stringify([
+    current.composites,
+    BATTERY_ORDER.map((id) => current.tasks[id].baseline),
+  ]);
+  expect(createHash('sha256').update(performance).digest('hex')).toBe(
+    'b39b631c67c153efa85adf41e945880932ae7d07f42a0424ea96fa19cc994d44',
+  );
+});
+
+it('keeps archived data out of both performance association families', () => {
+  const analytics = buildAnalytics(sessions, lastDay);
+  const archived = logs.map((log, i) => ({
+    ...log,
+    activityMin: i % 4,
+    caffeineCups: i % 3,
+    longVideoMin: i % 5,
+    legacyRatings: { ...log.legacyRatings, stress: 1 + i % 5, focus: 5 - i % 5 },
+  }));
+  for (const extended of [false, true]) {
+    const original = buildAssociations(analytics, logs, extended);
+    expect(original.pairedDays).toBeGreaterThan(0);
+    expect(original.analysis.tested.length).toBeGreaterThan(0);
+    expect(buildAssociations(analytics, archived, extended)).toEqual(original);
+  }
+
+  const historicalOnly = logs.map((log) => ({
+    ...emptyLog(log.localDate, log.updatedAtUtc),
+    isDemo: log.isDemo,
+    caffeineCups: 1,
+    activityMin: 30,
+    longVideoMin: 45,
+    legacyRatings: { ...log.legacyRatings, focus: 4, stress: 3 },
+  }));
+  for (const extended of [false, true]) {
+    const result = buildAssociations(analytics, historicalOnly, extended);
+    expect(result.pairedDays).toBe(0);
+    expect(result.analysis.tested).toEqual([]);
+    expect(result.extended?.tested ?? []).toEqual([]);
+  }
+});
+
+it('counts distinct nonempty weekly history dates separately from analytical eligibility', () => {
+  const start = '2026-12-07';
+  const old = emptyLog(start, '');
+  old.legacyRatings.focus = 4;
+  const retired = { ...emptyLog('2026-12-08', ''), activityMin: 0 };
+  const current = { ...emptyLog('2026-12-09', ''), energy: 0 };
+  const week = buildWeeklySummary(buildAnalytics([], today), [], [
+    old,
+    old,
+    retired,
+    current,
+    emptyLog('2026-12-10', ''),
+    { ...emptyLog('2026-12-14', ''), sleepHours: 7 },
+  ], start);
+  expect(week.loggedDays).toBe(3);
+  expect(week.checkInDays).toBe(0);
+  expect(week.compositeDays).toBe(0);
 });

@@ -37,7 +37,9 @@ interface GuideAction {
 
 interface DomainGuide {
   domain: DomainId;
-  /** What the task measures, one or two sentences. */
+  /** Short introduction shown before the measurement details. */
+  intro: string;
+  /** Full reviewed measurement description. */
   measures: string;
   /** What it does not measure. */
   doesNotMeasure: string;

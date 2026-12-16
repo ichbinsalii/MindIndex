@@ -5,6 +5,7 @@ import {
   GOALS,
   questionReadiness,
   questions,
+  selectedQuestion,
   suggestedQuestion,
 } from '@/features/research/questions';
 import { emptyLog } from '@/types/lifestyle';
@@ -137,4 +138,30 @@ describe('question readiness', () => {
     });
     expect(result.pairedDays).toBe(0);
   });
+});
+
+it('treats retired activity as unselected and permits the ordinary goal suggestion', () => {
+  expect(questions.map((question) => question.id)).toEqual(['video', 'sleep', 'stress']);
+  expect(selectedQuestion('activity')).toBeUndefined();
+  expect(selectedQuestion('future-question')).toBeUndefined();
+  expect(selectedQuestion(null)).toBeUndefined();
+  expect(selectedQuestion('stress')?.id).toBe('stress');
+  expect((selectedQuestion('activity') ?? suggestedQuestion(['routine']))?.id).toBe('sleep');
+});
+
+it('excludes legacy stress from readiness and accepts current zero on the same date', () => {
+  const analytics = buildAnalytics([], '2026-12-14');
+  const row = emptyLog('2026-12-12', '');
+  row.legacyRatings.stress = 4;
+  row.activityMin = 30;
+  const question = selectedQuestion('stress')!;
+  const historical = buildAssociations(analytics, [row], true);
+  expect(questionReadiness(question, historical)).toMatchObject({
+    n: 0, missing: 'both',
+  });
+  const current = buildAssociations(analytics, [{ ...row, stress: 0 }], true);
+  expect(questionReadiness(question, current)).toMatchObject({
+    n: 0, missing: 'task',
+  });
+  expect(current.inputDays?.[0]?.lifestyle.stress).toBe(0);
 });

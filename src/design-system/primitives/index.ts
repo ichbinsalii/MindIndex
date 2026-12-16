@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './Divider';
+export * from './Disclosure';
 export * from './Row';
 export * from './Screen';
 export * from './Section';
@@ -10,4 +11,3 @@ export * from './Tag';
 export * from './Text';
 export * from './Toggle';
 export * from './ConfirmSheet';
-export * from './ChoiceChips';

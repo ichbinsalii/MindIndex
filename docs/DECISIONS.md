@@ -225,6 +225,17 @@ network calls, and no native module unless a feature needs it now.
 - Codex suggested no-dependency alternatives instead: i18n placeholder tests, more SQLCipher
   migration fixtures, Testing Library accessibility tests, DST and leap-day date tests.
 
+## D-038 0–10 lifestyle ratings stored beside the old 1–5 ratings (owner decision 2026-12-16)
+
+The owner moved every rating (sleep quality, stress, mental fatigue, focus, energy, mood) to 0–10 and
+retired physical activity, caffeine and long-form video. Schema v7 adds six integer 0–10 columns; the
+old 1–5 columns stay as history and are never converted, because a legacy row can be edited after the
+upgrade and a single scale flag per row would then be wrong. Live edits are field-scoped
+(`INSERT … ON CONFLICT DO UPDATE` of only the supplied fields) so Today's check-in and the daily log
+cannot overwrite each other. Backups move to format v2 with explicit `ratingScales`; v1 files still
+restore (their ratings become legacy 1–5). Analyses use only 0–10 ratings and active fields (slice 2).
+Design: docs/ui/LOG_DESIGN_CODEX.md, plan: docs/LOG_REDESIGN_PLAN.md.
+
 ## D-037 Completed-week review (return plan item 1, owner approved)
 One definition of "last completed week" (Monday to Sunday, local calendar) serves the reminder,
 Today and /week. The reminder is a one-off dated trigger for Monday 09:00 instead of a repeating

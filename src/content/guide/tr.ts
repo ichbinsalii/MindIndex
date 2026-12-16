@@ -9,6 +9,7 @@ export const guideTr: GuideContent = {
   domains: {
     reaction: {
       domain: 'reaction',
+      intro: 'Bir işarete ne kadar hızlı yanıt verdiğini gösterir.',
       measures:
         'Önceden kestiremeyeceğin bir beklemenin ardından basit bir işaret belirdiğinde ne kadar hızlı dokunduğun. Sonucun, bir oturumdaki geçerli yanıtlarının medyanıdır.',
       doesNotMeasure:
@@ -35,7 +36,7 @@ export const guideTr: GuideContent = {
           body: 'Araştırmalarda ölçülü miktarda kafein bir süre için tepkileri hızlandırma ve uyanıklığı artırma eğilimindeydi. Günün geç saatlerinde alınan kafein ise o gece daha kısa ve daha hafif uykuyla ilişkiliydi.',
           evidence: 'moderate',
           refs: ['mclellan2016', 'gardiner2023'],
-          relatedVariable: 'caffeineCups',
+
         },
         {
           id: 'reaction-alcohol',
@@ -97,6 +98,7 @@ export const guideTr: GuideContent = {
 
     attention: {
       domain: 'attention',
+      intro: 'Hedefleri diğer işaretlerden ne kadar iyi ayırt ettiğini gösterir.',
       measures:
         'Sık gelen dairelere yanıt vermeyi sürdürürken daha seyrek gelen elmaslarda kendini ne kadar iyi tuttuğun. Puan (d′), ikisini ayırt etmeyi yalnızca daha sık ya da daha seyrek dokunmaktan ayırır.',
       doesNotMeasure:
@@ -185,6 +187,7 @@ export const guideTr: GuideContent = {
 
     working_memory: {
       domain: 'working_memory',
+      intro: 'İki adım önceki harfi ne kadar iyi tanıdığını gösterir.',
       measures:
         'Dizi akarken bir harfin iki adım önce gösterilenle aynı olduğunu ne kadar iyi fark ettiğin. Puan (d′), yakalanan eşleşmelerle yanlış alarmları birlikte hesaba katar.',
       doesNotMeasure:
@@ -273,6 +276,7 @@ export const guideTr: GuideContent = {
 
     processing_speed: {
       domain: 'processing_speed',
+      intro: 'Dakikada kaç doğru eşleştirme kararı verdiğini gösterir.',
       measures:
         'Dakikada kaç sembol–rakam çiftinin anahtarla eşleşip eşleşmediğini doğru değerlendirdiğin. Görsel arama, hızlı karar ve dokunmayı bir arada içerir.',
       doesNotMeasure:

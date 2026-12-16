@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { addDays, localDateToDayNumber } from '@/core/scoring-engine';
+import { addDays, localDateToDayNumber, weekOverWeek } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import {
   Divider,
@@ -29,6 +29,7 @@ import {
   useWeekCalibration,
 } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
+import { WeekOverWeekSection } from '@/features/rhythm/Observations';
 import { formatDate, formatNumber, t } from '@/i18n';
 
 function isDate(value: unknown): value is string {
@@ -61,6 +62,13 @@ export default function WeekScreen() {
         ? buildWeeklySummary(a, sessions.data, logs.data, start)
         : null,
     [a, sessions.data, logs.data, start],
+  );
+
+  // Anchor both seven-day windows to the selected Monday–Sunday week.
+  // The current week includes only dates through today.
+  const weeks = useMemo(
+    () => weekOverWeek((logs.data ?? []).filter((log) => log.localDate <= today), end),
+    [logs.data, today, end],
   );
 
   const header = (
@@ -301,15 +309,7 @@ export default function WeekScreen() {
             ) : null}
           </Section>
 
-          {showScores ? (
-            <Text
-              variant="caption"
-              tone="tertiary"
-              style={{ marginTop: space.lg }}
-            >
-              {t('week.note')}
-            </Text>
-          ) : null}
+          <WeekOverWeekSection weeks={weeks} />
         </>
       )}
     </Screen>

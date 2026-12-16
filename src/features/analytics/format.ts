@@ -1,6 +1,6 @@
 import type { AssessmentId } from '@/core/assessment-engine/types';
 import { formatNumber, t } from '@/i18n';
-import type { LifestyleVariable } from '@/types/lifestyle';
+import type { ActiveLifestyleVariable, LifestyleVariable } from '@/types/lifestyle';
 
 export function formatTaskValue(id: AssessmentId, v: number): string {
   switch (id) {
@@ -14,6 +14,12 @@ export function formatTaskValue(id: AssessmentId, v: number): string {
   }
 }
 
+/** Historical ratings retain their original precision and explicit scale. */
+export function formatLegacyRating(value: number): string {
+  return t('rhythm.week.legacyRating', { n: String(value) });
+}
+
+/** Current ratings and their medians use the numeric 0–10 scale. */
 export function formatLifestyle(variable: LifestyleVariable, v: number): string {
   switch (variable) {
     case 'sleepHours':
@@ -29,13 +35,12 @@ export function formatLifestyle(variable: LifestyleVariable, v: number): string 
     case 'caffeineCups':
       return `${formatNumber(v, 1)} ${t('lifestyle.cupsUnit')}`;
     case 'sleepQuality':
-      return t(`lifestyle.sleepScale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
     case 'stress':
     case 'fatigue':
     case 'mood':
     case 'energy':
     case 'focus':
-      return t(`lifestyle.scale.v${Math.round(v) as 1 | 2 | 3 | 4 | 5}`);
+      return t('rhythm.week.rating', { n: formatNumber(v, Number.isInteger(v) ? 0 : 1) });
   }
 }
 
@@ -45,18 +50,17 @@ export const LIFESTYLE_NOUN = {
   sleepQuality: 'insights.nouns.sleepQuality',
   stress: 'insights.nouns.stress',
   shortVideoMin: 'insights.nouns.shortVideoMin',
-  longVideoMin: 'insights.nouns.longVideoMin',
+
   screenTimeMin: 'insights.nouns.screenTimeMin',
   workHours: 'insights.nouns.workHours',
-  activityMin: 'insights.nouns.activityMin',
-  caffeineCups: 'insights.nouns.caffeineCups',
+
   fatigue: 'insights.nouns.fatigue',
   mood: 'insights.nouns.mood',
   energy: 'insights.nouns.energy',
   focus: 'insights.nouns.focus',
-} as const satisfies Record<LifestyleVariable, string>;
+} as const satisfies Record<ActiveLifestyleVariable, string>;
 
-/** i18n key of each lifestyle variable's label. */
+/** Includes retired labels for historical display. */
 export const LIFESTYLE_LABEL = {
   sleepHours: 'lifestyle.sleepHours',
   sleepQuality: 'lifestyle.sleepQuality',

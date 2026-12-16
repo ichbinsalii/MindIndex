@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { minTarget, radius, space } from '../tokens/space';
@@ -13,11 +13,14 @@ interface SegmentedProps<T extends string> {
 
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const { color } = useTheme();
+  // At accessibility text sizes three options no longer fit side by side and words such as
+  // "Sistem" broke mid-word. Stack them instead: every option keeps its full width.
+  const stacked = useWindowDimensions().fontScale >= 1.6;
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', backgroundColor: color.surfaceAlt, borderRadius: radius.md, padding: 3 }}
+      style={{ flexDirection: stacked ? 'column' : 'row', backgroundColor: color.surfaceAlt, borderRadius: radius.md, padding: 3 }}
     >
       {options.map((o) => {
         const selected = o.value === value;
@@ -29,7 +32,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             onPress={() => onChange(o.value)}
             style={{
-              flex: 1,
+              flex: stacked ? undefined : 1,
               minHeight: minTarget,
               minWidth: minTarget,
               alignItems: 'center',

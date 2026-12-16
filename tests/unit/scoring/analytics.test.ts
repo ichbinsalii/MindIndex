@@ -100,10 +100,10 @@ describe('analyzeAssociations', () => {
   it('finds a strong detrended association and marks it reportable', () => {
     const days = makeDays(30, (i, noise) => {
       const sleep = 6 + 2 * noise();
-      return { sleep, z: 0.1 * i + (sleep - 6) + 0.1 * noise() };
+      return { sleepHours: sleep, z: 0.1 * i + (sleep - 6) + 0.1 * noise() };
     });
     const r = analyzeAssociations(days);
-    const a = r.tested.find((t) => t.variable === 'sleep' && t.domain === 'attention')!;
+    const a = r.tested.find((t) => t.variable === 'sleepHours' && t.domain === 'attention')!;
     expect(a.n).toBe(30);
     expect(a.rho).toBeGreaterThan(0.8);
     expect(a.direction).toBe('positive');
@@ -111,7 +111,7 @@ describe('analyzeAssociations', () => {
     expect(a.reportable).toBe(true);
     // Other domains have no data → untested.
     expect(r.untested).toEqual(
-      expect.arrayContaining([{ variable: 'sleep', domain: 'reaction', n: 0, reason: 'insufficient_pairs' }]),
+      expect.arrayContaining([{ variable: 'sleepHours', domain: 'reaction', n: 0, reason: 'insufficient_pairs' }]),
     );
   });
 
@@ -119,15 +119,15 @@ describe('analyzeAssociations', () => {
     // Both rise over time; the deviations from trend follow orthogonal
     // patterns (+−+− vs ++−−), so any raw association is purely the trend.
     const days = makeDays(40, (i) => ({
-      screen: i + (i % 2 === 0 ? 1 : -1),
+      screenTimeMin: i + (i % 2 === 0 ? 1 : -1),
       z: 0.05 * i + (Math.floor(i / 2) % 2 === 0 ? 0.3 : -0.3),
     }));
     const raw = spearman(
-      days.map((d) => d.lifestyle.screen as number),
+      days.map((d) => d.lifestyle.screenTimeMin as number),
       days.map((d) => d.domainZ.attention as number),
     ) as number;
     expect(raw).toBeGreaterThan(0.8);
-    const a = analyzeAssociations(days).tested.find((t) => t.variable === 'screen')!;
+    const a = analyzeAssociations(days).tested.find((t) => t.variable === 'screenTimeMin')!;
     expect(Math.abs(a.rho)).toBeLessThan(0.3);
     expect(a.reportable).toBe(false);
   });
@@ -135,7 +135,7 @@ describe('analyzeAssociations', () => {
   it('negative direction and rho rounded to 2 dp', () => {
     const days = makeDays(20, (_i, noise) => {
       const v = noise();
-      return { shorts: v, z: -v + 0.2 * noise() };
+      return { shortVideoMin: 30 + v, z: -v + 0.2 * noise() };
     });
     const a = analyzeAssociations(days).tested[0]!;
     expect(a.direction).toBe('negative');
@@ -143,12 +143,14 @@ describe('analyzeAssociations', () => {
   });
 
   it('insufficient pairs when fewer than minPairs complete days (nulls/NaN skipped)', () => {
-    const days = makeDays(20, (i, noise) => ({ caffeine: i % 2 === 0 ? noise() : (null as unknown as number), z: noise() }));
-    days[0]!.lifestyle.caffeine = NaN;
+    const days = makeDays(20, (i, noise) => ({
+      workHours: i % 2 === 0 ? 4 + noise() : null, z: noise(),
+    }));
+    days[0]!.lifestyle.workHours = NaN;
     const r = analyzeAssociations(days);
     expect(r.tested).toEqual([]);
     expect(r.untested.find((u) => u.domain === 'attention')).toEqual({
-      variable: 'caffeine',
+      variable: 'workHours',
       domain: 'attention',
       n: 9,
       reason: 'insufficient_pairs',
@@ -156,16 +158,18 @@ describe('analyzeAssociations', () => {
   });
 
   it('constant or perfectly linear series → no_variation', () => {
-    const days = makeDays(20, (i, noise) => ({ constant: 7, linear: i * 0.5, z: noise() }));
+    const days = makeDays(20, (i, noise) => ({ sleepHours: 7, workHours: i * 0.5, z: noise() }));
     const r = analyzeAssociations(days);
     expect(r.tested).toEqual([]);
     expect(r.untested.filter((u) => u.domain === 'attention').map((u) => u.reason)).toEqual(['no_variation', 'no_variation']);
   });
 
   it('applies BH across all tested pairs', () => {
-    const days = makeDays(30, (_i, noise) => ({ a: noise(), b: noise(), c: noise(), z: noise() }));
+    const days = makeDays(30, (_i, noise) => ({
+      sleepHours: 7 + noise(), workHours: 4 + noise(), screenTimeMin: 60 + noise(), z: noise(),
+    }));
     days.forEach((d) => {
-      d.domainZ.reaction = (d.lifestyle.a as number) + 0.01 * ((d.lifestyle.b as number) ?? 0);
+      d.domainZ.reaction = (d.lifestyle.sleepHours as number) + 0.01 * (d.lifestyle.workHours as number);
     });
     const r = analyzeAssociations(days);
     expect(r.tested).toHaveLength(6);
@@ -176,7 +180,7 @@ describe('analyzeAssociations', () => {
   it('respects minAbsRho and alpha', () => {
     const days = makeDays(30, (_i, noise) => {
       const s = noise();
-      return { s, z: s + 0.5 * noise() };
+      return { sleepHours: 7 + s, z: s + 0.5 * noise() };
     });
     const base = analyzeAssociations(days).tested[0]!;
     expect(base.reportable).toBe(true);
@@ -186,7 +190,7 @@ describe('analyzeAssociations', () => {
   });
 
   it('is deterministic and independent of day order; duplicate dates use first after sort', () => {
-    const days = makeDays(25, (i, noise) => ({ sleep: noise(), z: noise() + 0.01 * i }));
+    const days = makeDays(25, (i, noise) => ({ sleepHours: 7 + noise(), z: noise() + 0.01 * i }));
     const a = analyzeAssociations(days);
     expect(analyzeAssociations([...days].reverse())).toEqual(a);
     expect(analyzeAssociations([...days, { ...days[3]!, localDate: 'bad-date' }])).toEqual(a);

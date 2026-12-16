@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import Trends from '@/app/(tabs)/trends';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { DayHistory } from '@/features/history/DayHistory';
-import { calendarPage, historyIndex, recordedTime } from '@/features/history/days';
+import { HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from '@/features/history/days';
 import { formatDate, setLanguage, t } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
@@ -14,9 +15,20 @@ const demo = generateDemo(today);
 let mockIsDemo: boolean;
 let mockSessions: StoredSession[];
 let mockLogs: LifestyleLog[];
+let mockAnalytics: ReturnType<typeof buildAnalytics>;
 
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useLocalSearchParams: () => ({}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('@/features/data/hooks', () => ({
+  useAnalytics: () => ({
+    data: mockAnalytics, isLoading: false, isError: false, refetch: jest.fn(),
+  }),
   useSessions: () => ({ data: mockSessions }),
   useLifestyleLogs: () => ({ data: mockLogs }),
 }));
@@ -59,6 +71,72 @@ it('keeps missing days empty and does not present zero minutes as missing', asyn
   expect(screen.queryByText('0 dk')).toBeNull();
   await pick('2026-12-13', true);
   expect(screen.getByText('0 dk')).toBeTruthy();
+});
+
+it('uses the eight daily fields followed by energy and mood', () => {
+  expect(HISTORY_KEYS).toEqual([
+    'sleepQuality', 'stress', 'fatigue', 'focus',
+    'sleepHours', 'screenTimeMin', 'shortVideoMin', 'workHours',
+    'energy', 'mood',
+  ]);
+});
+
+it.each(['en', 'tr'] as const)('shows both original rating scales on one date in %s', async (language) => {
+  setLanguage(language);
+  const log = emptyLog(today, '');
+  log.focus = 0;
+  log.legacyRatings.focus = 4;
+  log.legacyRatings.energy = 2.75;
+  mockLogs = [log];
+  await open();
+  expect(screen.getByText('0/10')).toBeTruthy();
+  expect(screen.getByText(t('rhythm.week.legacyRating', { n: '4' }))).toBeTruthy();
+  expect(screen.getByText(t('rhythm.week.legacyRating', { n: '2.75' }))).toBeTruthy();
+  expect(screen.getAllByText(t('lifestyle.focus'))).toHaveLength(2);
+  expect(screen.queryByText(t('history.retired'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.activity'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.longVideo'))).toBeNull();
+});
+
+it('marks legacy-only and retired-only dates and labels retired values', async () => {
+  const old = emptyLog('2026-12-12', '');
+  old.legacyRatings.stress = 5;
+  const archived = emptyLog('2026-12-13', '');
+  archived.activityMin = 0;
+  archived.caffeineCups = 1.5;
+  archived.longVideoMin = 45;
+  mockLogs = [old, archived, emptyLog(today, '')];
+  await open();
+  expect(screen.getByText(t('history.retired'))).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.activity'))).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.caffeine'))).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.longVideo'))).toBeTruthy();
+  expect(screen.getByText('0 min')).toBeTruthy();
+  expect(screen.getByText('1.5 cups')).toBeTruthy();
+  expect(screen.getByText('45 min')).toBeTruthy();
+
+  await pick('2026-12-12', true);
+  expect(screen.getByText('5/5 (previous scale)')).toBeTruthy();
+  expect(screen.queryByText(t('history.retired'))).toBeNull();
+  expect(screen.queryByText('5/10')).toBeNull();
+
+  // An empty row for today is not an entry: the date is never marked as recorded.
+  const todayLabel = formatDate(today, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  expect(screen.queryByLabelText(`${todayLabel}. ${t('history.recorded')}`)).toBeNull();
+  await pick('2026-12-13', true);
+  expect(screen.getByText(t('history.retired'))).toBeTruthy();
+});
+
+it('shows only the retired fields that have a recorded value', async () => {
+  setLanguage('tr');
+  mockLogs = [{ ...emptyLog(today, ''), caffeineCups: 0 }];
+  await open();
+  expect(screen.getByText('Artık kaydedilmiyor')).toBeTruthy();
+  expect(screen.getByText(t('lifestyle.caffeine'))).toBeTruthy();
+  expect(screen.getByText(`0 ${t('lifestyle.cupsUnit')}`)).toBeTruthy();
+  expect(screen.queryByText(t('lifestyle.activity'))).toBeNull();
+  expect(screen.queryByText(t('lifestyle.longVideo'))).toBeNull();
 });
 
 it('shows each task, check context and interrupted repeats with no new score', async () => {
@@ -116,4 +194,56 @@ it('ignores impossible dates when choosing the first and last available day', ()
   expect(index.earliest).toBe(valid.localDate);
   expect(index.latest).toBe(valid.localDate);
   expect(index.dates.size).toBe(1);
+});
+
+
+async function openTrends() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  mockAnalytics = buildAnalytics(
+    mockSessions.filter((s) => s.isDemo === mockIsDemo), today, [],
+  );
+  await render(
+    <QueryClientProvider client={client}>
+      <Trends />
+    </QueryClientProvider>,
+  );
+}
+
+it('shows one shared usual-range legend and keeps day history closed', async () => {
+  mockIsDemo = true;
+  mockSessions = demo.sessions;
+  mockLogs = demo.logs;
+  await openTrends();
+  expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  expect(screen.getAllByText(t('trends.usualRange'))).toHaveLength(1);
+  expect(screen.getByText(t('today.indexLabel'))).toBeTruthy();
+  expect(screen.getByText(t('history.title'))).toBeTruthy();
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it('keeps each task calibration marker and hides the composite and legend before calibration', async () => {
+  mockSessions = demo.sessions.slice(-4).map((s) => ({
+    ...s, isDemo: false, batteryId: 'first', localDate: today,
+  }));
+  await openTrends();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(t('trends.usualRange'))).toBeNull();
+  expect(screen.getAllByText(t('quality.calibrating'))).toHaveLength(4);
+  expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
+  expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it('uses period-specific lifestyle copy and updates it with the selected range', async () => {
+  setLanguage('tr');
+  mockLogs = [{ ...emptyLog('2026-11-25', ''), sleepHours: 8 }];
+  await openTrends();
+  expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.d7') }));
+  expect(screen.getByText('Bu dönemde kayıt yok.')).toBeTruthy();
+  expect(screen.queryByText('Bugün için kayıt yok.')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.d30') }));
+  expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
 });

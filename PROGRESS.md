@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Daily log redesign — Slice 4 (2026-12-16)
+
+- 🟡 Today uses the eight daily fields to choose between the outlined log prompt and an edit
+  row. Zero counts. Check-in ratings alone leave the prompt available. Demo, loading and
+  query errors suppress both actions.
+- 🟡 Completion time comes from the first complete daily/full battery for the displayed date,
+  using its final task's recorded local offset. Existing analytics and scoring gates are unchanged.
+- 🟡 Added predicate, completion-time and Today screen tests. Verify with `npm run check`
+  and Expo web before marking complete.
+- Next redesign slice: History, Week, PDF, demo and guide links (docs/LOG_REDESIGN_PLAN.md).
+
 Status legend: ✅ implemented & verified · 🟡 implemented, not verified · 🧪 experimental ·
 🔑 needs external credentials · 🔬 needs scientific validation · 🛑 needs owner authorization · ⬜ not started
 
@@ -82,6 +93,12 @@ tests; accessibility pass; Turkish glossary (docs/TR_GLOSSARY.md); SCORING_SPEC 
 thresholds; docs/PILOT_PROTOCOL.md draft; dev-only /dev/timing; lifestyle insights on Insights (D1);
 question readiness and goal-based suggested question, onboarding habits step removed (D2/D3).
 Most code written by Codex (read-only) and applied/verified by Claude. 524 tests, lint, expo-doctor 20/20.
+
+## Session 2026-12-16 (day) — UI declutter (Claude Code with Codex)
+
+Overnight branch merged into main (98d792e). Branch `ui/declutter`: Codex audit (docs/ui/UI_AUDIT_CODEX.md),
+agreed plan (docs/UI_DECLUTTER_PLAN.md), three slices applied and verified (545 tests, lint, knip clean,
+web-checked). Not yet checked in Turkish / large text on a device.
 
 ## Next up
 000. After the overnight run (2026-12-16): owner reviews the branch and decides (see the morning

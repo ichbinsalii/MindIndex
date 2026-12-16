@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { router } from 'expo-router';
+
 import Insights from '@/app/(tabs)/insights';
-import { DEFAULT_ASSOCIATION_CONFIG } from '@/core/scoring-engine';
+import { DEFAULT_ASSOCIATION_CONFIG, addDays } from '@/core/scoring-engine';
 import type {
   AssociationSummary,
   ExtendedAnalysis,
@@ -27,7 +29,8 @@ jest.mock('@/features/data/hooks', () => ({
     if (!extended) throw new Error('Insights must request the combined analysis');
     return { data: mockSummary, isError: mockError, refetch: jest.fn() };
   },
-  useLifestyleLogs: () => ({ data: mockLogs, isError: false }),
+  useLifestyleLogs: () => ({ data: mockLogs, isError: false, refetch: jest.fn() }),
+  useLocalToday: () => '2026-12-16',
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) =>
@@ -75,6 +78,16 @@ async function mount() {
   );
 }
 
+async function openComparisons(n: number, pinned = false) {
+  const title = t('insights.listTitle', {
+    label: t(pinned ? 'research.other' : 'insights.comparisons'),
+    n,
+  });
+  const button = await screen.findByRole('button', { name: title, expanded: false });
+  await fireEvent.press(button);
+  expect(screen.getByRole('button', { name: title, expanded: true })).toBeTruthy();
+}
+
 it('explains empty lifestyle logs without showing numerical findings', async () => {
   await mount();
   expect(screen.getByText(t('insights.emptyTitle'))).toBeTruthy();
@@ -84,7 +97,7 @@ it('explains empty lifestyle logs without showing numerical findings', async () 
   expect(screen.queryByText(t('insights.limitations'))).toBeNull();
 });
 
-it('shows the remaining paired days for each incomplete comparison', async () => {
+it('keeps compact paired-day counts and unstarted comparisons behind disclosures', async () => {
   mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
   mockSummary = result({
     tested: [],
@@ -96,21 +109,21 @@ it('shows the remaining paired days for each incomplete comparison', async () =>
   });
   await mount();
 
+  expect(screen.queryByText(t('insights.pendingTitle'))).toBeNull();
+  expect(screen.queryByText(`5 / ${minPairs}`)).toBeNull();
+  await openComparisons(3);
   expect(screen.getByText(t('insights.pair', {
-    variable: t('lifestyle.sleepHours'),
+    variable: t('chartText.sleepHours'),
     outcome: t('lifestyle.focus'),
   }))).toBeTruthy();
-  expect(screen.getByText(t('insights.remaining', {
-    n: 5, remaining: minPairs - 5,
-  }))).toBeTruthy();
-  expect(screen.getByText(t('insights.oneRemaining', {
-    n: minPairs - 1, remaining: 1,
-  }))).toBeTruthy();
-
-  await fireEvent.press(screen.getByLabelText(t('insights.showUnstarted', { n: 1 })));
-  expect(screen.getByText(t('insights.remaining', {
-    n: 0, remaining: minPairs,
-  }))).toBeTruthy();
+  expect(screen.getByText(`5 / ${minPairs}`)).toBeTruthy();
+  expect(screen.getByText(`${minPairs - 1} / ${minPairs}`)).toBeTruthy();
+  expect(screen.queryByText(`0 / ${minPairs}`)).toBeNull();
+  const unstarted = t('insights.showUnstarted', { n: 1 });
+  await fireEvent.press(screen.getByRole('button', { name: unstarted, expanded: false }));
+  expect(screen.getByText(`0 / ${minPairs}`)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: unstarted, expanded: true }));
+  expect(screen.queryByText(`0 / ${minPairs}`)).toBeNull();
   expect(screen.queryByText(t('insights.limitations'))).toBeNull();
 });
 
@@ -132,6 +145,8 @@ it('shows a reportable lifestyle outcome without calibrated task days', async ()
   });
   await mount();
 
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  await openComparisons(1);
   expect(screen.getByText(t('insights.loggedPattern.positive', {
     variable: t('insights.nouns.sleepHours'),
     outcome: lower(t('lifestyle.focus')),
@@ -164,6 +179,9 @@ it('labels demo data and shows a localized negative task association', async () 
   await mount();
 
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  expect(questionRepo.get).not.toHaveBeenCalled();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  await openComparisons(1);
   expect(screen.getByText(t('insights.pattern.negative', {
     variable: t('insights.nouns.stress'),
     domain: lower(t('domains.attention')),
@@ -187,8 +205,121 @@ it('distinguishes insufficient variation from insufficient paired days', async (
   });
   await mount();
 
-  expect(screen.getByText(t('insights.littleVariation', { n: 22 }))).toBeTruthy();
-  expect(screen.queryByText(t('insights.remaining', {
-    n: 22, remaining: 0,
-  }))).toBeNull();
+  await openComparisons(1);
+  expect(screen.getByText(t('research.variation.insufficient'))).toBeTruthy();
+  expect(screen.getByText(t('research.sampleSize', { n: 22 }))).toBeTruthy();
+  expect(screen.queryByText(`22 / ${minPairs}`)).toBeNull();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+});
+
+
+it('keeps n, rho and adjusted q on each finding and one limitation per list', async () => {
+  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
+  mockSummary = result({
+    tested: [
+      {
+        variable: 'sleepHours', outcome: 'focus', n: 21, rho: 0.58,
+        p: 0.003, q: 0.024, direction: 'positive', strength: 'strong', reportable: true,
+      },
+      {
+        variable: 'shortVideoMin', outcome: 'stress', n: 19, rho: 0.52,
+        p: 0.004, q: 0.031, direction: 'positive', strength: 'strong', reportable: true,
+      },
+    ],
+    untested: [],
+  });
+  await mount();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  await openComparisons(2);
+  for (const row of mockSummary.extended!.tested) {
+    expect(screen.getByText(t('insights.evidence', {
+      n: row.n, rho: formatNumber(row.rho, 2), q: formatNumber(row.q, 3),
+    }))).toBeTruthy();
+  }
+  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
+  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+});
+
+it('shows a pinned finding once and preserves its own limitation beside other findings', async () => {
+  jest.mocked(questionRepo.get).mockResolvedValue('video');
+  mockLogs = [{ ...emptyLog('2026-12-12', ''), shortVideoMin: 30, stress: 2 }];
+  mockSummary = result({
+    tested: [
+      {
+        variable: 'shortVideoMin', domain: 'attention', n: 24, rho: -0.51,
+        p: 0.01, q: 0.052, direction: 'negative', strength: 'strong', reportable: true,
+      },
+      {
+        variable: 'shortVideoMin', outcome: 'stress', n: 19, rho: 0.52,
+        p: 0.004, q: 0.031, direction: 'positive', strength: 'strong', reportable: true,
+      },
+    ],
+    untested: [],
+  });
+  await mount();
+  expect(await screen.findByText(t('research.video'))).toBeTruthy();
+  const evidence = t('insights.evidence', {
+    n: 24, rho: formatNumber(-0.51, 2), q: formatNumber(0.052, 3),
+  });
+  expect(screen.getAllByText(evidence)).toHaveLength(1);
+  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
+  expect(screen.queryByText(t('research.matched', { n: 24, min: minPairs }))).toBeNull();
+  await openComparisons(1, true);
+  expect(screen.getAllByText(evidence)).toHaveLength(1);
+  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(2);
+  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
+});
+
+it('collapses early observations and retains a sample size per observation', async () => {
+  mockLogs = Array.from({ length: 8 }, (_, i) => ({
+    ...emptyLog(addDays('2026-12-16', -i)!, ''),
+    shortVideoMin: i * 15,
+    stress: i < 4 ? 1 : 5,
+    focus: i < 4 ? 5 : 1,
+  }));
+  await mount();
+  const title = t('rhythm.obs.title');
+  expect(screen.queryByText(t('rhythm.obs.limit'))).toBeNull();
+  expect(screen.queryByText(t('rhythm.week.title'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: title, expanded: false }));
+  expect(screen.getAllByText(t('rhythm.obs.sample', { n: 8 }))).toHaveLength(2);
+  expect(screen.getAllByText(t('rhythm.obs.limit'))).toHaveLength(1);
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
+  expect(screen.queryByText(t('rhythm.obs.limit'))).toBeNull();
+});
+
+it('keeps method details closed and both destination rows actionable', async () => {
+  await mount();
+  const method = t('insights.method');
+  expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: method, expanded: false }));
+  expect(screen.getByText(t('insights.methodBody'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: method, expanded: true }));
+  expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('guide.title') }));
+  expect(router.push).toHaveBeenCalledWith('/guide');
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.experiments') }));
+  expect(router.push).toHaveBeenCalledWith('/experiments');
+});
+
+it('shows a tested but inconclusive comparison without inventing evidence', async () => {
+  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
+  mockSummary = result({
+    tested: [{
+      variable: 'sleepHours', outcome: 'focus', n: 21, rho: 0.12,
+      p: 0.4, q: 0.6, direction: 'positive', strength: 'strong', reportable: false,
+    }],
+    untested: [],
+  });
+  await mount();
+  expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {
+    name: t('insights.comparisons'), expanded: false,
+  }));
+  expect(screen.getByText(t('insights.noneFound'))).toBeTruthy();
+  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(/ρ/)).toBeNull();
 });

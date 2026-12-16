@@ -2,6 +2,7 @@ import {
   lifestyleRepo,
   sessionsRepo,
 } from '@/services/database/repositories';
+import { hasRecordedValue } from '@/core/lifestyle/eligibility';
 import { usePreferences } from '@/stores/preferences';
 
 import {
@@ -17,7 +18,7 @@ export async function loadReviewActivity(): Promise<ReviewActivity> {
     lifestyleRepo.list({ isDemo: false }),
   ]);
 
-  return { sessions, logs };
+  return { sessions, logs: logs.filter(hasRecordedValue) };
 }
 
 /**

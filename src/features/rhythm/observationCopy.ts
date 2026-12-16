@@ -12,9 +12,9 @@ const FRAME: Partial<Record<LifestyleVariable, 'low' | 'high'>> = {
 type Reportable = Extract<EarlyObservation, { status: 'ok' }>;
 
 export function reportableObservations(obs: readonly EarlyObservation[]): Reportable[] {
-  return obs
-    .filter((o): o is Reportable => o.status === 'ok' && o.reportable)
-    .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
+  // earlyObservations emits the fixed LIFESTYLE_PAIRS order. Preserve it:
+  // differences in hours and differences in rating points cannot be ranked together.
+  return obs.filter((o): o is Reportable => o.status === 'ok' && o.reportable);
 }
 
 /** "On days you watched less short-form video, you tended to report lower stress." Never causal. */
