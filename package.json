@@ -58,7 +58,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint",
-    "test:bridge": "node --test scripts/agents/",
+    "test:bridge": "node --test \"scripts/agents/*.test.mjs\"",
     "test:cipher": "node --experimental-strip-types scripts/check-sqlcipher.cjs",
     "test:security": "node --test \"tests/security/*.test.mjs\"",
     "scan:secrets": "node scripts/security/scan-secrets.mjs && node scripts/security/scan-secrets.mjs --history",
