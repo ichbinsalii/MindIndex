@@ -34,7 +34,8 @@ let mockPersonalSessions: typeof mockDemo.sessions = [];
 let mockParams: Record<string, string>;
 let mockIsDemo: boolean;
 
-jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
+jest.mock('react-native-gesture-handler');
+jest.mock('react-native-reanimated', () => jest.requireActual('../helpers/scrubberReanimated'));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,

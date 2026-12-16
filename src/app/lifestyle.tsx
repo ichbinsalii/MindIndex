@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -9,106 +9,96 @@ import {
   ErrorState,
   LoadingState,
   Screen,
-  Stepper,
+  Scrubber,
   Text,
   minTarget,
   space,
 } from '@/design-system';
-import { addDays } from '@/core/scoring-engine';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
-import { useQuestion } from '@/features/research/useQuestion';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
-import { t } from '@/i18n';
-import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
+import { durationControl, ratingControl } from '@/features/rhythm/logControls';
+import { formatDate, t } from '@/i18n';
 import { lifestyleRepo } from '@/services/database/repositories';
-import { RatingRow } from '@/features/rhythm/DailyCheckIn';
-import { emptyLog, type DailyLogKey, type LifestyleLog, type LifestylePatch, type LifestyleVariable } from '@/types/lifestyle';
+import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
+import {
+  DAILY_LOG_KEYS,
+  emptyLog,
+  type DailyLogKey,
+  type LifestylePatch,
+} from '@/types/lifestyle';
 import { todayLocal } from '@/utils/time';
 
-type NumericSpec = { kind: 'number'; step: number; min: number; max: number; initial: number; unit: 'h' | 'min' | 'cups'; displayHours?: boolean };
-type ScaleSpec = { kind: 'scale'; scale: 'scale' | 'sleepScale' };
+function controlFor(key: DailyLogKey) {
+  switch (key) {
+    case 'sleepHours':
+      return durationControl(14, 30);
+    case 'screenTimeMin':
+      return durationControl(20, 30);
+    case 'shortVideoMin':
+      return durationControl(12, 15, true);
+    case 'workHours':
+      return durationControl(16, 30);
+    default:
+      return ratingControl(key);
+  }
+}
 
-const FIELDS: { key: DailyLogKey; spec: NumericSpec | ScaleSpec }[] = [
-  { key: 'sleepHours', spec: { kind: 'number', step: 0.5, min: 0, max: 14, initial: 7, unit: 'h' } },
-  { key: 'sleepQuality', spec: { kind: 'scale', scale: 'sleepScale' } },
-  { key: 'shortVideoMin', spec: { kind: 'number', step: 15, min: 0, max: 720, initial: 60, unit: 'min' } },
-
-  { key: 'screenTimeMin', spec: { kind: 'number', step: 30, min: 0, max: 1200, initial: 240, unit: 'min', displayHours: true } },
-  { key: 'workHours', spec: { kind: 'number', step: 0.5, min: 0, max: 16, initial: 6, unit: 'h' } },
-
-  { key: 'stress', spec: { kind: 'scale', scale: 'scale' } },
-  { key: 'fatigue', spec: { kind: 'scale', scale: 'scale' } },
-  { key: 'focus', spec: { kind: 'scale', scale: 'scale' } },
-];
-
-/** Asked every day. Everything else waits under "More" (mood and energy are rated on Today). */
-const CORE: readonly LifestyleVariable[] = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'focus'];
-/**
- * Amounts that are often similar from day to day, so a person may copy yesterday's on purpose.
- * Never sleep or ratings, and never without a tap: silent defaults would invent patterns.
- */
-const REUSABLE: readonly DailyLogKey[] = ['shortVideoMin', 'screenTimeMin', 'workHours'];
-
-const unitLabel = (u: NumericSpec['unit']) =>
-  u === 'h' ? t('lifestyle.hoursUnit') : u === 'min' ? t('lifestyle.minutesUnit') : t('lifestyle.cupsUnit');
+function usesHours(key: DailyLogKey) {
+  return key === 'sleepHours' || key === 'workHours';
+}
 
 export default function LifestyleScreen() {
-  return <PersonalOnly><LifestyleScreenContent /></PersonalOnly>;
+  return (
+    <PersonalOnly>
+      <LifestyleScreenContent />
+    </PersonalOnly>
+  );
 }
 
 function LifestyleScreenContent() {
   const date = todayLocal();
-  const yesterday = addDays(date, -1);
-  const { selected: pinned, suggested } = useQuestion();
-  const selected = pinned ?? suggested;
-  const fields = selected
-    ? [...FIELDS].sort((a, b) => Number(b.key === selected.variable) - Number(a.key === selected.variable))
-    : FIELDS;
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['lifestyle-day', date], queryFn: () => lifestyleRepo.get(date) });
-  const prev = useQuery({
-    queryKey: ['lifestyle-day', yesterday],
-    queryFn: () => (yesterday ? lifestyleRepo.get(yesterday) : null),
+  const q = useQuery({
+    queryKey: ['lifestyle-day', date],
+    queryFn: () => lifestyleRepo.get(date),
   });
-  const [showMore, setShowMore] = useState(false);
-  const [reused, setReused] = useState(false);
-  // Keep the user's edits separate from the query snapshot. A refetch can safely
-  // update untouched fields, and saving never submits another screen's values.
-  const [draft, setDraft] = useState<{ date: string; fields: LifestylePatch }>({ date, fields: {} });
-  const edits = draft.date === date ? draft.fields : {};
-  const log: LifestyleLog | null = q.isSuccess
-    ? { ...(q.data ?? emptyLog(date, '')), ...edits }
-    : null;
+  const [draft, setDraft] = useState<{ date: string; fields: LifestylePatch }>({
+    date,
+    fields: {},
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const edits = draft.date === date ? draft.fields : {};
+  const stored = q.data ?? emptyLog(date, '');
+  const log = { ...stored, ...edits };
+  const dirty = Object.keys(edits).length > 0;
 
-  const set = (k: DailyLogKey, v: number | null) => setDraft((previous) => ({
-    date,
-    fields: { ...(previous.date === date ? previous.fields : {}), [k]: v },
-  }));
-
-  const isMain = (k: LifestyleVariable) => CORE.includes(k) || k === selected?.variable;
-  // A detail that already has a value stays in view, so nothing recorded is hidden.
-  const visible = fields.filter(({ key }) => isMain(key) || showMore || (log !== null && log[key] !== null));
-  const hiddenCount = fields.length - visible.length;
-  const reusable = log && prev.data ? REUSABLE.filter((k) => prev.data?.[k] != null && log[k] === null) : [];
-  const reuse = () => {
-    const from = prev.data;
-    if (!from) return;
+  const edit = (key: DailyLogKey, input: number | null) => {
+    if (saving) return;
+    const value = input !== null && usesHours(key) ? input / 60 : input;
+    setError(false);
     setDraft((previous) => {
-      const next: LifestylePatch = { ...(previous.date === date ? previous.fields : {}) };
-      for (const k of reusable) next[k] = from[k];
-      return { date, fields: next };
+      const fields: LifestylePatch = {
+        ...(previous.date === date ? previous.fields : {}),
+      };
+      // Returning to the original value should not overwrite a later external edit.
+      if (value === stored[key]) delete fields[key];
+      else fields[key] = value;
+      return { date, fields };
     });
-    setReused(true);
   };
 
   const save = async () => {
-    if (!log) return;
+    if (!q.isSuccess || saving || !dirty) return;
     setSaving(true);
     setError(false);
     try {
-      await lifestyleRepo.upsert({ localDate: date, ...edits, updatedAtUtc: new Date().toISOString(), isDemo: false });
+      await lifestyleRepo.upsert({
+        localDate: date,
+        ...edits,
+        updatedAtUtc: new Date().toISOString(),
+        isDemo: false,
+      });
       reviewActivityChanged();
       await qc.invalidateQueries();
       router.back();
@@ -122,112 +112,71 @@ function LifestyleScreenContent() {
   return (
     <Screen
       title={t('lifestyle.title')}
+      kicker={formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}
       accessory={
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()}
-          hitSlop={space.sm}
-          style={{ minWidth: minTarget, minHeight: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Text variant="label" tone="secondary">
-            {t('common.close')}
-          </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          accessibilityState={{ disabled: saving }}
+          disabled={saving}
+          onPress={() => router.back()}
+          style={{
+            minWidth: minTarget,
+            minHeight: minTarget,
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+          }}
+        >
+          <Text variant="label" tone="secondary">{t('common.close')}</Text>
         </Pressable>
       }
     >
-      <Text variant="bodySm" tone="secondary">
-        {t('lifestyle.subtitle')}
-      </Text>
-      {q.isLoading || !log ? (
-        q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : <LoadingState />
+      {q.isError ? (
+        <ErrorState onRetry={() => void q.refetch()} />
+      ) : !q.isSuccess ? (
+        <LoadingState />
       ) : (
-        <View style={{ marginTop: space.lg }}>
-          {reusable.length > 0 && !reused ? (
-            <Button kind="secondary" label={t('lifestyle.reuseYesterday')} accessibilityHint={t('lifestyle.reuseHint')} onPress={reuse} />
-          ) : null}
-          {reused ? (
-            <Text variant="bodySm" tone="secondary" accessibilityLiveRegion="polite">
-              {t('lifestyle.reusedNote')}
-            </Text>
-          ) : null}
-          {visible.map(({ key, spec }, i) => (
-            <View key={key}>
-              {i > 0 ? <Divider /> : null}
-              {key === selected?.variable ? (
-                <Text variant="label" tone="accent">
-                  {t(pinned ? 'research.priority' : 'research.suggestedPriority')}
-                </Text>
-              ) : null}
-              <View style={{ paddingVertical: space.md, gap: space.sm }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Text variant="body" style={{ flexShrink: 1 }}>{t(LIFESTYLE_LABEL[key])}</Text>
-                  {log[key] !== null ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${t('lifestyle.clear')} ${t(LIFESTYLE_LABEL[key])}`} onPress={() => set(key, null)}
-                      style={{ minWidth: minTarget, minHeight: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
-                      <Text variant="caption" tone="tertiary">
-                        {t('lifestyle.clear')}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                {spec.kind === 'number' ? (
-                  <Stepper
-                    label={t(LIFESTYLE_LABEL[key])}
-                    value={log[key]}
-                    onChange={(v) => set(key, v)}
-                    step={spec.step}
-                    min={spec.min}
-                    max={spec.max}
-                    initial={spec.initial}
-                    emptyLabel={t('common.notRecorded')}
-                    format={(v) =>
-                      spec.displayHours
-                        ? `${Math.floor(v / 60)} ${t('lifestyle.hoursUnit')} ${v % 60 ? `${v % 60} ${t('lifestyle.minutesUnit')}` : ''}`.trim()
-                        : `${v} ${unitLabel(spec.unit)}`
-                    }
-                  />
-                ) : (
-                  <RatingRow
-                    label={t(LIFESTYLE_LABEL[key])}
-                    value={log[key]}
-                    onRate={(v) => set(key, v)}
-                    scale={spec.scale}
-                    showLabel={false}
-                  />
-                )}
+        <View>
+          {DAILY_LOG_KEYS.map((key) => {
+            const raw = log[key];
+            const value = raw !== null && usesHours(key) ? raw * 60 : raw;
+            return (
+              <View key={key}>
+                {key === 'sleepHours' ? (
+                  <View style={{ paddingVertical: space.sm }}>
+                    <Divider />
+                  </View>
+                ) : null}
+                <Scrubber
+                  {...controlFor(key)}
+                  label={t(LIFESTYLE_LABEL[key])}
+                  value={value}
+                  disabled={saving}
+                  onChange={(next) => edit(key, next)}
+                />
               </View>
-            </View>
-          ))}
-          {hiddenCount > 0 ? (
-            <MoreRow label={t('lifestyle.more', { n: hiddenCount })} onPress={() => setShowMore(true)} />
-          ) : showMore ? (
-            <Text variant="caption" tone="tertiary" style={{ paddingVertical: space.sm }}>
-              {t('lifestyle.moodOnToday')}
-            </Text>
-          ) : null}
+            );
+          })}
           {error ? (
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginBottom: space.sm }}>
+            <Text
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              variant="bodySm"
+              tone="warning"
+              style={{ marginTop: space.md }}
+            >
               {t('common.errorBody')}
             </Text>
           ) : null}
-          <Button label={t('common.save')} onPress={() => void save()} loading={saving} style={{ marginTop: space.md }} />
+          <Button
+            label={error ? t('common.retry') : t('common.save')}
+            onPress={() => void save()}
+            disabled={!dirty}
+            loading={saving}
+            style={{ marginTop: space.lg }}
+          />
         </View>
       )}
     </Screen>
-  );
-}
-
-function MoreRow({ label, onPress }: { label: string; onPress: () => void }): ReactNode {
-  return (
-    <>
-      <Divider />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={onPress}
-        style={{ minHeight: 48, justifyContent: 'center', paddingVertical: space.sm }}
-      >
-        <Text variant="label" tone="accent">
-          {label}
-        </Text>
-      </Pressable>
-    </>
   );
 }
