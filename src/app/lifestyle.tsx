@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 
 import {
   Button,
-  Divider,
   ErrorState,
   LoadingState,
   Screen,
@@ -142,11 +141,8 @@ function LifestyleScreenContent() {
             const value = raw !== null && usesHours(key) ? raw * 60 : raw;
             return (
               <View key={key}>
-                {key === 'sleepHours' ? (
-                  <View style={{ paddingVertical: space.sm }}>
-                    <Divider />
-                  </View>
-                ) : null}
+                {/* Space, not a rule, separates the ratings from the durations. */}
+                {key === 'sleepHours' ? <View style={{ height: space.lg }} /> : null}
                 <Scrubber
                   {...controlFor(key)}
                   label={t(LIFESTYLE_LABEL[key])}

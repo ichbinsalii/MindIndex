@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Daily log sliders are soft capsules with a white handle instead of thin lines; long duration
+  ranges mark every two hours; the label, slider and endpoints sit together and fields are
+  separated by space.
+
 - Calmer screens: slider points are small and only shown on the part you have not chosen;
   the baseline progress is one thin bar instead of eight rings; the index ruler keeps three ticks;
   sections are separated by space instead of lines; the tab bar has no active underline.
