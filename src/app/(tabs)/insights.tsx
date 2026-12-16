@@ -16,15 +16,17 @@ import { t } from '@/i18n';
 
 export default function Insights() {
   const params = useLocalSearchParams<{ view?: string }>();
-  const [chosen, setChosen] = useState<{ param: string | undefined; view: InsightsView } | null>(null);
-  // A link with ?view=guide opens the Guide; a later tap on the switch wins until the link changes.
-  const view: InsightsView = chosen && chosen.param === params.view
-    ? chosen.view
-    : params.view === 'guide' ? 'guide' : 'insights';
+  const linked: InsightsView = params.view === 'guide' ? 'guide' : 'insights';
+  // The route parameter decides; the switch writes it back, so a later Guide link always wins.
+  const [chosen, setChosen] = useState<{ param: InsightsView; view: InsightsView } | null>(null);
+  const view: InsightsView = chosen && chosen.param === linked ? chosen.view : linked;
   const header = (
     <InsightsSwitch
       value={view}
-      onChange={(next) => setChosen({ param: params.view, view: next })}
+      onChange={(next) => {
+        setChosen({ param: next, view: next });
+        router.setParams({ view: next });
+      }}
       accessory={<DemoBadge />}
     />
   );

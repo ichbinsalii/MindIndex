@@ -14,7 +14,11 @@ const initialAssoc: AssociationSummary = {
   minPairs: 14, pairedDays: 31,
 };
 let mockAssoc: AssociationSummary = initialAssoc;
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }));
+const mockParams: { view?: string } = {};
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), setParams: jest.fn((p: { view?: string }) => Object.assign(mockParams, p)) },
+  useLocalSearchParams: () => mockParams,
+}));
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -33,6 +37,7 @@ jest.mock('@/services/database/repositories', () => ({
 }));
 
 beforeEach(() => {
+  delete mockParams.view;
   setLanguage('tr');
   mockDemo = false;
   jest.clearAllMocks();

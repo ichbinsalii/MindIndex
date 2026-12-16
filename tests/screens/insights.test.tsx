@@ -19,7 +19,11 @@ let mockLogs: LifestyleLog[];
 let mockSummary: AssociationSummary | undefined;
 let mockError: boolean;
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }));
+const mockParams: { view?: string } = {};
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), setParams: jest.fn((p: { view?: string }) => Object.assign(mockParams, p)) },
+  useLocalSearchParams: () => mockParams,
+}));
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -54,6 +58,7 @@ function result(extended: ExtendedAnalysis): AssociationSummary {
 }
 
 beforeEach(() => {
+  delete mockParams.view;
   jest.clearAllMocks();
   setLanguage('en');
   mockDemo = false;
@@ -318,6 +323,25 @@ it('switches between Insights and the Guide at the top of the tab', async () => 
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[domain]', params: { domain: 'working_memory' } });
   await fireEvent.press(screen.getByRole('tab', { name: t('insights.title') }));
   expect(screen.getByText(t('insights.method'))).toBeTruthy();
+});
+
+it('lets a later Guide link win over an earlier manual switch', async () => {
+  mockParams.view = 'guide';
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const tree = () => (
+    <QueryClientProvider client={client}>
+      <Insights />
+    </QueryClientProvider>
+  );
+  const page = await render(tree());
+  expect(screen.getByText(t('guide.byTask'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: t('insights.title') }));
+  expect(router.setParams).toHaveBeenCalledWith({ view: 'insights' });
+  expect(screen.queryByText(t('guide.byTask'))).toBeNull();
+  // Assess links to the Guide again.
+  mockParams.view = 'guide';
+  await page.rerender(tree());
+  expect(screen.getByText(t('guide.byTask'))).toBeTruthy();
 });
 
 it('shows a tested but inconclusive comparison without inventing evidence', async () => {

@@ -223,7 +223,10 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
             quitRequested={confirmQuit}
           />
         ) : stage === 'summary' && tally ? (
-          <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+          <ScrollView
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.sm, paddingVertical: space.lg }}
+            accessibilityLiveRegion="polite"
+          >
             <Text variant="label" tone="secondary">{t(`tasks.${taskId}.name`)}</Text>
             <Text variant="statement" accessibilityRole="header">
               {t('tasks.nbackTally.hits', { hits: tally.hits, targets: tally.targets })}
@@ -238,7 +241,7 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
               label={taskIdx + 1 < order.length ? t('tasks.nbackTally.next') : t('tasks.nbackTally.results')}
               onPress={advance}
             />
-          </View>
+          </ScrollView>
         ) : stage === 'interrupted' ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
             <Text variant="title" accessibilityRole="header">{t('tasks.paused')}</Text>

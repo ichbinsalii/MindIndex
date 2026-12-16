@@ -67,7 +67,9 @@ export function HourRuler({ label, value, max, min = 0, step, rest, format, onCh
   const minIndex = Math.min(count - 1, Math.max(0, Math.ceil(min / step - 1e-9)));
   const allowed = (index: number) => Math.max(minIndex, Math.min(count - 1, index));
   const snapped = (minutes: number) => Math.max(0, Math.min(count - 1, Math.round(minutes / step)));
-  const shown = value === null ? allowed(snapped(rest)) : snapped(value);
+  // Stored values outside today's limits keep their text; the strip rests at the nearest limit.
+  const inRange = value !== null && value >= min && value <= max;
+  const shown = allowed(snapped(value ?? rest));
 
   // Timers read the latest props, never the ones from the render that started them.
   const latest = useRef({ value, disabled, onChange, minIndex });
@@ -186,7 +188,7 @@ export function HourRuler({ label, value, max, min = 0, step, rest, format, onCh
       accessibilityLabel={label}
       accessibilityHint={t('lifestyle.rulerHint')}
       accessibilityState={{ disabled }}
-      accessibilityValue={{ min, max, ...(value === null ? {} : { now: value }), text: displayText }}
+      accessibilityValue={{ min, max, ...(inRange ? { now: value } : {}), text: displayText }}
       accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === 'increment') adjust(1);
@@ -227,7 +229,7 @@ export function HourRuler({ label, value, max, min = 0, step, rest, format, onCh
         >
           {Array.from({ length: count }, (_, index) => {
             const hour = index % perHour === 0;
-            const current = value !== null && index === snapped(value);
+            const current = inRange && index === snapped(value);
             const below = index < minIndex;
             return (
               // Every step is a full-height tap target; numerals mark the hours.

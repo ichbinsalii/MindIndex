@@ -265,6 +265,18 @@ it('keeps short-form video within screen time in both directions', async () => {
   expect(row('Total screen time').props.accessibilityLabel).toBe('Total screen time. 1 h');
 });
 
+it('keeps a stored duration outside today’s limits as it is', async () => {
+  jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), screenTimeMin: 30, shortVideoMin: 60 });
+  await mount();
+  await screen.findByText('30 min');
+  await open('Total screen time');
+  const value = field('Total screen time').props.accessibilityValue;
+  expect(value).toMatchObject({ min: 60, text: '30 min' });
+  expect(value.now).toBeUndefined();
+  expect(row('Total screen time').props.accessibilityLabel).toBe('Total screen time. 30 min');
+  expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState.disabled).toBe(true);
+});
+
 it('limits sleep by the longest waking-hour duration', async () => {
   jest.mocked(lifestyleRepo.get).mockResolvedValue({ ...emptyLog(today, 'old'), screenTimeMin: 13 * 60 });
   await mount();
