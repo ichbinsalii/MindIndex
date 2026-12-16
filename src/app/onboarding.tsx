@@ -124,7 +124,7 @@ function OnboardingContent() {
                     >
                       {on ? <Check size={15} color={color.onAccent} strokeWidth={3} /> : null}
                     </View>
-                    <Text variant="body" tone={on ? 'secondary' : 'primary'} style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
+                    <Text variant="body" tone="primary" style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
                   </Pressable>
                 </View>
               );

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New colours: petrol accent and brand dot; calmer neutral tags; each task chart has its own colour and
+  marker; the usual range is neutral grey-blue; delete-all is neutral until the final confirmation.
+  Daily log ratings are 0–10 with a dotted slider; Today shows a log card until you log your day.
+
 - Updated light and dark controls with a petrol accent, clearer outlines,
   keyboard focus rings and readable pressed and disabled states. Demo labels
   have their own colour. Evidence and association labels use neutral colours.

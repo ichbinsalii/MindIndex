@@ -112,6 +112,15 @@ Overnight branch merged into main (98d792e). Branch `ui/declutter`: Codex audit 
 agreed plan (docs/UI_DECLUTTER_PLAN.md), three slices applied and verified (545 tests, lint, knip clean,
 web-checked). Not yet checked in Turkish / large text on a device.
 
+## Session 2026-12-16 (afternoon) — daily log redesign + colours (Claude Code with Codex)
+
+0–10 daily log (5 slices: storage v7, analysis score-1.6.0, slider log screen, Today card, history/PDF);
+slider with dots and smooth drag; Turkish large-text fixes (segmented, wake-time row); colour system
+(docs/COLOR_PLAN.md, 2 slices): petrol accent, neutral info/demo, warning only technical, destructive
+only on final confirms, categorical chart colours + markers, pinned stimulus colours, regenerated brand
+assets. Simulator-checked in light and dark, fresh install + onboarding + log card flow. 942 tests.
+Note: simulator app data was reset during the splash check (reinstall).
+
 ## Next up
 000. After the overnight run (2026-12-16): owner reviews the branch and decides (see the morning
    report in docs/agents/OVERNIGHT_RUN.md): habits step removal, restore in demo mode, q values on
