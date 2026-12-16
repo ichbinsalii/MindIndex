@@ -70,8 +70,9 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
           height: minTarget,
           borderRadius: radius.pill,
           borderWidth: 1,
-          borderColor: disabled ? color.disabledOutline : color.outline,
-          backgroundColor: disabled ? color.disabledBg : pressed ? color.surfaceAlt : 'transparent',
+          // Disabled must look quieter than enabled, never filled (a filled disc read as active).
+          borderColor: disabled ? color.hairline : color.outline,
+          backgroundColor: pressed && !disabled ? color.surfaceAlt : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         })}

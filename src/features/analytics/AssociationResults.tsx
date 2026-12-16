@@ -99,15 +99,17 @@ export function AssociationResults({ summary, pin }: Props) {
   return (
     <Section>
       <Disclosure title={title}>
+        {/* The limitation comes first, so it is read before the findings, not after a long list. */}
+        {reportable.length ? (
+          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
+        ) : null}
         {reportable.map((row, index) => (
           <View key={resultKey(row)}>
             {index > 0 ? <Divider /> : null}
             <Result row={row} />
           </View>
         ))}
-        {reportable.length ? (
-          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
-        ) : tested ? (
+        {!reportable.length && tested ? (
           <Text variant="bodySm" tone="secondary">{t('insights.noneFound')}</Text>
         ) : null}
 
