@@ -31,7 +31,10 @@ export default function Profile() {
   const qc = useQueryClient();
   const prefs = usePreferences();
   const [confirm, setConfirm] = useState<null | 'delete' | 'recalibrate'>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{
+    message: string;
+    tone: 'info' | 'warning';
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<void>, done?: string) => {
     setBusy(true);
@@ -39,9 +42,13 @@ export default function Profile() {
     try {
       await fn();
       await qc.invalidateQueries();
-      if (done) setStatus(done);
+      if (done) setStatus({ message: done, tone: 'info' });
     } catch (e) {
-      setStatus(e instanceof NothingToReportError ? t('report.noData') : t('common.errorBody'));
+      setStatus(
+        e instanceof NothingToReportError
+          ? { message: t('report.noData'), tone: 'info' }
+          : { message: t('common.errorBody'), tone: 'warning' },
+      );
     } finally {
       setBusy(false);
     }
@@ -60,8 +67,13 @@ export default function Profile() {
         {t('profile.guest')}
       </Text>
       {status ? (
-        <Text variant="bodySm" tone="signal" accessibilityLiveRegion="polite" style={{ marginTop: space.sm }}>
-          {status}
+        <Text
+          variant="bodySm"
+          tone={status.tone}
+          accessibilityLiveRegion={status.tone === 'warning' ? 'assertive' : 'polite'}
+          style={{ marginTop: space.sm }}
+        >
+          {status.message}
         </Text>
       ) : null}
 
@@ -134,7 +146,6 @@ export default function Profile() {
         <Row
           label={t('profile.deleteAll')}
 
-          tone="warning"
           onPress={busy ? undefined : () => setConfirm('delete')}
         />
       </Section>

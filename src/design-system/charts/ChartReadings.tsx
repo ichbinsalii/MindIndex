@@ -1,5 +1,7 @@
 import { useState, type PropsWithChildren } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { FocusPressable as Pressable } from '../primitives/Focus';
+import { useTheme } from '../themes/ThemeProvider';
 
 import { formatDate, t } from '@/i18n';
 import { Divider } from '../primitives/Divider';
@@ -20,6 +22,7 @@ const pageSize = 7;
 
 /** A touch-independent alternative. Bound the mounted rows even for an all-time chart. */
 export function ChartReadings({ points, formatValue, label, markers, band, children }: PropsWithChildren<Props>) {
+  const { color } = useTheme();
   const [list, setList] = useState(false);
   const [page, setPage] = useState(0);
   if (!points.length) return children;
@@ -35,9 +38,15 @@ export function ChartReadings({ points, formatValue, label, markers, band, child
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={press}
-      style={({ pressed }) => ({ minHeight: minTarget, maxWidth: '100%', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({
+        minHeight: minTarget,
+        minWidth: minTarget,
+        maxWidth: '100%',
+        justifyContent: 'center',
+        backgroundColor: pressed && !disabled ? color.accentSoft : 'transparent',
+      })}
     >
-      <Text variant="label" tone={disabled ? 'tertiary' : 'accent'}>{title}</Text>
+      <Text variant="label" tone={disabled ? 'disabled' : 'accent'}>{title}</Text>
     </Pressable>
   );
   return (
@@ -57,7 +66,7 @@ export function ChartReadings({ points, formatValue, label, markers, band, child
                 {action(t('chartText.older'), () => setPage(current + 1), current === lastPage)}
                 {action(t('chartText.newer'), () => setPage(current - 1), current === 0)}
               </View>
-              <Text variant="label" accessibilityLiveRegion="polite">
+              <Text variant="label" tone="secondary" accessibilityLiveRegion="polite">
                 {t('chartText.dates', { first: date(rows[0]!.date), last: date(rows.at(-1)!.date) })}
               </Text>
             </>

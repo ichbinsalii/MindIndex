@@ -26,7 +26,9 @@ export function LoadingState({ label = t('common.loading') }: { label?: string }
 export function ErrorState({ onRetry, body = t('common.errorBody') }: { onRetry?: () => void; body?: string }) {
   return (
     <View style={{ paddingVertical: space.xl, gap: space.sm }}>
-      <Text variant="heading">{t('common.errorTitle')}</Text>
+      <Text variant="heading" tone="warning" accessibilityRole="alert">
+        {t('common.errorTitle')}
+      </Text>
       <Text variant="bodySm" tone="secondary">
         {body}
       </Text>

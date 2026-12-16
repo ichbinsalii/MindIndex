@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import { FocusPressable as Pressable, useFocusRing } from '@/design-system/primitives/Focus';
 
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
@@ -31,6 +32,7 @@ function NewExperimentContent() {
   const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
   const [duration, setDuration] = useState<ExperimentDuration>(14);
   const [ifThen, setIfThen] = useState('');
+  const planFocus = useFocusRing();
   const [setupDone, setSetupDone] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -114,7 +116,11 @@ function NewExperimentContent() {
                     }
                     setKind(tpl.kind);
                   }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget + 8, paddingVertical: space.sm }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+                    minHeight: touchTarget + 8, paddingVertical: space.sm,
+                    backgroundColor: pressed ? color.surfaceAlt : 'transparent',
+                  })}
                 >
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="body">{t(`experiments.kinds.${tpl.kind}.title`)}</Text>
@@ -159,6 +165,9 @@ function NewExperimentContent() {
                 onChangeText={setIfThen}
                 placeholder={t(`experiments.kinds.${kind}.ifThen`)}
                 placeholderTextColor={color.textTertiary}
+                selectionColor={color.accent}
+                onFocus={planFocus.onFocus}
+                onBlur={planFocus.onBlur}
                 multiline
                 maxLength={MAX_PLAN_LENGTH}
                 style={[
@@ -167,12 +176,14 @@ function NewExperimentContent() {
                     color: color.text,
                     minHeight: touchTarget,
                     borderWidth: 1,
-                    borderColor: color.outline,
+                    borderColor: planFocus.focusStyle ? color.focusRing : color.outline,
+                    backgroundColor: color.surface,
                     borderRadius: radius.md,
                     paddingHorizontal: space.md,
                     paddingVertical: space.sm,
                     textAlignVertical: 'top',
                   },
+                  planFocus.focusStyle,
                 ]}
               />
               <View style={{ flexDirection: 'row', gap: space.md }}>

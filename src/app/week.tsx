@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { addDays, localDateToDayNumber, weekOverWeek } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
@@ -124,18 +125,18 @@ export default function WeekScreen() {
       disabled={!enabled}
       onPress={() => go(dir * 7)}
       hitSlop={8}
-      style={{
+      style={({ pressed }) => ({
         width: touchTarget,
         height: touchTarget,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: enabled ? 1 : 0.3,
-      }}
+        backgroundColor: enabled && pressed ? color.surfaceAlt : 'transparent',
+      })}
     >
       {dir < 0 ? (
-        <ChevronLeft size={22} color={color.text} />
+        <ChevronLeft size={22} color={enabled ? color.text : color.disabledFg} />
       ) : (
-        <ChevronRight size={22} color={color.text} />
+        <ChevronRight size={22} color={enabled ? color.text : color.disabledFg} />
       )}
     </Pressable>
   );
@@ -168,7 +169,7 @@ export default function WeekScreen() {
         {nav(-1, true)}
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text variant="subheading">{label}</Text>
-          <Text variant="caption" tone="tertiary">
+          <Text variant="caption" tone="secondary">
             {`${formatDate(s.weekStart)} – ${formatDate(s.weekEnd)}`}
           </Text>
         </View>
@@ -222,7 +223,7 @@ export default function WeekScreen() {
                       <Text variant="figureSm">
                         {formatNumber(s.compositeMedian)}
                       </Text>
-                      <Text variant="caption" tone="tertiary">
+                      <Text variant="caption" tone={s.previousCompositeMedian !== null ? 'primary' : 'secondary'}>
                         {s.previousCompositeMedian !== null
                           ? `${t('week.typical')} · ${t('week.typicalPrev', {
                               n: s.previousCompositeMedian,
@@ -238,7 +239,7 @@ export default function WeekScreen() {
                       </Text>
                     </>
                   ) : (
-                    <Text variant="bodySm" tone="secondary">
+                    <Text variant="bodySm" tone="tertiary">
                       {t('week.noIndex')}
                     </Text>
                   )}
@@ -262,13 +263,13 @@ export default function WeekScreen() {
                         <Text variant="body">
                           {t(`domains.${d.domain}`)}
                         </Text>
-                        <Text variant="bodySm" tone="secondary">
+                        <Text variant="bodySm" tone={d.band ? 'primary' : 'tertiary'}>
                           {d.band
                             ? t(`today.bands.${d.band}`)
                             : t('week.noDays')}
                         </Text>
                       </View>
-                      <Text variant="metricSm" tone="tertiary">
+                      <Text variant="metricSm" tone="secondary">
                         {t('week.domainDays', { n: d.days })}
                       </Text>
                     </View>
@@ -288,7 +289,7 @@ export default function WeekScreen() {
               }}
             >
               <Text variant="body">{t('week.checkIns')}</Text>
-              <Text variant="metric">{`${s.checkInDays} / 7`}</Text>
+              <Text variant="metric" tone="secondary">{`${s.checkInDays} / 7`}</Text>
             </View>
             <Divider />
             <View
@@ -300,10 +301,10 @@ export default function WeekScreen() {
               }}
             >
               <Text variant="body">{t('week.logged')}</Text>
-              <Text variant="metric">{`${s.loggedDays} / 7`}</Text>
+              <Text variant="metric" tone="secondary">{`${s.loggedDays} / 7`}</Text>
             </View>
             {s.unscoredRuns > 0 ? (
-              <Text variant="caption" tone="tertiary">
+              <Text variant="caption" tone="secondary">
                 {t('week.unscored', { n: s.unscoredRuns })}
               </Text>
             ) : null}

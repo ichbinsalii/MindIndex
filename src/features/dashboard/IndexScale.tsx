@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { COMPOSITE_MAX, COMPOSITE_MIN } from '@/core/scoring-engine';
-import { Text, space, useTheme } from '@/design-system';
+import { Text, progressColor, space, useTheme } from '@/design-system';
 import { tPlural } from '@/i18n';
 
 /**
@@ -15,7 +15,18 @@ export function IndexScale({ value }: { value: number }) {
   return (
     <View aria-hidden style={{ marginTop: space.md }}>
       <View style={{ height: 36, justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', left: pos(90), width: '25%', height: 30, backgroundColor: color.band }} />
+        <View
+          style={{
+            position: 'absolute',
+            left: pos(90),
+            width: '25%',
+            height: 30,
+            backgroundColor: color.band,
+            borderLeftWidth: 1,
+            borderRightWidth: 1,
+            borderColor: color.bandEdge,
+          }}
+        />
         {Array.from({ length: 41 }, (_, i) => {
           const v = COMPOSITE_MIN + i * (COMPOSITE_MAX - COMPOSITE_MIN) / 40;
           const major = i % 5 === 0;
@@ -25,8 +36,8 @@ export function IndexScale({ value }: { value: number }) {
           );
         })}
         <View style={{ position: 'absolute', alignItems: 'center', left: pos(value), marginLeft: -4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.accent }} />
-          <View style={{ width: 2, height: 29, backgroundColor: color.accent }} />
+          <View testID="index-marker-dot" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.chartComposite }} />
+          <View testID="index-marker-line" style={{ width: 2, height: 29, backgroundColor: color.chartComposite }} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
@@ -49,11 +60,14 @@ export function CalibrationTally({ done, required }: { done: number; required: n
       {Array.from({ length: required }, (_, i) => (
         <View key={i} style={{ flex: i === required - 1 ? undefined : 1, flexDirection: 'row', alignItems: 'center' }}>
           <View style={{
-            width: 13, height: 13, borderRadius: 7, borderWidth: 1.5,
-            borderColor: i <= done ? color.accent : color.textTertiary,
-            backgroundColor: i < done ? color.accent : color.bg,
+            width: 13, height: 13, borderRadius: 7,
+            borderWidth: i === done ? 2.5 : 1.5,
+            borderColor: progressColor(color, i, done),
+            backgroundColor: i < done ? color.progressComplete : color.progressEmpty,
           }} />
-          {i < required - 1 ? <View style={{ height: 1, flex: 1, backgroundColor: i < done ? color.accent : color.outline }} /> : null}
+          {i < required - 1 ? (
+            <View style={{ height: 1, flex: 1, backgroundColor: i < done ? color.progressComplete : color.progressPending }} />
+          ) : null}
         </View>
       ))}
     </View>

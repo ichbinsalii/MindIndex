@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Section, Text, space, useTheme } from '@/design-system';
+import { Section, Text, progressColor, space, useTheme } from '@/design-system';
 import { t } from '@/i18n';
 
 import type { DataProgress } from './checkin';
@@ -28,7 +28,16 @@ export function DataProgressCard({ progress }: { progress: DataProgress }) {
           {Array.from({ length: progress.target }, (_, i) => (
             <View
               key={i}
-              style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < progress.done ? color.accent : color.hairline }}
+              style={{
+                flex: 1,
+                height: 4,
+                borderRadius: 2,
+                borderWidth: i === progress.done ? 1 : 0,
+                borderColor: progressColor(color, i, progress.done),
+                backgroundColor: i === progress.done
+                  ? color.progressEmpty
+                  : progressColor(color, i, progress.done),
+              }}
             />
           ))}
         </View>

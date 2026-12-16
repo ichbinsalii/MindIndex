@@ -64,7 +64,7 @@ function ResultContent() {
   if (!q.data.length) {
     return (
       <Screen title={t('result.title')}>
-        <Text variant="body" tone="secondary">{t('result.unavailable')}</Text>
+        <Text variant="body" tone="tertiary">{t('result.unavailable')}</Text>
         <Button label={t('common.close')} onPress={close} style={{ marginTop: space.lg }} />
       </Screen>
     );
@@ -105,7 +105,7 @@ function ResultContent() {
               <View style={{ paddingVertical: space.md, gap: space.xxs }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm }}>
                   <Text variant="body">{t(`domains.${task.domain}`)}</Text>
-                  <Text variant="metric" tone={scored ? 'primary' : 'tertiary'}>
+                  <Text variant="metric" tone={scored && v !== undefined ? 'primary' : 'tertiary'}>
                     {scored && v !== undefined ? formatTaskValue(s.assessmentId, v) : t('result.invalidTask')}
                   </Text>
                 </View>
@@ -121,7 +121,7 @@ function ResultContent() {
                     {t(`result.invalidReason.${reasonKey}`)}
                   </Text>
                 )}
-                {s.quality === 'limited' ? <Tag label={t('quality.limited')} /> : null}
+                {s.quality === 'limited' ? <Tag label={t('quality.limited')} tone="info" /> : null}
                 {isTodaysScored && task.todayTimeOfDay?.status === 'ok' && task.todayTimeOfDay.unusual ? (
                   <Text variant="caption" tone="tertiary">
                     {t('timeOfDay.unusual')}

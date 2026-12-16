@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BrandMark } from '@/components/BrandMark';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
@@ -93,7 +93,7 @@ export default function Today() {
           <>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <Text variant="label" tone="secondary">{t('brand.name')}</Text>
-              <Text variant="metricSm" tone="accent" aria-hidden>
+              <Text variant="metricSm" aria-hidden>
                 {t('today.calibrationDays', { done: a.calibrationDone, total: a.calibrationRequired })}
               </Text>
             </View>
@@ -115,7 +115,7 @@ export default function Today() {
             >
               {composite.index}
             </Text>
-            <Text variant="subheading">
+            <Text variant="subheading" tone="secondary">
               {t(`today.bands.${composite.zMean >= 1 ? 'above_usual' : composite.zMean <= -1 ? 'below_usual' : 'within_usual'}`)}
             </Text>
             <IndexScale value={composite.index} />
@@ -168,8 +168,9 @@ export default function Today() {
             style={{
               marginTop: space.md,
               padding: space.md,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: color.hairline,
+              backgroundColor: color.bg,
+              borderWidth: 1,
+              borderColor: color.outline,
               borderRadius: radius.lg,
               gap: space.xs,
             }}

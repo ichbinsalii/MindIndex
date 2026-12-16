@@ -2,13 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ArrowRight, Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEFAULT_BASELINE_CONFIG } from '@/core/scoring-engine';
 import { BrandMark, Imprint } from '@/components/BrandMark';
-import { Button, Divider, Text, fontFamily, gutter, minTarget, radius, space, useTheme } from '@/design-system';
+import { Button, Divider, Text, fontFamily, gutter, minTarget, progressColor, radius, space, useTheme } from '@/design-system';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 
 import { GOALS, suggestedQuestion } from '@/features/research/questions';
@@ -104,7 +105,10 @@ function OnboardingContent() {
                     accessibilityLabel={t(`onboarding.goals.${g}`)}
                     accessibilityState={{ checked: on }}
                     onPress={() => setGoals((cur) => (on ? cur.filter((x) => x !== g) : [...cur, g]))}
-                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, gap: space.sm }}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row', alignItems: 'center', minHeight: 54, gap: space.sm,
+                      backgroundColor: pressed ? color.surfaceAlt : 'transparent',
+                    })}
                   >
                     <View
                       style={{
@@ -112,7 +116,7 @@ function OnboardingContent() {
                         height: 22,
                         borderRadius: radius.sm,
                         borderWidth: on ? 0 : 1.5,
-                        borderColor: color.outline,
+                        borderColor: on ? color.accent : color.outline,
                         backgroundColor: on ? color.accent : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -120,7 +124,7 @@ function OnboardingContent() {
                     >
                       {on ? <Check size={15} color={color.onAccent} strokeWidth={3} /> : null}
                     </View>
-                    <Text variant="body" style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
+                    <Text variant="body" tone="primary" style={{ flex: 1 }}>{t(`onboarding.goals.${g}`)}</Text>
                   </Pressable>
                 </View>
               );
@@ -177,14 +181,17 @@ function OnboardingContent() {
           {Array.from({ length: STEPS }, (_, i) => (
             <View
               key={i}
-              style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: i <= step ? color.accent : color.hairline }}
+              style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: progressColor(color, i, step) }}
             />
           ))}
         </View>
         {step > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => setStep((s) => s - 1)}
-            style={{ minHeight: minTarget, minWidth: minTarget, alignItems: 'flex-end', justifyContent: 'center' }}>
-            <Text variant="label" tone="secondary">
+            style={({ pressed }) => ({
+              minHeight: minTarget, minWidth: minTarget, alignItems: 'flex-end', justifyContent: 'center',
+              backgroundColor: pressed ? color.accentSoft : 'transparent',
+            })}>
+            <Text variant="label" tone="accent">
               {t('common.back')}
             </Text>
           </Pressable>
@@ -269,8 +276,8 @@ function PairedTraces() {
   );
   return (
     <View style={{ marginTop: space.xl, gap: space.sm }} aria-hidden>
-      <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.textTertiary, i))}</View>
-      <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.signal, i))}</View>
+      <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.chartLifestyle, i))}</View>
+      <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.chartComposite, i))}</View>
     </View>
   );
 }
@@ -288,7 +295,9 @@ function CalibrationTally() {
             width: 4,
             height: 28,
             borderRadius: 2,
-            backgroundColor: i === 0 ? color.accent : color.hairline,
+            borderWidth: i === 0 ? 1 : 0,
+            borderColor: progressColor(color, i, 0),
+            backgroundColor: i === 0 ? color.progressEmpty : color.progressPending,
           }}
         />
       ))}

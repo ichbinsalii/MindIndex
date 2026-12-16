@@ -1,5 +1,17 @@
 # PROGRESS
 
+## Colour redesign — Slice 1 (2026-12-16)
+
+- 🟡 Semantic palettes, explicit control states, focus treatment, neutral
+  informational labels, demo labels and destructive confirmation styling.
+- 🟡 Assessment colours isolated from shared UI tokens. Contrast and stimulus
+  regression tests added. No scoring, timing or assessment geometry changes.
+- Verify with `npm run check`, lint and light/dark visual checks before marking
+  complete. Check native switch tinting and keyboard focus separately.
+- Next up for colour work: slice 2 in docs/COLOR_PLAN.md. Wire charts and
+  marker shapes, index scale, calibration and feature screens, then regenerate
+  brand assets and update PDF colours.
+
 ## Daily log redesign — Slice 4 (2026-12-16)
 
 - 🟡 Today uses the eight daily fields to choose between the outlined log prompt and an edit
@@ -99,6 +111,15 @@ Most code written by Codex (read-only) and applied/verified by Claude. 524 tests
 Overnight branch merged into main (98d792e). Branch `ui/declutter`: Codex audit (docs/ui/UI_AUDIT_CODEX.md),
 agreed plan (docs/UI_DECLUTTER_PLAN.md), three slices applied and verified (545 tests, lint, knip clean,
 web-checked). Not yet checked in Turkish / large text on a device.
+
+## Session 2026-12-16 (afternoon) — daily log redesign + colours (Claude Code with Codex)
+
+0–10 daily log (5 slices: storage v7, analysis score-1.6.0, slider log screen, Today card, history/PDF);
+slider with dots and smooth drag; Turkish large-text fixes (segmented, wake-time row); colour system
+(docs/COLOR_PLAN.md, 2 slices): petrol accent, neutral info/demo, warning only technical, destructive
+only on final confirms, categorical chart colours + markers, pinned stimulus colours, regenerated brand
+assets. Simulator-checked in light and dark, fresh install + onboarding + log card flow. 942 tests.
+Note: simulator app data was reset during the splash check (reinstall).
 
 ## Next up
 000. After the overnight run (2026-12-16): owner reviews the branch and decides (see the morning

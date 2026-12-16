@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { Divider, Text, space, touchTarget, useTheme } from '@/design-system';
 import { t } from '@/i18n';
@@ -34,7 +35,11 @@ export function SetupChecklist({
               accessibilityLabel={label}
               disabled={disabled}
               onPress={() => onChange(on ? done.filter((x) => x !== id) : SETUP_STEP_IDS.filter((x) => x === id || done.includes(x)))}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget, paddingVertical: space.xs }}
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', gap: space.sm,
+                minHeight: touchTarget, paddingVertical: space.xs,
+                backgroundColor: pressed && !disabled ? color.surfaceAlt : 'transparent',
+              })}
             >
               <View
                 style={{
@@ -42,15 +47,15 @@ export function SetupChecklist({
                   height: 22,
                   borderRadius: 6,
                   borderWidth: 1.5,
-                  borderColor: on ? color.accent : color.outline,
-                  backgroundColor: on ? color.accent : 'transparent',
+                  borderColor: disabled ? color.disabledOutline : on ? color.accent : color.outline,
+                  backgroundColor: disabled ? color.disabledBg : on ? color.accent : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                {on ? <Check size={14} color={color.onAccent} strokeWidth={3} /> : null}
+                {on ? <Check size={14} color={disabled ? color.disabledFg : color.onAccent} strokeWidth={3} /> : null}
               </View>
-              <Text variant="body" tone={on ? 'secondary' : 'primary'} style={{ flex: 1 }}>
+              <Text variant="body" tone={disabled ? 'disabled' : on ? 'secondary' : 'primary'} style={{ flex: 1 }}>
                 {label}
               </Text>
             </Pressable>

@@ -7,7 +7,7 @@ import { gutter, space } from '../tokens/space';
 import { Button } from './Button';
 import { Text } from './Text';
 
-/** Bottom confirmation sheet for consequential actions. Destructive confirm is a quiet text button. */
+/** For irreversible actions, Cancel remains primary and confirmation is outlined. */
 export function ConfirmSheet({
   visible,
   title,
@@ -59,7 +59,7 @@ export function ConfirmSheet({
         {destructive ? (
           <>
             <Button label={cancelLabel} onPress={onCancel} />
-            <Button kind="secondary" label={confirmLabel} onPress={onConfirm} />
+            <Button kind="destructive" label={confirmLabel} onPress={onConfirm} />
           </>
         ) : (
           <>

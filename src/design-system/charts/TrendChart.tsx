@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
+import { t } from '@/i18n';
 import { ChartReadings } from './ChartReadings';
+import { resolveChartSeries, type ChartMarker, type ChartSeries } from './series';
 import { useTheme } from '../themes/ThemeProvider';
 import { space } from '../tokens/space';
 import { Text } from '../primitives/Text';
@@ -13,6 +15,7 @@ export interface TrendPoint {
 }
 
 interface TrendChartProps {
+  series: ChartSeries;
   points: readonly TrendPoint[];
   /** Personal usual range drawn as a band (same units as values). */
   band?: { lo: number; hi: number; mid: number } | null;
@@ -30,19 +33,55 @@ interface TrendChartProps {
 /**
  * Line chart for daily series.
  * - Null values are gaps: the line is broken, nothing is interpolated.
- * - Isolated days (no neighbour) still show as a dot.
+ * - Isolated days (no neighbour) still show their series marker.
  * - Touch and drag to inspect a day; the readout sits above the plot, not in a floating tooltip.
  */
 export function TrendChart(props: TrendChartProps) {
   return (
-    <ChartReadings key={`${props.points[0]?.date}-${props.points.length}`} label={props.accessibilityLabel}
+    <ChartReadings key={`${props.series}-${props.points[0]?.date}-${props.points.length}`} label={props.accessibilityLabel}
       points={props.points} formatValue={props.formatValue} markers={props.markers} band={props.band}>
       <Plot {...props} />
     </ChartReadings>
   );
 }
 
+interface PointMarkerProps {
+  shape: ChartMarker;
+  x: number;
+  y: number;
+  r: number;
+  fill: string;
+  stroke?: string;
+}
+
+function PointMarker({ shape, x, y, r, fill, stroke }: PointMarkerProps) {
+  const paint = { fill, stroke, strokeWidth: stroke ? 2 : 0 };
+  switch (shape) {
+    case 'circle':
+      return <Circle cx={x} cy={y} r={r} {...paint} />;
+    case 'square':
+      return <Rect x={x - r} y={y - r} width={2 * r} height={2 * r} {...paint} />;
+    case 'diamond':
+      return (
+        <Path
+          d={`M${x} ${y - r} L${x + r} ${y} L${x} ${y + r} L${x - r} ${y} Z`}
+          strokeLinejoin="round"
+          {...paint}
+        />
+      );
+    case 'triangle':
+      return (
+        <Path
+          d={`M${x} ${y - r} L${x + r} ${y + r} L${x - r} ${y + r} Z`}
+          strokeLinejoin="round"
+          {...paint}
+        />
+      );
+  }
+}
+
 function Plot({
+  series,
   points,
   band,
   higherIsBetter = true,
@@ -54,6 +93,7 @@ function Plot({
   emptyLabel,
 }: TrendChartProps) {
   const { color } = useTheme();
+  const identity = resolveChartSeries(series, color);
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const padX = 6;
@@ -112,7 +152,9 @@ function Plot({
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.xs }}>
-        <Text variant="metric">{readout?.value != null ? formatValue(readout.value) : '—'}</Text>
+        <Text variant="metric" tone={readout?.value != null ? 'primary' : 'tertiary'}>
+          {readout?.value != null ? formatValue(readout.value) : readout ? t('chartText.gap') : '—'}
+        </Text>
         <Text variant="metricSm" tone="secondary">
           {readout ? formatDate(readout.date) : ''}
         </Text>
@@ -131,7 +173,21 @@ function Plot({
       >
         {width > 0 ? (
           <Svg width={width} height={height}>
-            {band && domain ? (
+            {domain && values.length > 0 ? [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+              const row = padY + fraction * (height - 2 * padY);
+              return (
+                <Line
+                  key={`grid-${fraction}`}
+                  x1={0}
+                  x2={width}
+                  y1={row}
+                  y2={row}
+                  stroke={color.chartGrid}
+                  strokeWidth={1}
+                />
+              );
+            }) : null}
+            {band && domain && values.length > 0 ? (
               <>
                 <Rect
                   x={0}
@@ -140,27 +196,52 @@ function Plot({
                   height={Math.abs(y(band.hi) - y(band.lo))}
                   fill={color.band}
                 />
-                <Line x1={0} x2={width} y1={y(band.mid)} y2={y(band.mid)} stroke={color.outline} strokeDasharray="3 4" strokeWidth={1} />
+                <Line x1={0} x2={width} y1={y(band.lo)} y2={y(band.lo)} stroke={color.bandEdge} strokeWidth={1} />
+                <Line x1={0} x2={width} y1={y(band.hi)} y2={y(band.hi)} stroke={color.bandEdge} strokeWidth={1} />
+                <Line x1={0} x2={width} y1={y(band.mid)} y2={y(band.mid)} stroke={color.chartReference} strokeDasharray="3 4" strokeWidth={1} />
               </>
             ) : null}
             {Array.from(new Set(markers)).map((m) => {
               const i = points.findIndex((p) => p.date === m);
               if (i < 0) return null;
-              return <Line key={m} x1={x(i)} x2={x(i)} y1={0} y2={height} stroke={color.textTertiary} strokeWidth={1} strokeDasharray="1 3" />;
+              return <Line key={`event-${m}`} x1={x(i)} x2={x(i)} y1={0} y2={height} stroke={color.chartEvent} strokeWidth={1} strokeDasharray="1 3" />;
             })}
             {segments.map((d, i) => (
-              <Path key={i} d={d} stroke={color.accent} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+              <Path
+                key={i}
+                d={d}
+                stroke={identity.stroke}
+                strokeWidth={2}
+                strokeDasharray={identity.dashed ? '5 4' : undefined}
+                fill="none"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
             ))}
             {points.map((p, i) =>
               p.value === null ? null : (
-                <Circle key={p.date} cx={x(i)} cy={y(p.value)} r={n > 45 ? 1.8 : 3} fill={color.accent} />
+                <PointMarker
+                  key={p.date}
+                  shape={identity.marker}
+                  x={x(i)}
+                  y={y(p.value)}
+                  r={n > 45 ? 1.8 : 3}
+                  fill={identity.stroke}
+                />
               ),
             )}
             {sel && selected !== null ? (
               <>
-                <Line x1={x(selected)} x2={x(selected)} y1={0} y2={height} stroke={color.text} strokeWidth={1} />
+                <Line x1={x(selected)} x2={x(selected)} y1={0} y2={height} stroke={color.chartCursor} strokeWidth={1} />
                 {sel.value !== null ? (
-                  <Circle cx={x(selected)} cy={y(sel.value)} r={5} fill={color.bg} stroke={color.text} strokeWidth={2} />
+                  <PointMarker
+                    shape={identity.marker}
+                    x={x(selected)}
+                    y={y(sel.value)}
+                    r={5}
+                    fill={color.chartCursorFill}
+                    stroke={color.chartCursor}
+                  />
                 ) : null}
               </>
             ) : null}

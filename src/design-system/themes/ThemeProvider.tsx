@@ -5,21 +5,22 @@ import * as SystemUI from 'expo-system-ui';
 
 import { usePreferences } from '@/stores/preferences';
 
-import { darkColors, lightColors, type ColorTokens } from '../tokens/color';
+import { palettes, type ColorTokens, type ThemeScheme } from '../tokens/color';
 
 export interface Theme {
-  scheme: 'light' | 'dark';
-  color: ColorTokens;
+  readonly scheme: ThemeScheme;
+  readonly color: ColorTokens;
 }
 
-const ThemeContext = createContext<Theme>({ scheme: 'dark', color: darkColors });
+const ThemeContext = createContext<Theme>({ scheme: 'dark', color: palettes.dark });
 
 export function ThemeProvider({ children }: PropsWithChildren) {
   const system = useColorScheme();
   const pref = usePreferences((s) => s.theme);
-  const scheme: 'light' | 'dark' = pref === 'system' ? (system === 'light' ? 'light' : 'dark') : pref;
+  const scheme: ThemeScheme = pref === 'system' ? (system === 'light' ? 'light' : 'dark') : pref;
   const value = useMemo<Theme>(
-    () => ({ scheme, color: scheme === 'dark' ? darkColors : lightColors }),
+    // Any unexpected stored value falls back to the light palette, never to undefined.
+    () => ({ scheme, color: scheme === 'dark' ? palettes.dark : palettes.light }),
     [scheme],
   );
   // The native root view shows behind modals and during transitions; keep it on the theme's paper.

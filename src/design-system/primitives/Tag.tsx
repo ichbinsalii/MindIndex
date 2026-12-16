@@ -5,15 +5,16 @@ import { radius, space } from '../tokens/space';
 import { fontFamily } from '../typography';
 import { Text } from './Text';
 
-type TagTone = 'neutral' | 'accent' | 'signal' | 'warning';
+type TagTone = 'neutral' | 'info' | 'accent' | 'demo' | 'warning';
 
 /** Small inline status label (e.g. "Demo data", "Calibrating"). Text first, colour second. */
-export function Tag({ label, tone = 'neutral' }: { label: string; tone?: TagTone }) {
+export function Tag({ label, tone = 'info' }: { label: string; tone?: TagTone }) {
   const { color } = useTheme();
   const map = {
-    neutral: { bg: color.surfaceAlt, fg: 'secondary' as const },
+    neutral: { bg: color.infoSoft, fg: 'info' as const },
+    info: { bg: color.infoSoft, fg: 'info' as const },
     accent: { bg: color.accentSoft, fg: 'accent' as const },
-    signal: { bg: color.signalSoft, fg: 'signal' as const },
+    demo: { bg: color.demoSoft, fg: 'demo' as const },
     warning: { bg: color.warningSoft, fg: 'warning' as const },
   }[tone];
   return (

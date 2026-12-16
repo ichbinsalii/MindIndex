@@ -4,14 +4,27 @@ import { useTheme } from '../themes/ThemeProvider';
 import type { ColorTokens } from '../tokens/color';
 import { fontScaleCap, textVariants, type TextVariant } from '../typography';
 
-type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'signal' | 'warning' | 'onAccent';
+type Tone =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'accent'
+  | 'onAccent'
+  | 'info'
+  | 'demo'
+  | 'warning'
+  | 'destructive'
+  | 'disabled';
 
 const toneToToken: Record<Tone, keyof ColorTokens> = {
   primary: 'text',
   secondary: 'textSecondary',
   tertiary: 'textTertiary',
   accent: 'accent',
-  signal: 'signal',
+  info: 'info',
+  demo: 'demo',
+  destructive: 'destructive',
+  disabled: 'disabledFg',
   warning: 'warning',
   onAccent: 'onAccent',
 };

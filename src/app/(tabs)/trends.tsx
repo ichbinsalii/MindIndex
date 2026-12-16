@@ -110,6 +110,7 @@ export default function Trends() {
           {a.overallBaselineStatus !== 'calibrating' ? (
             <Section title={t('today.indexLabel')}>
               <TrendChart
+                series="composite"
                 points={compositeSeries}
                 band={{ lo: 90, hi: 110, mid: 100 }}
                 markers={markers}
@@ -132,8 +133,9 @@ export default function Trends() {
             const series = buildDailySeries(task.points, start, a.today);
             const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
             return (
-              <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="tertiary">{t(`domainUnits.${task.domain}`)}</Text>}>
+              <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
                 <TrendChart
+                  series={id}
                   points={series}
                   band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
                   higherIsBetter={TASK_SCORING[id].higherIsBetter}
@@ -179,6 +181,7 @@ export default function Trends() {
         {logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : logs.isLoading ? <LoadingState /> : (
           <View style={{ marginTop: space.md }}>
             <TrendChart
+              series="lifestyle"
               points={lifeSeries}
               height={110}
               formatValue={(v) => formatLifestyle(lifeVar, v)}

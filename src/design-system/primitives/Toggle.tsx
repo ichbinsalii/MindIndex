@@ -1,4 +1,4 @@
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { space, touchTarget } from '../tokens/space';
@@ -15,9 +15,9 @@ export function ToggleRow({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const { color, scheme } = useTheme();
-  // A light thumb on a visible track in both themes; a dark thumb on a dark track was hard to see.
-  const thumb = scheme === 'dark' ? color.text : color.surface;
+  const { color } = useTheme();
+  // React Native Web reads activeThumbColor separately from thumbColor.
+  const webThumb = Platform.OS === 'web' ? { activeThumbColor: color.switchThumbOn } : {};
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.md }}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -35,9 +35,10 @@ export function ToggleRow({
         hitSlop={space.sm}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: color.outline, true: color.accent }}
-        thumbColor={thumb}
-        ios_backgroundColor={color.outline}
+        trackColor={{ false: color.controlTrack, true: color.controlFill }}
+        thumbColor={value ? color.switchThumbOn : color.switchThumbOff}
+        ios_backgroundColor={color.controlTrack}
+        {...webThumb}
       />
     </View>
   );

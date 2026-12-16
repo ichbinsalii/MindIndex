@@ -116,7 +116,7 @@ function Breakdown({ session }: { session: StoredSession }) {
         <>
           <Divider />
           <Text variant="label" tone="secondary">{t('task.spread')}</Text>
-          <RtStrip rts={rts} median={rtMedian} lineColor={color.hairline} dotColor={color.textSecondary} medianColor={color.text} />
+          <RtStrip rts={rts} median={rtMedian} lineColor={color.outline} dotColor={color.textSecondary} medianColor={color.text} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
             {([['fastest', rts[0]!], ['median', rtMedian], ['slowest', rts.at(-1)!]] as const).map(([key, time]) => (
               <View key={key} accessible accessibilityLabel={`${t(`anatomy.${key}`)}, ${ms(time)}`}>
@@ -174,7 +174,7 @@ function RtStrip({
     <View aria-hidden style={{ height: 28, justifyContent: 'center' }}>
       <View style={{ height: 1, backgroundColor: lineColor }} />
       {rts.map((v, i) => (
-        <View key={i} style={{ position: 'absolute', left: pos(v), width: 1.5, height: 12, marginLeft: -0.75, backgroundColor: dotColor, opacity: 0.6 }} />
+        <View key={i} style={{ position: 'absolute', left: pos(v), width: 1.5, height: 12, marginLeft: -0.75, backgroundColor: dotColor }} />
       ))}
       <View style={{ position: 'absolute', left: pos(median), width: 2, height: 24, marginLeft: -1, backgroundColor: medianColor }} />
     </View>

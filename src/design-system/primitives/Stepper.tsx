@@ -1,8 +1,9 @@
 import { Minus, Plus } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { minTarget, radius, space } from '../tokens/space';
+import { FocusPressable, useFocusRing } from './Focus';
 import { Text } from './Text';
 import { t } from '@/i18n';
 
@@ -40,6 +41,7 @@ export function nextStepperValue(value: number | null, dir: -1 | 1, b: StepperBo
 /** Numeric input with explicit empty state ("Not recorded" ≠ 0). */
 export function Stepper({ label, value, onChange, step, min, max, initial, format, emptyLabel }: StepperProps) {
   const { color } = useTheme();
+  const focus = useFocusRing();
   const bounds = { step, min, max, initial };
   const canStep = (dir: -1 | 1) => nextStepperValue(value, dir, bounds) !== value;
   const apply = (dir: -1 | 1) => {
@@ -55,7 +57,7 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
     const disabled = !canStep(dir);
     const Icon = dir < 0 ? Minus : Plus;
     return (
-      <Pressable
+      <FocusPressable
         // Touch-only: screen readers use the single adjustable control around these buttons.
         accessible={false}
         importantForAccessibility="no-hide-descendants"
@@ -68,14 +70,15 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
           height: minTarget,
           borderRadius: radius.pill,
           borderWidth: 1,
-          borderColor: color.outline,
+          // Disabled must look quieter than enabled, never filled (a filled disc read as active).
+          borderColor: disabled ? color.hairline : color.outline,
+          backgroundColor: pressed && !disabled ? color.surfaceAlt : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
         })}
       >
-        <Icon size={18} color={color.text} />
-      </Pressable>
+        <Icon size={18} color={disabled ? color.disabledFg : color.text} />
+      </FocusPressable>
     );
   };
   return (
@@ -91,7 +94,9 @@ export function Stepper({ label, value, onChange, step, min, max, initial, forma
         if (nativeEvent.actionName === 'increment') apply(1);
         if (nativeEvent.actionName === 'decrement') apply(-1);
       }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md }, focus.focusStyle]}
     >
       {btn(-1)}
       <View style={{ minWidth: 84, flexShrink: 1, alignItems: 'center' }}>
