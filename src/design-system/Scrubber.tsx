@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import {
   GestureDetector,
@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  Easing,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -33,6 +34,11 @@ export interface ScrubberProps {
 }
 
 const thumbSize = space.md;
+const dotSize = 6;
+/** More grid points than this would crowd the track: mark whole hours (60 units) instead. */
+const maxDots = 25;
+/** Settle glide after a tap or release. Built lazily so module load never touches Easing. */
+const SETTLE_MS = 180;
 const inset = thumbSize / 2;
 const intent = space.xs;
 
@@ -70,6 +76,14 @@ export function adjustScrubberValue(
   return clamp(min + next * step, min, max);
 }
 
+/** Values marked with a dot: every step, or every whole hour on dense minute grids. */
+export function scrubberDots(min: number, max: number, step: number): number[] {
+  const every = (max - min) / step + 1 <= maxDots ? step : 60;
+  const dots: number[] = [];
+  for (let v = Math.ceil(min / every) * every; v <= max + 1e-9; v += every) dots.push(v);
+  return dots;
+}
+
 type ArrowEvent = {
   key: string;
   preventDefault: () => void;
@@ -98,14 +112,14 @@ export function Scrubber({
   const fraction = displayed === null ? 0 : clamp((displayed - min) / (max - min), 0, 1);
   const target = fraction * available;
   const position = useSharedValue(0);
+  const dragging = useRef(false);
 
   useEffect(() => {
-    // Tracking is immediate. Only a settled, recorded value may animate.
-    position.value =
-      reduceMotion || preview !== null || displayed === null
-        ? target
-        : withTiming(target, { duration: 120 });
-  }, [displayed, position, preview, reduceMotion, target]);
+    // While a finger is down the gesture drives the thumb directly (no snapping, no lag).
+    // Otherwise glide to the settled value; Reduce Motion jumps.
+    if (dragging.current) return;
+    position.set(reduceMotion || displayed === null ? target : withTiming(target, { duration: SETTLE_MS, easing: Easing.out(Easing.cubic) }));
+  }, [displayed, position, reduceMotion, target]);
 
   const fillStyle = useAnimatedStyle(() => ({
     width: position.value,
@@ -116,6 +130,9 @@ export function Scrubber({
 
   const enabled = !disabled && width > 2 * inset;
   const at = (x: number) => scrubberValueAt(x, width, min, max, step);
+  /** Unsnapped thumb position under the finger, clamped to the track. */
+  const follow = (x: number) => clamp(x - inset, 0, available);
+  const dots = scrubberDots(min, max, step);
 
   const pan = usePanGesture({
     enabled,
@@ -124,16 +141,23 @@ export function Scrubber({
     failOffsetY: [-intent, intent],
     maxPointers: 1,
     onActivate: (event) => {
+      dragging.current = true;
+      position.set(follow(event.x));
       setPreview(at(event.x));
     },
     onUpdate: (event) => {
-      setPreview(at(event.x));
+      position.set(follow(event.x));
+      // Re-render only when the snapped number changes, not on every pixel.
+      const next = at(event.x);
+      setPreview((current) => (current === next ? current : next));
     },
     onDeactivate: (event) => {
+      dragging.current = false;
       setPreview(null);
       if (!event.canceled && enabled) onChange(at(event.x));
     },
     onFinalize: () => {
+      dragging.current = false;
       setPreview(null);
     },
   });
@@ -178,7 +202,7 @@ export function Scrubber({
     : {};
 
   return (
-    <View style={{ paddingVertical: space.xxs }}>
+    <View style={{ paddingTop: space.xxs, paddingBottom: space.md }}>
       <View
         style={{
           flexDirection: 'row',
@@ -281,6 +305,25 @@ export function Scrubber({
               />
             ) : null}
           </View>
+          {available > 0
+            ? dots.map((dot) => {
+                const filled = displayed !== null && dot <= displayed;
+                return (
+                  <View
+                    key={dot}
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: inset + ((dot - min) / (max - min)) * available - dotSize / 2,
+                      width: dotSize,
+                      height: dotSize,
+                      borderRadius: radius.pill,
+                      backgroundColor: filled ? color.accent : color.outline,
+                    }}
+                  />
+                );
+              })
+            : null}
           {recorded ? (
             <Animated.View
               pointerEvents="none"
