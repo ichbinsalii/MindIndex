@@ -356,6 +356,9 @@ it('shows the baseline tally and links to the latest personal assessment without
   expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
   expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
   expect(screen.getAllByText(t('today.lifestyleCta'))).toHaveLength(1);
+  expect(screen.getByRole('button', { name: t('today.openDailyLog') })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: t('today.lifestyleCta') })).toBeNull();
+  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
   expect(screen.getByText(t('rhythm.checkInTitle'))).toBeTruthy();
   await fireEvent.press(screen.getByText(t('today.latestResult')));
   expect(router.push).toHaveBeenCalledWith({
@@ -369,6 +372,9 @@ it('keeps task charts reachable from a closed task list on Today', async () => {
   await show(<Today />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(screen.queryByText(t('today.latestResult'))).toBeNull();
+  expect(screen.queryByText(t('today.lifestyleCta'))).toBeNull();
+  expect(screen.queryByText(t('today.openDailyLog'))).toBeNull();
+  expect(screen.queryByText(t('today.editDailyLog'))).toBeNull();
   expect(screen.queryByText(t('rhythm.checkInTitle'))).toBeNull();
   expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
   expect(screen.queryByText(t('domains.reaction'))).toBeNull();

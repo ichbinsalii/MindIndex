@@ -1,5 +1,16 @@
 # PROGRESS
 
+## Daily log redesign — Slice 4 (2026-12-16)
+
+- 🟡 Today uses the eight daily fields to choose between the outlined log prompt and an edit
+  row. Zero counts. Check-in ratings alone leave the prompt available. Demo, loading and
+  query errors suppress both actions.
+- 🟡 Completion time comes from the first complete daily/full battery for the displayed date,
+  using its final task's recorded local offset. Existing analytics and scoring gates are unchanged.
+- 🟡 Added predicate, completion-time and Today screen tests. Verify with `npm run check`
+  and Expo web before marking complete.
+- Next redesign slice: History, Week, PDF, demo and guide links (docs/LOG_REDESIGN_PLAN.md).
+
 Status legend: ✅ implemented & verified · 🟡 implemented, not verified · 🧪 experimental ·
 🔑 needs external credentials · 🔬 needs scientific validation · 🛑 needs owner authorization · ⬜ not started
 

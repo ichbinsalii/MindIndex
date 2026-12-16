@@ -140,6 +140,9 @@ export const en = {
     domains: 'By task',
 
     lifestyleCta: 'Log your day',
+    lifestyleSummary: 'Sleep, stress, focus and time spent.',
+    openDailyLog: 'Open daily log',
+    editDailyLog: 'Edit daily log',
     quality: 'Measurement',
 
     bands: {

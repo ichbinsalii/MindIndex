@@ -1,5 +1,5 @@
 import { hasAnalysisValue, isCurrentRating } from '@/core/lifestyle/eligibility';
-import type { LifestyleLog } from '@/types/lifestyle';
+import { DAILY_LOG_KEYS, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 /** Check-in ratings asked on the first open of the day (CHANGE_LOOP_PLAN §9.2). */
@@ -21,6 +21,11 @@ export function compareWithYesterday(today: number | null, yesterday: number | n
 
 export function logFor(logs: readonly LifestyleLog[], date: string): LifestyleLog | null {
   return logs.find((l) => l.localDate === date) ?? null;
+}
+
+/** A check-in alone does not complete the daily log. Zero is a recorded value. */
+export function hasDailyLog(log: LifestyleLog | null | undefined): boolean {
+  return log != null && DAILY_LOG_KEYS.some((key) => log[key] != null);
 }
 
 export function yesterdayOf(today: string): string {

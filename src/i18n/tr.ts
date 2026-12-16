@@ -142,6 +142,9 @@ export const tr: Dictionary = {
     domains: 'Göreve göre',
 
     lifestyleCta: 'Gününü kaydet',
+    lifestyleSummary: 'Uyku, stres, odaklanma ve gün içindeki süreler.',
+    openDailyLog: 'Günlüğü aç',
+    editDailyLog: 'Günlüğü düzenle',
     quality: 'Ölçüm',
 
     bands: {

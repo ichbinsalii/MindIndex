@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Today shows a single daily-log prompt until you record a daily field, then an edit row.
+  Energy and mood remain separate. Completed daily and full assessments show their local
+  completion time when available.
+
 - Calmer, shorter screens (Claude Code with Codex, docs/UI_DECLUTTER_PLAN.md): each piece of information
   now has one home. Today shows only the baseline/figure, the daily action, the check-in and one log
   action; Insights starts with your question and folds the rest; the weekly lifestyle comparison moved

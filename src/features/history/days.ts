@@ -22,9 +22,13 @@ export function calendarPage(selected: string, today: string, earliest: string, 
 }
 
 /** Keep the original clock time, including offsets with half hours and quarter hours. */
+export function recordedClock(stamp: number, utcOffsetMin: number): string {
+  return new Date(stamp + utcOffsetMin * 60000).toISOString().slice(11, 16);
+}
+
 export function recordedTime(session: StoredSession) {
   const stamp = parseUtc(session.startedAtUtc);
-  return stamp === null ? '—' : new Date(stamp + session.utcOffsetMin * 60000).toISOString().slice(11, 16);
+  return stamp === null ? '—' : recordedClock(stamp, session.utcOffsetMin);
 }
 
 export function historyIndex(today: string, demo: boolean, sessions: StoredSession[], logs: LifestyleLog[]) {

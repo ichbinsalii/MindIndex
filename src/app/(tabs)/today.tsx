@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BrandMark } from '@/components/BrandMark';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
@@ -15,20 +15,24 @@ import {
   Section,
   Tag,
   Text,
+  radius,
   space,
+  useTheme,
 } from '@/design-system';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
+import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
 import { TaskMark } from '@/features/dashboard/TaskMark';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
 import { DailyCheckIn } from '@/features/rhythm/DailyCheckIn';
-import { logFor, yesterdayOf } from '@/features/rhythm/checkin';
+import { hasDailyLog, logFor, yesterdayOf } from '@/features/rhythm/checkin';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
 import { greetingKey } from '@/utils/time';
 
 export default function Today() {
+  const { color } = useTheme();
   const { data: a, isLoading, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
   const sessions = useSessions();
@@ -45,8 +49,14 @@ export default function Today() {
 
   const composite = a.todayComposite;
   const calibrating = a.overallBaselineStatus === 'calibrating';
+  // useAnalytics derives a.today from useLocalToday, including midnight and foreground refreshes.
   const todayLog = logs.data ? logFor(logs.data, a.today) : null;
   const yesterdayLog = logs.data ? logFor(logs.data, yesterdayOf(a.today)) : null;
+  const logsReady = !demo && !logs.isLoading && !logs.isError && logs.data !== undefined;
+  const completionTime = a.dailyDoneToday && sessions.data
+    ? dailyCompletionTime(sessions.data, a.today, demo)
+    : null;
+  const openDailyLog = () => router.push('/lifestyle');
 
   // The repository returns sessions in ascending start-time order. Never link
   // into a personal Result from demo mode or substitute a practice run.
@@ -124,7 +134,20 @@ export default function Today() {
       </View>
 
       {a.dailyDoneToday ? (
-        <Text variant="subheading">{t('today.doneToday')}</Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: space.xs,
+          }}
+        >
+          <Text variant="subheading" style={{ flexShrink: 1 }}>{t('today.doneToday')}</Text>
+          {completionTime ? (
+            <Text variant="metricSm" tone="secondary">{completionTime}</Text>
+          ) : null}
+        </View>
       ) : (
         <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} disabled={demo} />
       )}
@@ -137,24 +160,42 @@ export default function Today() {
         />
       ) : null}
 
+      {logsReady ? (
+        hasDailyLog(todayLog) ? (
+          <Row label={t('today.editDailyLog')} onPress={openDailyLog} />
+        ) : (
+          <View
+            style={{
+              marginTop: space.md,
+              padding: space.md,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: color.hairline,
+              borderRadius: radius.lg,
+              gap: space.xs,
+            }}
+          >
+            <Text variant="subheading">{t('today.lifestyleCta')}</Text>
+            <Text variant="bodySm" tone="secondary">{t('today.lifestyleSummary')}</Text>
+            <Button
+              kind="secondary"
+              block={false}
+              label={t('today.openDailyLog')}
+              onPress={openDailyLog}
+              style={{ alignSelf: 'flex-end', marginTop: space.xs }}
+            />
+          </View>
+        )
+      ) : null}
+
       {!demo ? (
         logs.isError ? (
           <ErrorState onRetry={() => { void logs.refetch(); }} />
-        ) : logs.data ? (
+        ) : logsReady ? (
           <DailyCheckIn today={a.today} todayLog={todayLog} yesterdayLog={yesterdayLog} />
         ) : (
           <LoadingState />
         )
       ) : null}
-
-      <Button
-        kind="secondary"
-        block={false}
-        label={t('today.lifestyleCta')}
-        onPress={() => router.push('/lifestyle')}
-        disabled={demo}
-        style={{ marginTop: space.md }}
-      />
 
       <ActiveExperimentRow />
 
