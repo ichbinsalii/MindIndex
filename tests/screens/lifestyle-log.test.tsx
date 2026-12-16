@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import LifestyleScreen from '@/app/lifestyle';
@@ -48,52 +48,79 @@ async function mount() {
   );
 }
 
+const LABELS = [
+  'Sleep last night',
+  'Sleep quality',
+  'Energy',
+  'Mood',
+  'Stress',
+  'Mental fatigue',
+  'How well you could focus',
+  'Total screen time',
+  'Short-form video',
+  'Study or work',
+];
+
 const field = (label: string) => screen.getByRole('adjustable', { name: label });
+const rows = () => screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.expanded !== undefined);
+const row = (label: string) => {
+  const match = rows().find((b) => String(b.props.accessibilityLabel).startsWith(`${label}. `));
+  if (!match) throw new Error(`No row ${label}`);
+  return match;
+};
+
+async function open(label: string) {
+  if (!row(label).props.accessibilityState.expanded) await fireEvent.press(row(label));
+}
 
 async function tap(label: string, x: number) {
+  await open(label);
   await fireEvent(field(label), 'layout', {
     nativeEvent: { layout: { width: 216, height: 44, x: 0, y: 0 } },
   });
   await fireEvent(field(label), 'scrubberTap', x);
 }
 
-it('shows exactly the eight ordered fields, one date query and no steppers or disclosures', async () => {
+/** Lays out the ruler, then drags it so `offset` pixels sit under the marker and lets it settle. */
+async function slide(label: string, offset: number) {
+  await open(label);
+  await fireEvent(field(label), 'layout', {
+    nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
+  });
+  const strip = screen.getByTestId(`hour-ruler-${label}`);
+  await fireEvent(strip, 'scrollBeginDrag');
+  await fireEvent.scroll(strip, { nativeEvent: { contentOffset: { x: offset, y: 0 } } });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+}
+
+it('shows ten fields in three groups with only the first empty field open', async () => {
   await mount();
-  await screen.findByRole('adjustable', { name: 'Sleep quality' });
-  const controls = screen.getAllByRole('adjustable');
-  expect(controls.map((control) => control.props.accessibilityLabel)).toEqual([
-    'Sleep quality',
-    'Stress',
-    'Mental fatigue',
-    'How well you could focus',
-    'Sleep last night',
-    'Total screen time',
-    'Short-form video',
-    'Study or work',
-  ]);
-  expect(controls.map((control) => control.props.accessibilityValue.max)).toEqual([
-    10, 10, 10, 10, 840, 1200, 720, 960,
-  ]);
-  expect(screen.getAllByText('Not recorded')).toHaveLength(8);
-  expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  await screen.findByText('Sleep');
+  expect(screen.getByText('How you feel')).toBeTruthy();
+  expect(screen.getByText('During the day')).toBeTruthy();
+  expect(rows().map((b) => b.props.accessibilityLabel)).toEqual(LABELS.map((l) => `${l}. Not recorded`));
+  expect(rows().map((b) => b.props.accessibilityState.expanded)).toEqual([true, ...Array(9).fill(false)]);
+  expect(screen.getAllByText('Add')).toHaveLength(10);
+  expect(screen.getAllByRole('adjustable').map((c) => c.props.accessibilityLabel)).toEqual(['Sleep last night']);
+  expect(field('Sleep last night').props.accessibilityValue).toMatchObject({ min: 0, max: 840, text: 'Not recorded' });
   expect(screen.queryByText('+')).toBeNull();
-  expect(screen.queryByText('−')).toBeNull();
-  expect(screen.queryByText(/More details/)).toBeNull();
-  expect(screen.queryByText(/yesterday/i)).toBeNull();
-  expect(screen.queryByText(t('lifestyle.energy'))).toBeNull();
-  expect(screen.queryByText(t('lifestyle.mood'))).toBeNull();
   expect(screen.queryByText(t('lifestyle.activity'))).toBeNull();
   expect(screen.queryByText(t('lifestyle.caffeine'))).toBeNull();
-  expect(screen.getByText('Very poor', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText('Excellent', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText('Not at all', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText('Very well', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getAllByText('None', { includeHiddenElements: true })).toHaveLength(2);
-  expect(screen.getAllByText('Very high', { includeHiddenElements: true })).toHaveLength(2);
   expect(lifestyleRepo.get).toHaveBeenCalledTimes(1);
   expect(lifestyleRepo.get).toHaveBeenCalledWith(today);
   expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState.disabled).toBe(true);
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
+});
+
+it('opens one field at a time and closes it again', async () => {
+  await mount();
+  await screen.findByText('Sleep');
+  await open('Stress');
+  expect(screen.getAllByRole('adjustable').map((c) => c.props.accessibilityLabel)).toEqual(['Stress']);
+  expect(screen.getByText('None', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText('Very high', { includeHiddenElements: true })).toBeTruthy();
+  await fireEvent.press(row('Stress'));
+  expect(screen.queryAllByRole('adjustable')).toHaveLength(0);
 });
 
 it('saves a real zero and an explicit clear without copying untouched fields', async () => {
@@ -108,31 +135,40 @@ it('saves a real zero and an explicit clear without copying untouched fields', a
     legacyRatings: { ...emptyLog(today, 'old').legacyRatings, focus: 4 },
   });
   await mount();
-  await screen.findByRole('adjustable', { name: 'Stress' });
-  expect(screen.getByText('7 h 15 min')).toBeTruthy();
+  expect(await screen.findByText('7 h 15 min')).toBeTruthy();
   expect(screen.getByText('47 min')).toBeTruthy();
   await tap('How well you could focus', 0);
   expect(screen.getByText('0/10')).toBeTruthy();
+  await open('Stress');
   await fireEvent.press(screen.getByRole('button', { name: 'Clear Stress' }));
-  expect(field('Stress').props.accessibilityValue.now).toBeUndefined();
+  expect(row('Stress').props.accessibilityLabel).toBe('Stress. Not recorded');
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledTimes(1));
-  expect(lifestyleRepo.upsert).toHaveBeenCalledWith({
-    ...metadata,
-    focus: 0,
-    stress: null,
-  });
+  expect(lifestyleRepo.upsert).toHaveBeenCalledWith({ ...metadata, focus: 0, stress: null });
   await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
 });
 
-it('converts duration grids to the correct storage units only on Save', async () => {
+it('records energy and mood from the log', async () => {
   await mount();
-  await screen.findByRole('adjustable', { name: 'Sleep last night' });
-  await tap('Sleep last night', 115);
-  await tap('Total screen time', 53);
-  await tap('Short-form video', 24);
-  await tap('Study or work', 83);
+  await screen.findByText('Sleep');
+  await tap('Energy', 148);
+  await tap('Mood', 0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledWith({ ...metadata, energy: 7, mood: 0 }));
+});
+
+it('converts slid and tapped durations to the correct storage units only on Save', async () => {
+  await mount();
+  await screen.findByText('Sleep');
+  await slide('Sleep last night', 15 * 28);
+  await slide('Total screen time', 9 * 28);
+  await slide('Short-form video', 3 * 18);
+  await open('Study or work');
+  await fireEvent(field('Study or work'), 'layout', {
+    nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
+  });
+  await fireEvent.press(within(screen.getByTestId('hour-ruler-Study or work')).getByText('6'));
 
   expect(screen.getByText('7 h 30 min')).toBeTruthy();
   expect(screen.getByText('4 h 30 min')).toBeTruthy();
@@ -149,6 +185,22 @@ it('converts duration grids to the correct storage units only on Save', async ()
   }));
 });
 
+it('records nothing while an empty ruler rests, and starts from the rest on an accessibility step', async () => {
+  await mount();
+  await screen.findByText('Sleep');
+  await fireEvent(field('Sleep last night'), 'layout', {
+    nativeEvent: { layout: { width: 320, height: 64, x: 0, y: 0 } },
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState.disabled).toBe(true);
+  await fireEvent(field('Sleep last night'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(screen.getByText('7 h')).toBeTruthy();
+  await fireEvent(field('Sleep last night'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(screen.getByText('7 h 30 min')).toBeTruthy();
+  await fireEvent(field('Sleep last night'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  expect(screen.getByText('7 h')).toBeTruthy();
+});
+
 it('preserves an above-range restored duration when editing a different field', async () => {
   jest.mocked(lifestyleRepo.get).mockResolvedValue({
     ...emptyLog(today, 'old'),
@@ -159,15 +211,12 @@ it('preserves an above-range restored duration when editing a different field', 
   await tap('Sleep quality', 148);
   expect(screen.getByText('7/10')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledWith({
-    ...metadata,
-    sleepQuality: 7,
-  }));
+  await waitFor(() => expect(lifestyleRepo.upsert).toHaveBeenCalledWith({ ...metadata, sleepQuality: 7 }));
 });
 
 it('removes reverted edits and keeps a new zero distinct from an empty field', async () => {
   await mount();
-  await screen.findByRole('adjustable', { name: 'Stress' });
+  await screen.findByText('Sleep');
   await tap('Stress', 0);
   expect(field('Stress').props.accessibilityValue.now).toBe(0);
   await fireEvent.press(screen.getByRole('button', { name: 'Clear Stress' }));
@@ -179,7 +228,7 @@ it('removes reverted edits and keeps a new zero distinct from an empty field', a
 it('retains the draft after a failed save and retries the same fields', async () => {
   jest.mocked(lifestyleRepo.upsert).mockRejectedValueOnce(new Error('write failed'));
   await mount();
-  await screen.findByRole('adjustable', { name: 'Stress' });
+  await screen.findByText('Sleep');
   await tap('Stress', 68);
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText(t('common.errorBody'))).toBeTruthy();
@@ -198,12 +247,12 @@ it('retries a failed load before allowing edits', async () => {
   expect(await screen.findByText(t('common.errorBody'))).toBeTruthy();
   expect(screen.queryAllByRole('adjustable')).toHaveLength(0);
   await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
-  expect(await screen.findByRole('adjustable', { name: 'Sleep quality' })).toBeTruthy();
+  expect(await screen.findByRole('adjustable', { name: 'Sleep last night' })).toBeTruthy();
   expect(lifestyleRepo.get).toHaveBeenCalledTimes(2);
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
 });
 
-it('localizes Turkish endpoints, duration text and field-specific clear labels', async () => {
+it('localizes Turkish groups, duration text and field-specific clear labels', async () => {
   setLanguage('tr');
   jest.mocked(lifestyleRepo.get).mockResolvedValue({
     ...emptyLog(today, 'old'),
@@ -211,17 +260,21 @@ it('localizes Turkish endpoints, duration text and field-specific clear labels',
   });
   await mount();
   expect(await screen.findByText('7 sa 30 dk')).toBeTruthy();
+  expect(screen.getByText('Uyku')).toBeTruthy();
+  expect(screen.getByText('Nasıl hissediyorsun')).toBeTruthy();
+  expect(screen.getByText('Gün içinde')).toBeTruthy();
+  expect(screen.getAllByText('Ekle')).toHaveLength(9);
+  // The first empty field, sleep quality, opens with its endpoints.
   expect(screen.getByText('Çok kötü', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByText('Mükemmel', { includeHiddenElements: true })).toBeTruthy();
+  await open('Dün geceki uyku');
   expect(screen.getByRole('button', { name: 'Dün geceki uyku değerini temizle' })).toBeTruthy();
-  expect(screen.getAllByText('Kaydedilmedi')).toHaveLength(7);
-  expect(screen.getAllByRole('adjustable')).toHaveLength(8);
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
 });
 
 it('closes without writing a draft', async () => {
   await mount();
-  await screen.findByRole('adjustable', { name: 'Stress' });
+  await screen.findByText('Sleep');
   await tap('Stress', 108);
   await fireEvent.press(screen.getByRole('button', { name: t('common.close') }));
   expect(router.back).toHaveBeenCalledTimes(1);

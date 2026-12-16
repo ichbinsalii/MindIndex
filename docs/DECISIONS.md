@@ -275,3 +275,12 @@ assessment environment. Practice feedback uses neutral wording and colour.
 The token tests calculate WCAG contrast from the exported palette and pin the
 assessment values. Native system tinting and actual focus rendering still
 require visual verification.
+
+## D-040 Daily edition: ledger log and one Today line (2026-12-16, owner chose direction A)
+
+The owner compared three mockups (A daily edition, B quiet ritual, C daybook) and chose A.
+The daily log is a grouped ledger of ten fields (energy and mood included) where one field is
+open at a time; durations use an hour-numeral strip (`HourRuler`) that snaps to the old steps and
+records nothing while an empty field rests. Today drops the energy/mood check-in and the outlined
+log card for one row with a summary of up to three recorded values. The yesterday comparison
+sentences of the check-in are no longer shown. Storage, units and analysis are unchanged.

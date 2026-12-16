@@ -15,9 +15,7 @@ import {
   Section,
   Tag,
   Text,
-  radius,
   space,
-  useTheme,
 } from '@/design-system';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
@@ -25,14 +23,13 @@ import { TaskMark } from '@/features/dashboard/TaskMark';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
-import { DailyCheckIn } from '@/features/rhythm/DailyCheckIn';
-import { hasDailyLog, logFor, yesterdayOf } from '@/features/rhythm/checkin';
+import { logFor } from '@/features/rhythm/checkin';
+import { logSummary } from '@/features/rhythm/logGroups';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
 import { greetingKey } from '@/utils/time';
 
 export default function Today() {
-  const { color } = useTheme();
   const { data: a, isLoading, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
   const sessions = useSessions();
@@ -51,7 +48,6 @@ export default function Today() {
   const calibrating = a.overallBaselineStatus === 'calibrating';
   // useAnalytics derives a.today from useLocalToday, including midnight and foreground refreshes.
   const todayLog = logs.data ? logFor(logs.data, a.today) : null;
-  const yesterdayLog = logs.data ? logFor(logs.data, yesterdayOf(a.today)) : null;
   const logsReady = !demo && !logs.isLoading && !logs.isError && logs.data !== undefined;
   const completionTime = a.dailyDoneToday && sessions.data
     ? dailyCompletionTime(sessions.data, a.today, demo)
@@ -159,39 +155,17 @@ export default function Today() {
         />
       ) : null}
 
-      {logsReady ? (
-        hasDailyLog(todayLog) ? (
-          <Row label={t('today.editDailyLog')} onPress={openDailyLog} />
-        ) : (
-          <View
-            style={{
-              marginTop: space.md,
-              padding: space.md,
-              backgroundColor: color.bg,
-              borderWidth: 1,
-              borderColor: color.outline,
-              borderRadius: radius.lg,
-              gap: space.xs,
-            }}
-          >
-            <Text variant="subheading">{t('today.lifestyleCta')}</Text>
-            <Text variant="bodySm" tone="secondary">{t('today.lifestyleSummary')}</Text>
-            <Button
-              kind="secondary"
-              block={false}
-              label={t('today.openDailyLog')}
-              onPress={openDailyLog}
-              style={{ alignSelf: 'flex-end', marginTop: space.xs }}
-            />
-          </View>
-        )
-      ) : null}
-
       {!demo ? (
         logs.isError ? (
           <ErrorState onRetry={() => { void logs.refetch(); }} />
         ) : logsReady ? (
-          <DailyCheckIn today={a.today} todayLog={todayLog} yesterdayLog={yesterdayLog} />
+          <Section title={t('today.todaySection')}>
+            <Row
+              label={t('lifestyle.title')}
+              detail={logSummary(todayLog) ?? t('today.lifestyleSummary')}
+              onPress={openDailyLog}
+            />
+          </Section>
         ) : (
           <LoadingState />
         )
