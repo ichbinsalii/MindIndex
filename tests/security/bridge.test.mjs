@@ -2,9 +2,8 @@
 // Run with: npm run test:security   (node --test, no dependencies)
 //
 // A fake `claude` executable records the argv it receives. The real CLI is never started, no
-// credentials are read and nothing leaves the machine. Tests marked `todo` describe the secure
-// behaviour for a confirmed finding (docs/SECURITY_AUDIT.md F-01, F-02): node:test reports them
-// as TODO and does not fail the run. Remove `todo` once production code is fixed.
+// credentials are read and nothing leaves the machine. Regression tests for the fixed findings
+// F-01 and F-02 in docs/SECURITY_AUDIT.md.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -14,21 +13,26 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { cliArgs, toolsFor, validateInput } from '../../scripts/agents/claude-bridge-mcp.mjs';
+
 const BRIDGE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'agents', 'claude-bridge-mcp.mjs');
 
-/** Calls ask_claude once with `args` and returns the argv the (fake) CLI received. */
+/** Calls ask_claude once with `args` and returns the argv and stdin the (fake) CLI received. */
 async function argvFor(args) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'mindex-bridge-sec-'));
   try {
     const bin = path.join(home, 'bin');
     fs.mkdirSync(bin);
     const record = path.join(home, 'argv.json');
+    const stdinRecord = path.join(home, 'stdin.txt');
     const fake = path.join(bin, 'claude');
     // The fake CLI is a Node script so argv is captured exactly, one element per argument.
     fs.writeFileSync(
       fake,
       `#!${process.execPath}\n` +
-        `require('fs').writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));\n` +
+        `const fs = require('fs');\n` +
+        `fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));\n` +
+        `fs.writeFileSync(${JSON.stringify(stdinRecord)}, fs.readFileSync(0));\n` +
         `process.stdout.write(JSON.stringify({ result: 'ok', session_id: 'fake', is_error: false }));\n`,
     );
     fs.chmodSync(fake, 0o755);
@@ -59,27 +63,37 @@ async function argvFor(args) {
     const msg = await reply.finally(() => clearTimeout(timer));
     child.kill();
     const argv = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : null;
-    return { msg, argv };
+    const stdin = fs.existsSync(stdinRecord) ? fs.readFileSync(stdinRecord, 'utf8') : null;
+    return { msg, argv, stdin };
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
 }
 
-const valueAfter = (argv, flag) => argv[argv.indexOf(flag) + 1];
+const UUID = '123e4567-e89b-12d3-a456-426614174000';
+const toolsIn = (argv) => argv.slice(argv.indexOf('--allowedTools') + 1);
 
-test('no shell is involved: metacharacters in the prompt stay one literal argument', async () => {
-  const prompt = 'review $(touch /tmp/pwned) `id`; rm -rf ~ && echo';
-  const { argv } = await argvFor({ prompt });
-  assert.equal(valueAfter(argv, '-p'), prompt);
+test('the prompt travels on stdin, so shell metacharacters and flag-like text stay data', async () => {
+  for (const prompt of ['review $(touch /tmp/pwned) `id`; rm -rf ~ && echo', '--dangerously-skip-permissions', 'doctor']) {
+    const { argv, stdin } = await argvFor({ prompt });
+    assert.equal(stdin, prompt);
+    assert.ok(!argv.includes(prompt), `prompt ${JSON.stringify(prompt)} must not be in argv`);
+  }
 });
 
 test('read-only by default: no permission mode and no write or unrestricted shell tools', async () => {
   const { argv } = await argvFor({ prompt: 'hi' });
   assert.ok(!argv.includes('--permission-mode'));
   assert.ok(!argv.includes('--dangerously-skip-permissions'));
-  const tools = argv.slice(argv.indexOf('--allowedTools') + 1);
+  const tools = toolsIn(argv);
   for (const forbidden of ['Write', 'Edit', 'Bash', 'Bash(*)', 'NotebookEdit', 'WebFetch']) {
     assert.ok(!tools.includes(forbidden), `${forbidden} must not be allowed`);
+  }
+});
+
+test('check commands are exact rules, so no arguments can be appended', () => {
+  for (const tool of toolsFor(false).filter((t) => t.startsWith('Bash(npm'))) {
+    assert.ok(!tool.includes(':*') && !tool.includes('*'), `${tool} allows extra arguments`);
   }
 });
 
@@ -89,40 +103,44 @@ test('rejects a call without a prompt and never starts the CLI', async () => {
   assert.equal(argv, null);
 });
 
-// F-01. The CLI declares `-r, --resume [value]` (optional value, `claude --help`). A session_id
-// that starts with "-" is therefore not consumed as the value and can be parsed as a new flag.
-test('F-01: rejects a session_id that is not a session UUID', { todo: 'F-01 open: session_id is passed unvalidated' }, async () => {
-  const { msg, argv } = await argvFor({ prompt: 'hi', session_id: '--permission-mode=bypassPermissions' });
-  assert.equal(msg.result.isError, true);
-  assert.equal(argv, null);
+// F-01. The CLI declares `-r, --resume [value]` (optional value). A dash-prefixed session_id would
+// not be taken as the value and could be parsed as a new flag.
+for (const [label, args] of [
+  ['flag-like session_id', { prompt: 'hi', session_id: '--permission-mode=bypassPermissions' }],
+  ['session_id that is not a UUID', { prompt: 'hi', session_id: 'abc' }],
+  ['flag-like model', { prompt: 'hi', model: '--dangerously-skip-permissions' }],
+  ['model with spaces', { prompt: 'hi', model: 'opus --verbose' }],
+  ['unknown argument', { prompt: 'hi', permission_mode: 'bypassPermissions' }],
+  ['allow_edits as a string', { prompt: 'hi', allow_edits: 'yes' }],
+  ['oversized prompt', { prompt: 'x'.repeat(200_001) }],
+]) {
+  test(`F-01: rejects a ${label} and never starts the CLI`, async () => {
+    const { msg, argv } = await argvFor(args);
+    assert.equal(msg.result.isError, true);
+    assert.equal(argv, null);
+  });
+}
+
+test('F-01: accepts valid session ids and model names', async () => {
+  const { msg, argv } = await argvFor({ prompt: 'hi', session_id: UUID, model: 'claude-opus-5-5' });
+  assert.equal(msg.result.isError, false);
+  assert.equal(argv[argv.indexOf('--resume') + 1], UUID);
+  assert.equal(argv[argv.indexOf('--model') + 1], 'claude-opus-5-5');
+  for (const model of ['sonnet', 'opus', 'haiku', 'fable', 'claude-sonnet-5-5[1m]']) {
+    assert.equal(validateInput({ prompt: 'hi', model }), null, model);
+  }
 });
 
-test('F-01: rejects a model value that looks like a flag', { todo: 'F-01 open: model is passed unvalidated' }, async () => {
-  const { msg, argv } = await argvFor({ prompt: 'hi', model: '--dangerously-skip-permissions' });
-  assert.equal(msg.result.isError, true);
-  assert.equal(argv, null);
+test('F-01: the variadic --allowedTools option comes last', () => {
+  const args = cliArgs({ prompt: 'hi', session_id: UUID, model: 'opus', allow_edits: true });
+  const i = args.indexOf('--allowedTools');
+  assert.ok(args.slice(i + 1).every((t) => !t.startsWith('-')));
 });
 
-test('F-01: a prompt that starts with "--" is not parsed as a CLI flag', { todo: 'F-01 open: prompt is a positional argv element' }, async () => {
-  const { argv } = await argvFor({ prompt: '--dangerously-skip-permissions' });
-  // Secure forms: the prompt is sent on stdin, or it follows an explicit "--" end-of-options marker.
-  const i = argv.indexOf('--dangerously-skip-permissions');
-  assert.ok(i === -1 || argv.slice(0, i).includes('--'));
-});
-
-// F-02. With allow_edits the CLI may write files (acceptEdits) and still run `npm test` /
-// `npm run check`, which execute repository code: write + execute is arbitrary code execution.
-test('F-02: allow_edits does not combine file writes with commands that execute repo code', { todo: 'F-02 open' }, async () => {
+// F-02. Writing files and running repository code in one session is arbitrary code execution.
+test('F-02: allow_edits does not combine file writes with commands that execute repo code', async () => {
   const { argv } = await argvFor({ prompt: 'hi', allow_edits: true });
-  const tools = argv.slice(argv.indexOf('--allowedTools') + 1);
-  const executes = tools.filter((t) => /^Bash\(npm (test|run )/.test(t));
-  assert.ok(!(argv.includes('acceptEdits') && executes.length > 0), `acceptEdits together with ${executes.join(', ')}`);
-});
-
-test('evidence for F-01/F-02 (records current behaviour, always passes)', async (t) => {
-  const injected = await argvFor({ prompt: 'hi', session_id: '--permission-mode=bypassPermissions', model: '-x' });
-  t.diagnostic(`session_id reaches argv as: ${JSON.stringify(injected.argv.slice(injected.argv.indexOf('--resume')))}`);
-  const edits = await argvFor({ prompt: 'hi', allow_edits: true });
-  t.diagnostic(`allow_edits argv tail: ${JSON.stringify(edits.argv.slice(edits.argv.indexOf('--allowedTools')))}`);
-  assert.ok(Array.isArray(injected.argv));
+  assert.ok(argv.includes('acceptEdits'));
+  assert.deepEqual(toolsIn(argv).filter((t) => t.startsWith('Bash(npm')), []);
+  assert.match(argv[argv.indexOf('--append-system-prompt') + 1], /cannot run npm scripts/);
 });

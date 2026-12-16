@@ -44,7 +44,8 @@ loop iteration; it adds to AGENTS.md and never relaxes it.
 - No scoring behaviour change unless an item says so (then SCORING_SPEC + version bump + tests).
 - Codex: only through the codex plugin (`codex:codex-rescue`, read-only reviews). Its sandbox cannot
   write, so ask it to answer in the format documented in `scripts/agents/apply-codex-answer.py`, then
-  run that script with `dry`, then `apply`. Give writing-heavy items to Codex to save Claude usage.
+  run that script with `dry`, then `apply`. It refuses paths outside the repository; edits to
+  `.github/`, `scripts/`, `.claude/` or the package manifests need `--allow-protected` after review. Give writing-heavy items to Codex to save Claude usage.
   Requests are never delegated back and forth.
 - Screenshots that show a bug or its fix go to `docs/agents/overnight-shots/` (at most 15, not committed).
 - At the end: `xcrun simctl shutdown all`, stop every dev server this run started.

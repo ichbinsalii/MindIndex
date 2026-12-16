@@ -28,7 +28,8 @@ bridge passes model-controlled values to the `claude` CLI without validation (F-
 allow a prompt-injected agent to switch off the CLI's permission checks (S-01, suspected, not
 tested against the real CLI), and the Codex answer applier can write files anywhere the owner
 can (F-07). Both run on the owner's machine, which holds the GitHub credential helper and the
-CLI's Keychain login.
+CLI's Keychain login. **Update:** with the owner's approval, F-01, F-02 and F-07 are fixed in
+this branch (section 9); S-02 remains open.
 
 App-side findings are Low: unused Android permissions and Face ID string, import fields that
 are not shape-checked, a delete-all behaviour that does not match PRIVACY.md, and no
@@ -37,8 +38,8 @@ app-switcher privacy overlay.
 | Severity | Confirmed | Suspected |
 |---|---|---|
 | Critical | 0 | 0 |
-| High | 0 | 1 (S-01) |
-| Medium | 3 (F-01, F-02, F-07) | 1 (S-02) |
+| High | 0 | 1 (S-01, mitigated by the F-01 fix) |
+| Medium | 3 (F-01, F-02, F-07 — all fixed in this branch) | 1 (S-02) |
 | Low | 10 (F-03 … F-13; F-10 fixed in this branch) | 2 (S-03, S-04) |
 | Info | 1 (F-14) | 0 |
 
@@ -67,7 +68,7 @@ All commands were run on 2026-12-16 in the worktree `../MINDEX-security`.
 
 | Check | Command | Result |
 |---|---|---|
-| Typecheck, lint, all Jest suites, bridge tests, security tests | `npm run check` | exit 0. Jest: 63 suites, **1,040 tests passed**. Bridge: 14/14. Security (node): 19 passed, 7 TODO (open findings) |
+| Typecheck, lint, all Jest suites, bridge tests, security tests | `npm run check` | exit 0. Jest: 63 suites, **1,040 tests passed**. Bridge: 14/14. Security (node): 19 passed, 7 TODO (open findings). After the tooling fixes: security (node) **48/48 passed, 0 TODO** |
 | New Jest security suites | `npx jest tests/security` | 85 tests passed (10 of them are `it.failing` markers for confirmed gaps) |
 | Secret scan, tracked files | `node scripts/security/scan-secrets.mjs` | "no findings in 285 tracked files" |
 | Secret scan, full history | `node scripts/security/scan-secrets.mjs --history` | "no findings in git history (all refs)" (115 commits) |
@@ -92,7 +93,8 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 
 ### Confirmed
 
-#### F-01 · Medium · Bridge passes unvalidated agent input to the CLI's argv
+#### F-01 · Medium · Bridge passes unvalidated agent input to the CLI's argv — **fixed in this branch**
+- **Status (2026-12-16, owner approved):** fixed. `validateInput` rejects unknown keys, a `session_id` that is not a UUID, a `model` outside `/^[a-z][a-z0-9.-]{1,63}(\[1m\])?$/`, a non-boolean `allow_edits` and prompts over 200,000 characters, before the CLI starts. The prompt is written to stdin, never to argv (the real CLI confirms stdin input: `claude -p < /dev/null` → "Input must be provided either through stdin or as a prompt argument"). `--allowedTools` comes last. Regression tests: 11 in `tests/security/bridge.test.mjs`.
 - **Where:** `scripts/agents/claude-bridge-mcp.mjs:76-81` (`runClaude`), `:151` (only `prompt` is checked).
 - **Evidence:** `tests/security/bridge.test.mjs` captures the argv of a fake CLI:
   `session_id` reaches argv as `["--resume","--permission-mode=bypassPermissions","--model","-x"]`.
@@ -103,9 +105,10 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Remediation:** accept `session_id` only if it matches a UUID (`/^[0-9a-f-]{36}$/i`); accept
   `model` only from an allowlist (`sonnet`, `opus`, `haiku`, full `claude-…` ids matching
   `/^[a-z0-9.-]+$/`); pass the prompt on stdin (or after `--`); reject unknown input keys.
-- **Verification:** remove `todo` from the three F-01 tests in `tests/security/bridge.test.mjs`; `npm run test:security` must pass.
+- **Verification:** `npm run test:security` (bridge regression tests).
 
-#### F-02 · Medium · `allow_edits` combines file writes with commands that run repo code
+#### F-02 · Medium · `allow_edits` combines file writes with commands that run repo code — **fixed in this branch**
+- **Status (2026-12-16, owner approved):** fixed. An allow_edits session gets only read and git-inspect tools plus `acceptEdits`, no npm scripts; its system note tells Claude not to claim checks, and the caller runs `npm run check`. In read-only mode the check commands are now exact rules (`Bash(npm run check)`, `Bash(npm run typecheck)`, `Bash(npm test)`), so extra arguments such as `npm run typecheck -- --noEmit false --outDir …` (a file write) are not allowed. Read-only mode still runs repository code through `npm run check`; that is accepted, because the same session cannot write. Exact-rule matching was taken from Claude Code's permission documentation, not tested against the real CLI.
 - **Where:** `claude-bridge-mcp.mjs:28-39` (`READ_ONLY_TOOLS` includes `npm run check`, `npm test`), `:79` (`acceptEdits`).
 - **Evidence:** argv with `allow_edits: true` ends with `Bash(npm run check:*)`, `Bash(npm test:*)`, `--permission-mode acceptEdits` (test diagnostic).
 - **Impact:** write a test file + run `npm test` = arbitrary code execution as the owner. It is
@@ -115,14 +118,15 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Remediation:** run allow_edits sessions in a separate git worktree (`git worktree add`), or
   drop `npm test`/`npm run check` from the allow_edits tool set and run checks yourself; document
   in AGENTS.md that the bridge is a code-execution capability.
-- **Verification:** remove `todo` from the F-02 test in `bridge.test.mjs`.
+- **Verification:** `npm run test:security` (F-02 test and the exact-rule test).
 
-#### F-07 · Medium · Codex answer applier writes outside the repository
+#### F-07 · Medium · Codex answer applier writes outside the repository — **fixed in this branch**
+- **Status (2026-12-16, owner approved):** fixed. Every path is checked before any edit is applied: absolute and `~` paths, `..`, backslashes, `.git` (case-insensitive, for macOS) and anything whose `realpath` leaves the current directory (symlinks included) are refused, and nothing is written, in `dry` and `apply` mode. `.github/`, `.claude/`, `.codex/`, `.husky/`, `scripts/`, `package.json`, `package-lock.json` and `.npmrc` need `--allow-protected`. Regression tests: 20 in `tests/security/apply-codex-answer.test.mjs`.
 - **Where:** `scripts/agents/apply-codex-answer.py:38` (any path in the heading), `:95`, `:115-118` (`os.makedirs`, `open(p, 'w')`).
 - **Evidence:** `tests/security/apply-codex-answer.test.mjs` — `## New file \`../escaped-evidence.txt\`` with `apply` → `exit=0 wrote outside repo=true`. Absolute paths and `sub/../../` behave the same (3 TODO tests).
 - **Impact:** an LLM-written answer (possibly prompt-injected) can create or overwrite any file the owner can write, e.g. shell start-up files → code execution on the developer machine. `dry` mode prints file names, so a careful owner could notice.
 - **Remediation:** resolve every path with `os.path.realpath` against the repo root and refuse anything outside it, absolute paths, `.git/`, and symlinks pointing out; refuse writes to `.github/workflows`, `scripts/agents` and `package.json` unless a flag is given.
-- **Verification:** remove `todo` from the F-07 tests.
+- **Verification:** `npm run test:security` (applier regression tests).
 
 #### F-03 · Low · Unused Android permissions in the build
 - **Where:** `app.json:18-27` (no `android.permissions` / `blockedPermissions`).
@@ -190,13 +194,15 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 
 ### Suspected (not verified)
 
-#### S-01 · High (if confirmed) · CLI flag injection through `session_id` can disable permission checks
+#### S-01 · High (if confirmed) · CLI flag injection through `session_id` can disable permission checks — **mitigated by the F-01 fix**
+- **Status:** no longer reachable through the bridge: no caller-supplied value can start with `-` in argv, and the prompt is not in argv. Whether the original injection worked against the real CLI remains unverified and no longer needs testing.
 - **Reasoning:** with `--resume [value]` declared optional, an argument parser of the commander family does not take a following dash-prefixed argument as the value, so `--permission-mode=bypassPermissions` or `--dangerously-skip-permissions` would be read as a new flag (F-01 evidence shows exactly that string in argv).
 - **Not verified because:** proving it needs the real, signed-in CLI and a model call; that was not done in this audit.
 - **Impact if true:** a prompt-injected Codex gets an unrestricted Claude Code session as the owner: shell, file system, `gh` credential helper.
 - **Verification:** owner runs once, in a throwaway folder, `claude -p "run: touch /tmp/mindex-s01" --allowedTools Read --resume --permission-mode=bypassPermissions` and checks whether the file appears; or simply fix F-01.
 
 #### S-02 · Medium · "Read-only" git tools can write files
+- **Status:** still open (suspected). The git rules keep their `:*` prefix, because useful git inspection needs paths and refs. Next step: check whether the CLI's rule syntax can deny `--output` anywhere in a git command.
 - **Where:** `claude-bridge-mcp.mjs:33-35` allow `git diff:*`, `git log:*`, `git show:*` by prefix.
 - **Reasoning:** `git diff --output=<file>` (and `git log`/`git show --output`) writes to a file. Whether Claude Code's permission matcher blocks such flags under an explicit allow rule is untested.
 - **Remediation:** allow exact commands (`Bash(git diff)`, `Bash(git diff --stat)`) or add `--disallowedTools "Bash(git diff --output*)"`-style denies after checking the CLI's rule syntax.
@@ -273,13 +279,16 @@ misconfiguration, API10 unsafe consumption) are covered by F-01, F-02, S-01, S-0
 6. **Legal**: export-compliance declaration with SQLCipher, privacy policy vs. behaviour, KVKK/GDPR health-data questions (`docs/PRIVACY.md` §12).
 7. **Codex side** of the bridge (its sandbox, its MCP config) is outside this repository.
 
-## 9. Remediation plan (awaiting owner approval — nothing below is done)
+## 9. Remediation plan
+
+The owner approved items 1–3 (developer tooling) on 2026-12-16; they are done in this branch.
+Items 4–10 still await approval.
 
 | Order | Finding | Change | Files (production?) | Effort |
 |---|---|---|---|---|
-| 1 | F-01, S-01 | Validate `session_id`/`model`, prompt via stdin, reject unknown keys | `scripts/agents/claude-bridge-mcp.mjs` (dev tooling) | S |
-| 2 | F-07 | Path containment in the applier | `scripts/agents/apply-codex-answer.py` (dev tooling) | S |
-| 3 | F-02, S-02 | allow_edits in a separate worktree; exact git tool rules | bridge + AGENTS.md | S–M |
+| 1 | F-01, S-01 | **Done.** Validate `session_id`/`model`, prompt via stdin, reject unknown keys | `scripts/agents/claude-bridge-mcp.mjs` (dev tooling) | S |
+| 2 | F-07 | **Done.** Path containment in the applier, protected paths behind a flag | `scripts/agents/apply-codex-answer.py` (dev tooling) | S |
+| 3 | F-02, S-02 | **F-02 done:** no npm scripts under allow_edits, exact check rules. S-02 open | bridge + AGENTS.md | S–M |
 | 4 | F-03, F-04 | `blockedPermissions`, `faceIDPermission: false`; re-introspect | `app.json` (native config) | S |
 | 5 | F-05, F-06 | Tighten `parseExport` validation | `src/features/backup/parseExport.ts` (**production**) | M |
 | 6 | F-08 | Correct PRIVACY.md **or** delete file + key on wipe (owner choice) | `docs/PRIVACY.md` or `src/services/database/db.ts` (**production**) | S / M |
