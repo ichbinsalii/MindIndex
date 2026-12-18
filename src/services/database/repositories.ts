@@ -192,6 +192,16 @@ export async function writeSession(db: Writer, s: StoredSession & { trials: Tria
   }
 }
 
+/** Every demo row, children first. Personal rows (is_demo = 0) are never matched. */
+export const DELETE_DEMO_SQL = `
+  DELETE FROM assessment_trials WHERE session_id IN (SELECT id FROM assessment_sessions WHERE is_demo = 1);
+  DELETE FROM assessment_sessions WHERE is_demo = 1;
+  DELETE FROM lifestyle_logs WHERE is_demo = 1;
+  DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1);
+  DELETE FROM personal_experiments WHERE is_demo = 1;
+  DELETE FROM run_checks WHERE is_demo = 1;
+`;
+
 export const sessionsRepo = {
   /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
   async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
@@ -235,13 +245,10 @@ export const sessionsRepo = {
     return rows.map(rowToTrial);
   },
 
+  /** Removes every demo row in one transaction. Personal rows are never matched. */
   async deleteDemo(): Promise<void> {
     const db = await getDb();
-    await db.runAsync('DELETE FROM assessment_sessions WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM lifestyle_logs WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1)');
-    await db.runAsync('DELETE FROM personal_experiments WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM run_checks WHERE is_demo = 1');
+    await db.withTransactionAsync(() => db.execAsync(DELETE_DEMO_SQL));
   },
 
   async countDemo(): Promise<number> {

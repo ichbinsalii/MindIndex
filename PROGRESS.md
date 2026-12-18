@@ -1,5 +1,75 @@
 # PROGRESS
 
+## Demo dataset redesign (2026-12-18, branch improve/demo-consistency, PR open, not merged)
+
+The owner asked for this after Claude's audit, which GPT reviewed. The PR waits for GPT's
+independent review. Decision: D-044. No change to scoring, thresholds, interpretation rules,
+assessment timing or the schema.
+
+**Built**
+- `generateDemo(today, days = 60, { seed, nowUtc, utcOffsetMin })` simulates each day forward:
+  adherence → work → stress (AR(1)) → last night's sleep (after yesterday's short-form video) →
+  fatigue → short-form video (cut by adherence) → screen time (always ≥ short-form video) → shared
+  latent state → task results → ratings → missingness. Nothing is changed after generation.
+  Separate seeded streams per component. All draws happen every day, so a skipped day does not
+  shift the values of later days.
+- Practice: gain × (1 − e^(−n/τ)) over completed batteries (τ 3–6). The finished 14-day experiment
+  runs from day −20 to day −7. Its 14-day reference comes first, as `planExperiment` would choose
+  (startsNow).
+- Adherence: Markov chain over yes/partly/no. It sets the share of habitual short-form video kept
+  (yes 15–40%, partly 45–75%, no 85–110%; 60–100% after the experiment). 40% of the cut time moves
+  to other screen use. Check-ins are reported on 92% of logged days and 50% of unlogged days, and
+  always match what the simulated person did.
+- Missingness: separate two-state chains for assessments (12%/40%) and logs (10%/45%). Fields are
+  left empty at 3–10% on logged days. Days can have only a log or only tasks.
+- Timestamps: real task durations (67–115 s ± 8%) run in sequence. Device offset and local
+  date/hour agree. Symbol match carries its 45 s limit. Nothing is later than now (today's battery
+  or log appears only once its time has passed).
+- `replaceDemoData` (`src/services/database/demo.ts`) reseeds in one transaction. It refuses records
+  that are not demo, and demo ids that a personal row already uses. `deleteDemo` is one
+  transaction and also clears demo trials. Logs are written whole: retired fields and historical
+  ratings stay null.
+- Tests: `tests/unit/demo/` (fast-check properties for determinism, bounds, timestamps, experiment
+  coherence, practice, missingness, correlations, isolation; real-SQL reseed, rollback and
+  isolation). `tests/helpers/demoMetrics.ts` runs the app's own pipeline. The score-1.5.0 pin now
+  uses a frozen copy of the old generator (`tests/helpers/legacyDemoFixture.ts`), so it checks the
+  same sessions as before.
+
+**Assumptions (fictional, not evidence).** The latent state = 0.30·sleep(z) − 0.22·stress −
+0.15·fatigue − 0.12·short-video h + 0.85·noise. Task loadings are 0.45–0.60, and the rest is
+task-specific noise. Every rating has its own noise (SD 1.3–1.6 points). Seed 20261214 is the one
+used since the first demo; it was not chosen by its results.
+
+**Validation (seed 20261214, today 2026-12-18; "before" = dec07e9 through the same harness)**
+
+| Measure | Before | After |
+|---|---|---|
+| Days / with tasks / with log | 42 / 39 / 34 | 60 / 46 / 49 |
+| Log-only / tasks-only days | 0 / 5 | 12 / 9 |
+| Empty fields on logged days | 0% | 0–8% per field |
+| Largest log-log abs(ρ) | 1.00 (sleep–energy), 0.95 (focus–mood) | 0.66 (sleep quality–stress) |
+| Sleep ~ reaction (detrended ρ, q) | 0.57, 0.023 | 0.23, 0.53 |
+| Energy ~ reaction (same) | 0.57 (copy of sleep) | 0.10 |
+| Reportable findings | 7 | 1 (focus ~ working memory, ρ 0.59, q 0.037) |
+| Experiment Δ composite z (p) | +0.76 (0.009) | −0.23 (0.34) |
+| Practice share of reference→experiment Δ | 0.40–0.60 SD (all of it) | 0.001–0.022 SD |
+| Short video median ref → exp | 78 → 28 min (pasted cut) | 75 → 45 min (adherence 2 yes / 5 partly / 3 no reported) |
+| Focus median ref → exp | 4 → 3 (did not follow cut) | 5 → 4 (overlap) |
+
+Sweep over seeds 1–200, new model (`DEMO_REPORT_SEEDS=200`), medians [5th–95th]: experiment
+Δz 0.05 [−0.65, 0.72], improved in 55%, p < 0.05 in 6.5%. Practice share at most 0.02 SD [0.01,
+0.03]. Days fully adhered 64% [29%, 86%]. Short video cut by 42 min [24, 61]. Largest log-log abs(ρ)
+0.59 [0.44, 0.72]. Reportable findings 1 [0, 10]. Missing days 15% for both streams. The same sweep
+on the old model: improved in 78%, p < 0.05 in 24%, largest log-log abs(ρ) median 1.00, median 11
+reportable findings, no log-only days in any seed.
+
+npm run check: 1,266 Jest (1 skipped: the opt-in seed sweep), 14 bridge, 48 security; lint clean.
+
+**Remaining limitations** (also in KNOWN_ISSUES): there are no weekday, time-of-day or break
+effects, and no trial-level data. With the fixed seed, adherence happens to be low (2 of 14 days
+fully kept). The offset is fixed when the demo is switched on. Nothing was checked on a device or
+in the web preview in this session (cloud container).
+
 ## First Android preview APK (2026-12-18)
 
 - Expo project linked (`@ichbinsali/mindindex`, owner's personal account). EAS keeps the Android

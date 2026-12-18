@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Demo dataset redesign (60-day generative model, atomic reseed, tests) | `src/features/demo/`, `src/services/database/demo.ts`, `tests/unit/demo/`, demo pins in tests, PROGRESS.md, CHANGELOG.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md | improve/demo-consistency | 2026-12-18 |
 
 ## Messages
 

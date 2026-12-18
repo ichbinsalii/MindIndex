@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The demo now shows 60 simulated days. Task results improve with practice and then level off.
+  Relationships between sleep, stress and the tasks are modest and noisy, some days have only a
+  log or only tasks, and the sample experiment includes days with partial or no adherence. Its
+  outcome is whatever the simulation produced. Demo timestamps follow your time zone, and nothing
+  is dated later than now. Turning the demo on replaces the old sample in one step.
+
 - In Trends → Compare, the day you are inspecting stays selected when you switch the daily log
   field or the task. With a screen reader, the arrow buttons read the date and both values.
 - Trends counts only sessions up to today, and "All" ignores implausibly old log dates.
