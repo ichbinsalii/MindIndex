@@ -1,6 +1,7 @@
 {
   "name": "mindindex",
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
