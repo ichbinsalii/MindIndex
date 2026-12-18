@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Link the EAS project for the Android preview APK | app.json, eas.json | main | 2026-12-18 |
 
 ## Messages
 
