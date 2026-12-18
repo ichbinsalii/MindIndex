@@ -1,5 +1,19 @@
 # PROGRESS
 
+## Repository moved out of iCloud (2026-12-18)
+
+- The repo now lives at `~/Developer/MINDEX`. Do not work in `~/Desktop/MINDEX` any more.
+- Why: iCloud Drive was full (about 4 KB free) and its sync had stalled. About 160 `.git` files and
+  113 source files existed only in the cloud, so `git status` and `git fetch` hung there.
+- Built from Codex's healthy clone. All 13 local branches came across with the same commits.
+  Every readable file in the Desktop copy matched. `npm ci` and `npm run check` pass here
+  (1,053 Jest, 14 bridge, 48 security).
+- `origin` points at GitHub. main is 4 commits ahead of the last known `origin/main` (dff84e2), not pushed.
+- Codex's bridge path in `~/.codex/config.toml` now points here (backup: `config.toml.bak-2026-12-18`).
+  Restart Codex so the MCP server reloads.
+- The Desktop folder is kept untouched as a fallback until iCloud catches up. The owner decides
+  when to delete it. Its `stash@{0}` (an old, superseded a11y pass) stays there only.
+
 ## Main integration (2026-12-18)
 
 - Fast-forwarded the Xcode clone from 691cf53 through df3f8ff and a311a5c. This includes

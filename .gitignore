@@ -45,3 +45,6 @@ yarn-error.*
 .env.*
 !.env.example
 coverage/
+
+# Local agent settings (AGENTS.md: never commit)
+.claude/settings.local.json
