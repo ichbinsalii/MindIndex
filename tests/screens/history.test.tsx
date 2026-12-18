@@ -247,3 +247,42 @@ it('uses period-specific lifestyle copy and updates it with the selected range',
   expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
   expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
 });
+
+it('keeps both graphs on one day, including a real zero and a gap, and resets on range change', async () => {
+  setLanguage('tr');
+  mockLogs = [{ ...emptyLog(today, ''), shortVideoMin: 0, sleepHours: 7 }];
+  await openTrends();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.compare') }));
+  expect(screen.getByText('0 dk')).toBeTruthy();
+  expect(screen.getByText(t('trends.noOverlap'))).toBeTruthy();
+  expect(screen.getByRole('button', { name: t('trends.next') }).props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: t('trends.previous') }));
+  expect(screen.getAllByText(t('chartText.gap'))).toHaveLength(2);
+  expect(screen.queryByText('0 dk')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.d7') }));
+  expect(screen.getByText('0 dk')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('chartText.shortVideoMin'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('chartText.sleepHours') }));
+  expect(screen.getByText('7 sa')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
+  expect(screen.getByText(new RegExp(t('trends.reactionHint')))).toBeTruthy();
+  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+});
+
+it('selects the latest shared day, preserving demo labels and independent values', async () => {
+  mockIsDemo = true;
+  mockSessions = demo.sessions;
+  mockLogs = demo.logs;
+  await openTrends();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.compare') }));
+  const shared = mockAnalytics.tasks.sustained_attention.points.filter((p) =>
+    p.localDate >= '2026-11-15' && mockLogs.some((l) => l.localDate === p.localDate && l.shortVideoMin != null));
+  const dates = [...new Set(shared.map((p) => p.localDate))].sort();
+  expect(dates.length).toBeGreaterThan(0);
+  expect(screen.getByText(t('trends.shared', { n: dates.length }))).toBeTruthy();
+  expect(screen.getByText(formatDate(dates.at(-1)!, { day: 'numeric', month: 'long', year: 'numeric' }))).toBeTruthy();
+  expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.charts') }));
+  expect(screen.getByText(t('trends.usualRange'))).toBeTruthy();
+});

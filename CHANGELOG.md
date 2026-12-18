@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- In Trends, choose Compare and tap a chart heading to pair a daily log with a task.
+  Both plots follow the same day. Drag either plot or use the arrows to inspect a date.
+  The first view selects the latest shared day when available. Gaps stay empty.
+- Insights shows findings and limitations immediately. Tap a paired-day count for the
+  statistics. Pending comparisons remain collapsed. Turkish findings use everyday wording.
+
+- Buttons, tabs, selectors, expanding rows, the index marker and baseline progress have
+  brief transitions. Reduce Motion also applies to the daily log hour selector.
+- Scrolling respects the status bar. Switches respond across the whole row. Today
+  and Assess offer a direct exit from demo mode. Insights uses short measurement names.
+- Daily log edits keep their original date and require confirmation before discarding.
+  Pinned questions open the relevant field first and show a conditional review date.
+- Today links to the last completed calendar week when it has records, welcomes users
+  after an extended break, and links to newly finished experiments. Reports offer
+  a daily log shortcut, a repeat preview or a return without starting another experiment.
+
 - The Guide sits at the top of the Insights tab: the title is two words, "Insights · Guide", and
   tapping one switches the view. Assess and each task on the Result screen link to the Guide.
 - Daily log durations stay within one day: screen time and study or work end at 24 h minus last

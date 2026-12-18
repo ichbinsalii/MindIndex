@@ -16,6 +16,7 @@ export interface TrendPoint {
 
 interface TrendChartProps {
   series: ChartSeries;
+  cursor?: { index: number; select: (index: number) => void; showAxis: boolean };
   points: readonly TrendPoint[];
   /** Personal usual range drawn as a band (same units as values). */
   band?: { lo: number; hi: number; mid: number } | null;
@@ -40,7 +41,7 @@ export function TrendChart(props: TrendChartProps) {
   return (
     <ChartReadings key={`${props.series}-${props.points[0]?.date}-${props.points.length}`} label={props.accessibilityLabel}
       points={props.points} formatValue={props.formatValue} markers={props.markers} band={props.band}>
-      <Plot {...props} />
+      <TrendPlot {...props} />
     </ChartReadings>
   );
 }
@@ -80,7 +81,8 @@ function PointMarker({ shape, x, y, r, fill, stroke }: PointMarkerProps) {
   }
 }
 
-function Plot({
+export function TrendPlot({
+  cursor,
   series,
   points,
   band,
@@ -95,7 +97,8 @@ function Plot({
   const { color } = useTheme();
   const identity = resolveChartSeries(series, color);
   const [width, setWidth] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [localIndex, setSelected] = useState<number | null>(null);
+  const selected = cursor?.index ?? localIndex;
   const padX = 6;
   const padY = 14;
 
@@ -142,7 +145,7 @@ function Plot({
   const pick = (lx: number) => {
     if (n === 0 || width === 0) return;
     const i = Math.round(((lx - padX) / Math.max(1, width - 2 * padX)) * (n - 1));
-    setSelected(Math.max(0, Math.min(n - 1, i)));
+    (cursor?.select ?? setSelected)(Math.max(0, Math.min(n - 1, i)));
   };
 
   const sel = selected !== null ? points[selected] : null;
@@ -151,14 +154,14 @@ function Plot({
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.xs }}>
+      {!cursor ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.xs }}>
         <Text variant="metric" tone={readout?.value != null ? 'primary' : 'tertiary'}>
           {readout?.value != null ? formatValue(readout.value) : readout ? t('chartText.gap') : '—'}
         </Text>
         <Text variant="metricSm" tone="secondary">
           {readout ? formatDate(readout.date) : ''}
         </Text>
-      </View>
+      </View> : null}
       <View
         onLayout={onLayout}
         accessible
@@ -169,11 +172,11 @@ function Plot({
         onMoveShouldSetResponder={() => true}
         onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
         onResponderMove={(e) => pick(e.nativeEvent.locationX)}
-        onResponderRelease={() => setTimeout(() => setSelected(null), 1800)}
+        onResponderRelease={cursor ? undefined : () => setTimeout(() => setSelected(null), 1800)}
       >
         {width > 0 ? (
-          <Svg width={width} height={height}>
-            {domain && values.length > 0 ? [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+          <Svg pointerEvents="none" width={width} height={height}>
+            {domain && values.length > 0 ? (cursor ? [0, 1] : [0, 0.25, 0.5, 0.75, 1]).map((fraction) => {
               const row = padY + fraction * (height - 2 * padY);
               return (
                 <Line
@@ -255,14 +258,14 @@ function Plot({
           </View>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xxs }}>
+      {!cursor || cursor.showAxis ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xxs }}>
         <Text variant="caption" tone="tertiary">
           {points[0] ? formatDate(points[0].date) : ''}
         </Text>
         <Text variant="caption" tone="tertiary">
           {points.at(-1) ? formatDate(points.at(-1)!.date) : ''}
         </Text>
-      </View>
+      </View> : null}
     </View>
   );
 }

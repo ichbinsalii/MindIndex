@@ -1,10 +1,20 @@
 import { Tabs } from 'expo-router';
 import { ChartNoAxesCombined, CircleUserRound, ScanLine, Sun, Timer } from 'lucide-react-native';
-import { useWindowDimensions } from 'react-native';
+import { Animated, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fontFamily, useTheme } from '@/design-system';
+import { useTransitionValue } from '@/design-system/primitives/Motion';
+import { fontFamily, motion, useTheme } from '@/design-system';
 import { t } from '@/i18n';
+
+function TabMark({ icon: Icon, color, focused }: { icon: typeof Sun; color: string; focused: boolean }) {
+  const scale = useTransitionValue(focused ? 1.08 : 1, motion.settle);
+  return (
+    <Animated.View aria-hidden style={{ transform: [{ scale }] }}>
+      <Icon size={21} color={color} strokeWidth={focused ? 2 : 1.65} />
+    </Animated.View>
+  );
+}
 
 export default function TabsLayout() {
   const { color } = useTheme();
@@ -13,7 +23,7 @@ export default function TabsLayout() {
   const icon = (Icon: typeof Sun) => {
     function TabIcon({ color: c, focused }: { color: unknown; focused: boolean }) {
       return (
-        <Icon size={21} color={String(c)} strokeWidth={focused ? 2 : 1.65} />
+        <TabMark icon={Icon} color={String(c)} focused={focused} />
       );
     }
     return TabIcon;

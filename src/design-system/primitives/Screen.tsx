@@ -44,7 +44,7 @@ export function Screen({
           kicker
         )
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs, flexWrap: 'wrap' }}>
         <Text variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>
           {title}
         </Text>
@@ -54,7 +54,7 @@ export function Screen({
   ) : null;
 
   const padding: ViewStyle = {
-    paddingTop: insets.top,
+    paddingTop: scroll ? 0 : insets.top,
     paddingHorizontal: gutter,
     paddingBottom: bottomInset ? insets.bottom + space.xl : space.xl,
   };
@@ -68,24 +68,26 @@ export function Screen({
     );
   }
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: color.bg }}
-      contentContainerStyle={[padding, contentStyle]}
-      contentInsetAdjustmentBehavior="never"
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={color.textSecondary}
-            colors={[color.textSecondary]}
-            progressBackgroundColor={color.surface}
-          />
-        ) : undefined
-      }
-    >
-      {header}
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[padding, contentStyle]}
+        contentInsetAdjustmentBehavior="never"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={color.textSecondary}
+              colors={[color.textSecondary]}
+              progressBackgroundColor={color.surface}
+            />
+          ) : undefined
+        }
+      >
+        {header}
+        {children}
+      </ScrollView>
+    </View>
   );
 }

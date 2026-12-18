@@ -18,6 +18,7 @@ let mockLogs: LifestyleLog[] | undefined;
 let mockLoading = false;
 let mockError = false;
 let mockDemo = false;
+const mockLeaveDemo = jest.fn();
 const mockRefetch = jest.fn();
 
 jest.mock('react-native-gesture-handler');
@@ -41,8 +42,8 @@ jest.mock('@/features/data/hooks', () => ({
   useExperimentDays: () => ({ data: [] }),
 }));
 jest.mock('@/stores/preferences', () => ({
-  usePreferences: (select: (s: { demoMode: boolean }) => unknown) =>
-    select({ demoMode: mockDemo }),
+  usePreferences: (select: (s: { demoMode: boolean; setDemoMode: typeof mockLeaveDemo }) => unknown) =>
+    select({ demoMode: mockDemo, setDemoMode: mockLeaveDemo }),
 }));
 
 function log(date = today): LifestyleLog {
@@ -141,6 +142,9 @@ it('shows no personal logging line in demo mode', async () => {
   const page = await render(<Today />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expectNoRow();
+  await fireEvent.press(screen.getByText(t('common.useMyData')));
+  expect(mockLeaveDemo).toHaveBeenCalledWith(false);
+  expect(router.push).not.toHaveBeenCalled();
 
   mockLogs = [];
   await page.rerender(<Today />);
@@ -228,4 +232,26 @@ it('uses Turkish labels and summary', async () => {
   mockLogs = [{ ...log(), sleepHours: 7.5, stress: 4, energy: 7 }];
   await page.rerender(<Today />);
   expect(screen.getByRole('button', { name: 'Günlük kayıt. Uyku 7 sa 30 dk · Enerji 7 · Stres 4' })).toBeTruthy();
+});
+
+it('opens the exact completed week for personal activity, even a zero rating', async () => {
+  mockLogs = [{ ...log('2026-12-13'), energy: 0 }];
+  const page = await render(<Today />);
+  await fireEvent.press(screen.getByText(t('today.review')));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/week', params: { start: '2026-12-07' } });
+  mockLogs = [log('2026-12-13'), { ...log('2026-12-13'), energy: 1, isDemo: true }];
+  await page.rerender(<Today />);
+  expect(screen.queryByText(t('today.review'))).toBeNull();
+});
+
+it('welcomes a returning person only after more than fourteen days', async () => {
+  mockLogs = [{ ...log('2026-12-02'), energy: 1 }];
+  const page = await render(<Today />);
+  expect(screen.queryByText(t('today.welcomeBack'))).toBeNull();
+  mockLogs = [{ ...log('2026-12-01'), energy: 1 }];
+  await page.rerender(<Today />);
+  expect(screen.getByText(t('today.welcomeBack'))).toBeTruthy();
+  mockLogs.push({ ...log(), energy: 0 });
+  await page.rerender(<Today />);
+  expect(screen.queryByText(t('today.welcomeBack'))).toBeNull();
 });

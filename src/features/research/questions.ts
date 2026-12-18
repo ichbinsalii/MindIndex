@@ -1,4 +1,5 @@
 import type { DomainId } from '@/core/assessment-engine/types';
+import { addDays } from '@/core/scoring-engine';
 import type { AssociationSummary } from '@/features/analytics/associations';
 import { remainingDays } from '@/features/analytics/insightRows';
 import type { ActiveLifestyleVariable } from '@/types/lifestyle';
@@ -81,4 +82,16 @@ export function evidenceFor(question: Question, summary: AssociationSummary) {
   if (tested) return { state: tested.reportable ? 'observed' : 'unclear', n: tested.n, tested } as const;
   const skipped = summary.analysis.untested.find(matches);
   return { state: skipped?.reason ?? 'insufficient_pairs', n: skipped?.n ?? 0, tested: null } as const;
+}
+
+/** Conditional estimate only after a first usable pair. Missing days never count. */
+export function questionReviewDate(question: Question, summary: AssociationSummary, today: string) {
+  const evidence = evidenceFor(question, summary);
+  if (evidence.state !== 'insufficient_pairs' || evidence.n < 1) return null;
+  const remaining = remainingDays(evidence.n, summary.minPairs);
+  if (!remaining) return null;
+  const day = summary.inputDays?.find((input) => input.localDate === today);
+  const pairedToday = day && Number.isFinite(day.domainZ[question.domain])
+    && Number.isFinite(day.lifestyle[question.variable]);
+  return addDays(today, remaining - (pairedToday ? 0 : 1));
 }

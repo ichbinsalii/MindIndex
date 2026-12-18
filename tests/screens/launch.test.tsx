@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Animated, Text } from 'react-native';
 
 import { LaunchReveal } from '@/components/LaunchReveal';
+import { Disclosure, ToggleRow } from '@/design-system';
 import { CalibrationTally } from '@/features/dashboard/IndexScale';
 import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage, t, tPlural } from '@/i18n';
@@ -83,4 +84,28 @@ it('never opens the personal screen on launch timeout or a failed storage check'
 it.each([0, 1, 7])('preserves the spoken calibration count for %i completed days', async (done) => {
   await render(<CalibrationTally done={done} required={8} />);
   expect(screen.getByLabelText(tPlural('spoken.calibrationTally', done, { b: 8 }))).toBeTruthy();
+});
+
+it.each([false, true])('reveals immediately and respects reduced motion = %s', async (reduced) => {
+  mockReduced = reduced;
+  const timing = jest.spyOn(Animated, 'timing');
+  await render(<Disclosure title="Details"><Text>Content</Text></Disclosure>);
+  const button = screen.getByRole('button', { name: 'Details', expanded: false });
+  await fireEvent.press(button);
+  expect(screen.getByText('Content')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Details', expanded: true }));
+  expect(screen.queryByText('Content')).toBeNull();
+  if (reduced) expect(timing).not.toHaveBeenCalled();
+  else expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ isInteraction: false }));
+});
+
+it('exposes one switch for the whole row and ignores taps while busy', async () => {
+  const change = jest.fn();
+  const page = await render(<ToggleRow label="Preview" value={false} onChange={change} />);
+  expect(screen.getAllByRole('switch')).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('switch', { name: 'Preview', checked: false }));
+  expect(change).toHaveBeenCalledWith(true);
+  await page.rerender(<ToggleRow label="Preview" value onChange={change} disabled />);
+  await fireEvent.press(screen.getByRole('switch', { name: 'Preview', checked: true }));
+  expect(change).toHaveBeenCalledTimes(1);
 });

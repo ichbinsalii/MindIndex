@@ -3,7 +3,8 @@ import { View } from 'react-native';
 
 import { BrandMark } from '@/components/BrandMark';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { isEligibleForTrend } from '@/core/scoring-engine';
+import { hasRecordedValue } from '@/core/lifestyle/eligibility';
+import { addDays, localDateToDayNumber, isEligibleForTrend } from '@/core/scoring-engine';
 import {
   Button,
   Disclosure,
@@ -17,6 +18,7 @@ import {
   Text,
   space,
 } from '@/design-system';
+import { hasPersonalWeekActivity, lastCompletedWeekStart } from '@/features/analytics/weeklySummary';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
 import { TaskMark } from '@/features/dashboard/TaskMark';
@@ -34,6 +36,7 @@ export default function Today() {
   const logs = useLifestyleLogs();
   const sessions = useSessions();
   const demo = usePreferences((s) => s.demoMode);
+  const setDemoMode = usePreferences((s) => s.setDemoMode);
   const title = t(`today.${greetingKey(new Date().getHours())}`);
 
   if (isLoading || !a) {
@@ -52,6 +55,16 @@ export default function Today() {
   const completionTime = a.dailyDoneToday && sessions.data
     ? dailyCompletionTime(sessions.data, a.today, demo)
     : null;
+  const start = lastCompletedWeekStart(a.today);
+  const personalLogs = logsReady ? logs.data?.filter((log) => !log.isDemo && hasRecordedValue(log)) : undefined;
+  const personalSessions = !demo && !sessions.isError ? sessions.data?.filter((s) => !s.isDemo && isEligibleForTrend(s)) : undefined;
+  const showReview = personalLogs && personalSessions && hasPersonalWeekActivity(start, personalSessions, personalLogs);
+  const previous = personalLogs && personalSessions
+    ? [...personalSessions, ...personalLogs].reduce((latest, row) =>
+        row.localDate <= a.today && row.localDate > latest && localDateToDayNumber(row.localDate) !== null
+          ? row.localDate : latest, '')
+    : '';
+  const returning = previous && previous < addDays(a.today, -14)!;
   const openDailyLog = () => router.push('/lifestyle');
 
   // The repository returns sessions in ascending start-time order. Never link
@@ -128,6 +141,16 @@ export default function Today() {
         )}
       </View>
 
+      {returning ? (
+        <Text variant="bodySm" tone="secondary" style={{ marginBottom: space.sm }}>
+          {t('today.welcomeBack')}
+        </Text>
+      ) : null}
+
+      {demo ? (
+        <Button kind="secondary" label={t('common.useMyData')} onPress={() => setDemoMode(false)} />
+      ) : null}
+
       {a.dailyDoneToday ? (
         <View
           style={{
@@ -136,6 +159,7 @@ export default function Today() {
             alignItems: 'baseline',
             justifyContent: 'space-between',
             gap: space.xs,
+            marginTop: demo ? space.md : 0,
           }}
         >
           <Text variant="subheading" style={{ flexShrink: 1 }}>{t('today.doneToday')}</Text>
@@ -143,9 +167,9 @@ export default function Today() {
             <Text variant="metricSm" tone="secondary">{completionTime}</Text>
           ) : null}
         </View>
-      ) : (
-        <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} disabled={demo} />
-      )}
+      ) : !demo ? (
+        <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} />
+      ) : null}
 
       {latest && resultId ? (
         <Row
@@ -169,6 +193,14 @@ export default function Today() {
         ) : (
           <LoadingState />
         )
+      ) : null}
+
+      {showReview ? (
+        <Row
+          label={t('today.review')}
+          detail={t('chartText.dates', { first: formatDate(start), last: formatDate(addDays(start, 6)!) })}
+          onPress={() => router.push({ pathname: '/week', params: { start } })}
+        />
       ) : null}
 
       <ActiveExperimentRow />

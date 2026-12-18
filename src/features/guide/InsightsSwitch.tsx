@@ -21,7 +21,7 @@ export function InsightsSwitch({
 }) {
   const views: InsightsView[] = ['insights', 'guide'];
   return (
-    <View style={{ paddingTop: space.lg, paddingBottom: space.md, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm }}>
+    <View style={{ paddingTop: space.lg, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm }}>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, flexShrink: 1 }}>
         {views.map((view) => {
           const selected = view === value;

@@ -139,6 +139,8 @@ export const tr: Dictionary = {
     ctaDaily: 'Günlük ölçümü başlat',
     ctaDailyMeta: '4 görev · yaklaşık 4 dk',
     doneToday: 'Bugünkü ölçüm tamamlandı.',
+    review: 'Geçen haftanın özeti',
+    welcomeBack: 'Tekrar hoş geldin. Önceki sonuçların duruyor. Bugünkü ölçümle devam edebilirsin.',
     domains: 'Göreve göre',
 
     lifestyleSummary: 'Uyku, nasıl hissettiğin ve gün içindeki süreler.',
@@ -308,6 +310,13 @@ export const tr: Dictionary = {
     mode: { daily: 'Günlük ölçüm', full: 'Tam değerlendirme', single: 'Tekli görev' },
   },
   trends: {
+    charts: 'Grafikler', compare: 'Karşılaştır', view: 'Trend görünümü',
+    task: 'Görev', previous: 'Önceki gün', next: 'Sonraki gün',
+    shared: 'Her iki ölçüm de {n} gün kaydedildi.',
+    hint: 'Günü seçmek için grafiği kaydır. Ölçekler farklıdır. Birlikte değişim, neden-sonuç ilişkisi göstermez.',
+    reactionHint: 'Tepki süresi kısaldıkça çizgi yükselir.',
+    noOverlap: 'Bu aralıkta iki kaydın da bulunduğu gün yok.',
+    memory: 'Bellek', speed: 'Hız',
     title: 'Trendler',
     range: { d7: '7G', d30: '30G', d90: '90G', all: 'Tümü' },
     empty: 'Trendlerin ilk oturumlarından sonra görünür.',
@@ -339,6 +348,7 @@ export const tr: Dictionary = {
     sleep: 'Gece uyuduğum süreyle çalışma belleği sonuçlarım arasında bir ilişki var mı?',
 
     stress: 'Bildirdiğim stres düzeyiyle işlem hızı sonuçlarım arasında bir ilişki var mı?',
+    estimate: 'Her gün iki ölçüm de kullanılabilirse {date} civarında yeterli sayıda gün birikebilir. Belirgin bir ilişki görülmeyebilir.',
     matched: 'Eşleşen gün · {n}/{min}',
     sampleSize: 'Eşleşen gün · {n}',
     calibration: 'Görev puanı ve alışkanlık kaydı aynı günde olmalı.',
@@ -368,6 +378,7 @@ export const tr: Dictionary = {
     range: 'Olağan aralık {lo} ile {hi} arası', dates: '{first} – {last}',
   },
   insights: {
+    details: '{n} eşleşen gün · İstatistikler', findings: 'Bulgular',
     title: 'İçgörüler',
 
     emptyTitle: 'Henüz yaşam tarzı kaydın yok',
@@ -378,9 +389,13 @@ export const tr: Dictionary = {
     pair: '{variable} · {outcome}',
     count: '{n} / {min}',
     showUnstarted: 'Henüz eşleşen gün yok ({n})',
+    sleepPattern: {
+      positive: '{variable} genellikle daha uzun uyudun.',
+      negative: '{variable} genellikle daha kısa uyudun.',
+    },
     loggedPattern: {
-      positive: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha yüksekti.',
-      negative: '{variable} daha fazla olduğu günlerde kaydettiğin {outcome} genellikle daha düşüktü.',
+      positive: '{variable} {outcome} puanın da genellikle daha yüksekti.',
+      negative: '{variable} {outcome} puanın genellikle daha düşüktü.',
     },
     evidence: 'Eşleşen gün sayısı: {n} · ρ {rho} · q {q}',
     limitations: 'Bu ilişki nedensellik göstermez. Başka etkenler de olabilir.',
@@ -390,22 +405,20 @@ export const tr: Dictionary = {
     noneFound: 'Şimdilik tutarlı bir örüntü yok',
 
     pattern: {
-      positive: '{variable} daha fazla olduğu günlerde {domain} puanların genellikle daha yüksekti.',
-      negative: '{variable} daha fazla olduğu günlerde {domain} puanların genellikle daha düşüktü.',
+      positive: '{variable} {domain} puanların genellikle daha yüksekti.',
+      negative: '{variable} {domain} puanların genellikle daha düşüktü.',
     },
     nouns: {
-      sleepHours: 'Uyku',
-      sleepQuality: 'Bildirdiğin uyku kalitesi',
-      stress: 'Bildirdiğin stres',
-      shortVideoMin: 'Kısa video süresi',
-
-      screenTimeMin: 'Ekran süresi',
-      workHours: 'Ders veya iş süresi',
-
-      fatigue: 'Bildirdiğin zihinsel yorgunluk',
-      mood: 'Bildirdiğin ruh hâli',
-      energy: 'Bildirdiğin enerji',
-      focus: 'Bildirdiğin odaklanma',
+      sleepHours: 'Daha uzun uyuduğun günlerde',
+      sleepQuality: 'Uyku kaliteni daha yüksek değerlendirdiğin günlerde',
+      stress: 'Daha fazla stres bildirdiğin günlerde',
+      shortVideoMin: 'Daha uzun süre kısa video izlediğin günlerde',
+      screenTimeMin: 'Ekran sürenin daha uzun olduğu günlerde',
+      workHours: 'Derse veya işe daha çok zaman ayırdığın günlerde',
+      fatigue: 'Kendini zihinsel olarak daha yorgun hissettiğin günlerde',
+      mood: 'Ruh hâlini daha iyi değerlendirdiğin günlerde',
+      energy: 'Kendini daha enerjik hissettiğin günlerde',
+      focus: 'Daha iyi odaklandığını bildirdiğin günlerde',
     },
     caveat: '{n} güne dayanıyor. Bunun sürüp sürmediğini anlamak için daha fazla gözlem gerekiyor.',
     strength: { weak: 'Zayıf örüntü', moderate: 'Orta örüntü', strong: 'Belirgin örüntü' },
@@ -488,6 +501,14 @@ export const tr: Dictionary = {
     none: 'Henüz deney yok',
 
     start: 'Deney başlat',
+    reviewReady: 'Deney bitti. Sonuçları incele.',
+    nextStep: 'Nasıl devam etmek istersin?',
+    keepHabit: 'Günlük kayıtla devam et',
+    keepHabitHint: 'Yeni bir deney başlatmadan alışkanlığını sürdürebilirsin.',
+    repeatPlan: 'Deneyi tekrarla',
+    repeatHint: 'Başlamadan önce aynı şablonu ve süreyi gözden geçir.',
+    finishHere: 'Burada bitir',
+    finishHint: 'Raporun geçmiş deneylerde kalır.',
     oneAtATime: 'Aynı anda tek bir deney, karşılaştırmayı okunur tutar.',
     kinds: {
       less_short_video: {
@@ -722,6 +743,10 @@ export const tr: Dictionary = {
   },
   lifestyle: {
     title: 'Günlük kayıt',
+    discardTitle: 'Değişikliklerden vazgeçmek istiyor musun?',
+    discardBody: 'Son kaydettiğin bilgiler olduğu gibi kalacak.',
+    discard: 'Değişikliklerden vazgeç',
+    keepEditing: 'Düzenlemeye devam et',
     clearField: '{field} değerini temizle',
     adjustHint: 'Değer seçmek için dokun veya sürükle. Boş bir alanı ayarlamaya sıfırdan başlarsın.',
     rulerHint: 'Saatleri işaretin altına kaydır ya da bir saate dokun.',

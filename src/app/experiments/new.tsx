@@ -28,9 +28,11 @@ function NewExperimentContent() {
   const { data: a, isError, refetch } = useAnalytics();
   const existing = useExperiments();
   const today = todayLocal();
-  const params = useLocalSearchParams<{ kind?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; duration?: string }>();
   const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
-  const [duration, setDuration] = useState<ExperimentDuration>(14);
+  const [duration, setDuration] = useState<ExperimentDuration>(() =>
+    EXPERIMENT_DURATIONS.find((days) => String(days) === params.duration) ?? 14,
+  );
   const [ifThen, setIfThen] = useState('');
   const planFocus = useFocusRing();
   const [setupDone, setSetupDone] = useState<string[]>([]);

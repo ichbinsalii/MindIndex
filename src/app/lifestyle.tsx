@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
   Button,
+  ConfirmSheet,
   ErrorState,
   HourRuler,
   LoadingState,
@@ -15,6 +16,7 @@ import {
   space,
   useTheme,
 } from '@/design-system';
+import { Reveal } from '@/design-system/primitives/Motion';
 import { FocusPressable } from '@/design-system/primitives/Focus';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
@@ -46,40 +48,55 @@ export default function LifestyleScreen() {
 }
 
 function LifestyleScreenContent() {
-  const date = todayLocal();
+  // Bind a draft to the day on which the log was opened, even across midnight.
+  const [date] = useState(todayLocal);
+  const { field } = useLocalSearchParams<{ field?: string }>();
+  const priority = LOG_KEYS.find((key) => key === field);
+  // Keep the linked field in view without scrolling past unrelated sliders.
+  const orderedGroups = priority ? LOG_GROUPS.map((group) => ({
+    ...group,
+    keys: [...group.keys].sort((a, b) => Number(b === priority) - Number(a === priority)),
+  })).sort((a, b) => Number(b.keys[0] === priority) - Number(a.keys[0] === priority)) : LOG_GROUPS;
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['lifestyle-day', date],
     queryFn: () => lifestyleRepo.get(date),
   });
-  const [draft, setDraft] = useState<{ date: string; fields: LifestylePatch }>({
-    date,
-    fields: {},
-  });
+  const [edits, setEdits] = useState<LifestylePatch>({});
   // undefined: not chosen yet, so the first empty field opens; null: the person closed it.
   const [open, setOpen] = useState<LogKey | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
-  const edits = draft.date === date ? draft.fields : {};
   const stored = q.data ?? emptyLog(date, '');
   const log = { ...stored, ...edits };
   const dirty = Object.keys(edits).length > 0;
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const disablePrevention = usePreventRemove(!leaving && (dirty || saving), ({ repeat }) => {
+    if (!saving) setLeave(() => repeat);
+  });
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/today');
+  };
+  const close = () => {
+    if (dirty) setLeave(() => goBack);
+    else goBack();
+  };
   const openKey = open === undefined
-    ? q.isSuccess ? LOG_KEYS.find((key) => stored[key] === null) ?? null : null
+    ? q.isSuccess ? priority ?? LOG_KEYS.find((key) => stored[key] === null) ?? null : null
     : open;
 
   const edit = (key: LogKey, input: number | null) => {
     if (saving) return;
     const value = input !== null && storedInHours(key) ? input / 60 : input;
     setError(false);
-    setDraft((previous) => {
-      const fields: LifestylePatch = {
-        ...(previous.date === date ? previous.fields : {}),
-      };
+    setEdits((previous) => {
+      const fields = { ...previous };
       // Returning to the original value should not overwrite a later external edit.
       if (value === stored[key]) delete fields[key];
       else fields[key] = value;
-      return { date, fields };
+      return fields;
     });
   };
 
@@ -96,7 +113,9 @@ function LifestyleScreenContent() {
       });
       reviewActivityChanged();
       await qc.invalidateQueries();
-      router.back();
+      setLeaving(true);
+      disablePrevention();
+      goBack();
     } catch {
       setError(true);
     } finally {
@@ -114,7 +133,7 @@ function LifestyleScreenContent() {
           accessibilityLabel={t('common.close')}
           accessibilityState={{ disabled: saving }}
           disabled={saving}
-          onPress={() => router.back()}
+          onPress={close}
           style={{
             minWidth: minTarget,
             minHeight: minTarget,
@@ -132,7 +151,7 @@ function LifestyleScreenContent() {
         <LoadingState />
       ) : (
         <View>
-          {LOG_GROUPS.map((group, g) => (
+          {orderedGroups.map((group, g) => (
             <View key={group.id} style={{ marginTop: g === 0 ? 0 : space.xl }}>
               <Text variant="label" tone="secondary" accessibilityRole="header" style={{ paddingBottom: space.xxs }}>
                 {t(`lifestyle.groups.${group.id}`)}
@@ -171,6 +190,20 @@ function LifestyleScreenContent() {
           />
         </View>
       )}
+      <ConfirmSheet
+        visible={leave !== null}
+        title={t('lifestyle.discardTitle')}
+        body={t('lifestyle.discardBody')}
+        confirmLabel={t('lifestyle.discard')}
+        cancelLabel={t('lifestyle.keepEditing')}
+        destructive
+        onCancel={() => setLeave(null)}
+        onConfirm={() => {
+          setLeaving(true);
+          disablePrevention();
+          leave?.();
+        }}
+      />
     </Screen>
   );
 }
@@ -257,7 +290,7 @@ function LedgerRow({
         )}
       </FocusPressable>
       {open ? (
-        <View style={{ paddingBottom: space.sm }}>
+        <Reveal style={{ paddingBottom: space.sm }}>
           {control}
           {value !== null ? (
             <FocusPressable
@@ -270,7 +303,7 @@ function LedgerRow({
               <Text variant="label" tone="secondary">{t('lifestyle.clear')}</Text>
             </FocusPressable>
           ) : null}
-        </View>
+        </Reveal>
       ) : null}
     </View>
   );

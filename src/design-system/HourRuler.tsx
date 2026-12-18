@@ -9,6 +9,8 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
+import { useReducedMotion } from 'react-native-reanimated';
+
 import { formatNumber, t } from '@/i18n';
 
 import { FocusPressable } from './primitives/Focus';
@@ -56,6 +58,7 @@ type ArrowEvent = { key: string; preventDefault: () => void };
  */
 export function HourRuler({ label, value, max, min = 0, step, rest, format, onChange, disabled = false }: HourRulerProps) {
   const { color } = useTheme();
+  const reduced = useReducedMotion();
   const { fontScale } = useWindowDimensions();
   const scroller = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -91,7 +94,7 @@ export function HourRuler({ label, value, max, min = 0, step, rest, format, onCh
 
   const scrollTo = (index: number, animated: boolean) => {
     expected.current = index;
-    scroller.current?.scrollTo({ x: index * stepPx, y: 0, animated });
+    scroller.current?.scrollTo({ x: index * stepPx, y: 0, animated: animated && !reduced });
   };
 
   const commit = (landed: number) => {

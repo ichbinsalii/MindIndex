@@ -5,6 +5,7 @@ import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId, AssessmentMode } from '@/core/assessment-engine/types';
 import { Button, Divider, Row, Screen, Section, Text, space } from '@/design-system';
 import { TaskMark } from '@/features/dashboard/TaskMark';
+import { DemoBadge } from '@/features/demo/DemoBadge';
 import { useAnalytics } from '@/features/data/hooks';
 import { t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -12,15 +13,17 @@ import { usePreferences } from '@/stores/preferences';
 export default function Assess() {
   const { data: a } = useAnalytics();
   const demo = usePreferences((s) => s.demoMode);
+  const setDemoMode = usePreferences((s) => s.setDemoMode);
   const start = (mode: AssessmentMode, task?: AssessmentId) =>
     router.push({ pathname: '/assessment/[mode]', params: task ? { mode, task } : { mode } });
 
   return (
-    <Screen title={t('assess.title')} bottomInset={false}>
+    <Screen title={t('assess.title')} accessory={<DemoBadge />} bottomInset={false}>
       {demo ? (
-        <Text variant="caption" tone="secondary" style={{ marginBottom: space.md }}>
-          {t('common.demoNote')}
-        </Text>
+        <View style={{ marginBottom: space.md }}>
+          <Text variant="caption" tone="secondary">{t('common.demoNote')}</Text>
+          <Button kind="quiet" block={false} label={t('common.useMyData')} onPress={() => setDemoMode(false)} />
+        </View>
       ) : null}
 
       <Divider />

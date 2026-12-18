@@ -14,7 +14,22 @@ export function ActiveExperimentRow() {
   const list = useExperiments();
   const running = (list.data ?? []).find((e) => isExperimentKind(e.kind) && experimentPhase(e, today) === 'running');
   const days = useExperimentDays(running?.id);
-  if (!running || !isExperimentKind(running.kind)) return null;
+  // An expired plan remains active in storage until its report is viewed.
+  if (!running) {
+    const finished = list.data?.find((e) => e.status === 'active' && !e.isDemo &&
+      isExperimentKind(e.kind) && experimentPhase(e, today) === 'finished');
+    if (!finished || !isExperimentKind(finished.kind)) return null;
+    return (
+      <Section title={t('experiments.title')}>
+        <Row
+          label={t(`experiments.kinds.${finished.kind}.title`)}
+          detail={t('experiments.reviewReady')}
+          onPress={() => router.push(`/experiments/${finished.id}`)}
+        />
+      </Section>
+    );
+  }
+  if (!isExperimentKind(running.kind)) return null;
   const p = experimentProgress(running, today);
   const loggedToday = (days.data ?? []).some((d) => d.date === today);
   return (

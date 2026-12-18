@@ -137,6 +137,8 @@ export const en = {
     ctaDaily: 'Start daily check-in',
     ctaDailyMeta: '4 tasks · about 4 min',
     doneToday: 'Today’s assessment is complete.',
+    review: 'Last week’s summary',
+    welcomeBack: 'Welcome back. You can pick up with one daily check-in. Your previous results are still here.',
     domains: 'By task',
 
     lifestyleSummary: 'Sleep, how you feel and time spent.',
@@ -307,6 +309,13 @@ export const en = {
     mode: { daily: 'Daily check-in', full: 'Full assessment', single: 'Single task' },
   },
   trends: {
+    charts: 'Charts', compare: 'Compare', view: 'Trend view',
+    task: 'Task', previous: 'Previous day', next: 'Next day',
+    shared: 'Days with both records · {n}',
+    hint: 'Slide across either chart to inspect a day. Scales differ. Moving together does not establish cause.',
+    reactionHint: 'Shorter reaction times appear higher.',
+    noOverlap: 'No day in this range has both records.',
+    memory: 'Memory', speed: 'Speed',
     title: 'Trends',
     range: { d7: '7D', d30: '30D', d90: '90D', all: 'All' },
     empty: 'Your trends appear after your first sessions.',
@@ -338,6 +347,7 @@ export const en = {
     sleep: 'How do my working memory results vary with last night’s sleep duration?',
 
     stress: 'How do my processing speed results vary with my reported stress?',
+    estimate: 'With a usable pair each day, you could reach the minimum around {date}. A pattern may still be unclear.',
     matched: 'Matched days · {n}/{min}',
     sampleSize: 'Matched days · {n}',
     calibration: 'A task score and habit log must share a date.',
@@ -367,6 +377,7 @@ export const en = {
     range: 'Usual range {lo} to {hi}', dates: '{first} to {last}',
   },
   insights: {
+    details: '{n} paired days · Statistics', findings: 'Findings',
     title: 'Insights',
 
     emptyTitle: 'No lifestyle logs yet',
@@ -377,6 +388,10 @@ export const en = {
     pair: '{variable} · {outcome}',
     count: '{n} / {min}',
     showUnstarted: 'No matched days yet ({n})',
+    sleepPattern: {
+      positive: 'On days with more {variable}, you tended to report longer sleep.',
+      negative: 'On days with more {variable}, you tended to report shorter sleep.',
+    },
     loggedPattern: {
       positive: 'On days with more {variable}, your recorded {outcome} tended to be higher.',
       negative: 'On days with more {variable}, your recorded {outcome} tended to be lower.',
@@ -487,6 +502,14 @@ export const en = {
     none: 'No experiments yet',
 
     start: 'Start an experiment',
+    reviewReady: 'Experiment complete. Review the results.',
+    nextStep: 'What next?',
+    keepHabit: 'Continue with the daily log',
+    keepHabitHint: 'Keep the habit without starting another experiment.',
+    repeatPlan: 'Repeat the experiment',
+    repeatHint: 'Review the same template and duration before you start.',
+    finishHere: 'Finish here',
+    finishHint: 'Your report stays in past experiments.',
     oneAtATime: 'One experiment at a time keeps the comparison readable.',
     kinds: {
       less_short_video: {
@@ -721,6 +744,10 @@ export const en = {
   },
   lifestyle: {
     title: 'Daily log',
+    discardTitle: 'Discard your changes?',
+    discardBody: 'Your last saved entry will stay as it was.',
+    discard: 'Discard changes',
+    keepEditing: 'Keep editing',
     clearField: 'Clear {field}',
     adjustHint: 'Tap or drag to set a value. Adjusting an empty field starts at zero.',
     rulerHint: 'Slide the hours under the marker, or tap an hour.',

@@ -1,7 +1,8 @@
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
 
 import { COMPOSITE_MAX, COMPOSITE_MIN } from '@/core/scoring-engine';
-import { Text, radius, space, useTheme } from '@/design-system';
+import { Text, motion, radius, space, useTheme } from '@/design-system';
+import { Reveal, useTransitionValue } from '@/design-system/primitives/Motion';
 import { tPlural } from '@/i18n';
 
 /**
@@ -33,10 +34,10 @@ export function IndexScale({ value }: { value: number }) {
           <View key={v} style={{ position: 'absolute', left: pos(v), marginLeft: v === COMPOSITE_MAX ? -1 : 0,
             width: 1, height: 12, backgroundColor: color.textSecondary }} />
         ))}
-        <View style={{ position: 'absolute', alignItems: 'center', left: pos(value), marginLeft: -4 }}>
+        <Reveal key={value} style={{ position: 'absolute', alignItems: 'center', left: pos(value), marginLeft: -4 }}>
           <View testID="index-marker-dot" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.chartComposite }} />
           <View testID="index-marker-line" style={{ width: 2, height: 29, backgroundColor: color.chartComposite }} />
-        </View>
+        </Reveal>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
         {[60, 100, 140].map((v) => (
@@ -53,10 +54,14 @@ export function IndexScale({ value }: { value: number }) {
 export function CalibrationTally({ done, required }: { done: number; required: number }) {
   const { color } = useTheme();
   const share = required > 0 ? Math.min(1, Math.max(0, done / required)) : 0;
+  const scaleX = useTransitionValue(share, motion.reveal, 0);
   return (
     <View accessible accessibilityLabel={tPlural('spoken.calibrationTally', done, { b: required })}
       style={{ marginVertical: space.md, height: 4, borderRadius: radius.pill, backgroundColor: color.hairline, overflow: 'hidden' }}>
-      <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: color.progressComplete }} />
+      <Animated.View style={{
+        width: '100%', height: '100%', backgroundColor: color.progressComplete,
+        transformOrigin: 'left center', transform: [{ scaleX }],
+      }} />
     </View>
   );
 }

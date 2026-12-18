@@ -140,6 +140,7 @@ export default function Profile() {
         <ToggleRow
           label={t('profile.demo')}
           detail={t('profile.demoBody')}
+          disabled={busy}
           value={prefs.demoMode}
           onChange={(v) => void toggleDemo(v)}
         />

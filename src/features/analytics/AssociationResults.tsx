@@ -1,8 +1,9 @@
 import { View } from 'react-native';
 
 import { Disclosure, Divider, Section, Tag, Text, space } from '@/design-system';
-import { formatNumber, lower, t } from '@/i18n';
+import { lower, t } from '@/i18n';
 
+import { FindingDetails } from './FindingDetails';
 import type { AssociationSummary } from './associations';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN } from './format';
 import {
@@ -29,23 +30,18 @@ function Result({ row }: { row: InsightRow }) {
         variable,
         domain: lower(t(`domains.${row.domain}`)),
       })
+    : row.outcome === 'sleepHours'
+    ? t(`insights.sleepPattern.${row.direction}`, { variable })
     : t(`insights.loggedPattern.${row.direction}`, {
         variable,
-        outcome: lower(t(LIFESTYLE_LABEL[row.outcome])),
+        outcome: lower(t(`lifestyle.short.${row.outcome}`)),
       });
 
   return (
     <View style={{ paddingVertical: space.md, gap: space.xs }}>
       <Tag label={t(`insights.strength.${row.strength}`)} tone="info" />
       <Text variant="body">{sentence}</Text>
-      <Text variant="metricSm" tone="secondary">
-        {t('insights.evidence', {
-          n: row.n,
-          rho: formatNumber(row.rho, 2),
-          q: formatNumber(row.q, 3),
-        })}
-      </Text>
-
+      <FindingDetails row={row} />
     </View>
   );
 }
@@ -53,7 +49,7 @@ function Result({ row }: { row: InsightRow }) {
 function Pending({ row, minPairs }: { row: PendingRow; minPairs: number }) {
   const outcome = 'domain' in row
     ? t(`domains.${row.domain}`)
-    : t(LIFESTYLE_LABEL[row.outcome]);
+    : t(`lifestyle.short.${row.outcome}`);
   const variable = row.variable === 'sleepHours' || row.variable === 'shortVideoMin' ||
     row.variable === 'screenTimeMin' || row.variable === 'stress'
     ? t(`chartText.${row.variable}`)
@@ -90,52 +86,54 @@ export function AssociationResults({ summary, pin }: Props) {
   const { reportable, pending, tested } = insightRows(summary, pin);
   const started = pending.filter((row) => row.n > 0);
   const unstarted = pending.filter((row) => row.n === 0);
-  const count = reportable.length + pending.length;
+  const count = pending.length;
   const label = t(pin ? 'research.other' : 'insights.comparisons');
   const title = count ? t('insights.listTitle', { label, n: count }) : label;
 
   if (!reportable.length && !pending.length && !tested) return null;
 
   return (
-    <Section>
-      <Disclosure title={title}>
-        {/* The limitation comes first, so it is read before the findings, not after a long list. */}
-        {reportable.length ? (
-          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
-        ) : null}
-        {reportable.map((row, index) => (
-          <View key={resultKey(row)}>
-            {index > 0 ? <Divider /> : null}
-            <Result row={row} />
-          </View>
-        ))}
-        {!reportable.length && tested ? (
-          <Text variant="bodySm" tone="secondary">{t('insights.noneFound')}</Text>
-        ) : null}
+    <Section title={reportable.length ? t('insights.findings') : undefined}>
+      {/* The limitation comes first, so it is read before the findings, not after a long list. */}
+      {reportable.length ? (
+        <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
+      ) : null}
+      {reportable.map((row, index) => (
+        <View key={resultKey(row)}>
+          {index > 0 ? <Divider /> : null}
+          <Result row={row} />
+        </View>
+      ))}
+      {pending.length || !reportable.length ? (
+        <Disclosure title={title}>
+          {!reportable.length && tested ? (
+            <Text variant="bodySm" tone="secondary">{t('insights.noneFound')}</Text>
+          ) : null}
 
-        {pending.length ? (
-          <View style={{ gap: space.xs }}>
-            {reportable.length || tested ? <Divider /> : null}
-            <Text variant="subheading">{t('insights.pendingTitle')}</Text>
-            {started.map((row) => (
-              <View key={resultKey(row)}>
-                <Divider />
-                <Pending row={row} minPairs={summary.minPairs} />
-              </View>
-            ))}
-            {unstarted.length ? (
-              <Disclosure title={t('insights.showUnstarted', { n: unstarted.length })}>
-                {unstarted.map((row) => (
-                  <View key={resultKey(row)}>
-                    <Divider />
-                    <Pending row={row} minPairs={summary.minPairs} />
-                  </View>
-                ))}
-              </Disclosure>
-            ) : null}
-          </View>
-        ) : null}
-      </Disclosure>
+          {pending.length ? (
+            <View style={{ gap: space.xs }}>
+              {reportable.length || tested ? <Divider /> : null}
+              <Text variant="subheading">{t('insights.pendingTitle')}</Text>
+              {started.map((row) => (
+                <View key={resultKey(row)}>
+                  <Divider />
+                  <Pending row={row} minPairs={summary.minPairs} />
+                </View>
+              ))}
+              {unstarted.length ? (
+                <Disclosure title={t('insights.showUnstarted', { n: unstarted.length })}>
+                  {unstarted.map((row) => (
+                    <View key={resultKey(row)}>
+                      <Divider />
+                      <Pending row={row} minPairs={summary.minPairs} />
+                    </View>
+                  ))}
+                </Disclosure>
+              ) : null}
+            </View>
+          ) : null}
+        </Disclosure>
+      ) : null}
     </Section>
   );
 }

@@ -4,14 +4,18 @@ import { View } from 'react-native';
 import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { Divider, ErrorState, LoadingState, Row, Section, Text, space, touchTarget, useTheme } from '@/design-system';
+import { FindingDetails } from '@/features/analytics/FindingDetails';
 import type { AssociationSummary } from '@/features/analytics/associations';
 import { LIFESTYLE_LABEL, LIFESTYLE_NOUN } from '@/features/analytics/format';
-import { formatNumber, lower, t } from '@/i18n';
-import { questionReadiness, questions, type Question } from './questions';
+import { useLocalToday } from '@/features/data/hooks';
+import { formatDate, lower, t } from '@/i18n';
+import { questionReadiness, questionReviewDate, questions, type Question } from './questions';
 import { useQuestion } from './useQuestion';
 
 function Evidence({ question, summary }: { question: Question; summary: AssociationSummary }) {
   const { state, n, tested, missing } = questionReadiness(question, summary);
+  const today = useLocalToday();
+  const review = questionReviewDate(question, summary, today);
   const labels = {
     variable: t(LIFESTYLE_LABEL[question.variable]),
     domain: t(`domains.${question.domain}`),
@@ -29,6 +33,11 @@ function Evidence({ question, summary }: { question: Question; summary: Associat
               ? t(`research.missing.${missing}`, labels)
               : t('research.calibration')}
           </Text>
+          {review ? (
+            <Text variant="caption" tone="secondary">
+              {t('research.estimate', { date: formatDate(review, { day: 'numeric', month: 'long' }) })}
+            </Text>
+          ) : null}
         </>
       ) : !tested?.reportable ? (
         <>
@@ -45,14 +54,8 @@ function Evidence({ question, summary }: { question: Question; summary: Associat
           <Text variant="body">{t(`insights.pattern.${tested.direction}`, {
             variable: t(LIFESTYLE_NOUN[question.variable]), domain: lower(t(`domains.${question.domain}`)),
           })}</Text>
-          <Text variant="metricSm" tone="secondary">
-            {t('insights.evidence', {
-              n: tested.n,
-              rho: formatNumber(tested.rho, 2),
-              q: formatNumber(tested.q, 3),
-            })}
-          </Text>
           <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
+          <FindingDetails row={tested} />
         </>
       ) : null}
     </View>
@@ -78,7 +81,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
   if (!demo && query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
   if (!demo && query.isPending) return <LoadingState />;
   return (
-    <Section title={t('research.title')}>
+    <Section title={t('research.title')} style={{ marginTop: 0 }}>
       {editing ? (
         <>
           <Text variant="bodySm" tone="secondary">{t(demo ? 'research.sample' : 'research.detail')}</Text>
@@ -120,7 +123,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
         <>
           <Evidence summary={summary} question={selected} />
           {demo ? <Text variant="caption" tone="secondary">{t('research.sample')}</Text> :
-            <Row label={t('research.log')} onPress={() => router.push('/lifestyle')} />}
+            <Row label={t('research.log')} onPress={() => router.push({ pathname: '/lifestyle', params: { field: selected.variable } })} />}
         </>
       ) : (
         <>

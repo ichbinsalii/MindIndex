@@ -17,6 +17,7 @@ import {
   space,
 } from '@/design-system';
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
+import { Comparison } from '@/features/analytics/Comparison';
 import { DayHistory } from '@/features/history/DayHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
@@ -32,6 +33,7 @@ export default function Trends() {
   const { data: a, isLoading, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [view, setView] = useState<'charts' | 'compare'>('charts');
   const [range, setRange] = useState<Range>('d30');
   const [lifeVar, setLifeVar] = useState<LifestyleVariable>('sleepHours');
 
@@ -88,7 +90,14 @@ export default function Trends() {
 
   return (
     <Screen title={t('trends.title')} accessory={<DemoBadge />} onRefresh={refetch} bottomInset={false}>
-      <DayHistory analytics={a} />
+      <View style={{ marginBottom: space.xs }}>
+        <Segmented
+          accessibilityLabel={t('trends.view')}
+          value={view}
+          onChange={setView}
+          options={(['charts', 'compare'] as const).map((v) => ({ value: v, label: t(`trends.${v}`) }))}
+        />
+      </View>
       <Segmented
         accessibilityLabel={t('trends.title')}
         value={range}
@@ -96,104 +105,115 @@ export default function Trends() {
         options={(['d7', 'd30', 'd90', 'all'] as const).map((r) => ({ value: r, label: t(`trends.range.${r}`) }))}
       />
 
-      {!hasAny ? (
-        <EmptyState
-          title={t('trends.empty')}
-          action={{ label: t('trends.emptyCta'), onPress: () => router.push({ pathname: '/assessment/[mode]', params: { mode: 'daily' } }) }}
-        />
+      {view === 'compare' ? (
+        logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : !logs.data ? <LoadingState /> : (
+          <Comparison analytics={a} start={start} logs={loggedDays} markers={markers} />
+        )
       ) : (
         <>
-          <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
-            {`${tPlural('trends.sessionsInRange', sessionsInRange)} · ${t('trends.gapNote')}`}
-          </Text>
+          {!hasAny ? (
+            <EmptyState
+              title={t('trends.empty')}
+              action={{ label: t('trends.emptyCta'), onPress: () => router.push({ pathname: '/assessment/[mode]', params: { mode: 'daily' } }) }}
+            />
+          ) : (
+            <>
+              <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
+                {`${tPlural('trends.sessionsInRange', sessionsInRange)} · ${t('trends.gapNote')}`}
+              </Text>
 
-          {a.overallBaselineStatus !== 'calibrating' ? (
-            <Section title={t('today.indexLabel')}>
-              <TrendChart
-                series="composite"
-                points={compositeSeries}
-                band={{ lo: 90, hi: 110, mid: 100 }}
-                markers={markers}
-                formatValue={(v) => formatNumber(v, 0)}
-                formatDate={fmtDate}
-                accessibilityLabel={tPlural('spoken.indexChart', compositeSeries.filter((p) => p.value !== null).length, { label: t('today.indexLabel') })}
-                emptyLabel={t('trends.inspectEmpty')}
-              />
-            </Section>
-          ) : null}
+              {a.overallBaselineStatus !== 'calibrating' ? (
+                <Section title={t('today.indexLabel')}>
+                  <TrendChart
+                    series="composite"
+                    points={compositeSeries}
+                    band={{ lo: 90, hi: 110, mid: 100 }}
+                    markers={markers}
+                    formatValue={(v) => formatNumber(v, 0)}
+                    formatDate={fmtDate}
+                    accessibilityLabel={tPlural('spoken.indexChart', compositeSeries.filter((p) => p.value !== null).length, { label: t('today.indexLabel') })}
+                    emptyLabel={t('trends.inspectEmpty')}
+                  />
+                </Section>
+              ) : null}
 
-          {order.some((id) => a.tasks[id].baseline.status !== 'calibrating') ? (
-            <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
-              {t('trends.usualRange')}
-            </Text>
-          ) : null}
+              {order.some((id) => a.tasks[id].baseline.status !== 'calibrating') ? (
+                <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
+                  {t('trends.usualRange')}
+                </Text>
+              ) : null}
 
-          {order.map((id) => {
-            const task = a.tasks[id];
-            const series = buildDailySeries(task.points, start, a.today);
-            const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
-            return (
-              <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
+              {order.map((id) => {
+                const task = a.tasks[id];
+                const series = buildDailySeries(task.points, start, a.today);
+                const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
+                return (
+                  <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
+                    <TrendChart
+                      series={id}
+                      points={series}
+                      band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
+                      higherIsBetter={TASK_SCORING[id].higherIsBetter}
+                      markers={markers}
+                      height={140}
+                      formatValue={(v) => formatTaskValue(id, v)}
+                      formatDate={fmtDate}
+                      accessibilityLabel={tPlural('spoken.taskChart', series.filter((p) => p.value !== null).length, { label: t(`domains.${task.domain}`) })}
+                      emptyLabel={t('trends.inspectEmpty')}
+                    />
+                    {!ref ? (
+                      <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
+                        {t('quality.calibrating')}
+                      </Text>
+                    ) : null}
+                  </Section>
+                );
+              })}
+
+              {markers.length ? (
+                <Section title={t('trends.markers')}>
+                  {a.deviceChangeDates.map((d) => (
+                    <Text key={`dev${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerDevice')}`}</Text>
+                  ))}
+                  {a.versionChangeDates.map((d) => (
+                    <Text key={`ver${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerVersion')}`}</Text>
+                  ))}
+                  {a.recalibrationDates.map((d) => (
+                    <Text key={`rec${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRecalibration')}`}</Text>
+                  ))}
+                </Section>
+              ) : null}
+            </>
+          )}
+
+          <Section title={t('trends.lifestyleHistory')} accessory={<Text variant="caption" tone="tertiary">{t('lifestyle.selfReported')}</Text>}>
+            <Segmented
+              accessibilityLabel={t('trends.lifestyleHistory')}
+              value={lifeVar}
+              onChange={setLifeVar}
+              options={LIFESTYLE_CHOICES.map((v) => ({ value: v, label: t(`chartText.${v}`) }))}
+            />
+            {logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : logs.isLoading ? <LoadingState /> : (
+              <View style={{ marginTop: space.md }}>
                 <TrendChart
-                  series={id}
-                  points={series}
-                  band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
-                  higherIsBetter={TASK_SCORING[id].higherIsBetter}
-                  markers={markers}
-                  height={140}
-                  formatValue={(v) => formatTaskValue(id, v)}
+                  series="lifestyle"
+                  points={lifeSeries}
+                  height={110}
+                  formatValue={(v) => formatLifestyle(lifeVar, v)}
                   formatDate={fmtDate}
-                  accessibilityLabel={tPlural('spoken.taskChart', series.filter((p) => p.value !== null).length, { label: t(`domains.${task.domain}`) })}
-                  emptyLabel={t('trends.inspectEmpty')}
+                  accessibilityLabel={t(LIFESTYLE_LABEL[lifeVar])}
+                  emptyLabel={t('trends.lifestyleEmpty')}
                 />
-                {!ref ? (
-                  <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
-                    {t('quality.calibrating')}
-                  </Text>
-                ) : null}
-              </Section>
-            );
-          })}
+              </View>
+            )}
+          </Section>
 
-          {markers.length ? (
-            <Section title={t('trends.markers')}>
-              {a.deviceChangeDates.map((d) => (
-                <Text key={`dev${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerDevice')}`}</Text>
-              ))}
-              {a.versionChangeDates.map((d) => (
-                <Text key={`ver${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerVersion')}`}</Text>
-              ))}
-              {a.recalibrationDates.map((d) => (
-                <Text key={`rec${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRecalibration')}`}</Text>
-              ))}
-            </Section>
-          ) : null}
         </>
       )}
-
-      <Section title={t('trends.lifestyleHistory')} accessory={<Text variant="caption" tone="tertiary">{t('lifestyle.selfReported')}</Text>}>
-        <Segmented
-          accessibilityLabel={t('trends.lifestyleHistory')}
-          value={lifeVar}
-          onChange={setLifeVar}
-          options={LIFESTYLE_CHOICES.map((v) => ({ value: v, label: t(`chartText.${v}`) }))}
-        />
-        {logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : logs.isLoading ? <LoadingState /> : (
-          <View style={{ marginTop: space.md }}>
-            <TrendChart
-              series="lifestyle"
-              points={lifeSeries}
-              height={110}
-              formatValue={(v) => formatLifestyle(lifeVar, v)}
-              formatDate={fmtDate}
-              accessibilityLabel={t(LIFESTYLE_LABEL[lifeVar])}
-              emptyLabel={t('trends.lifestyleEmpty')}
-            />
-          </View>
-        )}
-      </Section>
-
-      <Section>
+      <View style={{ marginTop: space.lg }}>
+        <DayHistory analytics={a} />
+      </View>
+      <Section style={{ marginTop: space.xs }}>
         <Row label={t('week.trendsRow')} onPress={() => router.push('/week')} />
       </Section>
     </Screen>

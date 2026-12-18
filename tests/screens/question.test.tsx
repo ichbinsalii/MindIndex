@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Insights from '@/app/(tabs)/insights';
 import { ChartReadings } from '@/design-system/charts/ChartReadings';
 import type { AssociationSummary } from '@/features/analytics/associations';
-import { evidenceFor, questions } from '@/features/research/questions';
+import { evidenceFor, questionReviewDate, questions } from '@/features/research/questions';
 import { formatNumber, setLanguage, t } from '@/i18n';
 import { profileRepo, questionRepo } from '@/services/database/repositories';
 
@@ -290,6 +290,9 @@ it('shows standalone evidence and its limitation without a second readiness figu
     },
   };
   await mount();
+  const details = await screen.findByRole('button', { name: t('insights.details', { n: 20 }), expanded: false });
+  expect(screen.queryByText(/ρ/)).toBeNull();
+  await fireEvent.press(details);
   expect(await screen.findByText(t('insights.evidence', {
     n: 20, rho: formatNumber(0.74, 2), q: formatNumber(0.03, 3),
   }))).toBeTruthy();
@@ -316,4 +319,14 @@ it('offers a goal suggestion for stored activity without rewriting the retired s
   expect(screen.queryByText(/physical activity|fiziksel aktivite/i)).toBeNull();
   expect(screen.queryByText(t('research.remove'))).toBeNull();
   expect(questionRepo.set).not.toHaveBeenCalled();
+});
+
+it('estimates only when there is evidence, without counting a matched day twice', () => {
+  const question = questions[0];
+  expect(questionReviewDate(questions[1], initialAssoc, '2026-12-28')).toBeNull();
+  expect(questionReviewDate(question, initialAssoc, '2026-12-28')).toBe('2027-01-04');
+  expect(questionReviewDate(question, {
+    ...initialAssoc,
+    inputDays: [{ localDate: '2026-12-28', domainZ: { attention: 0 }, lifestyle: { shortVideoMin: 0 } }],
+  }, '2026-12-28')).toBe('2027-01-05');
 });

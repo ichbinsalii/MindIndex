@@ -9,7 +9,8 @@ import { lifestyleRepo } from '@/services/database/repositories';
 import { emptyLog } from '@/types/lifestyle';
 import { todayLocal } from '@/utils/time';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+let mockField: string | undefined;
+jest.mock('expo-router', () => ({ usePreventRemove: () => jest.fn(), useLocalSearchParams: () => ({ field: mockField }), router: { back: jest.fn(), canGoBack: () => true, push: jest.fn() } }));
 jest.mock('react-native-gesture-handler');
 jest.mock('react-native-reanimated', () => jest.requireActual('../helpers/scrubberReanimated'));
 jest.mock('react-native-safe-area-context', () => ({
@@ -29,6 +30,7 @@ const today = todayLocal();
 const metadata = { localDate: today, updatedAtUtc: expect.any(String), isDemo: false };
 
 beforeEach(() => {
+  mockField = undefined;
   setLanguage('en');
   jest.clearAllMocks();
   jest.mocked(lifestyleRepo.get).mockResolvedValue(null);
@@ -356,11 +358,25 @@ it('localizes Turkish groups, duration text and field-specific clear labels', as
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
 });
 
-it('closes without writing a draft', async () => {
+it('opens only the requested question field without pre-filling it', async () => {
+  mockField = 'shortVideoMin';
+  await mount();
+  await screen.findByText('Sleep');
+  expect(field('Short-form video')).toBeTruthy();
+  expect(screen.getAllByRole('adjustable')).toHaveLength(1);
+  expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
+});
+
+it('keeps edits until discard is explicitly chosen', async () => {
   await mount();
   await screen.findByText('Sleep');
   await tap('Stress', 108);
   await fireEvent.press(screen.getByRole('button', { name: t('common.close') }));
+  expect(router.back).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t('lifestyle.keepEditing')));
+  expect(field('Stress').props.accessibilityValue.now).toBe(5);
+  await fireEvent.press(screen.getByRole('button', { name: t('common.close') }));
+  await fireEvent.press(screen.getByText(t('lifestyle.discard')));
   expect(router.back).toHaveBeenCalledTimes(1);
   expect(lifestyleRepo.upsert).not.toHaveBeenCalled();
 });

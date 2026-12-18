@@ -12,6 +12,7 @@ import {
   Divider,
   ErrorState,
   LoadingState,
+  Row,
   Screen,
   Section,
   Segmented,
@@ -339,6 +340,31 @@ export default function ExperimentDetail() {
           </Text>
         </Disclosure>
       </Section>
+
+      {p.phase === 'finished' && !demo ? (
+        <Section title={t('experiments.nextStep')}>
+          <Row
+            label={t('experiments.keepHabit')}
+            detail={t('experiments.keepHabitHint')}
+            onPress={() => router.push({ pathname: '/lifestyle', params: variable ? { field: variable } : {} })}
+          />
+          <Divider />
+          <Row
+            label={t('experiments.repeatPlan')}
+            detail={t('experiments.repeatHint')}
+            onPress={() => router.push({
+              pathname: '/experiments/new',
+              params: { kind: e.kind, duration: String(e.durationDays) },
+            })}
+          />
+          <Divider />
+          <Row
+            label={t('experiments.finishHere')}
+            detail={t('experiments.finishHint')}
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/experiments')}
+          />
+        </Section>
+      ) : null}
 
       {active && !demo ? (
         <Button kind="quiet" label={t('experiments.cancel')} onPress={() => setConfirm(true)} style={{ marginTop: space.md }} />

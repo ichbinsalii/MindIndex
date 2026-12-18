@@ -1,10 +1,29 @@
-import { View, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '../themes/ThemeProvider';
-import { minTarget, radius, space } from '../tokens/space';
+import { minTarget, motion, radius, space } from '../tokens';
 import { fontFamily } from '../typography';
 import { FocusPressable } from './Focus';
+import { useTransitionValue } from './Motion';
 import { Text } from './Text';
+
+function Selection({ selected }: { selected: boolean }) {
+  const { color } = useTheme();
+  const opacity = useTransitionValue(selected ? 1 : 0, motion.settle);
+  return (
+    <Animated.View
+      aria-hidden
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, {
+        opacity,
+        borderRadius: radius.sm + 2,
+        backgroundColor: color.accentSoft,
+        borderWidth: 1,
+        borderColor: color.accent,
+      }]}
+    />
+  );
+}
 
 interface SegmentedProps<T extends string> {
   options: readonly { value: T; label: string; accessibilityLabel?: string }[];
@@ -40,11 +59,10 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               justifyContent: 'center',
               borderRadius: radius.sm + 2,
               paddingHorizontal: space.xxs,
-              backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
-              borderWidth: 1,
-              borderColor: selected ? color.accent : 'transparent',
+              backgroundColor: pressed ? color.surface : 'transparent',
             })}
           >
+            <Selection selected={selected} />
             <Text
               variant="label"
               align="center"

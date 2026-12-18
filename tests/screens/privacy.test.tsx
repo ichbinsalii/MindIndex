@@ -16,6 +16,7 @@ import GuideDomain from '@/app/guide/[domain]';
 import TaskDetail from '@/app/task/[id]';
 import { guide } from '@/content/guide';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
+import type { ExperimentRecord } from '@/core/experiments';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { EXPERIMENT_TEMPLATES } from '@/features/experiments/templates';
@@ -29,6 +30,7 @@ import { baselineEventsRepo, runChecksRepo, sessionsRepo } from '@/services/data
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
 
+let mockExperiments: ExperimentRecord[] = [];
 let mockAnalytics = mockCalibrated;
 let mockPersonalSessions: typeof mockDemo.sessions = [];
 let mockParams: Record<string, string>;
@@ -39,6 +41,7 @@ jest.mock('react-native-reanimated', () => jest.requireActual('../helpers/scrubb
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,
+  usePreventRemove: () => jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -47,7 +50,7 @@ jest.mock('@/features/data/hooks', () => ({
   useSessions: () => ({ data: mockIsDemo ? mockDemo.sessions : mockPersonalSessions }),
   useAnalytics: () => ({ data: mockAnalytics, refetch: jest.fn() }),
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
-  useExperiments: () => ({ data: [] }),
+  useExperiments: () => ({ data: mockExperiments }),
   useExperimentDays: () => ({ data: [] }),
 
 }));
@@ -70,6 +73,7 @@ async function show(page: ReactElement) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockExperiments = [];
   mockIsDemo = false;
   mockAnalytics = mockCalibrated;
   mockPersonalSessions = [];
@@ -440,4 +444,29 @@ it('labels calibration results as raw and never presents a current score', async
   expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
   expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
   expect(sessionsRepo.get).not.toHaveBeenCalled();
+});
+
+it('links to an unreviewed finish only for a personal experiment', async () => {
+  const plan: ExperimentRecord = {
+    id: 'review-a', kind: 'consistent_sleep', durationDays: 7, status: 'active',
+    startDate: '2026-01-01', endDate: '2026-01-07', referenceStart: '2025-12-18',
+    createdAtUtc: '2025-12-18T12:00:00Z', endedAtUtc: null, ifThenPlan: null,
+    setupDone: [], isDemo: false,
+  };
+  mockExperiments = [plan];
+  await show(<Today />);
+  await fireEvent.press(screen.getByText(t('experiments.reviewReady')));
+  expect(router.push).toHaveBeenCalledWith('/experiments/review-a');
+  mockExperiments = [{ ...plan, status: 'completed' }, { ...plan, isDemo: true }];
+  await show(<Today />);
+  expect(screen.queryByText(t('experiments.reviewReady'))).toBeNull();
+});
+
+it('previews a repeat with its original template and duration', async () => {
+  mockParams = { kind: 'consistent_sleep', duration: '21' };
+  await show(<NewExperiment />);
+  expect(screen.getByRole('radio', {
+    name: t('experiments.durationDays', { n: 21 }), checked: true,
+  })).toBeTruthy();
+  expect(screen.getByText(t('experiments.kinds.consistent_sleep.body'))).toBeTruthy();
 });

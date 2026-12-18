@@ -119,7 +119,7 @@ it('keeps compact paired-day counts and unstarted comparisons behind disclosures
   await openComparisons(3);
   expect(screen.getByText(t('insights.pair', {
     variable: t('chartText.sleepHours'),
-    outcome: t('lifestyle.focus'),
+    outcome: t('lifestyle.short.focus'),
   }))).toBeTruthy();
   expect(screen.getByText(`5 / ${minPairs}`)).toBeTruthy();
   expect(screen.getByText(`${minPairs - 1} / ${minPairs}`)).toBeTruthy();
@@ -132,7 +132,8 @@ it('keeps compact paired-day counts and unstarted comparisons behind disclosures
   expect(screen.queryByText(t('insights.limitations'))).toBeNull();
 });
 
-it('shows a reportable lifestyle outcome without calibrated task days', async () => {
+it.each(['en', 'tr'] as const)('reports focus as a noun without calibrated days (%s)', async (language) => {
+  setLanguage(language);
   mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
   mockSummary = result({
     tested: [{
@@ -150,11 +151,13 @@ it('shows a reportable lifestyle outcome without calibrated task days', async ()
   });
   await mount();
 
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  await openComparisons(1);
+  expect(screen.getByText(t('insights.findings'))).toBeTruthy();
+  expect(screen.queryByText(/ρ/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 21 }), expanded: false }));
+  expect(screen.queryByText(new RegExp(lower(t('lifestyle.focus'))))).toBeNull();
   expect(screen.getByText(t('insights.loggedPattern.positive', {
     variable: t('insights.nouns.sleepHours'),
-    outcome: lower(t('lifestyle.focus')),
+    outcome: lower(t('lifestyle.short.focus')),
   }))).toBeTruthy();
   expect(screen.getByText(t('insights.evidence', {
     n: 21, rho: formatNumber(0.58, 2), q: formatNumber(0.024, 3),
@@ -185,8 +188,9 @@ it('labels demo data and shows a localized negative task association', async () 
 
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(questionRepo.get).not.toHaveBeenCalled();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  await openComparisons(1);
+  expect(screen.getByText(t('insights.findings'))).toBeTruthy();
+  expect(screen.queryByText(/ρ/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 24 }), expanded: false }));
   expect(screen.getByText(t('insights.pattern.negative', {
     variable: t('insights.nouns.stress'),
     domain: lower(t('domains.attention')),
@@ -234,9 +238,10 @@ it('keeps n, rho and adjusted q on each finding and one limitation per list', as
     untested: [],
   });
   await mount();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  await openComparisons(2);
+  expect(screen.getByText(t('insights.limitations'))).toBeTruthy();
+  expect(screen.queryByText(/ρ/)).toBeNull();
   for (const row of mockSummary.extended!.tested) {
+    await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: row.n }), expanded: false }));
     expect(screen.getByText(t('insights.evidence', {
       n: row.n, rho: formatNumber(row.rho, 2), q: formatNumber(row.q, 3),
     }))).toBeTruthy();
@@ -267,10 +272,10 @@ it('shows a pinned finding once and preserves its own limitation beside other fi
   const evidence = t('insights.evidence', {
     n: 24, rho: formatNumber(-0.51, 2), q: formatNumber(0.052, 3),
   });
-  expect(screen.getAllByText(evidence)).toHaveLength(1);
-  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
+  expect(screen.queryByText(evidence)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 24 }) }));
   expect(screen.queryByText(t('research.matched', { n: 24, min: minPairs }))).toBeNull();
-  await openComparisons(1, true);
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 19 }) }));
   expect(screen.getAllByText(evidence)).toHaveLength(1);
   expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(2);
   expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
@@ -360,5 +365,20 @@ it('shows a tested but inconclusive comparison without inventing evidence', asyn
   }));
   expect(screen.getByText(t('insights.noneFound'))).toBeTruthy();
   expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(/ρ/)).toBeNull();
+});
+
+it('describes sleep duration in Turkish without calling it a rating', async () => {
+  setLanguage('tr');
+  mockLogs = [{ ...emptyLog('2026-12-12', ''), screenTimeMin: 75, sleepHours: 7 }];
+  mockSummary = result({
+    tested: [{
+      variable: 'screenTimeMin', outcome: 'sleepHours', n: 21, rho: -0.58, p: 0.003, q: 0.024,
+      direction: 'negative', strength: 'strong', reportable: true,
+    }],
+    untested: [],
+  });
+  await mount();
+  expect(screen.getByText('Ekran sürenin daha uzun olduğu günlerde genellikle daha kısa uyudun.')).toBeTruthy();
   expect(screen.queryByText(/ρ/)).toBeNull();
 });

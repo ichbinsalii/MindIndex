@@ -1,5 +1,45 @@
 # PROGRESS
 
+## Main integration (2026-12-18)
+
+- Fast-forwarded the Xcode clone from 691cf53 through df3f8ff and a311a5c. This includes
+  the motion, daily follow-up, paired charts and findings changes. Verified the final chart
+  selectors in the iPhone 18 Pro simulator. The 1,053 Jest, 14 bridge and 48 security tests passed.
+- The Desktop checkout has the source changes but its Git metadata is read-only in this session.
+  Keep any unrelated local edits when syncing. Next checks remain hardware and Android.
+
+## Paired charts and findings (2026-12-18)
+
+- Trends → Compare aligns four log fields with the four task series. Inspect the same day
+  from either graph or use the date arrows. Missing values stay empty. The count describes
+  displayed records only, separate from the scoring engine's association eligibility checks.
+- Insights shows reportable findings and limitations first. Each finding (including a pinned
+  question) reveals its own statistics. Pending comparisons stay collapsed. Refined Turkish
+  phrasing for sleep duration and task results. No scoring or persistence changes.
+- Xcode Release on iPhone 18 Pro, iOS 27.2 (Turkish). Verified launch, personal data,
+  dragging to a missing day and opening/closing statistics in demo. The first pass had
+  too many controls above the charts. Moved metric selectors into chart headings.
+- npm run check passed in the Xcode working copy (1,053 Jest, 14 bridge, 48 security).
+  Desktop .git remains read-only. Changes copied to Desktop and committed in the Xcode clone.
+- Next checks: physical feedback, VoiceOver, large type and Android.
+
+## Motion, daily follow-up and simulator review (2026-12-17)
+
+- iPhone 18 Pro, iOS 27.2, Turkish demo before edits. Observed Today text scrolling
+  behind the clock and a question embedded in a comparison sentence. The safe inset now
+  sits outside the scroll view. Comparison copy uses compact nouns in both locales.
+- Added reduced-motion-aware feedback, full-row switches, direct demo exit, daily draft
+  protection, question-specific field links, a conditional date after the first usable pair,
+  prior-week and returning-user cues and a finished-experiment entry with next steps.
+  Repeat previews a template and validated duration only. No automatic enrolment or notification.
+- Local clone of 691cf53 with the same changed sources and locked dependencies passed
+  npm run check (1,050 Jest, 14 bridge, 48 security). The Desktop checkout's .git was
+  read-only. The changes are present there, with a separate local commit in the test clone.
+- Next check on iOS: reload this checkout with Metro, scroll Today, toggle demo from
+  the row and inspect the log, cancel a swipe with an edit, check Reduce Motion, and
+  review a completed experiment. The simulator was disconnected and this session could
+  not bind a local port. Widget, Watch, scoring and notification scheduling are unchanged.
+
 ## Security audit (2026-12-16, branch security/audit, not merged)
 
 - 🟡 Audit docs: `SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/SECURITY_AUDIT.md`. No `src/**` changes.

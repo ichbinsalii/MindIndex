@@ -1,12 +1,14 @@
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { t } from '@/i18n';
 
 import { useTheme } from '../themes/ThemeProvider';
 import { radius, space, touchTarget } from '../tokens/space';
+import { motion } from '../tokens';
+import { useTransitionValue } from './Motion';
 import { FocusPressable } from './Focus';
 import { Text, type TextProps } from './Text';
 
@@ -46,6 +48,9 @@ export function Button({
   const reduceMotion = useReducedMotion();
   const stack = !!meta && (fontScale > 1.05 || width < 420);
   const unavailable = disabled || loading;
+  const [down, setDown] = useState(false);
+  const held = down && !unavailable;
+  const scale = useTransitionValue(held && !reduceMotion ? 0.97 : 1, held ? motion.press : motion.settle);
   const inactive = disabled && !loading;
   const outlined = kind === 'secondary' || kind === 'destructive';
 
@@ -90,8 +95,10 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: unavailable, busy: loading }}
       disabled={unavailable}
+      onPressIn={() => setDown(true)}
+      onPressOut={() => setDown(false)}
       onPress={() => {
-        if (Platform.OS !== 'web') void Haptics.selectionAsync();
+        if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
       style={({ pressed }) => [
@@ -122,12 +129,12 @@ export function Button({
         </View>
       ) : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}>
+          <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1, transform: [{ scale }] }}>
             {icon}
             <Text variant="heading" tone={fg} style={{ flexShrink: 1 }}>
               {label}
             </Text>
-          </View>
+          </Animated.View>
           {trailing}
           {meta ? (
             <Text variant="label" tone={fg} style={{ marginLeft: stack ? 0 : space.sm, flexShrink: 1 }}>
