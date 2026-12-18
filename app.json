@@ -66,6 +66,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "8e01738a-a30b-43c7-a8a0-12f78659acab"
+      }
+    },
+    "owner": "ichbinsali"
   }
 }
