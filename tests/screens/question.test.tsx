@@ -119,9 +119,10 @@ it('suggests the first recognized goal without saving it and allows another choi
   expect(questionRepo.set).not.toHaveBeenCalled();
   expect(screen.queryByText(t('research.remove'))).toBeNull();
   await tap(t('research.choose'));
-  expect(screen.getByRole('button', {
-    name: t('research.sleep'), selected: true,
-  })).toBeTruthy();
+  // A suggestion is not a saved choice: it is announced as suggested, not as selected.
+  const suggestion = screen.getByRole('button', { name: t('research.sleep') });
+  expect(suggestion.props.accessibilityState.selected).toBe(false);
+  expect(suggestion.props.accessibilityHint).toBe(t('research.suggested'));
   expect(screen.queryByText(/physical activity|fiziksel aktivite/i)).toBeNull();
   await tap(t('research.stress'));
   expect(await screen.findByText(t('research.change'))).toBeTruthy();

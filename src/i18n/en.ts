@@ -62,6 +62,7 @@ export const en = {
     save: 'Save',
     close: 'Close',
     retry: 'Try again',
+    staleBody: 'Could not refresh. You are seeing the last loaded records.',
     start: 'Start',
     notNow: 'Not now',
     loading: 'Loading',
@@ -311,6 +312,7 @@ export const en = {
   trends: {
     charts: 'Charts', compare: 'Compare', view: 'Trend view',
     task: 'Task', previous: 'Previous day', next: 'Next day',
+    dayReadout: '{date}. {habit}: {log}. {task}: {value}.',
     shared: 'Days with both records · {n}',
     hint: 'Slide across either chart to inspect a day. Scales differ. Moving together does not establish cause.',
     reactionHint: 'Shorter reaction times appear higher.',

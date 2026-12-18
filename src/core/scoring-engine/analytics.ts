@@ -22,7 +22,7 @@ import { firstSessionPerDay, type BaselinePoint } from './baseline';
 import { dayNumberToLocalDate, localDateToDayNumber } from './dates';
 
 /** Upper bound on series length (~100 years) so a malformed range cannot allocate unboundedly. */
-const MAX_SERIES_DAYS = 36_600;
+export const MAX_SERIES_DAYS = 36_600;
 
 export interface DailySeriesEntry {
   date: string;

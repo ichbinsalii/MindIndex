@@ -14,6 +14,7 @@ import {
   Row,
   Screen,
   Section,
+  StaleNotice,
   Tag,
   Text,
   space,
@@ -90,6 +91,7 @@ export default function Today() {
       }}
       bottomInset={false}
     >
+      {isError ? <StaleNotice onRetry={refetch} /> : null}
       {demo ? (
         <Text variant="caption" tone="secondary" style={{ marginBottom: space.md }}>
           {t('common.demoNote')}

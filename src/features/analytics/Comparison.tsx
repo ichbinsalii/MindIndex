@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
@@ -23,13 +23,21 @@ interface Props {
   markers: string[];
 }
 
+/** Minimum gap between drag haptics, so a fast swipe across a long range is not a buzz. */
+const HAPTIC_GAP_MS = 120;
+
 export function Comparison(props: Props) {
   const [habit, setHabit] = useState<Habit>('shortVideoMin');
   const [task, setTask] = useState<AssessmentId>('sustained_attention');
+  // The inspected calendar day lives here, so changing either measure keeps it.
+  // A new range starts again from its own initial day.
+  const [picked, setPicked] = useState<{ date: string; start: string }>();
   const { analytics, start } = props;
   return (
     <Pair key={[habit, task, start, analytics.today].join('/')} {...props}
-      habit={habit} task={task} setTask={setTask} setHabit={setHabit} />
+      habit={habit} task={task} setTask={setTask} setHabit={setHabit}
+      pickedDate={picked?.start === start ? picked.date : undefined}
+      setPickedDate={(date) => setPicked({ date, start })} />
   );
 }
 
@@ -38,9 +46,11 @@ type Selection = {
   task: AssessmentId;
   setHabit: (habit: Habit) => void;
   setTask: (task: AssessmentId) => void;
+  pickedDate: string | undefined;
+  setPickedDate: (date: string) => void;
 };
 
-function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask }: Props & Selection) {
+function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
   const [open, setOpen] = useState<'habit' | 'task' | null>(null);
   const { color } = useTheme();
   const data = analytics.tasks[task];
@@ -61,21 +71,45 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask 
     });
     return { results, daily, count, initial: shared >= 0 ? shared : recorded >= 0 ? recorded : results.length - 1 };
   }, [data.points, start, analytics.today, logs, habit]);
-  const [picked, setPicked] = useState<number>();
-  const index = picked ?? initial;
-  const lastTouch = useRef<number | undefined>(undefined);
-  const select = (i: number) => {
-    if (i < 0 || i >= results.length || (lastTouch.current ?? index) === i) return;
-    lastTouch.current = i;
-    setPicked(i);
-    if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
+  // A picked day outside this range (or none yet) falls back to the initial day.
+  const pickedIndex = pickedDate === undefined ? -1 : results.findIndex((r) => r.date === pickedDate);
+  const index = pickedIndex >= 0 ? pickedIndex : initial;
+  // While a drag haptic is cooling down, further drag steps move the cursor silently.
+  const hapticResting = useRef(false);
+  const select = (i: number, discrete = false) => {
+    const date = results[i]?.date;
+    if (date === undefined || i === index) return;
+    setPickedDate(date);
+    if (Platform.OS === 'web' || (!discrete && hapticResting.current)) return;
+    hapticResting.current = true;
+    setTimeout(() => { hapticResting.current = false; }, HAPTIC_GAP_MS);
+    void Haptics.selectionAsync().catch(() => undefined);
+  };
+  const logTitle = t(`chartText.${habit}`);
+  const taskTitle = t(`domains.${data.domain}`);
+  const readout = (i: number) => {
+    const logValue = daily[i]?.value;
+    const taskValue = results[i]?.value;
+    return {
+      date: formatDate(results[i]?.date ?? analytics.today, { day: 'numeric', month: 'long', year: 'numeric' }),
+      log: logValue == null ? t('chartText.gap') : formatLifestyle(habit, logValue),
+      task: taskValue == null ? t('chartText.gap') : formatTaskValue(task, taskValue),
+    };
+  };
+  // Arrow steps are discrete: confirm the new day and both values in one announcement.
+  const go = (i: number) => {
+    select(i, true);
+    const r = readout(i);
+    AccessibilityInfo.announceForAccessibility(
+      t('trends.dayReadout', { date: r.date, habit: logTitle, log: r.log, task: taskTitle, value: r.task }),
+    );
   };
   const arrow = (step: -1 | 1) => {
     const Icon = step < 0 ? ChevronLeft : ChevronRight;
     const disabled = index + step < 0 || index + step >= results.length;
     return (
       <FocusPressable accessibilityRole="button" accessibilityLabel={t(step < 0 ? 'trends.previous' : 'trends.next')}
-        accessibilityState={{ disabled }} disabled={disabled} onPress={() => select(index + step)}
+        accessibilityState={{ disabled }} disabled={disabled} onPress={() => go(index + step)}
         style={({ pressed }) => ({
           minWidth: touchTarget, minHeight: touchTarget, alignItems: 'center', justifyContent: 'center',
           backgroundColor: pressed ? color.accentSoft : 'transparent',
@@ -84,9 +118,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask 
       </FocusPressable>
     );
   };
-  const date = formatDate(results[index]?.date ?? analytics.today, { day: 'numeric', month: 'long', year: 'numeric' });
-  const logTitle = t(`chartText.${habit}`);
-  const taskTitle = t(`domains.${data.domain}`);
+  const current = readout(index);
   const heading = (kind: 'habit' | 'task', title: string, value: string) => {
     const expanded = open === kind;
     const Icon = expanded ? ChevronUp : ChevronDown;
@@ -106,24 +138,22 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask 
       </FocusPressable>
     );
   };
-  const logValue = daily[index]?.value;
-  const taskValue = results[index]?.value;
   const common = { height: 112, formatDate, emptyLabel: t('trends.lifestyleEmpty') };
   return (
     <View style={{ marginTop: space.xs, gap: space.xxs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {arrow(-1)}
-        <Text variant="metricSm" style={{ flex: 1 }} align="center" accessibilityLiveRegion="polite">{date}</Text>
+        <Text variant="metricSm" style={{ flex: 1 }} align="center" accessibilityLiveRegion="polite">{current.date}</Text>
         {arrow(1)}
       </View>
-      {heading('habit', logTitle, logValue == null ? t('chartText.gap') : formatLifestyle(habit, logValue))}
+      {heading('habit', logTitle, current.log)}
       {open === 'habit' ? (
         <Segmented accessibilityLabel={t('trends.lifestyleHistory')} value={habit} onChange={(value) => { setHabit(value); setOpen(null); }}
           options={habits.map((value) => ({ value, label: t(`chartText.${value}`) }))} />
       ) : null}
       <TrendPlot {...common} series="lifestyle" points={daily} cursor={{ index, select, showAxis: false }}
         accessibilityLabel={logTitle} formatValue={(v) => formatLifestyle(habit, v)} />
-      {heading('task', taskTitle, taskValue == null ? t('chartText.gap') : formatTaskValue(task, taskValue))}
+      {heading('task', taskTitle, current.task)}
       {open === 'task' ? (
         <Segmented accessibilityLabel={t('trends.task')} value={task} onChange={(value) => { setTask(value); setOpen(null); }}
           options={BATTERY_ORDER.map((value) => {

@@ -2,12 +2,13 @@ import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
 import { SCORING_VERSION, earlyObservations, weekOverWeek } from '@/core/scoring-engine';
 import { median } from '@/core/statistics';
+import { isActiveVariable } from '@/core/lifestyle/eligibility';
 import { lightColors } from '@/design-system/tokens/color';
 import { buildAssociations } from '@/features/analytics/associations';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, LIFESTYLE_NOUN, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
+import { LIFESTYLE_LABEL, domainFindingSentence, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
 import { observationSentence, reportableObservations } from '@/features/rhythm/observationCopy';
-import { formatDate, formatNumber, localeTag, lower, t } from '@/i18n';
+import { formatDate, formatNumber, localeTag, t } from '@/i18n';
 import {
   ACTIVE_ANALYSIS_KEYS,
   RATING_KEYS,
@@ -200,16 +201,14 @@ export function buildReportHtml(input: ReportInput): string {
   // Observations and patterns
   const early = reportableObservations(earlyObservations(logs, today));
   const assoc = buildAssociations(a, logs);
+  // Same rows as Insights: retired log fields are not reported as findings.
   const patterns = assoc.analysis.tested
-    .filter((x) => x.reportable)
+    .filter((x): x is typeof x & { variable: ActiveLifestyleVariable } => x.reportable && isActiveVariable(x.variable))
     .sort((x, y) => Math.abs(y.rho) - Math.abs(x.rho));
   const findings = [
     ...early.map((o) => `<li>${h(observationSentence(o))}<span class="note">${h(t('rhythm.obs.caveat', { n: o.n }))}</span></li>`),
     ...patterns.map((p) => {
-      const variable = Object.prototype.hasOwnProperty.call(LIFESTYLE_NOUN, p.variable)
-        ? t(LIFESTYLE_NOUN[p.variable as ActiveLifestyleVariable])
-        : p.variable;
-      const sentence = t(`insights.pattern.${p.direction}`, { variable, domain: lower(t(`domains.${p.domain}`)) });
+      const sentence = domainFindingSentence(p.variable, p.domain, p.direction);
       return `<li>${h(sentence)}<span class="note">${h(t('insights.caveat', { n: p.n }))} ρ ${h(formatNumber(p.rho, 2))}</span></li>`;
     }),
   ];

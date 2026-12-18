@@ -12,6 +12,8 @@
 | Launch | The new launch motion has been inspected on mobile web. Native splash alignment, OS and saved theme mismatch, and cold launches with Reduce Motion still need device checks. | Pending |
 | Comparison | The shared cursor follows both plots on the iOS simulator. Check physical selection feedback and VoiceOver navigation on hardware. Android still needs visual verification. | Device checks pending |
 | Native | Runs on the iOS simulator (2026-12-14): SQLCipher DB opens, onboarding, battery, demo data. Haptics, AppState backgrounding and timing still need a physical device (`docs/release/DEVICE_TIMING_PROTOCOL.md`). | 🟡 needs device run |
+| Baseline | Sessions dated after "today" (wrong device clock, travel) are still eligible for baseline construction. Trends no longer counts them. Excluding them from the baseline changes scoring (version bump, chart marker). | Owner decision |
+| Code style | Some primitives use raw offsets (`touchTarget + 8`, `gap: 2`, `radius.sm + 2`) instead of named tokens. No visual effect. | Low priority |
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
 | Baseline | Practice effect: familiarisation is extended while a learning trend is visible (up to 6 sessions), but values are never corrected. Threshold (1 scale unit) and cap (6) are assumptions; per-task learning curves need pilot data. | By design until evidence supports more |
 | Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. | Documented in SCORING_SPEC |

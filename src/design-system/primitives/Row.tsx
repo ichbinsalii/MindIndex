@@ -17,18 +17,20 @@ interface RowProps {
   trailing?: ReactNode;
 
   accessibilityHint?: string;
+  /** Shown but not actionable, e.g. while a save is pending. */
+  disabled?: boolean;
   /** Spoken form of `value` (defaults to `value` when it is a string). */
   valueLabel?: string;
 }
 
 /** A list row separated by hairlines. Used for settings, metrics and navigation lists. */
-export function Row({ label, detail, value, onPress, leading, trailing, accessibilityHint, valueLabel }: RowProps) {
+export function Row({ label, detail, value, onPress, leading, trailing, accessibilityHint, valueLabel, disabled = false }: RowProps) {
   const { color } = useTheme();
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.sm }}>
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="body">
+        <Text variant="body" tone={disabled ? 'disabled' : 'primary'}>
           {label}
         </Text>
         {detail ? (
@@ -44,7 +46,7 @@ export function Row({ label, detail, value, onPress, leading, trailing, accessib
       ) : (
         value
       )}
-      {trailing ?? (onPress ? <ChevronRight size={18} color={color.textTertiary} /> : null)}
+      {trailing ?? (onPress ? <ChevronRight size={18} color={disabled ? color.disabledFg : color.textTertiary} /> : null)}
     </View>
   );
   if (!onPress) return content;
@@ -55,8 +57,10 @@ export function Row({ label, detail, value, onPress, leading, trailing, accessib
         .filter(Boolean)
         .join('. ')}
       accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({ backgroundColor: pressed ? color.surfaceAlt : 'transparent' })}
+      style={({ pressed }) => ({ backgroundColor: pressed && !disabled ? color.surfaceAlt : 'transparent' })}
     >
       {content}
     </FocusPressable>

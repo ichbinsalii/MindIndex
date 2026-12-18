@@ -1,5 +1,27 @@
 # PROGRESS
 
+## Review fixes agreed with Codex (2026-12-18, branch improve/review-fixes)
+
+- The owner asked Claude and Codex to review the app and build the agreed fixes without asking.
+  Codex reviewed read-only. Claude built the fixes. No scoring, persistence or visual-direction changes.
+- ✅ Compare keeps the inspected day when either measure changes; a new range starts again.
+  Drag haptics rest 120 ms between steps (arrows always confirm). Arrow steps announce the date
+  and both values for screen readers.
+- ✅ Trends: future-dated sessions are not counted in the range count. "All" is bounded to the
+  series limit, so an ancient log cannot break the task charts. The log chart uses the same calendar.
+- ✅ Finding sentences are built in one place (`format.ts`) for Insights, the pinned question and
+  the PDF. The PDF no longer prints retired log fields as raw keys. Positive q values below 0.0005
+  read "< 0.001". Turkish positive/negative logged findings are now parallel.
+- ✅ A suggested question is no longer announced as selected. "Choose" is disabled while a save is
+  pending (`Row` gained `disabled`). A failed background refresh keeps the records on Today and
+  Trends with a neutral "could not refresh" notice and a retry button.
+- ✅ Chart release timers are cancelled on a new touch and on unmount.
+- npm run check: 1,236 Jest, 14 bridge, 48 security. Web preview (TR, 390 px) checked layout only;
+  demo data did not load in the fresh web profile, so behaviour is verified by component tests.
+- Owner decision, not built: should future-dated sessions (wrong device clock) be excluded from
+  the baseline? That changes scoring (version bump, chart marker), so it waits (KNOWN_ISSUES).
+- Device checks still pending: haptic feel, VoiceOver announcements, Android.
+
 ## Repository moved out of iCloud (2026-12-18)
 
 - The repo now lives at `~/Developer/MINDEX`. Do not work in `~/Desktop/MINDEX` any more.

@@ -64,6 +64,7 @@ export const tr: Dictionary = {
     save: 'Kaydet',
     close: 'Kapat',
     retry: 'Tekrar dene',
+    staleBody: 'Yenilenemedi. Son yüklenen kayıtları görüyorsun.',
     start: 'Başla',
     notNow: 'Şimdi değil',
     loading: 'Yükleniyor',
@@ -312,6 +313,7 @@ export const tr: Dictionary = {
   trends: {
     charts: 'Grafikler', compare: 'Karşılaştır', view: 'Trend görünümü',
     task: 'Görev', previous: 'Önceki gün', next: 'Sonraki gün',
+    dayReadout: '{date}. {habit}: {log}. {task}: {value}.',
     shared: 'Her iki ölçüm de {n} gün kaydedildi.',
     hint: 'Günü seçmek için grafiği kaydır. Ölçekler farklıdır. Birlikte değişim, neden-sonuç ilişkisi göstermez.',
     reactionHint: 'Tepki süresi kısaldıkça çizgi yükselir.',
@@ -394,7 +396,7 @@ export const tr: Dictionary = {
       negative: '{variable} genellikle daha kısa uyudun.',
     },
     loggedPattern: {
-      positive: '{variable} {outcome} puanın da genellikle daha yüksekti.',
+      positive: '{variable} {outcome} puanın genellikle daha yüksekti.',
       negative: '{variable} {outcome} puanın genellikle daha düşüktü.',
     },
     evidence: 'Eşleşen gün sayısı: {n} · ρ {rho} · q {q}',
@@ -408,6 +410,7 @@ export const tr: Dictionary = {
       positive: '{variable} {domain} puanların genellikle daha yüksekti.',
       negative: '{variable} {domain} puanların genellikle daha düşüktü.',
     },
+    // Turkish holds the whole opening clause, English a noun; only format.ts's finding builders use these.
     nouns: {
       sleepHours: 'Daha uzun uyuduğun günlerde',
       sleepQuality: 'Uyku kaliteni daha yüksek değerlendirdiğin günlerde',

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
@@ -99,6 +99,13 @@ export function TrendPlot({
   const [width, setWidth] = useState(0);
   const [localIndex, setSelected] = useState<number | null>(null);
   const selected = cursor?.index ?? localIndex;
+  // One pending "clear" at a time: a new touch cancels the previous release's timer.
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClear = () => {
+    if (clearTimer.current !== null) clearTimeout(clearTimer.current);
+    clearTimer.current = null;
+  };
+  useEffect(() => cancelClear, []);
   const padX = 6;
   const padY = 14;
 
@@ -170,9 +177,15 @@ export function TrendPlot({
         style={{ height }}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
-        onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
+        onResponderGrant={(e) => {
+          cancelClear();
+          pick(e.nativeEvent.locationX);
+        }}
         onResponderMove={(e) => pick(e.nativeEvent.locationX)}
-        onResponderRelease={cursor ? undefined : () => setTimeout(() => setSelected(null), 1800)}
+        onResponderRelease={cursor ? undefined : () => {
+          cancelClear();
+          clearTimer.current = setTimeout(() => setSelected(null), 1800);
+        }}
       >
         {width > 0 ? (
           <Svg pointerEvents="none" width={width} height={height}>

@@ -1,5 +1,5 @@
-import type { AssessmentId } from '@/core/assessment-engine/types';
-import { formatNumber, t } from '@/i18n';
+import type { AssessmentId, DomainId } from '@/core/assessment-engine/types';
+import { formatNumber, lower, t } from '@/i18n';
 import type { ActiveLifestyleVariable, LifestyleVariable } from '@/types/lifestyle';
 
 export function formatTaskValue(id: AssessmentId, v: number): string {
@@ -44,8 +44,12 @@ export function formatLifestyle(variable: LifestyleVariable, v: number): string 
   }
 }
 
-/** i18n key of the lower-case noun phrase used inside insight sentences ("On days with more {variable}…"). */
-export const LIFESTYLE_NOUN = {
+/**
+ * i18n key of the per-locale fragment that opens a finding sentence. English holds a noun
+ * ("On days with more {variable}, …"); Turkish holds a whole clause ("Daha uzun uyuduğun
+ * günlerde"). The grammar differs by locale, so only the finding builders below may use it.
+ */
+const LIFESTYLE_NOUN = {
   sleepHours: 'insights.nouns.sleepHours',
   sleepQuality: 'insights.nouns.sleepQuality',
   stress: 'insights.nouns.stress',
@@ -76,3 +80,30 @@ export const LIFESTYLE_LABEL = {
   energy: 'lifestyle.energy',
   focus: 'lifestyle.focus',
 } as const satisfies Record<LifestyleVariable, string>;
+
+type Direction = 'positive' | 'negative';
+
+/** "On days with more {variable}, your {domain} scores tended to be …". Associations only. */
+export function domainFindingSentence(variable: ActiveLifestyleVariable, domain: DomainId, direction: Direction): string {
+  return t(`insights.pattern.${direction}`, {
+    variable: t(LIFESTYLE_NOUN[variable]),
+    domain: lower(t(`domains.${domain}`)),
+  });
+}
+
+/** A finding between two daily-log fields. Sleep duration as the outcome has its own wording. */
+export function loggedFindingSentence(
+  variable: ActiveLifestyleVariable,
+  outcome: ActiveLifestyleVariable,
+  direction: Direction,
+): string {
+  const opening = t(LIFESTYLE_NOUN[variable]);
+  return outcome === 'sleepHours'
+    ? t(`insights.sleepPattern.${direction}`, { variable: opening })
+    : t(`insights.loggedPattern.${direction}`, { variable: opening, outcome: lower(t(`lifestyle.short.${outcome}`)) });
+}
+
+/** q is shown with three decimals; a positive value that would round to zero reads "< 0.001". */
+export function formatQValue(q: number): string {
+  return q > 0 && q < 0.0005 ? `< ${formatNumber(0.001, 3)}` : formatNumber(q, 3);
+}

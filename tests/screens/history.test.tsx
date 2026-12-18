@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import Trends from '@/app/(tabs)/trends';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { DayHistory } from '@/features/history/DayHistory';
 import { HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from '@/features/history/days';
-import { formatDate, setLanguage, t } from '@/i18n';
+import { formatDate, setLanguage, t, tPlural } from '@/i18n';
+import { formatLifestyle } from '@/features/analytics/format';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
@@ -16,6 +18,7 @@ let mockIsDemo: boolean;
 let mockSessions: StoredSession[];
 let mockLogs: LifestyleLog[];
 let mockAnalytics: ReturnType<typeof buildAnalytics>;
+let mockStale: boolean;
 
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 jest.mock('expo-router', () => ({
@@ -27,7 +30,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/features/data/hooks', () => ({
   useAnalytics: () => ({
-    data: mockAnalytics, isLoading: false, isError: false, refetch: jest.fn(),
+    data: mockAnalytics, isLoading: false, isError: mockStale, refetch: jest.fn(),
   }),
   useSessions: () => ({ data: mockSessions }),
   useLifestyleLogs: () => ({ data: mockLogs }),
@@ -42,6 +45,7 @@ beforeEach(() => {
   mockIsDemo = false;
   mockSessions = [];
   mockLogs = [];
+  mockStale = false;
   setLanguage('en');
 });
 
@@ -285,4 +289,49 @@ it('selects the latest shared day, preserving demo labels and independent values
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: t('trends.charts') }));
   expect(screen.getByText(t('trends.usualRange'))).toBeTruthy();
+});
+
+it('keeps the inspected day when either measure changes and announces each arrow step', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+  mockLogs = [
+    { ...emptyLog(today, ''), shortVideoMin: 0 },
+    { ...emptyLog('2026-12-13', ''), sleepHours: 7 },
+  ];
+  await openTrends();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.compare') }));
+  await fireEvent.press(screen.getByRole('button', { name: t('trends.previous') }));
+  const day = formatDate('2026-12-13', { day: 'numeric', month: 'long', year: 'numeric' });
+  expect(screen.getByText(day)).toBeTruthy();
+  expect(announce).toHaveBeenCalledWith(t('trends.dayReadout', {
+    date: day, habit: t('chartText.shortVideoMin'), log: t('chartText.gap'),
+    task: t('domains.attention'), value: t('chartText.gap'),
+  }));
+  await fireEvent.press(screen.getByRole('button', { name: t('chartText.shortVideoMin'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('chartText.sleepHours') }));
+  expect(screen.getByText(day)).toBeTruthy();
+  expect(screen.getByText(formatLifestyle('sleepHours', 7))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
+  expect(screen.getByText(day)).toBeTruthy();
+  announce.mockRestore();
+});
+
+it('keeps showing loaded records with a neutral notice when a refresh fails', async () => {
+  mockStale = true;
+  await openTrends();
+  expect(screen.getByText(t('common.staleBody'))).toBeTruthy();
+  expect(screen.getByRole('button', { name: t('common.retry') })).toBeTruthy();
+  expect(screen.getByText(t('trends.title'))).toBeTruthy();
+});
+
+it('counts no future-dated session and bounds the All range against an ancient log', async () => {
+  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, batteryId: 'first', localDate: today }));
+  mockSessions = [...runs, ...runs.map((s) => ({ ...s, id: `${s.id}-future`, batteryId: 'later', localDate: '2026-12-20' }))];
+  mockLogs = [{ ...emptyLog('1850-01-01', ''), sleepHours: 8 }, { ...emptyLog(today, ''), sleepHours: 7 }];
+  await openTrends();
+  expect(screen.getByText(`${tPlural('trends.sessionsInRange', 1)} · ${t('trends.gapNote')}`)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.all') }));
+  expect(screen.getByText(`${tPlural('trends.sessionsInRange', 1)} · ${t('trends.gapNote')}`)).toBeTruthy();
+  expect(screen.getByText(formatLifestyle('sleepHours', 7))).toBeTruthy();
+  expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
 });

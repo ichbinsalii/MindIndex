@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { TASK_SCORING, buildDailySeries, isValidLocalDate } from '@/core/scoring-engine';
+import { MAX_SERIES_DAYS, TASK_SCORING, buildDailySeries, isValidLocalDate } from '@/core/scoring-engine';
 import {
   EmptyState,
   ErrorState,
@@ -12,6 +12,7 @@ import {
   Screen,
   Section,
   Segmented,
+  StaleNotice,
   Text,
   TrendChart,
   space,
@@ -45,7 +46,10 @@ export default function Trends() {
     if (range !== 'all') return addDays(a.today, -(RANGE_DAYS[range] - 1));
     const firsts = BATTERY_ORDER.map((id) => a.tasks[id].points[0]?.localDate).filter((d): d is string => !!d);
     for (const day of loggedDays.keys()) firsts.push(day);
-    const first = firsts.sort()[0];
+    // One bounded calendar for every chart: an anomalously old record must not
+    // produce a range the task series reject while the log chart still draws.
+    const earliest = addDays(a.today, -(MAX_SERIES_DAYS - 1));
+    const first = firsts.filter((d) => d >= earliest).sort()[0];
     return first && first < addDays(a.today, -6) ? first : addDays(a.today, -6);
   }, [a, range, loggedDays]);
 
@@ -74,22 +78,20 @@ export default function Trends() {
     a.today,
   );
   const sessionsInRange = new Set(
-    BATTERY_ORDER.flatMap((id) => a.tasks[id].points.filter((p) => p.localDate >= start).map((p) => p.localDate)),
+    BATTERY_ORDER.flatMap((id) => a.tasks[id].points
+      .filter((p) => p.localDate >= start && p.localDate <= a.today)
+      .map((p) => p.localDate)),
   ).size;
 
   const order = focus && BATTERY_ORDER.includes(focus as never) ? [focus as (typeof BATTERY_ORDER)[number], ...BATTERY_ORDER.filter((x) => x !== focus)] : BATTERY_ORDER;
 
-  const lifeSeries = (() => {
-    const out = [];
-    for (let d = start; d <= a.today; d = addDays(d, 1)) {
-      const log = loggedDays.get(d);
-      out.push({ date: d, value: log ? log[lifeVar] : null });
-    }
-    return out;
-  })();
+  // Same calendar as the task charts. Missing days stay null (gaps).
+  const lifeSeries = buildDailySeries([], start, a.today)
+    .map(({ date }) => ({ date, value: loggedDays.get(date)?.[lifeVar] ?? null }));
 
   return (
     <Screen title={t('trends.title')} accessory={<DemoBadge />} onRefresh={refetch} bottomInset={false}>
+      {isError ? <StaleNotice onRetry={refetch} /> : null}
       <View style={{ marginBottom: space.xs }}>
         <Segmented
           accessibilityLabel={t('trends.view')}

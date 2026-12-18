@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- In Trends → Compare, the day you are inspecting stays selected when you switch the daily log
+  field or the task. With a screen reader, the arrow buttons read the date and both values.
+- Trends counts only sessions up to today, and "All" ignores implausibly old log dates.
+- If a refresh fails, Today and Trends keep your records on screen with a short note and a
+  "Try again" button.
+- Very small q values show as "< 0.001" instead of 0. The PDF report lists the same findings as
+  Insights. A suggested research question is no longer read out as selected before you pin it.
+
 - In Trends, choose Compare and tap a chart heading to pair a daily log with a task.
   Both plots follow the same day. Drag either plot or use the arrows to inspect a date.
   The first view selects the latest shared day when available. Gaps stay empty.

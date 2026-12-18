@@ -60,3 +60,16 @@ export function EmptyState({
     </View>
   );
 }
+
+/**
+ * A refresh failed but earlier records are still on screen. Neutral, not an alarm:
+ * the content stays readable and one action retries.
+ */
+export function StaleNotice({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View accessibilityRole="alert" style={{ marginBottom: space.md, gap: space.xxs }}>
+      <Text variant="bodySm" tone="secondary">{t('common.staleBody')}</Text>
+      <Button kind="quiet" block={false} label={t('common.retry')} onPress={onRetry} />
+    </View>
+  );
+}

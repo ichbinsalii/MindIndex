@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 
 import { Disclosure, Divider, Section, Tag, Text, space } from '@/design-system';
-import { lower, t } from '@/i18n';
+import { t } from '@/i18n';
 
 import { FindingDetails } from './FindingDetails';
 import type { AssociationSummary } from './associations';
-import { LIFESTYLE_LABEL, LIFESTYLE_NOUN } from './format';
+import { LIFESTYLE_LABEL, domainFindingSentence, loggedFindingSentence } from './format';
 import {
   insightRows,
   type InsightRow,
@@ -24,18 +24,9 @@ function resultKey(row: InsightRow | PendingRow) {
 }
 
 function Result({ row }: { row: InsightRow }) {
-  const variable = t(LIFESTYLE_NOUN[row.variable]);
   const sentence = 'domain' in row
-    ? t(`insights.pattern.${row.direction}`, {
-        variable,
-        domain: lower(t(`domains.${row.domain}`)),
-      })
-    : row.outcome === 'sleepHours'
-    ? t(`insights.sleepPattern.${row.direction}`, { variable })
-    : t(`insights.loggedPattern.${row.direction}`, {
-        variable,
-        outcome: lower(t(`lifestyle.short.${row.outcome}`)),
-      });
+    ? domainFindingSentence(row.variable, row.domain, row.direction)
+    : loggedFindingSentence(row.variable, row.outcome, row.direction);
 
   return (
     <View style={{ paddingVertical: space.md, gap: space.xs }}>

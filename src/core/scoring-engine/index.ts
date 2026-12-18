@@ -49,6 +49,7 @@ export type {
 
 export {
   buildDailySeries,
+  MAX_SERIES_DAYS,
   analyzeAssociations,
   analyzeAssociationsWithLifestyle,
   compareExperimentPeriods,

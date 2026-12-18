@@ -6,9 +6,9 @@ import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 import { Divider, ErrorState, LoadingState, Row, Section, Text, space, touchTarget, useTheme } from '@/design-system';
 import { FindingDetails } from '@/features/analytics/FindingDetails';
 import type { AssociationSummary } from '@/features/analytics/associations';
-import { LIFESTYLE_LABEL, LIFESTYLE_NOUN } from '@/features/analytics/format';
+import { LIFESTYLE_LABEL, domainFindingSentence } from '@/features/analytics/format';
 import { useLocalToday } from '@/features/data/hooks';
-import { formatDate, lower, t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { questionReadiness, questionReviewDate, questions, type Question } from './questions';
 import { useQuestion } from './useQuestion';
 
@@ -51,9 +51,7 @@ function Evidence({ question, summary }: { question: Question; summary: Associat
       ) : null}
       {tested?.reportable ? (
         <>
-          <Text variant="body">{t(`insights.pattern.${tested.direction}`, {
-            variable: t(LIFESTYLE_NOUN[question.variable]), domain: lower(t(`domains.${question.domain}`)),
-          })}</Text>
+          <Text variant="body">{domainFindingSentence(question.variable, question.domain, tested.direction)}</Text>
           <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
           <FindingDetails row={tested} />
         </>
@@ -90,7 +88,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(`research.${option.id}`)}
-                accessibilityState={{ selected: highlighted === option, disabled: mutation.isPending }}
+                accessibilityState={{ selected: selected === option, disabled: mutation.isPending }}
                 accessibilityHint={!selected && suggested === option ? t('research.suggested') : undefined}
                 disabled={mutation.isPending}
                 onPress={() => void save(option.id)}
@@ -150,7 +148,8 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
           <Row
             label={t('research.choose')}
             detail={suggested ? undefined : t('research.detail')}
-            onPress={() => { if (!mutation.isPending) setEditing(true); }}
+            disabled={mutation.isPending}
+            onPress={() => setEditing(true)}
           />
         </>
       )}
