@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Review fixes agreed with Codex (dates, Compare, findings, questions) | src/features/analytics/, src/features/research/QuestionSection.tsx, src/design-system/charts/, src/design-system/primitives/Toggle.tsx, Segmented.tsx, src/app/(tabs)/today.tsx, trends.tsx, src/features/data/, src/features/report/buildReport.ts, src/i18n/, tests/, PROGRESS.md, CHANGELOG.md | improve/review-fixes | 2026-12-18 15:20 |
 
 ## Messages
 
