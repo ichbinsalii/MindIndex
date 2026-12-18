@@ -1,5 +1,12 @@
 # PROGRESS
 
+## First Android preview APK (2026-12-18)
+
+- Expo project linked (`@ichbinsali/mindindex`, owner's personal account). EAS keeps the Android
+  keystore. `eas build -p android --profile preview` produced the first APK (versionCode 1) for the
+  owner's Samsung S23 FE. Next: owner installs it and uses it daily; record device findings
+  (timing, SQLCipher, reminders, haptics, TalkBack) in KNOWN_ISSUES.
+
 ## Review fixes agreed with Codex (2026-12-18, branch improve/review-fixes)
 
 - The owner asked Claude and Codex to review the app and build the agreed fixes without asking.
