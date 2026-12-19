@@ -27,11 +27,29 @@ bounded protocol-v2 development cycle.
   were added to the isolation allow-lists of the v1 and Phase 2.1 tests. `npm run check`: 1428
   passed, 9 skipped (opt-in runners).
 
+- Step 3:
+  - v1 generator output pinned (e0192fd, `multivariable-v2-generator-pin.test.ts`).
+  - Generator version 2 and the v2 grid (59018cc).
+  - Target calculator `tests/helpers/p3v2Targets.ts`, runner `tests/helpers/p3v2Runner.ts`,
+    measures `tests/helpers/p3v2Aggregate.ts`, opt-in entry
+    `tests/unit/scoring/multivariable-v2-validation.test.ts`, launcher
+    `scripts/validation/p3v2-run.sh` and checkpoint snapshots `scripts/validation/p3v2-snapshot.sh`
+    (this commit). Tests: `multivariable-v2-targets`, `multivariable-v2-runner`.
+
+**How to run and resume** (identical parameters, seeds and code on every resume)
+- Start or resume a stage: `scripts/validation/p3v2-run.sh <smoke|targets|pilot>` (4 detached
+  shards). Checkpoints: `validation-runs/p3v2/<stage>/<stage>-shard<k>of4.jsonl`; manifest
+  `<stage>-manifest.json`; pinned code commit `run.json`.
+- Progress: `cat validation-runs/p3v2/<stage>/*-progress*.txt`.
+- Snapshot checkpoints to git: `scripts/validation/p3v2-snapshot.sh <stage>`.
+- After a lost container: check out the branch and run the same `p3v2-run.sh <stage>`. Completed
+  jobs are kept, a truncated last line is cut, and only pending jobs run.
+- Targets file: `P3V2_AGGREGATE=targets P3V2_OUT=$PWD/validation-runs/p3v2/targets
+  P3V2_COMMIT=<run.json commit> P3V2_TARGETS=docs/validation/p3v2-targets.json npx jest
+  tests/unit/scoring/multivariable-v2-validation.test.ts -t aggregate`.
+- Report: the same command with `P3V2_AGGREGATE=smoke|pilot` and that stage's directory and commit.
+
 **Remaining, in order** (update the SHA after each step)
-3. Generator version 2 in `tests/helpers/multivariableSim.ts`. Pin the v1 output hash first. Then
-   add the new scenarios, the target calculator (`tests/helpers/p3v2Targets.ts`) and the resumable
-   runner (`tests/unit/scoring/multivariable-v2-validation.test.ts`: checkpoint JSONL, manifest,
-   resume, integrity-checked aggregate).
 4. Smoke run (`p3v2smoke`, 2 replications per cell). Review checkpoints and integrity, project the
    runtime, and check the 12-hour budget rule. Compute and commit the targets (`p3v2target`).
 5. Pilot (`p3v2dev`), detached and resumable. Then aggregate, write the report
