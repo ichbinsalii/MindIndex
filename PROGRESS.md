@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
+## Statistical engine, Phase 2 (2026-12-19, PR #13, merged into main as 49d6ddf; conditionally approved by GPT as a research prototype with a negative result)
 
 Review conditions applied before merge:
 - The documentation now states that the fixed-b table is an empirical approximation.

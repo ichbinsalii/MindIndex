@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Statistical engine Phase 2.1: bounded follow-up (fixed-b iid-bootstrap calibration, calendar AR(1) GLS + parametric bootstrap), unwired | src/core/statistics/dependent.ts, src/core/statistics/calendar-ar1.ts (new), src/core/statistics/index.ts, src/core/scoring-engine/temporal-inference-v2.ts (new), src/core/scoring-engine/index.ts, tests/helpers/inferenceSim.ts, tests/unit/statistics/calendar-ar1.test.ts (new), tests/unit/scoring/temporal-inference-v2*.test.ts (new), docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md (new), docs/validation/, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference-2-1 | 2026-12-19 |
 
 ## Messages
 
