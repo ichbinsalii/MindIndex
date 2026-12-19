@@ -55,3 +55,15 @@ export type { BlockBootstrapResult, HacSlope, ShiftTestResult } from './dependen
 // Phase 2.1 prototype: regression with calendar AR(1) errors (docs/STATISTICAL_ENGINE_SPEC.md §3.6).
 export { createCalendarAr1Fitter, fitCalendarAr1Regression, normalGenerator, simulateCalendarAr1 } from './calendar-ar1';
 export type { Ar1Fit, Ar1Options } from './calendar-ar1';
+// Phase 3 prototype: design diagnostics and fixed-φ GLS (docs/STATISTICAL_ENGINE_PHASE3.md).
+export {
+  choleskyFactor,
+  choleskySolveFactor,
+  correlationMatrix,
+  designDiagnostics,
+  invertSpd,
+  symmetricEigenvalues,
+} from './regression-diagnostics';
+export type { DesignDiagnostics } from './regression-diagnostics';
+export { glsAtPhi, leaveOneDayOut } from './calendar-gls';
+export type { GlsFit, LeaveOneOut } from './calendar-gls';

@@ -1,5 +1,45 @@
 # PROGRESS
 
+## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; paused at Stage C for independent review)
+
+This is the owner's Phase 3 request: an unwired multivariable longitudinal prototype.
+- **Specification and protocol:** `docs/STATISTICAL_ENGINE_PHASE3.md`, committed before any
+  simulation. §12 lists the changes made before the pilot.
+- **Pilot and Stage C report:** `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`.
+- **Decision:** D-049.
+
+**Done**
+- Stage A code:
+  - `src/core/statistics/calendar-gls.ts` and `regression-diagnostics.ts`;
+  - `src/core/scoring-engine/multivariable-association.ts` ('multivariable-0.1.0');
+  - exports in both index files.
+- Stage A tests: `calendar-gls`, `regression-diagnostics`, `multivariable-association`,
+  `multivariable-sim`, and the isolation guard extended.
+- Simulator `tests/helpers/multivariableSim.ts` and the opt-in runner
+  `tests/unit/scoring/multivariable-validation.test.ts`.
+- Stage B pilot, run once on `p3dev` seeds at 3a5869e: 6,560 datasets, 11.4 CPU-hours.
+  - Rows are in `docs/validation/inference3-pilot-rows.json`.
+- **Result under the pre-registered rules: no minimum is selected.**
+  - S3 fails at every candidate: R-hetero, null rejection 0.164.
+  - Tier P has no failing verdict, and the pooled calibration passes.
+  - R-influential: a single entry error often escapes the DFBETAS rule. This is reported
+    descriptively, because the protocol gap means refusal-heavy cells cannot fail.
+- Stage C report, D-049, KNOWN_ISSUES and the stacked PR (base improve/statistical-inference-2-1).
+
+**Next up**
+- Independent review of the Phase 3 PR and an owner decision (report §6):
+  - stop;
+  - protocol v2 (wild bootstrap, a leverage or plausibility refusal, the unconditional Tier R
+    rule) with a new pilot on fresh `p3v2dev|…` seeds;
+  - or accept the limits.
+- **Do not run confirmation** (`p3confirm|…`), and do not change M1 without that decision.
+- If v2 is approved:
+  - write the protocol v2 section first and commit it;
+  - implement it;
+  - pilot it (about 3 hours);
+  - only then consider confirmation (about 59 CPU-hours, about 15 hours on 4 cores, report §7).
+    The C-a to C-f generators still need writing.
+
 ## Statistical engine, Phase 2.1 (2026-12-19, branch improve/statistical-inference-2-1, PR open for independent review, not merged)
 
 This is the bounded follow-up from GPT's review of PR #13. Spec §3.6 holds the protocol, which

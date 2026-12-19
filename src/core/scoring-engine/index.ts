@@ -129,3 +129,34 @@ export {
   V2_SELECTED,
 } from './temporal-inference-v2';
 export type { Ar1Result, V2Insufficient, V2Parameters, V2Reason, V2Result } from './temporal-inference-v2';
+
+// Phase 3 prototype, not used by any screen (docs/STATISTICAL_ENGINE_PHASE3.md).
+export {
+  analyzeMultivariable,
+  buildAlignedSample,
+  EXPOSURE,
+  fitMultivariableModel,
+  isWeekendDay,
+  MIN_OBSERVATION_CANDIDATES,
+  MULTIVARIABLE_MODELS,
+  MULTIVARIABLE_PARAMETERS,
+  MULTIVARIABLE_VERSION,
+} from './multivariable-association';
+export type {
+  AlignedRow,
+  AlignedSample,
+  AssumptionCode,
+  CovariateId,
+  CovariateSpec,
+  Diagnostics as MultivariableDiagnostics,
+  Estimate as MultivariableEstimate,
+  FitterCache,
+  InsufficientReason as MultivariableInsufficientReason,
+  LimitationCode,
+  ModelId,
+  ModelSpec,
+  MultivariableAnalysis,
+  MultivariableParameters,
+  MultivariableResult,
+  SampleSummary,
+} from './multivariable-association';
