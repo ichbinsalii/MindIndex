@@ -1,5 +1,100 @@
 # PROGRESS
 
+## Demo dataset redesign (2026-12-18/19, PR #10, conditionally approved by GPT; merge once CI is green)
+
+The owner asked for this after Claude's audit, which GPT reviewed. GPT then reviewed 86bfb99; the
+architecture and the original seed were accepted with five fixes, now built (round 2). The PR still
+waits for GPT. Decisions: D-044, D-045. No change to scoring, thresholds, interpretation rules,
+assessment timing or the schema.
+
+**Built**
+- `generateDemo(today, days = 60, { seed, nowUtc, utcOffsetMin, forceAdherence })` simulates each
+  day in clock order. Night: sleep follows the previous evening's stress and short-form video.
+  Morning, before the battery: fatigue (from that sleep and yesterday's stress) and a shared
+  latent state (sleep, yesterday's stress, morning fatigue, yesterday's short-form video), then the
+  task results. Rest of the day: adherence, work, today's stress, short-form video (cut by
+  adherence), screen time (always ≥ short-form video). Evening: ratings. Then missingness.
+  Today's behaviour reaches the tasks only through the next night and morning (round 2; before,
+  the morning state used same-day video and stress). Nothing is changed after generation.
+  Separate seeded streams per component, drawn every day, so a skipped day does not shift later
+  values. `forceAdherence` (validation only) gives counterfactual runs with identical draws.
+- Practice: gain × (1 − e^(−n/τ)) over completed batteries (τ 3–6). The finished 14-day experiment
+  runs from day −20 to day −7. Its 14-day reference comes first, as `planExperiment` would choose
+  (startsNow).
+- Adherence: Markov chain over yes/partly/no. It sets the share of habitual short-form video kept
+  (yes 15–40%, partly 45–75%, no 85–110%; 60–100% after the experiment). 40% of the cut time moves
+  to other screen use. Check-ins are reported on 92% of logged days and 50% of unlogged days, and
+  always match what the simulated person did.
+- Missingness: separate two-state chains for assessments (12%/40%) and logs (10%/45%). Fields are
+  left empty at 3–10% on logged days. Days can have only a log or only tasks.
+- Timestamps: real task durations (67–115 s ± 8%) run in sequence. Device offset and local
+  date/hour agree. Symbol match carries its 45 s limit. Nothing is later than now.
+- Storage (round 2, D-045): every write goes through `serializeWrite`
+  (`src/services/database/writeQueue.ts`), a FIFO queue on the shared connection. This covers
+  repository writes, `replaceDemoData`, `restoreFromExport` (its demo-id check is inside the same
+  queued task) and `wipeAllUserData`. Before, `withTransactionAsync` absorbed any write issued
+  meanwhile, and two overlapping transactions failed with a nested BEGIN. The new concurrency tests
+  failed on 86bfb99 and pass now. `withExclusiveTransactionAsync` was not used: it throws on web,
+  and its second native connection never receives the SQLCipher key or `foreign_keys` pragma.
+- `replaceDemoData` reseeds in one queued transaction. It refuses records that are not demo, and
+  session or experiment ids that a personal row already uses (tested separately). Logs are written
+  whole: retired fields and historical ratings stay null.
+- Tests: `tests/unit/demo/` (fast-check properties for determinism, bounds, timestamps, causal
+  order via counterfactual adherence, experiment coherence, practice, missingness, correlations,
+  isolation; real-SQL reseed, rollback, collisions and concurrent writes) and
+  `tests/unit/storage/writeQueue.test.ts`. Round 2 removed vacuous passes: each loop asserts a
+  minimum count, correlations must exist for all 45 log pairs, both experiment windows need at least
+  5 observations, and practice contribution returns NaN (a failure) on fewer than 5 assessed days.
+  A mutation check (same-day video put back into the morning state) makes the temporal test fail.
+  The score-1.5.0 pin still uses the frozen old generator (`tests/helpers/legacyDemoFixture.ts`),
+  and its hash is unchanged.
+
+**Assumptions (fictional, not evidence).** Morning state = 0.30·sleep(z) − 0.22·yesterday's stress −
+0.15·morning fatigue − 0.12·yesterday's short-video h + 0.85·noise. Task loadings are 0.45–0.60, and
+the rest is task-specific noise. Every rating has its own noise (SD 1.3–1.6 points). Round 2 moved
+time indices only; no coefficient or seed changed. Seed 20261214 is the one used since the first
+demo.
+
+**Validation (seed 20261214, today 2026-12-18; the same harness through the app pipeline)**
+
+| Measure | Before (dec07e9) | Round 1 (86bfb99) | Round 2 |
+|---|---|---|---|
+| Days / with tasks / with log | 42 / 39 / 34 | 60 / 46 / 49 | 60 / 46 / 49 |
+| Log-only / tasks-only days | 0 / 5 | 12 / 9 | 12 / 9 |
+| Largest log-log abs(ρ) | 1.00 (sleep–energy) | 0.66 | 0.54 (sleep quality–sleep h) |
+| Sleep ~ reaction (detrended ρ, q) | 0.57, 0.023 | 0.23, 0.53 | 0.47, 0.19 |
+| Energy ~ reaction (same) | 0.57 (copy of sleep) | 0.10 | 0.16 |
+| Reportable findings | 7 | 1 | 0 |
+| Experiment Δ composite z (p) | +0.76 (0.009) | −0.23 (0.34) | +0.03 (0.88) |
+| Practice share of ref→exp Δ (SD) | 0.40–0.60 (all of it) | 0.001–0.022 | 0.001–0.022 |
+| Short video median ref → exp | 78 → 28 (pasted cut) | 75 → 45 | 75 → 53 |
+| Reported adherence yes/partly/no | 11/2/1 (scripted) | 2/5/3 | 2/5/3 |
+
+Sweep over seeds 1–200 (`DEMO_REPORT_SEEDS=200`), round 2, medians [5th–95th]:
+- Experiment Δz 0.09 [−0.71, 0.79]: improved in 57%, p < 0.05 in 8%, insufficient in 0%.
+- Simulated effect of full vs no adherence (counterfactual, from the next morning): 0.10 SD
+  [0.08, 0.12]. The demo can show at most this; with about 12 days per window it is usually
+  not detectable.
+- Practice share 0.02 SD [0.01, 0.03].
+- Days fully adhered 64% [29%, 86%]. Short video cut by 42 min [25, 62].
+- Largest log-log abs(ρ) 0.57 [0.44, 0.72]. Reportable findings 1 [0, 8].
+- Missing days 15% in each stream.
+- Old model on the same sweep: improved in 78%, p < 0.05 in 24%.
+
+npm run check (round 2): 1,275 Jest passed (1 skipped: the opt-in seed sweep), 14 bridge,
+48 security; typecheck and lint clean.
+
+**Remaining limitations** (also in KNOWN_ISSUES):
+- No weekday, time-of-day or break effects; no trial-level data.
+- With the fixed seed, adherence is low (2 of 14 days fully kept).
+- The offset is fixed when the demo is switched on.
+- Reads are not queued: a read during a transaction sees its uncommitted rows. A queued task
+  must not call another queued function. Writes made outside `src/services/database` would
+  bypass the queue (none today).
+- The write queue is tested with node:sqlite, not with expo-sqlite on a device or web.
+  **Pending release-validation task** (owner-approved, 2026-12-19): run the native Expo SQLite
+  check in the release checklist (docs/release/STORE_LISTING.md) on iOS, Android and web.
+
 ## First Android preview APK (2026-12-18)
 
 - Expo project linked (`@ichbinsali/mindindex`, owner's personal account). EAS keeps the Android

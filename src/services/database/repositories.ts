@@ -20,6 +20,7 @@ import {
 
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
+import { serializeWrite } from './writeQueue';
 
 type SessionQuality = 'usable' | 'limited' | 'invalid';
 
@@ -192,11 +193,23 @@ export async function writeSession(db: Writer, s: StoredSession & { trials: Tria
   }
 }
 
+/** Every demo row, children first. Personal rows (is_demo = 0) are never matched. */
+export const DELETE_DEMO_SQL = `
+  DELETE FROM assessment_trials WHERE session_id IN (SELECT id FROM assessment_sessions WHERE is_demo = 1);
+  DELETE FROM assessment_sessions WHERE is_demo = 1;
+  DELETE FROM lifestyle_logs WHERE is_demo = 1;
+  DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1);
+  DELETE FROM personal_experiments WHERE is_demo = 1;
+  DELETE FROM run_checks WHERE is_demo = 1;
+`;
+
 export const sessionsRepo = {
   /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
   async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
-    const db = await getDb();
-    await db.withTransactionAsync(() => writeSession(db, s));
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.withTransactionAsync(() => writeSession(db, s));
+    });
   },
 
   async list(opts: { isDemo: boolean }): Promise<StoredSession[]> {
@@ -235,13 +248,12 @@ export const sessionsRepo = {
     return rows.map(rowToTrial);
   },
 
+  /** Removes every demo row in one transaction. Personal rows are never matched. */
   async deleteDemo(): Promise<void> {
-    const db = await getDb();
-    await db.runAsync('DELETE FROM assessment_sessions WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM lifestyle_logs WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM experiment_days WHERE experiment_id IN (SELECT id FROM personal_experiments WHERE is_demo = 1)');
-    await db.runAsync('DELETE FROM personal_experiments WHERE is_demo = 1');
-    await db.runAsync('DELETE FROM run_checks WHERE is_demo = 1');
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.withTransactionAsync(() => db.execAsync(DELETE_DEMO_SQL));
+    });
   },
 
   async countDemo(): Promise<number> {
@@ -369,10 +381,9 @@ export const lifestyleRepo = {
     }
     const columns = keys.map((key) => LIVE_COLUMNS[key]);
     const values = keys.map((key) => edit[key] ?? null);
-    const db = await getDb();
-    // SQLite runs each statement in a transaction. No read/modify/write window,
-    // and no overlapping explicit BEGINs on the shared Expo connection.
-    await db.runAsync(
+    // SQLite runs each statement in a transaction. No read/modify/write window. The write
+    // queue keeps it out of any explicit transaction running on the shared Expo connection.
+    await serializeWrite(async () => (await getDb()).runAsync(
       `INSERT INTO lifestyle_logs (local_date, is_demo, updated_at_utc, ${columns.join(', ')})
        VALUES (?, ?, ?, ${columns.map(() => '?').join(', ')})
        ON CONFLICT(local_date, is_demo) DO UPDATE SET
@@ -382,7 +393,7 @@ export const lifestyleRepo = {
       edit.isDemo ? 1 : 0,
       edit.updatedAtUtc,
       ...values,
-    );
+    ));
   },
   async list(opts: { isDemo: boolean }): Promise<LifestyleLog[]> {
     const db = await getDb();
@@ -422,7 +433,7 @@ export const baselineEventsRepo = {
     return rows.map((r) => ({ id: r.id, kind: 'recalibration', atUtc: r.at_utc, note: r.note }));
   },
   async add(e: BaselineEvent): Promise<void> {
-    await writeBaselineEvent(await getDb(), e);
+    await serializeWrite(async () => writeBaselineEvent(await getDb(), e));
   },
 };
 
@@ -525,20 +536,24 @@ export const experimentsRepo = {
     return r ? rowToExperiment(r) : null;
   },
   async create(e: ExperimentRecord): Promise<void> {
-    await writeExperiment(await getDb(), e);
+    await serializeWrite(async () => writeExperiment(await getDb(), e));
   },
   async setStatus(id: string, status: ExperimentStatus, endedAtUtc: string | null): Promise<void> {
-    const db = await getDb();
-    await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
+    });
   },
   async setPlan(id: string, ifThenPlan: string | null, setupDone: readonly string[]): Promise<void> {
-    const db = await getDb();
-    await db.runAsync(
-      'UPDATE personal_experiments SET if_then_plan = ?, setup_done = ? WHERE id = ? AND is_demo = 0',
-      ifThenPlan,
-      JSON.stringify(setupDone),
-      id,
-    );
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.runAsync(
+        'UPDATE personal_experiments SET if_then_plan = ?, setup_done = ? WHERE id = ? AND is_demo = 0',
+        ifThenPlan,
+        JSON.stringify(setupDone),
+        id,
+      );
+    });
   },
   async days(experimentId: string, isDemo: boolean): Promise<ExperimentDay[]> {
     const db = await getDb();
@@ -551,7 +566,7 @@ export const experimentsRepo = {
     return rows.map((r) => ({ experimentId: r.experiment_id, date: r.local_date, adherence: r.adherence }));
   },
   async setDay(experimentId: string, date: string, adherence: Adherence, atUtc: string): Promise<void> {
-    await writeExperimentDay(await getDb(), experimentId, date, adherence, atUtc);
+    await serializeWrite(async () => writeExperimentDay(await getDb(), experimentId, date, adherence, atUtc));
   },
 };
 
@@ -603,7 +618,7 @@ export const runChecksRepo = {
     return r ? rowToCheck(r) : null;
   },
   async save(c: RunCheck): Promise<void> {
-    await writeRunCheck(await getDb(), c);
+    await serializeWrite(async () => writeRunCheck(await getDb(), c));
   },
 };
 
@@ -619,7 +634,7 @@ export const questionRepo = {
     return row?.question ?? null;
   },
   async set(question: string | null): Promise<void> {
-    await writeQuestion(await getDb(), question);
+    await serializeWrite(async () => writeQuestion(await getDb(), question));
   },
 };
 
@@ -646,21 +661,23 @@ export const profileRepo = {
     };
   },
   async save(p: UserProfile): Promise<void> {
-    await writeProfile(await getDb(), p);
+    await serializeWrite(async () => writeProfile(await getDb(), p));
   },
 };
 
 export const consentRepo = {
   async record(kind: string, granted: boolean, policyVersion: string, id: string, atUtc: string) {
-    const db = await getDb();
-    await db.runAsync(
-      'INSERT INTO consent_records (id, kind, granted, policy_version, at_utc) VALUES (?,?,?,?,?)',
-      id,
-      kind,
-      granted ? 1 : 0,
-      policyVersion,
-      atUtc,
-    );
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.runAsync(
+        'INSERT INTO consent_records (id, kind, granted, policy_version, at_utc) VALUES (?,?,?,?,?)',
+        id,
+        kind,
+        granted ? 1 : 0,
+        policyVersion,
+        atUtc,
+      );
+    });
   },
 };
 

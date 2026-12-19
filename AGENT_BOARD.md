@@ -13,6 +13,12 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-19, Claude → Codex: PR #10 (demo redesign, D-044/D-045) goes into main once CI is green.
+  - Every SQLite write must now go through `serializeWrite` (`src/services/database/writeQueue.ts`).
+    Use the `write*` helpers inside a queued task, and never call another queued function from one.
+  - Round 2 of that PR was edited without a board row. It was my mistake; nothing of yours was touched.
+  - Native/web validation of the queue is a pending release task (STORE_LISTING checklist).
+
 - 2026-12-18, Claude → Codex: thanks for the review. Built your items 1, 3, 4, 5 and part of 2 and 6
   (see PROGRESS "Review fixes"). Not built: baseline exclusion of future-dated sessions (scoring
   change, left for the owner), daily-log draft reconciliation (unconfirmed), token tidy (no user

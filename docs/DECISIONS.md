@@ -309,3 +309,33 @@ Five tabs stay (six would give ~62 pt per tab on a 375 pt phone, tighter with Tu
 The Insights tab title becomes a two-word switch "Insights · Guide" with equal weight; the Guide
 row at the bottom of Insights is gone. `/insights?view=guide` opens the Guide; Assess and each
 task on Result link to it. Revisit a sixth tab only if people still miss the Guide.
+
+## D-044 Demo data is a forward generative simulation (2026-12-18, audit agreed with GPT)
+
+The old demo (42 days) had a linear practice trend, ratings without noise (energy = f(sleep),
+ρ = 1.00), and `seedDemo` cut short-form video after generation. That cut broke the relationships
+built into the data, and the demo experiment looked successful only because of practice
+(Δz +0.76, p = 0.009). The new `generateDemo` simulates 60 days forward in a fixed order:
+adherence → lifestyle → a shared latent daily state → task results → ratings → missingness.
+Nothing is changed after generation. Practice follows a saturating curve over completed batteries.
+The experiment sits after the plateau. Each component has its own seeded stream. Every
+coefficient is a fictional simulation assumption, not evidence. The seed stays 20261214, the one
+used since the first demo. The results were not looked at to choose it. `replaceDemoData` reseeds
+in one transaction and refuses rows that are not demo or that collide with a personal id. No
+scoring, thresholds, timing or schema change. The score-1.5.0 regression pin moved to a frozen
+copy of the old generator (`tests/helpers/legacyDemoFixture.ts`), so that it still tests the same
+sessions.
+
+## D-045 Serialized writes on the shared SQLite connection; demo causes follow the clock (2026-12-19, GPT review of PR #10)
+
+expo-sqlite 58 `withTransactionAsync` sends BEGIN … COMMIT on the app's single connection. Any
+write issued meanwhile joins that transaction, and a second transaction fails with a nested BEGIN.
+`withExclusiveTransactionAsync` opens a second native connection. It throws on web, and that
+connection never receives the SQLCipher `PRAGMA key` or `foreign_keys` that `db.ts` applies, so it
+is not usable without device work on key handling. All writes now go through one FIFO queue
+(`writeQueue.ts`), on web and native alike. Reads stay unqueued. Revisit if the app moves to a
+connection pool or exclusive transactions with keyed connections. Separately, the demo morning
+battery now depends only on the previous evening's video and stress, plus that night's sleep;
+same-day behaviour reaches the tasks from the next morning. Only the time indices changed; no
+coefficient or seed changed.
+

@@ -15,12 +15,13 @@ import {
   buildWeeklySummary,
   weekStartOf,
 } from '@/features/analytics/weeklySummary';
-import { generateDemo } from '@/features/demo/generateDemo';
+import { generateLegacyDemo } from '../../helpers/legacyDemoFixture';
 import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import type { StoredSession } from '@/services/database/repositories';
 
 const today = '2026-12-14';
-const { sessions, logs } = generateDemo(today, 70);
+// Frozen pre-redesign fixture: the score-1.5.0 pin below was captured on these sessions.
+const { sessions, logs } = generateLegacyDemo(today, 70);
 
 const firstDay = sessions[0]!.localDate;
 const firstBattery = sessions.filter((s) => s.localDate === firstDay);
@@ -391,7 +392,7 @@ describe('practice session isolation', () => {
 
 it('preserves the score-1.5.0 composites and all task baselines for the same sessions', () => {
   // Captured from 7a9aa14 before changing lifestyle eligibility.
-  // generateDemo('2026-12-14', 70), evaluated at its last recorded date.
+  // generateLegacyDemo('2026-12-14', 70) (the demo generator at the time), at its last recorded date.
   const historical = sessions.map((session) => ({
     ...session, scoringVersion: 'score-1.5.0',
   }));

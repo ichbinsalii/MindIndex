@@ -99,6 +99,11 @@ performance relative to the user's own baseline and makes no medical or diagnost
 - [ ] Create Play Console app, upload first AAB manually and verify internal tester access
 - [ ] TestFlight / Play closed testing with 5–10 people for 1–2 weeks
 - [ ] Accessibility pass with VoiceOver / TalkBack and largest Dynamic Type
+- [ ] Native Expo SQLite check of serialized writes (D-045, PR #10): on an iOS and an Android
+      release build with SQLCipher, and on the web preview, run a demo reseed, a backup restore and
+      a wipe while a log edit or session save is in flight. Confirm that both writes keep their data,
+      that a failed reseed rolls back only demo rows, and that nothing logs "cannot start a
+      transaction within a transaction". So far this is tested only with node:sqlite (tests/unit/demo/seedDemo.test.ts).
 - [x] App icon, adaptive icon, light/dark splash (2026-12-14)
 - [x] Unmeasured "verbal fluency" goal removed from onboarding
 - [x] Dead analytics switch hidden until an SDK exists
