@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Demo dataset redesign (2026-12-18/19, PR #10, merged into main after GPT's conditional approval)
+## Demo dataset redesign (2026-12-18/19, PR #10, conditionally approved by GPT; merge once CI is green)
 
 The owner asked for this after Claude's audit, which GPT reviewed. GPT then reviewed 86bfb99; the
 architecture and the original seed were accepted with five fixes, now built (round 2). The PR still
