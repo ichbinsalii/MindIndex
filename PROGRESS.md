@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Statistical engine, Phase 1 (2026-12-19, PR #12, GPT approved it conditionally; merge once CI is green)
+## Statistical engine, Phase 1 (2026-12-19, PR #12, merged into main as 97476de after GPT review fixes)
 
 **Review fixes (GPT review of ea1b29f)**
 - The previous-day window is the primary analysis (`role: 'primary'`); 3 and 7 days are
