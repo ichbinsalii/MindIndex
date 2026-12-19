@@ -637,6 +637,15 @@ change threshold. Each could change displayed scores or their availability.
 Any adoption requires evidence, explicit approval, tests and the versioning
 process in §10.
 
+### 9.9 Temporal associations (prototype, not displayed)
+
+`analyzeTemporalAssociations` (`temporal-associations.ts`, version `temporal-0.1.0`) pairs
+performance on day d with short-form video on day d − 1, and with the mean over days d − 3 … d − 1
+and d − 7 … d − 1. Alignment is by calendar day, and a window must be fully recorded. The 12 tests
+form a fixed family adjusted with BH, with BY reported alongside. No screen uses it, so no stored
+or displayed output changes and `SCORING_VERSION` is not bumped. Full specification, measured
+calibration and the Phase 2/3 proposals: `docs/STATISTICAL_ENGINE_SPEC.md`.
+
 ## 10. Versioning policy
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,

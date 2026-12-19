@@ -339,3 +339,20 @@ battery now depends only on the previous evening's video and stress, plus that n
 same-day behaviour reaches the tasks from the next morning. Only the time indices changed; no
 coefficient or seed changed.
 
+## D-046 Temporal associations as a separate, unwired prototype (2026-12-19, owner-approved statistical-engine work)
+
+Lagged associations (short-form video on the day before, the prior 3 days and the prior 7 days,
+against task performance) live in `src/core/scoring-engine/temporal-associations.ts`, apart from
+the production pipeline in `analytics.ts`, which is unchanged. Pairs are aligned by calendar day
+number, and a window counts only when every day in it is recorded: no averaging over partial
+windows and no filling in. The 12 tests form a fixed family (untested members count as p = 1),
+adjusted with BH, with BY reported alongside. The tests' dependence structure is unknown, and BY
+needs valid marginal p-values, so neither q value is decision-grade yet. Review (GPT, ea1b29f):
+the previous-day window is the primary analysis and the 3- and 7-day windows are supplementary.
+All three keep strict completeness.
+Inference stays the independence t approximation so that only the alignment differs from
+production. A simulation shows it is anti-conservative under autocorrelation, so the prototype is
+not shown on any screen until the Phase 2 inference methods (docs/STATISTICAL_ENGINE_SPEC.md §3)
+are reviewed. No `SCORING_VERSION` bump, because nothing displayed changes; the method has its own
+`TEMPORAL_ANALYSIS_VERSION`. Phase 3 (adjusted regression) is a proposal with covariates chosen
+from stated temporal and causal roles.

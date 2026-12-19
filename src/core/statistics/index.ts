@@ -36,5 +36,5 @@ export {
   studentTTwoSidedP,
   correlationPValue,
 } from './distributions';
-export { benjaminiHochberg, dPrime, mannWhitney } from './inference';
+export { benjaminiHochberg, benjaminiYekutieli, dPrime, mannWhitney } from './inference';
 export type { MannWhitneyResult } from './inference';

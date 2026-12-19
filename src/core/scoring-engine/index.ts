@@ -80,3 +80,23 @@ export type { TimeOfDayContext } from './time-of-day';
 
 export { earlyObservations, weekOverWeek, LIFESTYLE_PAIRS } from './observations';
 export type { EarlyObservation, WeekComparison } from './observations';
+
+// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §2).
+export {
+  analyzeTemporalAssociations,
+  buildLaggedPairs,
+  calendarLag1Autocorrelation,
+  isValidWindow,
+  SHORT_VIDEO_WINDOWS,
+  TEMPORAL_ANALYSIS_VERSION,
+  TEMPORAL_FAMILY,
+} from './temporal-associations';
+export type {
+  ExposureWindow,
+  LaggedPairs,
+  TemporalAnalysis,
+  TemporalRow,
+  TemporalTest,
+  TemporalTested,
+  TemporalUntested,
+} from './temporal-associations';

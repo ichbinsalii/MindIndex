@@ -1,5 +1,53 @@
 # PROGRESS
 
+## Statistical engine, Phase 1 (2026-12-19, PR #12, GPT approved it conditionally; merge once CI is green)
+
+**Review fixes (GPT review of ea1b29f)**
+- The previous-day window is the primary analysis (`role: 'primary'`); 3 and 7 days are
+  supplementary. All three keep strict completeness.
+- The vacuous property (`formed >= 0`) is replaced by a comparison of the whole pair set against
+  an independently written reference, with count guards. An isolation test keeps every screen,
+  feature and service from importing the prototype.
+- The spec no longer claims that the tests are positively dependent or that PRDS holds. BY is
+  described as needing valid marginal p-values; it cannot fix miscalibration.
+- Phase 3 timing: same-day stress is a sensitivity covariate, post-exposure sleep stays out of
+  the primary model, covariate timing is set per window, and no direct or total effect is claimed.
+- References now carry DOIs checked on Crossref. The Pyper & Peterman erratum (10.1139/f98-201)
+  is added, no VanderWeele correction was found, and the context-specific block-length rates of
+  Hall et al. are recorded.
+- Phase 2 goes in a separate PR.
+
+The owner approved strengthening the exploratory statistics. Spec: `docs/STATISTICAL_ENGINE_SPEC.md`
+(maths, review of §9.2, Phase 1 spec, Phase 2/3 proposals, plan, references). Decision D-046.
+
+**Built (prototype, no screen uses it)**
+- `src/core/scoring-engine/temporal-associations.ts` pairs task performance on day d with
+  short-form video on d − 1, and with the mean over the prior 3 and prior 7 days.
+  - Alignment is by calendar day; a window counts only when every day in it is recorded.
+  - Rows after today are ignored.
+  - The 12 tests are a fixed family: BH q with untested members counted as p = 1, plus BY q.
+  - Typed insufficient states; calendar lag-1 autocorrelation diagnostics.
+- `benjaminiYekutieli` was added to `src/core/statistics` (additive).
+- Tests: `tests/unit/scoring/temporal-associations.test.ts` (18; fast-check with a fixed seed) and
+  BY tests. `tests/helpers/temporalSim.ts` is a reproducible AR(1) generator.
+- Opt-in calibration report: `TEMPORAL_SIM=1 npx jest tests/unit/scoring/temporal-sim-report.test.ts`.
+
+**Unchanged:** production associations (§9.2), scores, calibration, assessment timing, schema,
+demo coefficients, `SCORING_VERSION`.
+
+**Findings**
+- The independence t approximation holds the 5% level when days are independent.
+- With AR(1) φ = 0.5 it rejects a true null 10–13% of the time (previous day) and about 20% (7 days).
+  That holds for production §9.2 too, which uses the same p-values (KNOWN_ISSUES).
+- A 7-day window is rarely complete at realistic missingness: 0.75⁷ ≈ 13% at 25% missing days.
+- On the shipped demo seed: previous-day ρ is negative for all four domains, but nothing passes BH.
+  The 7-day window is untestable there (7 complete windows).
+
+**Next up**
+- Phase 2 in a separate PR (improve/statistical-inference): calendar HAC and calendar block
+  bootstrap, with shift and ESS benchmarks, validated against the reviewer's targets. No
+  production activation.
+
 ## Demo practice property test fixed (2026-12-19, PR #11). Demo consistency task closed.
 
 The CI run for the docs-only PR #11 failed on `generateDemo.test.ts` ("leaves practice almost no

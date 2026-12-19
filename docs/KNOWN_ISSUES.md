@@ -18,7 +18,7 @@
 | Code style | Some primitives use raw offsets (`touchTarget + 8`, `gap: 2`, `radius.sm + 2`) instead of named tokens. No visual effect. | Low priority |
 | Baseline | Time-of-day effects are not modelled (localHour is stored). | Planned |
 | Baseline | Practice effect: familiarisation is extended while a learning trend is visible (up to 6 sessions), but values are never corrected. Threshold (1 scale unit) and cap (6) are assumptions; per-task learning curves need pilot data. | By design until evidence supports more |
-| Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. | Documented in SCORING_SPEC |
+| Associations | p-values ignore autocorrelation and detrending degrees of freedom; exploratory only. A simulation (docs/STATISTICAL_ENGINE_SPEC.md §2.6) measured the size of the problem: with AR(1) φ = 0.5 a true null is rejected at 0.10–0.20 instead of 0.05. Same-day pairs also cannot tell whether the video came before or after the test. A lagged prototype (previous day, prior 3 and 7 days) exists but is not shown; it uses the same p-values. | Documented; Phase 2 proposal awaits review (PR on improve/statistical-engine) |
 | Reminders | Permission prompt and daily scheduling verified on the iOS simulator (system log: request added). Delivery at the set time and Android not yet checked. | 🟡 partly verified |
 | Experiments | Before/after comparison does not adjust for practice effects or trends; shown as a caveat next to results. Adherence is self-reported and not used in the comparison. | By design (documented) |
 | Time of day | Sessions far from the usual hour are flagged, not adjusted; baseline is not stratified by time of day. | Planned evaluation |

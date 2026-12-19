@@ -30,6 +30,20 @@ export function benjaminiHochberg(pValues: readonly number[]): number[] {
   return q;
 }
 
+/**
+ * Benjamini–Yekutieli (2001) adjusted p-values: BH with m replaced by m · Σ_{i=1..m} 1/i.
+ * Controls the false discovery rate under any dependence between the tests, at the price of
+ * power, provided every p-value is valid on its own (not smaller than uniform under its null).
+ * It does not repair p-values that are themselves miscalibrated, for example by autocorrelation. Same conventions as `benjaminiHochberg` (invalid p count as 1, original order).
+ */
+export function benjaminiYekutieli(pValues: readonly number[]): number[] {
+  const m = pValues.length;
+  let harmonic = 0;
+  for (let i = 1; i <= m; i++) harmonic += 1 / i;
+  // BH q values are monotone, so scaling by the constant c(m) keeps them monotone.
+  return benjaminiHochberg(pValues).map((q) => Math.min(1, q * harmonic));
+}
+
 function isCount(v: number): boolean {
   return Number.isInteger(v) && v >= 0;
 }
