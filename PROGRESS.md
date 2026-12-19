@@ -1,10 +1,44 @@
 # PROGRESS
 
-## Demo dataset redesign (2026-12-18/19, PR #10, conditionally approved by GPT; merge once CI is green)
+## Demo practice property test fixed (2026-12-19, PR #11). Demo consistency task closed.
+
+The CI run for the docs-only PR #11 failed on `generateDemo.test.ts` ("leaves practice almost no
+room…"). The test was flaky; the demo data, generator and scoring were fine. Only tests changed;
+the generator, scoring, thresholds and schema were not touched.
+
+- Cause 1, too few observations: fast-check drew new seeds on every run. Seed 1321811241 (CI) and
+  4 of 2,000 swept seeds have fewer than 5 assessed days in one window. The helper returned NaN,
+  and NaN failed the assertion as if practice were too large.
+- Cause 2, the seed above 0.1 SD: seed 3991176 misses days 2–11, so only 10 batteries are done
+  when the reference window starts. The n-back practice curve (τ 6) is still rising, and the gap
+  between the windows is 0.132 SD (symbol match 0.125; bounds 0.29 and 0.29). That is what the model implies, not a bug. The practice gap is
+  bounded by (gain − practice on the first assessed reference day) / sd, which falls as
+  e^(−n/τ). Missingness is independent of the experiment, so n can be small for some seeds, and
+  "below 0.1 SD for every seed" cannot hold. The 0.1 SD threshold was not raised.
+- Tests now (`tests/unit/demo/generateDemo.test.ts`, `tests/helpers/demoMetrics.ts`):
+  - `practiceWindowCheck` returns `insufficient` (with window sizes) or `ok` with the
+    contribution and the bound, so too few observations is a status of its own.
+  - A property over 40 seeds checks 0 ≤ gap ≤ bound on comparable seeds, checks that insufficient
+    seeds really have fewer than 5 days, and needs at least 90% comparable seeds.
+  - The shipped seed stays below 0.1 SD on all four tasks.
+  - A fixed list of seeds 1–200 needs ≥ 196 comparable and ≥ 98% of them below 0.1 SD
+    (measured: 200 and 200).
+  - Seeds 3745687 (insufficient) and 3991176 (above 0.1 SD, inside the bound) are pinned.
+  - Every fast-check property in that file uses seed 20261219 (`fc.configureGlobal`), so CI draws
+    the same cases on every run.
+  - Mutation checks: shrinking the bound to 0.2× fails three tests; dropping the insufficient
+    guard fails the pinned seed.
+- npm run check: 1,279 Jest passed (1 skipped), 14 bridge, 48 security; typecheck and lint clean.
+
+## Demo dataset redesign (2026-12-18/19, PR #10, approved by GPT, merged into main as 602e3cd)
+
+CI was green on the merge commit. Before the merge, Secret scanning failed on every pull request
+(including Dependabot ones): gitleaks-action got a 403 when it listed PR commits. The job now has
+`pull-requests: read` (2e83b1d, `.github/workflows/security.yml`). The repo scanner step never failed.
 
 The owner asked for this after Claude's audit, which GPT reviewed. GPT then reviewed 86bfb99; the
-architecture and the original seed were accepted with five fixes, now built (round 2). The PR still
-waits for GPT. Decisions: D-044, D-045. No change to scoring, thresholds, interpretation rules,
+architecture and the original seed were accepted with five fixes, now built (round 2). GPT approved round 2
+and the PR was merged. Decisions: D-044, D-045. No change to scoring, thresholds, interpretation rules,
 assessment timing or the schema.
 
 **Built**
@@ -87,6 +121,10 @@ npm run check (round 2): 1,275 Jest passed (1 skipped: the opt-in seed sweep), 1
 **Remaining limitations** (also in KNOWN_ISSUES):
 - No weekday, time-of-day or break effects; no trial-level data.
 - With the fixed seed, adherence is low (2 of 14 days fully kept).
+- The practice bound is correct but loose (about 2.5× the shipped gap). A 0.5× bound still
+  passes, so the bound test catches only large practice leaks. In about 0.25% of seeds, practice
+  alone separates the windows by more than 0.1 SD. The property tests use one fixed fast-check
+  seed, so CI no longer looks at new random cases.
 - The offset is fixed when the demo is switched on.
 - Reads are not queued: a read during a transaction sees its uncommitted rows. A queued task
   must not call another queued function. Writes made outside `src/services/database` would

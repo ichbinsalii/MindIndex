@@ -15,7 +15,7 @@ import {
 import { ACTIVE_ANALYSIS_KEYS, RATING_KEYS, emptyLegacyRatings } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
-import { practiceContribution } from '../../helpers/demoMetrics';
+import { MIN_PRACTICE_WINDOW_DAYS, practiceContribution, practiceWindowCheck } from '../../helpers/demoMetrics';
 
 const today = '2026-12-18';
 const base = generateDemo(today);
@@ -27,6 +27,12 @@ const seedArb = fc.integer({ min: 1, max: 2 ** 31 - 1 });
 /** Real-world offsets, minutes east of UTC. */
 const offsetArb = fc.constantFrom(-600, -480, -300, -180, 0, 60, 180, 330, 345, 540, 600, 780, 840);
 const runs = { numRuns: 40 };
+/**
+ * Every property in this file draws the same cases on every run, so CI is reproducible. A failure
+ * prints the failing case; to explore other cases locally, change this seed for one run.
+ */
+const FAST_CHECK_SEED = 20261219;
+fc.configureGlobal({ seed: FAST_CHECK_SEED });
 
 /** Local wall-clock parts of an instant at a fixed offset. */
 function local(iso: string, offsetMin: number) {
@@ -368,19 +374,79 @@ describe('experiment coherence', () => {
     expect(compared).toBeGreaterThan(100);
   });
 
-  it('leaves practice almost no room to separate the reference and experiment windows', () => {
+  // Why there is no "below 0.1 SD for every seed" assertion: the practice gap between the windows
+  // is bounded by (gain − practice at the first assessed reference day) / sd, which shrinks as
+  // e^(−n/τ) in the batteries n done before the reference window. Missingness is independent of
+  // the experiment, so a long early gap can leave n small (seed 3991176: 10 batteries, n-back
+  // gap 0.132 SD). The bound is the property that holds for every seed; the 0.1 SD figure holds
+  // for the shipped seed and for the large majority of seeds, checked below on a fixed seed list.
+  it('keeps the practice gap between the windows inside the bound the practice curve allows', () => {
+    let comparable = 0;
     fc.assert(
       fc.property(seedArb, (seed) => {
-        const values = Object.values(practiceContribution(generateDemo(today, DEMO_DAYS, { seed })));
-        expect(values).toHaveLength(BATTERY_ORDER.length);
-        for (const v of values) {
-          // NaN (too few assessed days in a window) fails here instead of passing as 0.
+        const data = generateDemo(today, DEMO_DAYS, { seed });
+        const check = practiceWindowCheck(data);
+        if (check.status === 'insufficient') {
+          // Too few observations is not a pass or a failure of the bound: the gap is undefined.
+          expect(Math.min(check.nReference, check.nExperiment)).toBeLessThan(MIN_PRACTICE_WINDOW_DAYS);
+          for (const v of Object.values(practiceContribution(data))) expect(v).toBeNaN();
+          return;
+        }
+        comparable++;
+        for (const id of BATTERY_ORDER) {
+          const v = check.contribution[id];
           expect(Number.isFinite(v)).toBe(true);
-          expect(Math.abs(v)).toBeLessThan(0.1);
+          // ± 0.0005: the contribution is rounded to three decimals.
+          expect(v).toBeGreaterThanOrEqual(-0.0005);
+          expect(v).toBeLessThanOrEqual(check.bound[id] + 0.0005);
         }
       }),
       runs,
     );
+    // Not vacuous: nearly every drawn seed has two comparable windows.
+    expect(comparable).toBeGreaterThanOrEqual(Math.ceil(0.9 * runs.numRuns));
+  });
+
+  it('keeps the practice gap below 0.1 SD for the shipped seed', () => {
+    const check = practiceWindowCheck(base);
+    expect(check.status).toBe('ok');
+    if (check.status !== 'ok') return;
+    for (const id of BATTERY_ORDER) expect(Math.abs(check.contribution[id])).toBeLessThan(0.1);
+  });
+
+  it('keeps the practice gap below 0.1 SD on nearly all of a fixed list of 200 seeds', () => {
+    // Measured on seeds 1..200 when this test was written: 200 comparable, 200 below 0.1 SD.
+    // A 2000-seed sweep found 4 insufficient seeds and 1 above 0.1 SD (about 0.25 %), so the
+    // floors below (98 %) leave room for that rate and still catch a model that drifts.
+    const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
+    let comparable = 0;
+    let below = 0;
+    for (const seed of seeds) {
+      const check = practiceWindowCheck(generateDemo(today, DEMO_DAYS, { seed }));
+      if (check.status === 'insufficient') continue;
+      comparable++;
+      for (const id of BATTERY_ORDER) expect(check.contribution[id]).toBeLessThanOrEqual(check.bound[id] + 0.0005);
+      if (BATTERY_ORDER.every((id) => Math.abs(check.contribution[id]) < 0.1)) below++;
+    }
+    expect(comparable).toBeGreaterThanOrEqual(196);
+    expect(below).toBeGreaterThanOrEqual(Math.ceil(0.98 * comparable));
+  });
+
+  it('reports a seed with too few reference days as insufficient, not as a failure', () => {
+    // Seed 3745687 has only 4 assessed reference days (found by the 2000-seed sweep).
+    const data = generateDemo(today, DEMO_DAYS, { seed: 3_745_687 });
+    const check = practiceWindowCheck(data);
+    expect(check).toMatchObject({ status: 'insufficient', nReference: 4 });
+    for (const v of Object.values(practiceContribution(data))) expect(v).toBeNaN();
+  });
+
+  it('explains the seed above 0.1 SD: few batteries before the reference window, gap inside the bound', () => {
+    const check = practiceWindowCheck(generateDemo(today, DEMO_DAYS, { seed: 3_991_176 }));
+    expect(check.status).toBe('ok');
+    if (check.status !== 'ok') return;
+    expect(check.batteriesAtReferenceStart).toBeLessThanOrEqual(10);
+    expect(check.contribution.working_memory_nback).toBeGreaterThan(0.1);
+    for (const id of BATTERY_ORDER) expect(check.contribution[id]).toBeLessThanOrEqual(check.bound[id] + 0.0005);
   });
 });
 

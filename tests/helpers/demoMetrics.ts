@@ -10,7 +10,7 @@ import { spearman } from '@/core/statistics';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { buildAssociations } from '@/features/analytics/associations';
 import { buildExperimentView } from '@/features/experiments/buildExperimentView';
-import type { DemoDataset } from '@/features/demo/generateDemo';
+import { demoPracticeGain, type DemoDataset } from '@/features/demo/generateDemo';
 import type { StoredSession } from '@/services/database/repositories';
 import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
@@ -163,16 +163,61 @@ export function demoMetrics(input: MetricsInput) {
 /** Task scale parameters of the demo model (generateDemo TASK_MODEL.sd). */
 export const DEMO_TASK_SD: Record<AssessmentId, number> = { reaction_time: 16, sustained_attention: 0.3, working_memory_nback: 0.38, symbol_match: 2.6 };
 
+/** Fewest assessed days a window needs before its practice mean is compared. */
+export const MIN_PRACTICE_WINDOW_DAYS = 5;
+
 /** Mean practice component on assessed experiment days minus assessed reference days, in task-SD units. */
 export function practiceContribution(data: DemoDataset): Record<AssessmentId, number> {
   const out = {} as Record<AssessmentId, number>;
   for (const id of BATTERY_ORDER) {
-    // Fewer than 5 assessed days in a window gives NaN, so a caller cannot mistake it for 0.
+    // Too few assessed days in a window gives NaN, so a caller cannot mistake it for 0.
     const mean = (phase: string) => {
       const xs = data.simulation.filter((d) => d.assessed && d.phase === phase).map((d) => d.practice[id]);
-      return xs.length < 5 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
+      return xs.length < MIN_PRACTICE_WINDOW_DAYS ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
     };
     out[id] = Math.round(((mean('experiment') - mean('reference')) / DEMO_TASK_SD[id]) * 1000) / 1000;
   }
   return out;
+}
+
+export type PracticeWindowCheck =
+  | { status: 'insufficient'; nReference: number; nExperiment: number }
+  | {
+      status: 'ok';
+      nReference: number;
+      nExperiment: number;
+      /** Batteries completed by the first assessed reference day, that day included. */
+      batteriesAtReferenceStart: number;
+      contribution: Record<AssessmentId, number>;
+      /**
+       * Largest contribution the practice curve allows, in task-SD units:
+       * (gain − practice on the first assessed reference day) / sd. Practice only grows and every
+       * experiment day comes after every reference day, so 0 ≤ contribution ≤ bound.
+       */
+      bound: Record<AssessmentId, number>;
+    };
+
+/**
+ * Practice contribution with its window sizes, so "too few observations" is a status of its own
+ * and never reaches an assertion as NaN.
+ */
+export function practiceWindowCheck(data: DemoDataset): PracticeWindowCheck {
+  const assessed = (phase: string) => data.simulation.filter((d) => d.assessed && d.phase === phase);
+  const reference = assessed('reference');
+  const nReference = reference.length;
+  const nExperiment = assessed('experiment').length;
+  const first = reference[0];
+  if (!first || nReference < MIN_PRACTICE_WINDOW_DAYS || nExperiment < MIN_PRACTICE_WINDOW_DAYS) {
+    return { status: 'insufficient', nReference, nExperiment };
+  }
+  const bound = {} as Record<AssessmentId, number>;
+  for (const id of BATTERY_ORDER) bound[id] = (demoPracticeGain(id, Infinity) - first.practice[id]) / DEMO_TASK_SD[id];
+  return {
+    status: 'ok',
+    nReference,
+    nExperiment,
+    batteriesAtReferenceStart: first.priorBatteries + 1,
+    contribution: practiceContribution(data),
+    bound,
+  };
 }
