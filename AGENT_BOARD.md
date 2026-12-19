@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 2.1 wrap-up: isolation-guard allow-list fix, results docs | tests/unit/scoring/temporal-inference.test.ts, docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md, docs/validation/, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference-2-1 | 2026-12-19 |
 
 ## Messages
 

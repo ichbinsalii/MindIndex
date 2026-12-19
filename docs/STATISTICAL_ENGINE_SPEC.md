@@ -424,6 +424,10 @@ Nothing is wired. A next method version needs review and fresh `confirm|…` see
 
 ### 3.6 Phase 2.1: bounded follow-up (pre-registered; written before any Phase 2.1 run)
 
+**Status (after the confirmation run).** Both candidates meet Q1–Q4 on fresh `confirm21|…`
+seeds, with no robustness flag. Neither is approved for production. Results are in §3.6.6. The
+subsections up to §3.6.5 are the protocol as committed before any run, and are unchanged.
+
 **Review outcome (GPT, review of PR #13).**
 - Phase 2 is conditionally approved as a research prototype with a negative result. Neither primary
   method is approved for production.
@@ -573,6 +577,38 @@ documented with whether it changed results.
 
 **Runner:** `tests/unit/scoring/temporal-inference-v2-validation.test.ts`, opt-in with
 `INFERENCE21_STAGE`; the aggregate step applies the rules above in code.
+
+#### 3.6.6 Results (summary; full output in `docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`)
+
+- **Stage A** kept all five settings. **Stage B** selected C1 with b = 0.75 and a minimum of 30
+  pairs, and C2 with a minimum of 30. They were frozen in `V2_SELECTED` (298fba1). C1 with
+  b ≤ 0.5 failed Q1 at a minimum of 30 or 45.
+- **Stage C** ran once, with 500 replications per primary and stress cell and 300 per family
+  cell. **Both candidates qualify, with no robustness flag.**
+- **Qualified means no failing verdict.** Of the 108 primary rates per candidate, 35 pass and 73
+  are inconclusive.
+  - Point estimates miss a target in 7 rates for C1 and 4 for C2, all within Monte Carlo error.
+    They are mainly at φ = 0.6.
+  - Worst values: C1 has null rejection 0.066 and 90% coverage 0.870; C2 has null rejection
+    0.064 and 90% coverage 0.860.
+- **Power** at α = 0.05, 120 days, β = 0.3, for φ = 0 / 0.3 / 0.6:
+
+  | Method | φ = 0 | φ = 0.3 | φ = 0.6 |
+  |---|---|---|---|
+  | C1 | 0.63 | 0.61 | 0.41 |
+  | C2 | 0.86 | 0.86 | 0.89 |
+  | ESS benchmark | 0.84 | 0.79 | 0.56 |
+
+- **Stress:** the worst null rejection is 0.086 for C1 and 0.078 for C2.
+- **Family FDR** at q = 0.10 is 0.056–0.079 for C1 and 0.044–0.069 for C2, with an empirical
+  SE of about 0.01. For the independence t it is 0.088–0.228.
+- **Limits.**
+  - The primary generator is C2's own model (AR(1) noise, linear effect), so the simulation
+    favours C2. Misspecification was tested under the null only.
+  - C2 estimates a slope in minutes, not θ.
+  - Previous-day window only.
+- **Next.** Independent review. Any activation, longer window or changed setting is a separate,
+  reviewed step with new seeds. Phase 3 stays pending.
 
 ## 4. Phase 3: adjusted associations (proposal, not built)
 

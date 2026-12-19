@@ -381,3 +381,29 @@ or service imports (isolation test).
   - Any changed parameter, refusal rule or method is a new version and needs fresh `confirm|…`
     seeds after review.
 
+
+## D-048 Phase 2.1: two bounded candidates, both qualify on confirmation, none activated (2026-12-19, GPT review of PR #13)
+
+`src/core/statistics/calendar-ar1.ts` and `src/core/scoring-engine/temporal-inference-v2.ts`
+(`INFERENCE_V2_VERSION` 'inference-0.2.0') add two candidates. They are a prototype that no
+screen, feature or service imports.
+- **C1:** the fixed-b calendar HAC, with critical values from an i.i.d. bootstrap that keeps the
+  observed dates (Rho & Vogelsang 2019).
+- **C2:** GLS with calendar AR(1) errors and a restricted parametric bootstrap that re-estimates
+  φ in each replicate.
+- **Process.** The protocol (spec §3.6) was committed before any run (0838197). It was staged:
+  screening, development, then one confirmation run on fresh `confirm21|…` seeds.
+  - Selection was by fixed rules. C1 got b = 0.75 and minimum 30, C2 got minimum 30.
+  - The selection was frozen in `V2_SELECTED` (298fba1) before confirmation.
+  - Verdicts use Wilson intervals and need at least 100 evaluated datasets.
+- **Result.** Both candidates meet Q1–Q4 on the confirmation seeds, with no robustness flag.
+  - Q1 means no failing verdict. Most rates are inconclusive, and a few point estimates miss a
+    target within Monte Carlo error.
+  - C2 has much more power than C1 and the ESS benchmark. The simulation is C2's own model.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`.
+- **Consequences.**
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.
+  - Activation, longer windows or any changed setting need an independent review and new seeds.
+  - The circular shift test is not promoted and the double bootstrap stays deferred.
+  - ESS remains a benchmark.
