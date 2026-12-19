@@ -56,6 +56,10 @@ bounded protocol-v2 development cycle.
   - Targets (570 groups) in `docs/validation/p3v2-targets.json`.
   - Three aggregation defects fixed. Protocol §13 items 1–11.
 
+- Step 5 (running): pilot launched 2026-12-19 19:12 UTC at code c133304 with 4 detached shards.
+  The checkpoint snapshot loop commits every 60 minutes. If the session or container stops, re-run
+  `scripts/validation/p3v2-run.sh pilot`; it resumes with the pinned code commit.
+
 **Remaining, in order** (update the SHA after each step)
 5. Pilot (`p3v2dev`), detached and resumable. Then aggregate, write the report
    (`docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`), update D-050, KNOWN_ISSUES and PROGRESS, open
