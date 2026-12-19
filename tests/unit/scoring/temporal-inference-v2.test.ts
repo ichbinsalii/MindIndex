@@ -113,9 +113,11 @@ describe('candidate 2: calendar AR(1) GLS with a parametric bootstrap', () => {
 });
 
 describe('Phase 2.1 prototype state', () => {
-  it('has its own version and no selection before the development stage', () => {
+  it('has its own version and the settings frozen after the development stage', () => {
     expect(INFERENCE_V2_VERSION).toBe('inference-0.2.0');
-    expect(V2_SELECTED).toEqual({ fixedB: null, ar1: null });
+    expect(V2_SELECTED).toEqual({ fixedB: { b: 0.75, minPairs: 30 }, ar1: { minPairs: 30 } });
+    expect(INFERENCE_V2_PARAMETERS.fixedB).toBe(V2_SELECTED.fixedB!.b);
+    expect(INFERENCE_V2_PARAMETERS.minPairsForInference).toBe(30);
   });
 
   it('is not imported by any screen, feature or service', () => {

@@ -50,9 +50,9 @@ export const DEVELOPMENT_CANDIDATES_V2 = Object.freeze({
   minPairsForInference: Object.freeze([30, 45, 60]),
 });
 
-/** PROVISIONAL until the development stage selects fixedB and the minimum (spec §3.6). */
+/** Shared settings; fixedB and the minimum match the development-stage selection (V2_SELECTED). */
 export const INFERENCE_V2_PARAMETERS: Readonly<V2Parameters> = Object.freeze({
-  fixedB: 0.5,
+  fixedB: 0.75,
   minPairsForInference: 30,
   replicates: 499,
   maxFailureShare: 0.05,
@@ -63,12 +63,16 @@ export const INFERENCE_V2_PARAMETERS: Readonly<V2Parameters> = Object.freeze({
 
 /**
  * Settings selected on development seeds by the rules of spec §3.6.5 and frozen before the
- * confirmation run. null: the candidate was not selected (or selection has not happened yet).
+ * confirmation run (docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md, Stage B). null would mean the
+ * candidate was not selected. Changing a value is a new method version.
  */
 export const V2_SELECTED: Readonly<{
   fixedB: Readonly<{ b: number; minPairs: number }> | null;
   ar1: Readonly<{ minPairs: number }> | null;
-}> = Object.freeze({ fixedB: null, ar1: null });
+}> = Object.freeze({
+  fixedB: Object.freeze({ b: 0.75, minPairs: 30 }),
+  ar1: Object.freeze({ minPairs: 30 }),
+});
 
 export type V2Reason =
   | 'too_few_pairs'
