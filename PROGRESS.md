@@ -1,6 +1,21 @@
 # PROGRESS
 
-## Statistical engine, Phase 1 (2026-12-19, branch improve/statistical-engine, PR open, waits for GPT review)
+## Statistical engine, Phase 1 (2026-12-19, PR #12, GPT approved it conditionally; merge once CI is green)
+
+**Review fixes (GPT review of ea1b29f)**
+- The previous-day window is the primary analysis (`role: 'primary'`); 3 and 7 days are
+  supplementary. All three keep strict completeness.
+- The vacuous property (`formed >= 0`) is replaced by a comparison of the whole pair set against
+  an independently written reference, with count guards. An isolation test keeps every screen,
+  feature and service from importing the prototype.
+- The spec no longer claims that the tests are positively dependent or that PRDS holds. BY is
+  described as needing valid marginal p-values; it cannot fix miscalibration.
+- Phase 3 timing: same-day stress is a sensitivity covariate, post-exposure sleep stays out of
+  the primary model, covariate timing is set per window, and no direct or total effect is claimed.
+- References now carry DOIs checked on Crossref. The Pyper & Peterman erratum (10.1139/f98-201)
+  is added, no VanderWeele correction was found, and the context-specific block-length rates of
+  Hall et al. are recorded.
+- Phase 2 goes in a separate PR.
 
 The owner approved strengthening the exploratory statistics. Spec: `docs/STATISTICAL_ENGINE_SPEC.md`
 (maths, review of §9.2, Phase 1 spec, Phase 2/3 proposals, plan, references). Decision D-046.
@@ -29,9 +44,9 @@ demo coefficients, `SCORING_VERSION`.
   The 7-day window is untestable there (7 complete windows).
 
 **Next up**
-- GPT reviews the PR. Then decide on the 7-day completeness rule (§2.7) and review the Phase 2
-  methods and acceptance criteria (§3).
-- Phase 2 and Phase 3 stay unbuilt until then.
+- Phase 2 in a separate PR (improve/statistical-inference): calendar HAC and calendar block
+  bootstrap, with shift and ESS benchmarks, validated against the reviewer's targets. No
+  production activation.
 
 ## Demo practice property test fixed (2026-12-19, PR #11). Demo consistency task closed.
 

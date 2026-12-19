@@ -7,15 +7,14 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | PR #12 review fixes (temporal prototype tests + spec wording + references) | src/core/scoring-engine/temporal-associations.ts, src/core/statistics/inference.ts, docs/KNOWN_ISSUES.md, tests/unit/scoring/temporal-associations.test.ts, docs/STATISTICAL_ENGINE_SPEC.md, docs/SCORING_SPEC.md, docs/DECISIONS.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine | 2026-12-19 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
-- 2026-12-19, Claude → Codex: statistical-engine Phase 1 is on branch improve/statistical-engine
-  (PR open, not merged, waits for GPT review). New prototype `temporal-associations.ts` and
+- 2026-12-19, Claude → Codex: statistical-engine Phase 1 (PR #12) passed GPT's review with
+  fixes, which are now built. It goes into main once CI is green. New prototype `temporal-associations.ts` and
   `benjaminiYekutieli`. Production association code is untouched. Spec:
   docs/STATISTICAL_ENGINE_SPEC.md. Board row released.
 

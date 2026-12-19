@@ -42,13 +42,18 @@ export interface ExposureWindow {
   id: string;
   fromDaysBefore: number;
   toDaysBefore: number;
+  /** The previous-day window is the primary analysis; the longer windows are supplementary. */
+  role: 'primary' | 'supplementary';
 }
 
-/** The predefined windows. Fixed before any data is seen; changing them is a method change. */
+/**
+ * The predefined windows. Fixed before any data is seen; changing them is a method change.
+ * All three stay in the adjustment family; only the previous day is the primary analysis.
+ */
 export const SHORT_VIDEO_WINDOWS: readonly ExposureWindow[] = Object.freeze([
-  Object.freeze({ id: 'prev_day', fromDaysBefore: 1, toDaysBefore: 1 }),
-  Object.freeze({ id: 'prior_3_days', fromDaysBefore: 1, toDaysBefore: 3 }),
-  Object.freeze({ id: 'prior_7_days', fromDaysBefore: 1, toDaysBefore: 7 }),
+  Object.freeze({ id: 'prev_day', fromDaysBefore: 1, toDaysBefore: 1, role: 'primary' as const }),
+  Object.freeze({ id: 'prior_3_days', fromDaysBefore: 1, toDaysBefore: 3, role: 'supplementary' as const }),
+  Object.freeze({ id: 'prior_7_days', fromDaysBefore: 1, toDaysBefore: 7, role: 'supplementary' as const }),
 ]);
 
 export interface TemporalTest {
@@ -202,6 +207,7 @@ export type TemporalUntestedReason = 'insufficient_pairs' | 'no_variation';
 interface TemporalRowBase {
   exposure: ActiveLifestyleVariable;
   windowId: string;
+  role: ExposureWindow['role'];
   fromDaysBefore: number;
   toDaysBefore: number;
   domain: DomainId;
@@ -218,7 +224,10 @@ export interface TemporalTested extends TemporalRowBase {
   p: number;
   /** Benjamini–Hochberg q over the whole predefined family (untested members count as p = 1). */
   q: number;
-  /** Benjamini–Yekutieli q over the same family: valid under any dependence, more conservative. */
+  /**
+   * Benjamini–Yekutieli q over the same family. It allows any dependence between the tests but
+   * only if each p is valid; it cannot fix the miscalibration of `p` under autocorrelation.
+   */
   qBY: number;
   direction: 'positive' | 'negative';
   /** Same rule as production: n ≥ minPairs, q < alpha, |rho| ≥ minAbsRho. Not displayed anywhere. */
@@ -276,6 +285,7 @@ export function analyzeTemporalAssociations(
     const row: TemporalRowBase = {
       exposure: test.exposure,
       windowId: test.window.id,
+      role: test.window.role,
       fromDaysBefore: test.window.fromDaysBefore,
       toDaysBefore: test.window.toDaysBefore,
       domain: test.domain,

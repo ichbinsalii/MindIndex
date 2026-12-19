@@ -346,7 +346,10 @@ against task performance) live in `src/core/scoring-engine/temporal-associations
 the production pipeline in `analytics.ts`, which is unchanged. Pairs are aligned by calendar day
 number, and a window counts only when every day in it is recorded: no averaging over partial
 windows and no filling in. The 12 tests form a fixed family (untested members count as p = 1),
-adjusted with BH. BY is reported alongside because the nested windows make the tests dependent.
+adjusted with BH, with BY reported alongside. The tests' dependence structure is unknown, and BY
+needs valid marginal p-values, so neither q value is decision-grade yet. Review (GPT, ea1b29f):
+the previous-day window is the primary analysis and the 3- and 7-day windows are supplementary.
+All three keep strict completeness.
 Inference stays the independence t approximation so that only the alignment differs from
 production. A simulation shows it is anti-conservative under autocorrelation, so the prototype is
 not shown on any screen until the Phase 2 inference methods (docs/STATISTICAL_ENGINE_SPEC.md §3)

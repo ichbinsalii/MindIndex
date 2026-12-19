@@ -1,6 +1,8 @@
 # Statistical engine: specification and plan (exploratory, within-person)
 
-**Status (2026-12-19).** Owner-approved work, branch `improve/statistical-engine`.
+**Status (2026-12-19).** Owner-approved work, branch `improve/statistical-engine`. GPT reviewed
+ea1b29f and approved it conditionally as an internal, unwired prototype. The fixes it asked for are
+in this revision.
 - Phase 1 (temporal associations) is implemented as a prototype in
   `src/core/scoring-engine/temporal-associations.ts`. No screen uses it.
 - Phases 2 and 3 are proposals only. Nothing in them is built, and they wait for methodology review.
@@ -68,11 +70,13 @@ later days are never exposure.
 
 The predefined windows were fixed before looking at any data (`SHORT_VIDEO_WINDOWS`):
 
-| id | a | b | Days |
-|---|---|---|---|
-| `prev_day` | 1 | 1 | d − 1 |
-| `prior_3_days` | 1 | 3 | d − 3 … d − 1 |
-| `prior_7_days` | 1 | 7 | d − 7 … d − 1 |
+| id | a | b | Days | Role |
+|---|---|---|---|---|
+| `prev_day` | 1 | 1 | d − 1 | **Primary analysis** |
+| `prior_3_days` | 1 | 3 | d − 3 … d − 1 | Supplementary |
+| `prior_7_days` | 1 | 7 | d − 7 … d − 1 | Supplementary |
+
+All three windows keep strict completeness (review decision). Every row carries its `role`.
 
 ### 2.2 Exposure summary and pairs
 
@@ -105,9 +109,13 @@ exposure still lies strictly before its outcome day.
 - The predefined family is F = {short-form video} × {3 windows} × {4 domains}, so m = 12
   (`TEMPORAL_FAMILY`).
 - m is fixed. A member that cannot be tested counts as p = 1, which is more conservative than §9.2.
-- BH q is computed over F. BY q (`qBY`, `benjaminiYekutieli`) is reported alongside it as a
-  dependence-robust sensitivity value, because the nested windows make the tests positively
-  dependent.
+- BH q is computed over F, with BY q (`qBY`, `benjaminiYekutieli`) reported alongside.
+  - The tests share days and overlapping windows, so their dependence structure is unknown. This
+    spec does not claim that they are positively dependent or that BH's PRDS condition holds.
+  - BY controls the false discovery rate under arbitrary dependence only if each marginal p-value
+    is valid. It cannot repair p-values that are miscalibrated, such as the independence t
+    approximation under autocorrelation (§2.6).
+  - Both q values are therefore exploratory until Phase 2 supplies valid p-values.
 - `meetsExploratoryCriteria` uses the production rule (n ≥ 14, q < 0.10, rounded |ρ| ≥ 0.30). It
   is not displayed.
 
@@ -125,14 +133,24 @@ exposure still lies strictly before its outcome day.
   to an older day.
 - **No future data:** a property test (fixed fast-check seed) changes every exposure on or after a
   cut day and every outcome after it. The pairs up to the cut day stay identical.
-- **Complete windows:** every pair's window is complete and its mean is correct (property).
-  Rows after T, invalid dates, ineligible values and duplicate dates are ignored as specified.
+- **Reference comparison:** a property test (150 fixed-seed cases) compares the *whole* pair set
+  (day, exposure mean, outcome), outcomeDays and incompleteWindows for all three windows against
+  an independently written reference.
+  - The reference works on date strings and Date.UTC, filters and de-duplicates rows in input
+    order, and looks windows up by date label.
+  - The cases mix a dense run of consecutive days with shuffled duplicates, future dates,
+    impossible dates and ineligible values.
+  - A count guard keeps it from passing vacuously: more than 1,000, 400 and 100 pairs for the
+    three windows (measured 1,641, 739 and 174).
+- **Isolation guard:** a test scans `src/` and fails if any file outside the module and the engine
+  index refers to the prototype.
 - **Family:** all 12 members are always reported. q and qBY equal BH and BY over the family, with
   untested members counted as p = 1.
 - **Insufficient states:** each one is returned where it applies. Output is deterministic, and
   `analyzeAssociations` output is unchanged.
 - **Mutation checks:** a window that includes the outcome day fails 10 tests; averaging partial
-  windows fails 8.
+  windows fails 8. Keeping the last duplicate, or accepting rows dated tomorrow, fails the
+  reference property and one example test each.
 
 **Calibration, measured.** Reproduce the full table with
 `TEMPORAL_SIM=1 npx jest tests/unit/scoring/temporal-sim-report.test.ts`. The data come from
@@ -195,6 +213,11 @@ Demo coefficients were not changed.
 - No control for repeated looks over time.
 
 ## 3. Phase 2: inference for serially dependent days (proposal, not built)
+
+**Review outcome (2026-12-19).** Calendar-aware HAC and the calendar block bootstrap are the
+primary candidates; the calendar shift test and the effective-sample-size correction are
+benchmarks. The reviewer set the acceptance targets. Phase 2 is specified and developed in a
+separate PR, which supersedes this section.
 
 **Goal.** p-values and uncertainty intervals that stay approximately valid with serial dependence
 and calendar gaps at n = 14–60. Where that cannot be achieved, return a typed
@@ -285,23 +308,35 @@ no new dependency).
 ### 4.2 Covariates from explicit temporal and causal assumptions
 
 Selection follows VanderWeele (2019) and Hernán & Robins (2020): adjust for plausible common
-causes of exposure and outcome, and not for mediators or descendants of the outcome
+causes of exposure and outcome that are measured *before* the exposure, and not for variables that
+may be affected by the exposure, such as mediators or descendants of the outcome
 (over-adjustment: Schisterman, Cole & Platt, 2009). The exposure is video on the day(s) before d;
 the outcome is performance on d.
+
+**Timing caveat (review).** A covariate counts as pre-exposure only if its timing is established.
+- Stress for day d − 1 is rated on the same day as the video it would adjust for, so it may be a
+  consequence of that video rather than a cause. Without established ordering it is a
+  **sensitivity covariate**, not a confounder in the primary model.
+- Timing must be set separately for each window. For the 3- and 7-day windows, covariates from
+  days inside the window are contemporaneous with the exposure. Only covariates from before the
+  window starts (day d − b − 1 or earlier) are candidate pre-exposure variables.
 
 | Candidate | Assumed role | Proposal |
 |---|---|---|
 | Calendar trend (d − d̄) | Practice and drift affect performance and may track behaviour | Include (matches detrending) |
-| Stress, day d − 1 | Common cause: stress may raise video use and lower next-day performance | **Primary adjustment** |
-| Study/work hours, day d − 1 | Common cause: competes with video time, may relate to next-day fatigue | Secondary model |
-| Sleep hours in the log for d (night before d) | Mediator: video → later or shorter sleep → performance | **Do not adjust** for the total association. A separately labelled "not through sleep" sensitivity analysis only. |
+| Stress, same day as the exposure | Possibly a common cause, possibly a consequence of the video (ordering not established) | **Sensitivity covariate** |
+| Stress, the day before the window starts | Candidate pre-exposure common cause | Candidate for the adjusted model, if recorded often enough |
+| Study/work hours, same day as the exposure | Competes with video time; same ordering problem as stress | Sensitivity covariate |
+| Sleep hours in the log for d (night before d) | Measured after the exposure; may lie on a path from video to performance | **Kept out of the primary model.** A separately labelled sleep-adjusted sensitivity analysis only. |
 | Ratings logged on d (fatigue, focus, energy, mood, sleep quality) | Possibly reported after the test: mediators or descendants of the outcome | Exclude |
 | Total screen time, d − 1 | Contains video (screen ≥ video), so adjusting changes the question to video versus other screen use | Exclude from the primary model |
 | Performance on d − 1 | Persistent state, and may also shape video use on d − 1 | Sensitivity only (adds missingness) |
 | Weekend indicator | Weekday rhythm in video use and test timing | Sensitivity only (one parameter) |
 
-The primary model is {trend, stress d − 1}; the secondary adds work hours d − 1. They are fixed in
-advance to avoid choosing models after seeing the data.
+The primary adjusted model is {trend} plus pre-exposure covariates whose timing is established;
+same-day stress and work hours enter only as sensitivity models. Models are fixed in advance to
+avoid choosing them after seeing the data. None of these models estimates a direct or a total
+causal effect. They describe associations under stated assumptions.
 
 ### 4.3 Refusal rules and diagnostics
 
@@ -319,9 +354,10 @@ All of these are engineering assumptions that need review:
 
 ### 4.4 Wording
 
-"After accounting for stress the day before, the association was …". Never "caused", "because of"
-or "the effect of". Adjustment removes only the measured confounding that was assumed. Unmeasured
-confounding, error in self-reports, and mis-specified roles remain, and the screen must say so.
+"After accounting for <covariates>, the association was …". Never "caused", "because of", "the
+effect of", "direct effect" or "total effect". Adjustment removes only the measured confounding
+that was assumed. Unmeasured confounding, error in self-reports, and mis-specified roles remain,
+and the screen must say so.
 
 ## 5. Implementation plan
 
@@ -339,37 +375,66 @@ change to the windows, the family, the thresholds or the inference is a method c
 
 ## 6. References
 
-These bibliographic details were written from the author's knowledge and **were not checked online
-in this session** (doi.org cannot be reached from this environment). Verify them before citing
-outside this repository.
+**Verification (2026-12-19).**
+- Each DOI below was fetched from Crossref (`api.crossref.org/works/<DOI>`), and authors, year,
+  title, journal, volume, issue and pages were compared with the citation.
+- Corrections were searched for in Crossref (update relations and a title search) and in the
+  PubMed record where one exists.
+- The reviewer located all 16 works independently.
+- Abstracts were not re-read for this list. Claims attributed to a source here are the author's
+  reading.
 
 - Andrews, D. W. K. (1991). Heteroskedasticity and autocorrelation consistent covariance matrix
-  estimation. *Econometrica, 59*(3), 817–858.
+  estimation. *Econometrica, 59*(3), 817–858. https://doi.org/10.2307/2938229
 - Austin, P. C., & Steyerberg, E. W. (2015). The number of subjects per variable required in linear
   regression analyses. *Journal of Clinical Epidemiology, 68*(6), 627–636.
+  https://doi.org/10.1016/j.jclinepi.2014.12.014
 - Belsley, D. A., Kuh, E., & Welsch, R. E. (1980). *Regression diagnostics: Identifying influential
-  data and sources of collinearity.* Wiley.
+  data and sources of collinearity.* Wiley. https://doi.org/10.1002/0471725153
 - Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical and
   powerful approach to multiple testing. *JRSS B, 57*(1), 289–300.
+  https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
 - Benjamini, Y., & Yekutieli, D. (2001). The control of the false discovery rate in multiple
   testing under dependency. *Annals of Statistics, 29*(4), 1165–1188.
+  https://doi.org/10.1214/aos/1013699998
 - Conley, T. G. (1999). GMM estimation with cross sectional dependence. *Journal of Econometrics,
-  92*(1), 1–45.
+  92*(1), 1–45. https://doi.org/10.1016/S0304-4076(98)00084-0
 - Hall, P., Horowitz, J. L., & Jing, B.-Y. (1995). On blocking rules for the bootstrap with
-  dependent data. *Biometrika, 82*(3), 561–574.
+  dependent data. *Biometrika, 82*(3), 561–574. https://doi.org/10.1093/biomet/82.3.561
+  - The optimal block length depends on the target: of order n^{1/3} to estimate bias or variance,
+    n^{1/4} for a one-sided distribution function, and n^{1/5} for a two-sided one. Only the rates
+    are given; constants are data-dependent. This comes from the abstract and secondary sources,
+    because the full text was not available here.
+  - §3.1 B's "order n^{1/3}" applies only to variance estimation. The Phase 2 PR must choose the
+    rate that matches its target.
 - Hernán, M. A., & Robins, J. M. (2020). *Causal inference: What if.* Chapman & Hall/CRC.
+  No DOI was found in Crossref.
 - Kiefer, N. M., & Vogelsang, T. J. (2005). A new asymptotic theory for
   heteroskedasticity-autocorrelation robust tests. *Econometric Theory, 21*(6), 1130–1164.
+  https://doi.org/10.1017/S0266466605050565
 - Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations.
-  *Annals of Statistics, 17*(3), 1217–1241.
+  *Annals of Statistics, 17*(3), 1217–1241. https://doi.org/10.1214/aos/1176347265
+  (DOI found by a Crossref search; the direct lookup returned no data once.)
 - Lahiri, S. N. (2003). *Resampling methods for dependent data.* Springer.
+  https://doi.org/10.1007/978-1-4757-3803-2
 - Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and
   autocorrelation consistent covariance matrix. *Econometrica, 55*(3), 703–708.
+  https://doi.org/10.2307/1913610
 - Politis, D. N., & Romano, J. P. (1994). The stationary bootstrap. *JASA, 89*(428), 1303–1313.
+  https://doi.org/10.1080/01621459.1994.10476870
 - Pyper, B. J., & Peterman, R. M. (1998). Comparison of methods to account for autocorrelation in
   correlation analyses of fish data. *Canadian Journal of Fisheries and Aquatic Sciences, 55*(9),
-  2127–2140.
+  2127–2140. https://doi.org/10.1139/f98-104
+  - **Erratum:** *CJFAS, 55*(12), 2710 (1998). https://doi.org/10.1139/f98-201 (Crossref also lists
+    10.1139/cjfas-55-12-2710 for the same erratum).
+  - The erratum's content was not read here. Read it before relying on the paper's formulas in
+    Phase 2.
 - Schisterman, E. F., Cole, S. R., & Platt, R. W. (2009). Overadjustment bias and unnecessary
   adjustment in epidemiologic studies. *Epidemiology, 20*(4), 488–495.
+  https://doi.org/10.1097/EDE.0b013e3181a819a1
 - VanderWeele, T. J. (2019). Principles of confounder selection. *European Journal of
-  Epidemiology, 34*(3), 211–219.
+  Epidemiology, 34*(3), 211–219. https://doi.org/10.1007/s10654-019-00494-6 (PMID 30840181)
+  - **Correction status:** none was found. Crossref lists no update relation, a title search found
+    no correction notice, and the PubMed record lists only two commentaries
+    (10.1007/s10654-019-00495-5 and 10.1007/s10654-019-00501-w).
+  - The reviewer mentioned a correction. If it exists, its DOI should be added here.

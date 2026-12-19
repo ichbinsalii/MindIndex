@@ -40,12 +40,58 @@ function series(n: number, v: (i: number) => number | null, z: (i: number) => nu
   return Array.from({ length: n }, (_, i) => day(addDays(end, i - (n - 1))!, v(i), z(i)));
 }
 
+/**
+ * Reference implementation for the property test, written without the module's helpers: dates
+ * are handled as strings and Date.UTC, rows are filtered and de-duplicated in input order, and
+ * windows are looked up by date label.
+ */
+const REF_DAY_MS = 86_400_000;
+function refDayNum(date: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return null;
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date(ms).toISOString().slice(0, 10) === date ? ms / REF_DAY_MS : null;
+}
+function refAddDays(date: string, k: number): string {
+  return new Date(refDayNum(date)! * REF_DAY_MS + k * REF_DAY_MS).toISOString().slice(0, 10);
+}
+function referencePairs(days: readonly AssociationDay[], todayLabel: string, w: ExposureWindow) {
+  const byDate = new Map<string, AssociationDay>();
+  for (const d of days) {
+    if (refDayNum(d.localDate) === null || d.localDate > todayLabel || byDate.has(d.localDate)) continue;
+    byDate.set(d.localDate, d);
+  }
+  const video = (date: string) => {
+    const v = byDate.get(date)?.lifestyle.shortVideoMin;
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  };
+  const pairs: { dayNum: number; x: number; y: number }[] = [];
+  let outcomeDays = 0;
+  let incomplete = 0;
+  for (const date of [...byDate.keys()].sort()) {
+    const y = byDate.get(date)!.domainZ.reaction;
+    if (typeof y !== 'number' || !Number.isFinite(y)) continue;
+    outcomeDays++;
+    const values: number[] = [];
+    for (let k = w.fromDaysBefore; k <= w.toDaysBefore; k++) {
+      const v = video(refAddDays(date, -k));
+      if (v !== null) values.push(v);
+    }
+    if (values.length !== w.toDaysBefore - w.fromDaysBefore + 1) {
+      incomplete++;
+      continue;
+    }
+    pairs.push({ dayNum: refDayNum(date)!, x: values.reduce((a, b) => a + b, 0) / values.length, y });
+  }
+  return { pairs, outcomeDays, incomplete };
+}
+
 describe('predefined family', () => {
   it('is short-form video × {previous day, prior 3 days, prior 7 days} × 4 domains, all strictly before the outcome day', () => {
-    expect(SHORT_VIDEO_WINDOWS.map((w) => [w.id, w.fromDaysBefore, w.toDaysBefore])).toEqual([
-      ['prev_day', 1, 1],
-      ['prior_3_days', 1, 3],
-      ['prior_7_days', 1, 7],
+    expect(SHORT_VIDEO_WINDOWS.map((w) => [w.id, w.fromDaysBefore, w.toDaysBefore, w.role])).toEqual([
+      ['prev_day', 1, 1, 'primary'],
+      ['prior_3_days', 1, 3, 'supplementary'],
+      ['prior_7_days', 1, 7, 'supplementary'],
     ]);
     expect(TEMPORAL_FAMILY).toHaveLength(12);
     expect(new Set(TEMPORAL_FAMILY.map((f) => `${f.window.id}:${f.domain}`)).size).toBe(12);
@@ -60,12 +106,12 @@ describe('predefined family', () => {
   });
 
   it('rejects windows that include the outcome day, run backwards or are not whole days', () => {
-    expect(isValidWindow({ id: 'same_day', fromDaysBefore: 0, toDaysBefore: 0 })).toBe(false);
-    expect(isValidWindow({ id: 'future', fromDaysBefore: -1, toDaysBefore: 1 })).toBe(false);
-    expect(isValidWindow({ id: 'backwards', fromDaysBefore: 3, toDaysBefore: 1 })).toBe(false);
-    expect(isValidWindow({ id: 'half', fromDaysBefore: 1, toDaysBefore: 1.5 })).toBe(false);
-    expect(buildLaggedPairs([], today, 'shortVideoMin', { id: 'same_day', fromDaysBefore: 0, toDaysBefore: 0 }, reaction)).toBeNull();
-    const bad: TemporalTest[] = [{ exposure: 'shortVideoMin', window: { id: 'x', fromDaysBefore: 0, toDaysBefore: 2 }, domain: 'reaction' }];
+    expect(isValidWindow({ id: 'same_day', fromDaysBefore: 0, toDaysBefore: 0, role: 'supplementary' })).toBe(false);
+    expect(isValidWindow({ id: 'future', fromDaysBefore: -1, toDaysBefore: 1, role: 'supplementary' })).toBe(false);
+    expect(isValidWindow({ id: 'backwards', fromDaysBefore: 3, toDaysBefore: 1, role: 'supplementary' })).toBe(false);
+    expect(isValidWindow({ id: 'half', fromDaysBefore: 1, toDaysBefore: 1.5, role: 'supplementary' })).toBe(false);
+    expect(buildLaggedPairs([], today, 'shortVideoMin', { id: 'same_day', fromDaysBefore: 0, toDaysBefore: 0, role: 'primary' }, reaction)).toBeNull();
+    const bad: TemporalTest[] = [{ exposure: 'shortVideoMin', window: { id: 'x', fromDaysBefore: 0, toDaysBefore: 2, role: 'supplementary' }, domain: 'reaction' }];
     expect(analyzeTemporalAssociations([], today, undefined, bad).status).toBe('invalid_today');
   });
 });
@@ -166,32 +212,57 @@ describe('buildLaggedPairs: exact calendar alignment', () => {
     );
   });
 
-  it('forms each pair from a complete window of the right days (property)', () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.option(fc.integer({ min: 0, max: 300 }), { nil: null }), { minLength: 10, maxLength: 40 }),
-        (videos) => {
-          const n = videos.length;
-          const days = series(n, (i) => videos[i] ?? null, () => 1);
-          let formed = 0;
-          for (const w of SHORT_VIDEO_WINDOWS) {
-            const p = buildLaggedPairs(days, today, 'shortVideoMin', w, reaction)!;
-            expect(p.x.length + p.incompleteWindows).toBe(p.outcomeDays);
-            const firstNum = localDateToDayNumber(days[0]!.localDate)!;
-            p.t.forEach((t, k) => {
-              const idx = t - firstNum;
-              const win = videos.slice(idx - w.toDaysBefore, idx - w.fromDaysBefore + 1);
-              expect(idx - w.toDaysBefore).toBeGreaterThanOrEqual(0);
-              expect(win.every((v) => v !== null)).toBe(true);
-              expect(p.x[k]).toBeCloseTo((win as number[]).reduce((a, b) => a + b, 0) / win.length, 9);
-              formed++;
-            });
-          }
-          return formed >= 0;
-        },
-      ),
-      { numRuns: 60 },
+  it('matches an independently written reference on the whole pair set (property)', () => {
+    const pairsSeen: Record<string, number> = {};
+    let incompleteSeen = 0;
+    const value = fc.oneof(
+      { weight: 8, arbitrary: fc.integer({ min: 0, max: 300 }) },
+      { weight: 1, arbitrary: fc.constant(null) },
+      { weight: 1, arbitrary: fc.constant(Number.NaN) },
+      { weight: 1, arbitrary: fc.constant(undefined) },
     );
+    const z = fc.option(fc.double({ min: -3, max: 3, noNaN: true }), { nil: null, freq: 6 });
+    // A dense run of consecutive days (so 3- and 7-day windows complete) plus noise rows:
+    // duplicates of those dates, future dates and an impossible date. All rows are shuffled, so
+    // which duplicate comes first is random too.
+    const base = fc.array(fc.record({ video: value, z }), { minLength: 10, maxLength: 35 });
+    const extra = fc.array(
+      fc.record({
+        offset: fc.integer({ min: -36, max: 3 }),
+        video: value,
+        z,
+        bad: fc.integer({ min: 0, max: 9 }).map((k) => k === 0),
+      }),
+      { maxLength: 12 },
+    );
+    fc.assert(
+      fc.property(base, extra, fc.array(fc.nat(), { minLength: 50, maxLength: 50 }), (core, noise, keys) => {
+        const rows = [
+          ...core.map((r, i) => day(refAddDays(today, i - (core.length - 1)), r.video, r.z)),
+          ...noise.map((r) => day(r.bad ? '2026-02-30' : refAddDays(today, r.offset), r.video, r.z)),
+        ];
+        const days = rows
+          .map((d, i) => ({ d, k: keys[i % keys.length]! }))
+          .sort((a, b) => a.k - b.k)
+          .map((r) => r.d);
+        for (const w of SHORT_VIDEO_WINDOWS) {
+          const got = buildLaggedPairs(days, today, 'shortVideoMin', w, reaction)!;
+          const want = referencePairs(days, today, w);
+          expect(got.t.map((t, i) => ({ dayNum: t, x: got.x[i], y: got.y[i] }))).toEqual(want.pairs);
+          expect(got.outcomeDays).toBe(want.outcomeDays);
+          expect(got.incompleteWindows).toBe(want.incomplete);
+          pairsSeen[w.id] = (pairsSeen[w.id] ?? 0) + want.pairs.length;
+          incompleteSeen += want.incomplete;
+        }
+      }),
+      { numRuns: 150 },
+    );
+    // Not vacuous: every window forms many pairs and many incomplete windows are dropped.
+    // Measured with the fixed seed: 1641, 739 and 174 pairs; 5300 incomplete windows.
+    expect(pairsSeen.prev_day).toBeGreaterThan(1000);
+    expect(pairsSeen.prior_3_days).toBeGreaterThan(400);
+    expect(pairsSeen.prior_7_days).toBeGreaterThan(100);
+    expect(incompleteSeen).toBeGreaterThan(2500);
   });
 });
 
@@ -306,5 +377,34 @@ describe('calibration on fixed simulated seeds (deterministic)', () => {
     const { tested, rate } = rejectRate(prior7, 0.5, 0, 300);
     expect(tested).toBe(300);
     expect(rate).toBeGreaterThan(0.1);
+  });
+});
+
+describe('prototype isolation', () => {
+  it('is not imported by any screen, feature or service', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('node:fs') as typeof import('node:fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require('node:path') as typeof import('node:path');
+    const root = path.resolve(__dirname, '../../../src');
+    const names = /temporal-associations|analyzeTemporalAssociations|buildLaggedPairs|TEMPORAL_FAMILY|SHORT_VIDEO_WINDOWS/;
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) {
+          scanned++;
+          const rel = path.relative(root, full);
+          if (rel === path.join('core', 'scoring-engine', 'temporal-associations.ts')) continue;
+          if (rel === path.join('core', 'scoring-engine', 'index.ts')) continue;
+          if (names.test(fs.readFileSync(full, 'utf8'))) offenders.push(rel);
+        }
+      }
+    };
+    walk(root);
+    expect(scanned).toBeGreaterThan(100);
+    expect(offenders).toEqual([]);
   });
 });

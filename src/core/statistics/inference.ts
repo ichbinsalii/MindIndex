@@ -33,7 +33,8 @@ export function benjaminiHochberg(pValues: readonly number[]): number[] {
 /**
  * Benjamini–Yekutieli (2001) adjusted p-values: BH with m replaced by m · Σ_{i=1..m} 1/i.
  * Controls the false discovery rate under any dependence between the tests, at the price of
- * power. Same conventions as `benjaminiHochberg` (invalid p count as 1, original order).
+ * power, provided every p-value is valid on its own (not smaller than uniform under its null).
+ * It does not repair p-values that are themselves miscalibrated, for example by autocorrelation. Same conventions as `benjaminiHochberg` (invalid p count as 1, original order).
  */
 export function benjaminiYekutieli(pValues: readonly number[]): number[] {
   const m = pValues.length;
