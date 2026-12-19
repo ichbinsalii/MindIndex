@@ -4,6 +4,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 
 import { migrate } from './migrations';
+import { serializeWrite } from './writeQueue';
 
 const DB_NAME = 'mindindex.db';
 const KEY_NAME = 'mindindex.db.key.v1';
@@ -60,20 +61,22 @@ export function getDb(): Promise<SQLiteDatabase> {
 
 /** Permanently removes every row of user data (keeps schema). Caller must confirm with the user. */
 export async function wipeAllUserData(): Promise<void> {
-  const db = await getDb();
-  await db.withTransactionAsync(async () => {
-    await db.execAsync(`
-      DELETE FROM assessment_trials;
-      DELETE FROM assessment_sessions;
-      DELETE FROM lifestyle_logs;
-      DELETE FROM baseline_events;
-      DELETE FROM experiment_days;
-      DELETE FROM run_checks;
-      DELETE FROM personal_experiments;
-      DELETE FROM consent_records;
-      DELETE FROM research_question;
-      DELETE FROM user_profile;
-    `);
+  await serializeWrite(async () => {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        DELETE FROM assessment_trials;
+        DELETE FROM assessment_sessions;
+        DELETE FROM lifestyle_logs;
+        DELETE FROM baseline_events;
+        DELETE FROM experiment_days;
+        DELETE FROM run_checks;
+        DELETE FROM personal_experiments;
+        DELETE FROM consent_records;
+        DELETE FROM research_question;
+        DELETE FROM user_profile;
+      `);
+    });
+    await db.execAsync('VACUUM;');
   });
-  await db.execAsync('VACUUM;');
 }

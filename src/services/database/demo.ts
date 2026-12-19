@@ -11,6 +11,7 @@ import {
   writeSession,
   type StoredSession,
 } from './repositories';
+import { serializeWrite } from './writeQueue';
 
 export interface DemoRecords {
   sessions: readonly (StoredSession & { trials: TrialRecord[] })[];
@@ -35,26 +36,28 @@ function assertDemoOnly(data: DemoRecords): void {
 }
 
 /**
- * Replaces the demo dataset in one transaction: either the old demo rows are gone and every new
+ * Replaces the demo dataset in one queued transaction (writeQueue.ts): either the old demo rows are gone and every new
  * one is written, or nothing changes. Personal rows are never written; only their ids are read,
  * to refuse a collision. Whole-record log
  * writes keep retired fields and historical ratings exactly as given (null in the demo).
  */
 export async function replaceDemoData(data: DemoRecords): Promise<void> {
   assertDemoOnly(data);
-  const db = await getDb();
-  await db.withTransactionAsync(async () => {
-    // INSERT OR REPLACE must never overwrite a personal row that happens to share a demo id.
-    const ids = async (sql: string) => new Set((await db.getAllAsync<{ id: string }>(sql)).map((r) => r.id));
-    const sessionIds = await ids('SELECT id FROM assessment_sessions WHERE is_demo = 0');
-    const experimentIds = await ids('SELECT id FROM personal_experiments WHERE is_demo = 0');
-    if (data.sessions.some((s) => sessionIds.has(s.id)) || data.experiments.some((e) => experimentIds.has(e.id))) {
-      throw new DemoIsolationError('A demo id is already used by a personal record');
-    }
-    await db.execAsync(DELETE_DEMO_SQL);
-    for (const s of data.sessions) await writeSession(db, s);
-    for (const l of data.logs) await writeLog(db, l);
-    for (const e of data.experiments) await writeExperiment(db, e);
-    for (const d of data.experimentDays) await writeExperimentDay(db, d.experimentId, d.date, d.adherence, d.updatedAtUtc);
+  await serializeWrite(async () => {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      // INSERT OR REPLACE must never overwrite a personal row that happens to share a demo id.
+      const ids = async (sql: string) => new Set((await db.getAllAsync<{ id: string }>(sql)).map((r) => r.id));
+      const sessionIds = await ids('SELECT id FROM assessment_sessions WHERE is_demo = 0');
+      const experimentIds = await ids('SELECT id FROM personal_experiments WHERE is_demo = 0');
+      if (data.sessions.some((s) => sessionIds.has(s.id)) || data.experiments.some((e) => experimentIds.has(e.id))) {
+        throw new DemoIsolationError('A demo id is already used by a personal record');
+      }
+      await db.execAsync(DELETE_DEMO_SQL);
+      for (const s of data.sessions) await writeSession(db, s);
+      for (const l of data.logs) await writeLog(db, l);
+      for (const e of data.experiments) await writeExperiment(db, e);
+      for (const d of data.experimentDays) await writeExperimentDay(db, d.experimentId, d.date, d.adherence, d.updatedAtUtc);
+    });
   });
 }

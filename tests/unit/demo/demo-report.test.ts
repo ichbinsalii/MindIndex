@@ -5,9 +5,11 @@
  * The sweep shows what the simulation assumptions produce in general, so the default seed can be
  * compared against it instead of being chosen for its findings.
  */
+import { TASKS } from '@/core/assessment-engine/registry';
 import { DEMO_DAYS, generateDemo } from '@/features/demo/generateDemo';
+import { addDays } from '@/utils/time';
 
-import { demoMetrics, practiceContribution } from '../../helpers/demoMetrics';
+import { DEMO_TASK_SD, demoMetrics, practiceContribution } from '../../helpers/demoMetrics';
 
 const today = '2026-12-18';
 const quantiles = (xs: number[]) => {
@@ -38,7 +40,23 @@ const seeds = Number(process.env.DEMO_REPORT_SEEDS ?? 0);
       return xs.reduce((a, b) => a + b, 0) / xs.length;
     };
     const practice = practiceContribution(data);
+    // Simulated effect of full vs no adherence on task results, from the next morning onwards
+    // (same random draws in both runs), in task-SD units: the "truth" the demo can show at best.
+    const yes = generateDemo(today, DEMO_DAYS, { seed: i + 1, forceAdherence: 'yes' });
+    const no = generateDemo(today, DEMO_DAYS, { seed: i + 1, forceAdherence: 'no' });
+    const lo = addDays(data.experiment!.startDate, 1);
+    const hi = addDays(data.experiment!.endDate, 1);
+    const diffs: number[] = [];
+    for (const s of yes.sessions) {
+      if (s.localDate < lo || s.localDate > hi) continue;
+      const o = no.sessions.find((x) => x.id === s.id)!;
+      const key = TASKS[s.assessmentId].primaryMetric;
+      const sign = TASKS[s.assessmentId].higherIsBetter ? 1 : -1;
+      diffs.push((sign * (s.metrics[key]! - o.metrics[key]!)) / DEMO_TASK_SD[s.assessmentId]);
+    }
     return {
+      insufficient: 'differenceZ' in e.overall ? 0 : 1,
+      simulatedEffectSd: diffs.reduce((a, b) => a + b, 0) / diffs.length,
       overallDiffZ: 'differenceZ' in e.overall ? e.overall.differenceZ! : NaN,
       overallP: 'p' in e.overall ? e.overall.p! : NaN,
       practiceMaxSd: Math.max(...Object.values(practice).map(Math.abs)),
@@ -66,5 +84,6 @@ const seeds = Number(process.env.DEMO_REPORT_SEEDS ?? 0);
     shareOverallP05: share((r) => r.overallP < 0.05),
     shareOverallImproved: share((r) => r.overallDiffZ > 0),
     shareAnyReportable: share((r) => r.reportable > 0),
+    shareInsufficientComparison: share((r) => r.insufficient === 1),
   }, null, 1));
 });

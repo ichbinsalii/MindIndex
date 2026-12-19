@@ -11,14 +11,17 @@ import { addDays } from '@/utils/time';
  * SIMULATED demo dataset, for showing the interface only. Every record is flagged `isDemo`,
  * stored apart from real data, never used in a real baseline and never presented as evidence.
  *
- * Generative order for each simulated day (D-044):
- *   1. intervention adherence (actual behaviour, whether or not it is reported);
- *   2. lifestyle: work → stress → last night's sleep (after yesterday's short video) → fatigue →
- *      short-form video (cut by adherence) → total screen time (always ≥ short-form video);
- *   3. a shared latent daily state for all four tasks;
- *   4. task results = start + saturating practice + loading × state + task-specific noise;
- *   5. subjective ratings, each with its own noise;
- *   6. missingness for assessments, logs, single fields and adherence check-ins, each independent.
+ * Each simulated day follows the clock (D-044, D-045). The battery runs in the morning, so it can
+ * depend only on what happened before it:
+ *   1. night: sleep follows the previous evening's stress and short-form video;
+ *   2. morning, before the battery: fatigue (from that sleep and yesterday's stress) and a shared
+ *      latent state for all four tasks (sleep, yesterday's stress, morning fatigue, yesterday's
+ *      short-form video); task results = start + saturating practice + loading × state + noise;
+ *   3. the rest of the day: intervention adherence (actual behaviour, reported or not), work,
+ *      today's stress, short-form video (cut by adherence), screen time (always ≥ short-form video);
+ *   4. evening: subjective ratings about the day, each with its own noise;
+ *   5. missingness for assessments, logs, single fields and adherence check-ins, each independent.
+ * Today's behaviour therefore reaches the tasks only through tomorrow's sleep and state.
  * Nothing is changed after generation.
  *
  * Every coefficient below is an invented SIMULATION ASSUMPTION chosen to look like ordinary
@@ -43,6 +46,11 @@ export interface DemoOptions {
   nowUtc?: string;
   /** Minutes east of UTC for every timestamp. Defaults to 0. */
   utcOffsetMin?: number;
+  /**
+   * Validation only: every experiment day uses this adherence instead of the simulated one. All
+   * random draws stay the same, so comparing runs isolates the simulated effect of adherence.
+   */
+  forceAdherence?: Adherence;
 }
 
 interface DemoExperimentDay {
@@ -62,9 +70,15 @@ interface DemoSimulationDay {
   shortVideoMin: number;
   screenTimeMin: number;
   sleepHours: number;
+  /** Short-form video of the previous evening: the exposure before this morning's battery. */
+  shortVideoBeforeAssessmentMin: number;
+  /** Stress carried over from the previous day (what the morning battery can feel). */
+  stressBeforeAssessment: number;
+  /** Today's stress, after the battery (work and events of the day). */
   stressLatent: number;
+  /** Morning fatigue, from last night's sleep and yesterday's stress. */
   fatigueLatent: number;
-  /** Shared latent daily state of the four tasks (higher = better). */
+  /** Shared latent state of the four tasks at the morning battery (higher = better). */
   cognitiveState: number;
   /** Completed batteries before this day. */
   priorBatteries: number;
@@ -233,19 +247,26 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
             ? 'experiment'
             : 'after';
 
-    // 1. Adherence: drawn every day so the other streams never depend on the phase.
+    // 1. Night: sleep follows the previous evening's stress and short-form video (assumption).
+    const prevStress = stress;
+    const videoBefore = prevVideoHours;
+    const sleepRaw = 7.2 - 0.35 * prevStress - 0.25 * (videoBefore - 1.1) + 0.7 * gauss(r.habits);
+    const sleep = clamp(roundTo(sleepRaw, 0.5), 4.5, 10);
+
+    // 2. Morning, before the battery: only sleep, yesterday's stress and yesterday's video count.
+    const fatigue = -0.55 * (sleepRaw - 7.2) + 0.35 * prevStress + 0.7 * gauss(r.habits);
+    const state =
+      0.3 * ((sleepRaw - 7.2) / 0.8) - 0.22 * prevStress - 0.15 * fatigue - 0.12 * (videoBefore - 1.1) +
+      0.85 * gauss(r.cognition);
+
+    // 3. The rest of the day. Adherence is drawn every day so the streams never depend on phase.
     const adherenceDraw = pick(r.adherence, prevAdherence ? ADHERENCE_NEXT[prevAdherence] : ADHERENCE_START);
     const keptDraw = r.adherence();
-    const actualAdherence: Adherence | null = phase === 'experiment' ? adherenceDraw : null;
+    const actualAdherence: Adherence | null =
+      phase === 'experiment' ? (options.forceAdherence ?? adherenceDraw) : null;
     prevAdherence = actualAdherence;
-
-    // 2. Lifestyle.
     const work = clamp(roundTo(6.2 + gauss(r.habits) * 1.4, 0.5), 0, 12);
-    stress = 0.5 * stress + 0.3 * ((work - 6.2) / 1.4) + 0.8 * gauss(r.habits);
-    // Last night's sleep follows yesterday's evening short-form video (assumption).
-    const sleepRaw = 7.2 - 0.35 * stress - 0.25 * (prevVideoHours - 1.1) + 0.7 * gauss(r.habits);
-    const sleep = clamp(roundTo(sleepRaw, 0.5), 4.5, 10);
-    const fatigue = -0.55 * (sleepRaw - 7.2) + 0.35 * stress + 0.7 * gauss(r.habits);
+    stress = 0.5 * prevStress + 0.3 * ((work - 6.2) / 1.4) + 0.8 * gauss(r.habits);
     const habitual = Math.exp(Math.log(65) + 0.12 * stress + 0.4 * gauss(r.habits));
     const kept =
       actualAdherence !== null
@@ -259,12 +280,7 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
     const screen = Math.min(20 * 60, Math.ceil((shortVideo + otherScreen) / 30) * 30);
     prevVideoHours = shortVideo / 60;
 
-    // 3. Shared latent daily state (higher = better on every task).
-    const state =
-      0.3 * ((sleepRaw - 7.2) / 0.8) - 0.22 * stress - 0.15 * fatigue - 0.12 * (shortVideo / 60 - 1.1) +
-      0.85 * gauss(r.cognition);
-
-    // 4. Task noise and battery timing: drawn every day (no shifting when a day is skipped).
+    // Task noise and battery timing: drawn every day (no shifting when a day is skipped).
     const taskNoise = BATTERY_ORDER.map(() => gauss(r.tasks));
     const startMinute = clamp(8.75 * 60 + gauss(r.timing) * 55, 6.5 * 60, 12 * 60);
     const durations = BATTERY_ORDER.map((id) => TASK_MODEL[id].durationMs * (1 + 0.08 * gauss(r.timing)));
@@ -272,10 +288,10 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
     const logMinute = 20.5 * 60 + 135 * r.timing();
     const createdMinute = 6 * 60 + 20 * r.timing();
 
-    // 5. Subjective ratings, each with independent noise.
+    // 4. Evening ratings about the day (sleep quality is about last night), each with its own noise.
     const ratingNoise = Array.from({ length: 6 }, () => gauss(r.ratings));
     const ratings = {
-      sleepQuality: rating(5.6 + 1.1 * (sleepRaw - 7.2) - 0.5 * stress + 1.5 * ratingNoise[0]!),
+      sleepQuality: rating(5.6 + 1.1 * (sleepRaw - 7.2) - 0.5 * prevStress + 1.5 * ratingNoise[0]!),
       stress: rating(4.6 + 1.6 * stress + 1.3 * ratingNoise[1]!),
       fatigue: rating(4.8 + 1.4 * fatigue + 1.4 * ratingNoise[2]!),
       focus: rating(5.4 + 0.9 * state - 0.3 * stress + 1.5 * ratingNoise[3]!),
@@ -283,7 +299,7 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
       mood: rating(5.8 - 0.8 * stress + 0.3 * (sleepRaw - 7.2) + 1.6 * ratingNoise[5]!),
     };
 
-    // 6. Missingness: independent chains for assessments and logs, then fields and check-ins.
+    // 5. Missingness: independent chains for assessments and logs, then fields and check-ins.
     const assessedDraw: boolean = r.missing() >= MISS_ASSESSMENT[assessedYesterday ? 0 : 1];
     const loggedDraw: boolean = r.missing() >= MISS_LOG[loggedYesterday ? 0 : 1];
     const fieldDraws = Array.from({ length: 10 }, () => r.missing());
@@ -377,6 +393,8 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
       actualAdherence,
       habitualShortVideoMin: habitual,
       shortVideoMin: shortVideo,
+      shortVideoBeforeAssessmentMin: videoBefore * 60,
+      stressBeforeAssessment: prevStress,
       screenTimeMin: screen,
       sleepHours: sleep,
       stressLatent: stress,

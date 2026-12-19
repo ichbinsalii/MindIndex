@@ -76,7 +76,7 @@ describe('determinism', () => {
     );
   });
 
-  it('pins the default dataset (regression guard: update deliberately with D-044 notes)', () => {
+  it('pins the default dataset (regression guard: update deliberately with D-044/D-045 notes)', () => {
     expect(base.sessions).toHaveLength(base.simulation.filter((d) => d.assessed).length * BATTERY_ORDER.length);
     expect({
       sessions: base.sessions.length,
@@ -91,7 +91,7 @@ describe('determinism', () => {
       sessions: 184,
       logs: 49,
       experimentDays: 10,
-      first: { rt_median_ms: 336.36 },
+      first: { rt_median_ms: 340.41 },
       firstStart: '2026-10-20T09:03:55.760Z',
       experiment: ['2026-11-14', '2026-11-28', '2026-12-11'],
       actual: 'yyppnnpppnnnpp',
@@ -105,6 +105,8 @@ describe('bounds and units', () => {
     fc.assert(
       fc.property(dateArb, seedArb, (date, seed) => {
         const d = generateDemo(date, DEMO_DAYS, { seed });
+        expect(d.logs.length).toBeGreaterThan(30);
+        expect(d.logs.filter((l) => l.shortVideoMin !== null && l.screenTimeMin !== null).length).toBeGreaterThan(20);
         for (const l of d.logs) {
           for (const k of RATING_KEYS) expect(l[k] === null || isCurrentRating(l[k])).toBe(true);
           if (l.sleepHours !== null) {
@@ -142,7 +144,9 @@ describe('bounds and units', () => {
     } as const;
     fc.assert(
       fc.property(seedArb, (seed) => {
-        for (const s of generateDemo(today, DEMO_DAYS, { seed }).sessions) {
+        const sessions = generateDemo(today, DEMO_DAYS, { seed }).sessions;
+        expect(sessions.length).toBeGreaterThanOrEqual(100);
+        for (const s of sessions) {
           const keys = Object.keys(s.metrics);
           expect(keys).toEqual([TASKS[s.assessmentId].primaryMetric]);
           const v = s.metrics[TASKS[s.assessmentId].primaryMetric]!;
@@ -156,6 +160,7 @@ describe('bounds and units', () => {
   });
 
   it('keeps retired fields and historical ratings empty (backward-compatible shape)', () => {
+    expect(base.logs.length).toBeGreaterThan(30);
     for (const l of base.logs) {
       expect(l.longVideoMin).toBeNull();
       expect(l.activityMin).toBeNull();
@@ -172,6 +177,9 @@ describe('temporal consistency', () => {
         const d = generateDemo(date, DEMO_DAYS, { seed, utcOffsetMin: offset });
         const byBattery = new Map<string, typeof d.sessions>();
         for (const s of d.sessions) byBattery.set(s.batteryId!, [...(byBattery.get(s.batteryId!) ?? []), s]);
+        expect(byBattery.size).toBeGreaterThan(30);
+        expect(d.logs.length).toBeGreaterThan(30);
+        expect(d.experimentDays.length).toBeGreaterThan(0);
         for (const battery of byBattery.values()) {
           expect(battery.map((s) => s.assessmentId)).toEqual([...BATTERY_ORDER]);
           battery.forEach((s, k) => {
@@ -199,6 +207,8 @@ describe('temporal consistency', () => {
         const startOfDay = Date.parse(`${date}T00:00:00.000Z`) - offset * 60_000;
         const nowUtc = new Date(startOfDay + Math.floor(f * 86_399_999)).toISOString();
         const d = generateDemo(date, DEMO_DAYS, { seed, utcOffsetMin: offset, nowUtc });
+        expect(d.sessions.length).toBeGreaterThan(0);
+        expect(d.logs.length).toBeGreaterThan(0);
         for (const t of allTimestamps(d)) expect(Date.parse(t)).toBeLessThanOrEqual(Date.parse(nowUtc));
         for (const s of d.sessions) expect(s.localDate <= date).toBe(true);
         for (const l of d.logs) expect(l.localDate <= date).toBe(true);
@@ -221,7 +231,59 @@ describe('temporal consistency', () => {
       const all = generateDemo(today, DEMO_DAYS, { utcOffsetMin: offsetMin, nowUtc: endOfDay(today, offsetMin) });
       const perDay = new Map<string, number>();
       for (const s of all.sessions) perDay.set(s.localDate, (perDay.get(s.localDate) ?? 0) + 1);
+      expect(perDay.size).toBeGreaterThan(30);
       for (const n of perDay.values()) expect(n).toBe(BATTERY_ORDER.length);
+    }
+  });
+});
+
+describe('temporal ordering of causes (counterfactual adherence)', () => {
+  const runs2 = { numRuns: 15 };
+  it('keeps every morning battery independent of that same day’s behaviour', () => {
+    fc.assert(
+      fc.property(seedArb, (seed) => {
+        const yes = generateDemo(today, DEMO_DAYS, { seed, forceAdherence: 'yes' });
+        const no = generateDemo(today, DEMO_DAYS, { seed, forceAdherence: 'no' });
+        const e = yes.experiment!;
+        const at = (d: DemoDataset, date: string) => d.simulation.find((s) => s.localDate === date)!;
+        const batteryOn = (d: DemoDataset, date: string) => d.sessions.filter((s) => s.localDate === date).map((s) => s.metrics);
+        // Before the experiment nothing differs.
+        expect(yes.simulation.filter((s) => s.localDate < e.startDate)).toEqual(no.simulation.filter((s) => s.localDate < e.startDate));
+        // First experiment day: its behaviour differs, its night, morning state and battery do not.
+        const [y0, n0] = [at(yes, e.startDate), at(no, e.startDate)];
+        expect(y0.shortVideoMin).toBeLessThan(n0.shortVideoMin + 1e-9);
+        expect([y0.sleepHours, y0.fatigueLatent, y0.cognitiveState, y0.stressBeforeAssessment, y0.shortVideoBeforeAssessmentMin])
+          .toEqual([n0.sleepHours, n0.fatigueLatent, n0.cognitiveState, n0.stressBeforeAssessment, n0.shortVideoBeforeAssessmentMin]);
+        expect(batteryOn(yes, e.startDate)).toEqual(batteryOn(no, e.startDate));
+        // Every day: the morning inputs are yesterday's values, never today's.
+        for (const d of [yes, no]) {
+          d.simulation.forEach((s, i) => {
+            if (i === 0) return;
+            const prev = d.simulation[i - 1]!;
+            expect(s.shortVideoBeforeAssessmentMin).toBeCloseTo(prev.shortVideoMin, 9);
+            expect(s.stressBeforeAssessment).toBe(prev.stressLatent);
+          });
+        }
+      }),
+      runs2,
+    );
+  });
+
+  it('lets a change in short-form video reach the tasks only from the next morning', () => {
+    const yes = generateDemo(today, DEMO_DAYS, { forceAdherence: 'yes' });
+    const no = generateDemo(today, DEMO_DAYS, { forceAdherence: 'no' });
+    const e = yes.experiment!;
+    const days = yes.simulation.filter((s) => s.localDate > e.startDate && s.localDate <= addDays(e.endDate, 1));
+    expect(days).toHaveLength(14);
+    // Differing video the evening before changes the next morning's state.
+    const differing = days.filter((s) => {
+      const other = no.simulation.find((x) => x.localDate === s.localDate)!;
+      return s.shortVideoBeforeAssessmentMin !== other.shortVideoBeforeAssessmentMin;
+    });
+    expect(differing.length).toBeGreaterThan(10);
+    for (const s of differing) {
+      const other = no.simulation.find((x) => x.localDate === s.localDate)!;
+      expect(s.cognitiveState).not.toBe(other.cognitiveState);
     }
   });
 });
@@ -237,6 +299,10 @@ describe('experiment coherence', () => {
         expect(addDays(e.startDate, 13)).toBe(e.endDate);
         expect(addDays(e.referenceStart, 14)).toBe(e.startDate);
         const scored = [...new Set(d.sessions.map((s) => s.localDate))];
+        // Both windows must hold enough observations for the comparison to exist at all.
+        expect(scored.filter((x) => x >= e.referenceStart && x < e.startDate).length).toBeGreaterThanOrEqual(5);
+        expect(scored.filter((x) => x >= e.startDate && x <= e.endDate).length).toBeGreaterThanOrEqual(5);
+        expect(d.experimentDays.length).toBeGreaterThan(0);
         const plan = planExperiment(e.startDate, 14, scored);
         expect(plan).toMatchObject({ startsNow: true, referenceStart: e.referenceStart, endDate: e.endDate });
         // Created on its first day, before that day's battery; ended after its last day.
@@ -257,6 +323,8 @@ describe('experiment coherence', () => {
       fc.property(seedArb, (seed) => {
         const d = generateDemo(today, DEMO_DAYS, { seed });
         const sim = new Map(d.simulation.map((s) => [s.localDate, s]));
+        expect(d.simulation.filter((s) => s.phase === 'experiment')).toHaveLength(14);
+        expect(d.experimentDays.length).toBeGreaterThan(0);
         for (const x of d.experimentDays) expect(x.adherence).toBe(sim.get(x.date)!.actualAdherence);
         for (const s of d.simulation) {
           const kept = s.shortVideoMin / s.habitualShortVideoMin;
@@ -290,18 +358,24 @@ describe('experiment coherence', () => {
 
   it('copies simulated behaviour into the log unchanged (no post-generation edits)', () => {
     const sim = new Map(base.simulation.map((s) => [s.localDate, s]));
+    let compared = 0;
     for (const l of base.logs) {
       const s = sim.get(l.localDate)!;
-      if (l.shortVideoMin !== null) expect(l.shortVideoMin).toBe(s.shortVideoMin);
-      if (l.screenTimeMin !== null) expect(l.screenTimeMin).toBe(s.screenTimeMin);
-      if (l.sleepHours !== null) expect(l.sleepHours).toBe(s.sleepHours);
+      if (l.shortVideoMin !== null) { expect(l.shortVideoMin).toBe(s.shortVideoMin); compared++; }
+      if (l.screenTimeMin !== null) { expect(l.screenTimeMin).toBe(s.screenTimeMin); compared++; }
+      if (l.sleepHours !== null) { expect(l.sleepHours).toBe(s.sleepHours); compared++; }
     }
+    expect(compared).toBeGreaterThan(100);
   });
 
   it('leaves practice almost no room to separate the reference and experiment windows', () => {
     fc.assert(
       fc.property(seedArb, (seed) => {
-        for (const v of Object.values(practiceContribution(generateDemo(today, DEMO_DAYS, { seed })))) {
+        const values = Object.values(practiceContribution(generateDemo(today, DEMO_DAYS, { seed })));
+        expect(values).toHaveLength(BATTERY_ORDER.length);
+        for (const v of values) {
+          // NaN (too few assessed days in a window) fails here instead of passing as 0.
+          expect(Number.isFinite(v)).toBe(true);
           expect(Math.abs(v)).toBeLessThan(0.1);
         }
       }),
@@ -371,23 +445,32 @@ describe('relationships', () => {
     ACTIVE_ANALYSIS_KEYS.forEach((a, i) =>
       ACTIVE_ANALYSIS_KEYS.slice(i + 1).forEach((b) => {
         const rows = d.logs.filter((l) => l[a] !== null && l[b] !== null);
+        expect(rows.length).toBeGreaterThanOrEqual(20);
         const rho = spearman(rows.map((l) => l[a]!), rows.map((l) => l[b]!));
-        if (rho !== null) out.push(Math.abs(rho));
+        expect(rho).not.toBeNull();
+        out.push(Math.abs(rho!));
       }),
     );
     return out;
   };
 
   it('has no perfect or near-perfect correlation between log fields', () => {
+    const allPairs = (ACTIVE_ANALYSIS_KEYS.length * (ACTIVE_ANALYSIS_KEYS.length - 1)) / 2;
     for (let seed = 1; seed <= 30; seed++) {
-      expect(Math.max(...pairs(generateDemo(today, DEMO_DAYS, { seed })))).toBeLessThan(0.9);
+      const rhos = pairs(generateDemo(today, DEMO_DAYS, { seed }));
+      expect(rhos).toHaveLength(allPairs);
+      expect(Math.max(...rhos)).toBeLessThan(0.9);
     }
+    expect(pairs(base)).toHaveLength(allPairs);
     expect(Math.max(...pairs(base))).toBeLessThan(0.9);
   });
 
   it('keeps energy and sleep hours distinct series', () => {
     const rows = base.logs.filter((l) => l.energy !== null && l.sleepHours !== null);
-    expect(Math.abs(spearman(rows.map((l) => l.energy!), rows.map((l) => l.sleepHours!))!)).toBeLessThan(0.8);
+    expect(rows.length).toBeGreaterThanOrEqual(20);
+    const rho = spearman(rows.map((l) => l.energy!), rows.map((l) => l.sleepHours!));
+    expect(rho).not.toBeNull();
+    expect(Math.abs(rho!)).toBeLessThan(0.8);
   });
 });
 
@@ -396,6 +479,8 @@ describe('demo isolation', () => {
     fc.assert(
       fc.property(seedArb, (seed) => {
         const d = generateDemo(today, DEMO_DAYS, { seed });
+        expect(d.sessions.length).toBeGreaterThan(0);
+        expect(d.logs.length).toBeGreaterThan(0);
         for (const s of d.sessions) {
           expect(s.isDemo).toBe(true);
           expect(s.id.startsWith('demo-')).toBe(true);

@@ -161,14 +161,76 @@ it('refuses records that are not flagged demo, before changing anything', async 
   expect(await exportAll()).toMatchObject({ sessions: [], lifestyleLogs: [], experiments: [] });
 });
 
-it('refuses a demo id that a personal record already uses, instead of replacing it', async () => {
+it('refuses a demo session id that a personal session already uses', async () => {
   const data = records();
   const clash = data.sessions[0]!;
   await sessionsRepo.save({ ...clash, isDemo: false });
-  await experimentsRepo.create({ ...data.experiments[0]!, id: 'personal-exp', isDemo: false });
   const personalBefore = await exportAll();
   await expect(replaceDemoData(data)).rejects.toBeInstanceOf(DemoIsolationError);
-  expect(demoCounts().sessions).toBe(0);
+  expect(demoCounts()).toEqual({ sessions: 0, logs: 0, experiments: 0, days: 0 });
   expect(await exportAll()).toEqual(personalBefore);
   expect(await sessionsRepo.get(clash.id)).toMatchObject({ id: clash.id, isDemo: false });
+});
+
+it('refuses a demo experiment id that a personal experiment already uses', async () => {
+  const data = records();
+  // Only the experiment id clashes: no session id is shared.
+  await experimentsRepo.create({ ...data.experiments[0]!, kind: 'more_reading', isDemo: false });
+  await experimentsRepo.setDay(DEMO_EXPERIMENT_ID, today, 'partly', now.toISOString());
+  const personalBefore = await exportAll();
+  await expect(replaceDemoData(data)).rejects.toBeInstanceOf(DemoIsolationError);
+  expect(demoCounts()).toEqual({ sessions: 0, logs: 0, experiments: 0, days: 0 });
+  expect(await exportAll()).toEqual(personalBefore);
+  expect(await experimentsRepo.get(DEMO_EXPERIMENT_ID, false)).toMatchObject({ kind: 'more_reading', isDemo: false });
+  expect(await experimentsRepo.days(DEMO_EXPERIMENT_ID, false)).toEqual([
+    { experimentId: DEMO_EXPERIMENT_ID, date: today, adherence: 'partly' },
+  ]);
+});
+
+describe('concurrent writes on the shared connection', () => {
+  /** A demo set whose last session fails a CHECK constraint after most writes have run. */
+  function failingDemo(): DemoRecords {
+    const data = records('2026-09-01');
+    const sessions = [...data.sessions];
+    sessions[sessions.length - 1] = { ...sessions[sessions.length - 1]!, status: 'not-a-status' as never };
+    return { ...data, sessions };
+  }
+
+  it('keeps a personal log edit made while a failing demo reseed is running', async () => {
+    const reseed = replaceDemoData(failingDemo());
+    // Issued while the reseed is in flight, without waiting for it.
+    const edit = lifestyleRepo.upsert({ localDate: today, updatedAtUtc: now.toISOString(), isDemo: false, sleepHours: 6.5 });
+    await expect(reseed).rejects.toThrow();
+    await edit;
+    expect(demoCounts()).toEqual({ sessions: 0, logs: 0, experiments: 0, days: 0 });
+    expect(await lifestyleRepo.get(today)).toMatchObject({ sleepHours: 6.5, isDemo: false });
+  });
+
+  it('does not let a personal session save join or collide with the demo transaction', async () => {
+    const personal = { ...generateDemo(today, 3).sessions[0]!, id: 'personal-concurrent', batteryId: 'p', isDemo: false };
+    const results = await Promise.allSettled([
+      replaceDemoData(failingDemo()),
+      sessionsRepo.save(personal),
+      experimentsRepo.setDay('none', today, 'yes', now.toISOString()).catch(() => 'fk'),
+    ]);
+    expect(results[0].status).toBe('rejected');
+    expect(results[1].status).toBe('fulfilled');
+    expect(await sessionsRepo.get('personal-concurrent')).toMatchObject({ isDemo: false });
+    expect(demoCounts().sessions).toBe(0);
+  });
+
+  it('runs a successful reseed and concurrent personal writes to completion in order', async () => {
+    const good = records();
+    await Promise.all([
+      replaceDemoData(good),
+      lifestyleRepo.upsert({ localDate: today, updatedAtUtc: now.toISOString(), isDemo: false, stress: 4 }),
+      sessionsRepo.deleteDemo(),
+      replaceDemoData(good),
+    ]);
+    // Queued in call order: the final reseed wins, the personal edit survives.
+    expect(demoCounts()).toEqual({
+      sessions: good.sessions.length, logs: good.logs.length, experiments: 1, days: good.experimentDays.length,
+    });
+    expect(await lifestyleRepo.get(today)).toMatchObject({ stress: 4, isDemo: false });
+  });
 });

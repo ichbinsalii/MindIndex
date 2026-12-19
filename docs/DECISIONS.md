@@ -326,3 +326,16 @@ scoring, thresholds, timing or schema change. The score-1.5.0 regression pin mov
 copy of the old generator (`tests/helpers/legacyDemoFixture.ts`), so that it still tests the same
 sessions.
 
+## D-045 Serialized writes on the shared SQLite connection; demo causes follow the clock (2026-12-19, GPT review of PR #10)
+
+expo-sqlite 58 `withTransactionAsync` sends BEGIN … COMMIT on the app's single connection. Any
+write issued meanwhile joins that transaction, and a second transaction fails with a nested BEGIN.
+`withExclusiveTransactionAsync` opens a second native connection. It throws on web, and that
+connection never receives the SQLCipher `PRAGMA key` or `foreign_keys` that `db.ts` applies, so it
+is not usable without device work on key handling. All writes now go through one FIFO queue
+(`writeQueue.ts`), on web and native alike. Reads stay unqueued. Revisit if the app moves to a
+connection pool or exclusive transactions with keyed connections. Separately, the demo morning
+battery now depends only on the previous evening's video and stress, plus that night's sleep;
+same-day behaviour reaches the tasks from the next morning. Only the time indices changed; no
+coefficient or seed changed.
+

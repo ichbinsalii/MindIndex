@@ -161,17 +161,18 @@ export function demoMetrics(input: MetricsInput) {
 }
 
 /** Task scale parameters of the demo model (generateDemo TASK_MODEL.sd). */
-const SD: Record<AssessmentId, number> = { reaction_time: 16, sustained_attention: 0.3, working_memory_nback: 0.38, symbol_match: 2.6 };
+export const DEMO_TASK_SD: Record<AssessmentId, number> = { reaction_time: 16, sustained_attention: 0.3, working_memory_nback: 0.38, symbol_match: 2.6 };
 
 /** Mean practice component on assessed experiment days minus assessed reference days, in task-SD units. */
 export function practiceContribution(data: DemoDataset): Record<AssessmentId, number> {
   const out = {} as Record<AssessmentId, number>;
   for (const id of BATTERY_ORDER) {
+    // Fewer than 5 assessed days in a window gives NaN, so a caller cannot mistake it for 0.
     const mean = (phase: string) => {
       const xs = data.simulation.filter((d) => d.assessed && d.phase === phase).map((d) => d.practice[id]);
-      return xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+      return xs.length < 5 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
     };
-    out[id] = Math.round(((mean('experiment') - mean('reference')) / SD[id]) * 1000) / 1000;
+    out[id] = Math.round(((mean('experiment') - mean('reference')) / DEMO_TASK_SD[id]) * 1000) / 1000;
   }
   return out;
 }

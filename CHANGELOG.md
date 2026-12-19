@@ -7,6 +7,9 @@
   log or only tasks, and the sample experiment includes days with partial or no adherence. Its
   outcome is whatever the simulation produced. Demo timestamps follow your time zone, and nothing
   is dated later than now. Turning the demo on replaces the old sample in one step.
+- Saving a log, a session or an experiment check-in no longer fails or gets undone when it
+  happens while the demo is rebuilt, a backup is restored or data is deleted. Saves now run one
+  after another.
 
 - In Trends → Compare, the day you are inspecting stays selected when you switch the daily log
   field or the task. With a screen reader, the arrow buttons read the date and both values.
