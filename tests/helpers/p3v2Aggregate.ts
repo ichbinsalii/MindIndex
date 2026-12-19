@@ -224,7 +224,8 @@ export function unitStats(cell: P3Cell, unit: UnitKey, domain: DomainId, recs: r
     biasHalfWidth,
     relBias,
     stdBias,
-    gap: target.observed - target.structural,
+    // Identification gap of the generator the unit is judged against (the clean one for contamination).
+    gap: (target.kind === 'clean' ? target.value : target.observed) - target.structural,
     empSe: m > 1 ? sd : null,
     meanSe: m ? ok.reduce((a, r) => a + r[3], 0) / m : null,
     rmse: m ? Math.sqrt(est.reduce((a, b) => a + (b - tau) ** 2, 0) / m) : null,
@@ -293,7 +294,8 @@ export function familyStats(cell: P3Cell, unit: UnitKey, reps: readonly Record<D
   const bh = one(benjaminiHochberg);
   const by = one(benjaminiYekutieli);
   const tier = tierOf(cell.scenario);
-  const verdict: Verdict = zero.size === 0 || tier === 'E' ? 'n/a' : bh.ci[0] > 0.1 ? 'fail' : bh.ci[1] <= 0.1 ? 'pass' : 'inconclusive';
+  // Refused tests count as p = 1, so the family measures are unconditional: assessable at R ≥ 100.
+  const verdict: Verdict = zero.size === 0 || tier === 'E' ? 'n/a' : upperVerdict(bh.ci, 0.1, reps.length);
   return { cell, unit, R: reps.length, nullDomains: zero.size, completeNull: zero.size === DOMAIN_IDS.length, bh: { ...bh, verdict }, by };
 }
 
@@ -321,12 +323,19 @@ export interface CellData {
  * Pooled conditional rejection and unconditional false alarm over Tier P analytic-zero units, and
  * pooled 95% coverage over Tier P units whose target is precise enough.
  */
-export function pooledTierP(cells: readonly CellData[], unit: UnitKey, min: number, targets: TargetFile, imprecise: ReadonlySet<string>) {
+export function pooledTierP(
+  cells: readonly CellData[],
+  unit: UnitKey,
+  min: number,
+  targets: TargetFile,
+  imprecise: ReadonlySet<string>,
+  applies: (cell: P3Cell) => boolean = () => true,
+) {
   const cond: { hits: number; tests: number }[] = [];
   const fa: { hits: number; tests: number }[] = [];
   const cov: { hits: number; tests: number }[] = [];
   for (const { cell, datasets } of cells) {
-    if (tierOf(cell.scenario) !== 'P') continue;
+    if (tierOf(cell.scenario) !== 'P' || !applies(cell)) continue;
     const tg = DOMAIN_IDS.map((k) => unitTarget(targets, cell, unit, k));
     for (const d of datasets) {
       const recs = d.tests[unit];

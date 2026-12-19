@@ -95,7 +95,7 @@ function aggregateStage(stage: 'smoke' | 'pilot') {
       }
     }
     const imprecise = new Set(units.filter((u) => u.targetImprecise).map((u) => `${cellKey(u.cell)}|${u.unit}|${u.domain}`));
-    const pooled = Object.fromEntries(allUnits.map((u) => [u, pooledTierP(cells, u, min, targets, imprecise)]));
+    const pooled = Object.fromEntries(allUnits.map((u) => [u, pooledTierP(cells, u, min, targets, imprecise, (c) => unitsOf(c).includes(u))]));
     perMin[min] = { units, families, pooled };
   }
 
@@ -153,7 +153,7 @@ function aggregateStage(stage: 'smoke' | 'pilot') {
     '| Cell | Unit | Domain | τ_S | τ_O / τ_C (SE) | gap | m/R | assessable [Wilson] | cond. rej .05 | uncond. FA .05 | power cond./uncond. | cov 95 | cov 90 | bias (± half-width) | rel. / std. bias | emp. SE | mean SE | RMSE | disagree | verdicts |';
   const sep = '|' + '---|'.repeat(20);
   const line = (s: UnitStats) =>
-    `| ${cellKey(s.cell)} | ${s.unit} | ${s.domain} | ${fmt(s.target.structural, 2)} | ${s.target.analyticZero ? '0 (analytic)' : `${fmt(s.target.value)} (${fmt(s.target.se, 4)})`}${s.target.kind === 'clean' ? ' τ_C' : ''} | ${fmt(s.gap)} | ${s.m}/${s.R} | ${fmt(s.assessable)} ${ci(s.assessableCi)} | ${fmt(s.condRej05)} | ${fmt(s.uncondFa05)} | ${fmt(s.condPower05)}/${fmt(s.uncondPower05)} | ${fmt(s.cov95)} | ${fmt(s.cov90)} | ${fmt(s.bias)} (±${fmt(s.biasHalfWidth)}) | ${fmt(s.relBias ?? s.stdBias)} | ${fmt(s.empSe)} | ${fmt(s.meanSe)} | ${fmt(s.rmse)} | ${fmt(s.disagreement)} | ${Object.entries(s.v).map(([k, v]) => `${k}:${v}`).join(' ') || '–'} |`;
+    `| ${cellKey(s.cell)} | ${s.unit} | ${s.domain} | ${fmt(s.target.structural, 2)} | ${s.target.analyticZero ? '0 (analytic)' : `${fmt(s.target.value)} (${fmt(s.target.se, 4)})`}${s.target.kind === 'clean' ? ' τ_C' : ''} | ${fmt(s.gap)}${s.target.kind === 'clean' ? ` (observed τ_O ${fmt(s.target.observed)})` : ''} | ${s.m}/${s.R} | ${fmt(s.assessable)} ${ci(s.assessableCi)} | ${fmt(s.condRej05)} | ${fmt(s.uncondFa05)} | ${fmt(s.condPower05)}/${fmt(s.uncondPower05)} | ${fmt(s.cov95)} | ${fmt(s.cov90)} | ${fmt(s.bias)} (±${fmt(s.biasHalfWidth)}) | ${fmt(s.relBias ?? s.stdBias)} | ${fmt(s.empSe)} | ${fmt(s.meanSe)} | ${fmt(s.rmse)} | ${fmt(s.disagreement)} | ${Object.entries(s.v).map(([k, v]) => `${k}:${v}`).join(' ') || '–'} |`;
   for (const tier of ['P', 'R', 'E'] as const) {
     md.push(`### Tier ${tier}, every unit`, '', header, sep);
     for (const s of st.units.filter((u) => tierOf(u.cell.scenario) === tier)) md.push(line(s));

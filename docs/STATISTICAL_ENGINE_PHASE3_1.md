@@ -570,6 +570,17 @@ or the grid. Each one fixes how a rule of this protocol is implemented.
    reported with its SE as a check of the analytic argument. It is never used as the target.
 9. **Runtime projection (§12 budget).** From the smoke run with four concurrent shards: about 19
    CPU-hours, or about 5 hours of wall-clock time on 4 cores. This is below the 12-hour limit.
+10. **Aggregation fixes from the smoke review (stage 4).** Three defects in the aggregation code were
+    fixed before the pilot. None affects how a dataset is generated or analysed.
+    - A family FDR verdict now needs R ≥ 100, like every other unconditional measure.
+    - The pooled Tier P measures of the comparison M1 unit cover only the cells where that unit is
+      reported (item 1).
+    - For contamination units, the identification gap is τ_C − τ_S. The τ_O of the contaminated
+      generator is shown beside it.
+11. **Targets committed** (`docs/validation/p3v2-targets.json`, seeds `p3v2target|…`, 570 group fits).
+    At the 438 analytic-zero units, the numerical targets agree with 0: the SD of z is 1.10, close to
+    the t₉ value of about 1.13 for 10 groups, with 5.9% of |z| above 1.96. The largest target SE is
+    0.003.
 
 ## References (verified in Crossref on 2026-12-19, except books without DOI)
 

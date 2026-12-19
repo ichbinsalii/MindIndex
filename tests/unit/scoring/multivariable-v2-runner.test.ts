@@ -199,4 +199,9 @@ describe('family measures', () => {
     expect(f.bh.found).toBe(1);
     expect(cellKey(f.cell)).toBe('P-effect|d120|phi0.3|none');
   });
+
+  it('needs at least 100 replications for an FDR verdict', () => {
+    const reps = Array.from({ length: 99 }, () => Object.fromEntries(DOMAIN_IDS.map((k) => [k, ok(0.001)])) as Record<DomainId, Rec>);
+    expect(familyStats(cellP, 'W:M1:model_complete', reps, 30).bh.verdict).toBe('insufficient data');
+  });
 });

@@ -49,9 +49,14 @@ bounded protocol-v2 development cycle.
   tests/unit/scoring/multivariable-v2-validation.test.ts -t aggregate`.
 - Report: the same command with `P3V2_AGGREGATE=smoke|pilot` and that stage's directory and commit.
 
+- Step 4:
+  - Smoke run (102 jobs, code 054f130), with checkpoints committed (d2fe4ce).
+  - Resume verified: re-launching ran nothing. Kill and resume verified on a targets shard.
+  - Projected pilot: about 19 CPU-hours, about 5 h wall-clock on 4 cores, under the 12 h rule.
+  - Targets (570 groups) in `docs/validation/p3v2-targets.json`.
+  - Three aggregation defects fixed. Protocol §13 items 1–11.
+
 **Remaining, in order** (update the SHA after each step)
-4. Smoke run (`p3v2smoke`, 2 replications per cell). Review checkpoints and integrity, project the
-   runtime, and check the 12-hour budget rule. Compute and commit the targets (`p3v2target`).
 5. Pilot (`p3v2dev`), detached and resumable. Then aggregate, write the report
    (`docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`), update D-050, KNOWN_ISSUES and PROGRESS, open
    the PR and pause for review.
