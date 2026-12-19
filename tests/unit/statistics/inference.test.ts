@@ -1,5 +1,27 @@
 import { describe, expect, it } from '@jest/globals';
-import { benjaminiHochberg, dPrime, invNormCdf, mannWhitney } from '@/core/statistics';
+import { benjaminiHochberg, benjaminiYekutieli, dPrime, invNormCdf, mannWhitney } from '@/core/statistics';
+
+describe('benjaminiYekutieli', () => {
+  it('scales BH by the harmonic sum c(m) and caps at 1', () => {
+    const p = [0.01, 0.04, 0.03, 0.005, 0.5];
+    const c = 1 + 1 / 2 + 1 / 3 + 1 / 4 + 1 / 5;
+    const bh = benjaminiHochberg(p);
+    const by = benjaminiYekutieli(p);
+    by.forEach((q, i) => expect(q).toBeCloseTo(Math.min(1, (bh[i] as number) * c), 12));
+    // Hand value for the smallest p: 0.005 · 5 / 1 · c(5).
+    expect(by[3]).toBeCloseTo(0.005 * 5 * c, 12);
+  });
+  it('is never smaller than BH, keeps order, and treats invalid p as 1', () => {
+    const p = [0.2, Number.NaN, 0.001, 1.5, 0.04];
+    const bh = benjaminiHochberg(p);
+    const by = benjaminiYekutieli(p);
+    by.forEach((q, i) => expect(q).toBeGreaterThanOrEqual(bh[i] as number));
+    expect(by[1]).toBe(1);
+    expect(by[3]).toBe(1);
+    expect(benjaminiYekutieli([])).toEqual([]);
+    expect(benjaminiYekutieli([0.03])).toEqual([0.03]);
+  });
+});
 
 describe('benjaminiHochberg', () => {
   it('matches hand-computed q-values in original order', () => {

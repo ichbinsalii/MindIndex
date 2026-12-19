@@ -1,5 +1,38 @@
 # PROGRESS
 
+## Statistical engine, Phase 1 (2026-12-19, branch improve/statistical-engine, PR open, waits for GPT review)
+
+The owner approved strengthening the exploratory statistics. Spec: `docs/STATISTICAL_ENGINE_SPEC.md`
+(maths, review of §9.2, Phase 1 spec, Phase 2/3 proposals, plan, references). Decision D-046.
+
+**Built (prototype, no screen uses it)**
+- `src/core/scoring-engine/temporal-associations.ts` pairs task performance on day d with
+  short-form video on d − 1, and with the mean over the prior 3 and prior 7 days.
+  - Alignment is by calendar day; a window counts only when every day in it is recorded.
+  - Rows after today are ignored.
+  - The 12 tests are a fixed family: BH q with untested members counted as p = 1, plus BY q.
+  - Typed insufficient states; calendar lag-1 autocorrelation diagnostics.
+- `benjaminiYekutieli` was added to `src/core/statistics` (additive).
+- Tests: `tests/unit/scoring/temporal-associations.test.ts` (18; fast-check with a fixed seed) and
+  BY tests. `tests/helpers/temporalSim.ts` is a reproducible AR(1) generator.
+- Opt-in calibration report: `TEMPORAL_SIM=1 npx jest tests/unit/scoring/temporal-sim-report.test.ts`.
+
+**Unchanged:** production associations (§9.2), scores, calibration, assessment timing, schema,
+demo coefficients, `SCORING_VERSION`.
+
+**Findings**
+- The independence t approximation holds the 5% level when days are independent.
+- With AR(1) φ = 0.5 it rejects a true null 10–13% of the time (previous day) and about 20% (7 days).
+  That holds for production §9.2 too, which uses the same p-values (KNOWN_ISSUES).
+- A 7-day window is rarely complete at realistic missingness: 0.75⁷ ≈ 13% at 25% missing days.
+- On the shipped demo seed: previous-day ρ is negative for all four domains, but nothing passes BH.
+  The 7-day window is untestable there (7 complete windows).
+
+**Next up**
+- GPT reviews the PR. Then decide on the 7-day completeness rule (§2.7) and review the Phase 2
+  methods and acceptance criteria (§3).
+- Phase 2 and Phase 3 stay unbuilt until then.
+
 ## Demo practice property test fixed (2026-12-19, PR #11). Demo consistency task closed.
 
 The CI run for the docs-only PR #11 failed on `generateDemo.test.ts` ("leaves practice almost no
