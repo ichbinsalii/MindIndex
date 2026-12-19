@@ -489,6 +489,5 @@ aggIt('aggregates shards', () => {
     md.push('', '### All cells', '', table(rows, methods));
   }
   writeFileSync(join(OUT, `${AGG}-report.md`), md.join('\n') + '\n');
-  // eslint-disable-next-line no-console
   console.log(`wrote ${join(OUT, `${AGG}-report.md`)} (${rows.length} rows)`);
 });

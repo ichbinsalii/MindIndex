@@ -67,13 +67,18 @@ export const DEVELOPMENT_CANDIDATES = Object.freeze({
   minPairsForInference: Object.freeze([20, 30, 45, 60]),
 });
 
-/** PROVISIONAL until the development run selects fixedB and blockConstant (spec §3.4). */
+/**
+ * Frozen after the development run (docs/STATISTICAL_INFERENCE_VALIDATION.md). The selection
+ * rules of spec §3.4 were applied mechanically: no candidate met every target, so fixedB and
+ * blockConstant are the fallbacks (smallest worst-case excess / shortfall) and
+ * minPairsForInference is the rule's default of 60. Changing any value is a new method version.
+ */
 export const INFERENCE_PARAMETERS: Readonly<InferenceParameters> = Object.freeze({
-  fixedB: 0.2,
+  fixedB: 0.5,
   nwConstant: 0.75,
-  blockConstant: 2,
+  blockConstant: 3,
   bootstrapReplicates: 499,
-  minPairsForInference: 20,
+  minPairsForInference: 60,
   minBlocks: 10,
   maxBootstrapFailureShare: 0.05,
   shiftMinDays: 7,
@@ -87,7 +92,9 @@ export type InsufficientReason =
   | 'degenerate_variance'
   | 'too_few_blocks'
   | 'unstable_resamples'
-  | 'too_few_shifts';
+  | 'too_few_shifts'
+  /** The caller asked to skip this method (InferenceOptions); not a statement about the data. */
+  | 'skipped';
 
 export interface Insufficient {
   status: 'insufficient_for_inference';
@@ -252,12 +259,13 @@ export function inferAssociation(
   const ess: InferenceResult['ess'] =
     nEff === null || pEss === null ? refuse('degenerate_variance') : { status: 'ok', p: pEss, nEff };
 
-  let bootstrap: InferenceResult['bootstrap'] = refuse('too_few_blocks');
-  let shift: InferenceResult['shift'] = refuse('too_few_shifts');
+  let bootstrap: InferenceResult['bootstrap'] = refuse('skipped');
+  let shift: InferenceResult['shift'] = refuse('skipped');
   if (!options.skipResampling) {
     // Primary: calendar moving-block bootstrap, percentile intervals.
     const blockDays = Math.max(1, Math.ceil(params.blockConstant * Math.pow(span, 0.25)));
     const blocks = Math.ceil(span / blockDays);
+    bootstrap = refuse('too_few_blocks');
     if (blocks >= params.minBlocks) {
       const seed = hashStringToSeed(
         `${INFERENCE_VERSION}|${t.map((d, i) => `${d}:${(x[i] as number).toFixed(6)}:${(y[i] as number).toFixed(6)}`).join(',')}`,
