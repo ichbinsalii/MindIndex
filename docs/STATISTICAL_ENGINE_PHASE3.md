@@ -109,8 +109,8 @@ flowchart LR
   S1 --> X
   S1 --> S2
   S1 --> Y
-  ST -. "order unknown" .- X
-  WO -. "order unknown" .- X
+  ST -.-|order unknown| X
+  WO -.-|order unknown| X
   ST --> Y
   WO --> Y
   X --> SC
@@ -120,7 +120,7 @@ flowchart LR
   PR --> Y
   PR -.-> X
   YP --> X
-  YP -. "persistence (AR errors)" .-> Y
+  YP -.->|persistence via AR errors| Y
   U --> X
   U --> Y
   U --> ST
