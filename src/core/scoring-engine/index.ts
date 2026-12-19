@@ -160,3 +160,37 @@ export type {
   MultivariableResult,
   SampleSummary,
 } from './multivariable-association';
+
+// Phase 3.1 prototype (protocol v2), not used by any screen (docs/STATISTICAL_ENGINE_PHASE3_1.md).
+export {
+  analyzeMultivariableV2,
+  asV1Sample,
+  buildSampleV2,
+  buildV2Samples,
+  commonCovariates,
+  consolidateDays,
+  exposureValidity,
+  fitModelW,
+  MULTIVARIABLE_V2_PARAMETERS,
+  MULTIVARIABLE_V2_PROTOCOL,
+  MULTIVARIABLE_V2_VERSION,
+} from './multivariable-association-v2';
+export type {
+  ConsolidatedDay,
+  DateConflict,
+  DiagnosticsV2,
+  EstimateV2,
+  InvalidExposure,
+  MultivariableV2Analysis,
+  MultivariableV2Parameters,
+  MultivariableV2Result,
+  SampleDefinition,
+  SampleSummaryV2,
+  SampleV2,
+  V2Assumption,
+  V2Limitation,
+  V2Reason as MultivariableV2Reason,
+  V2Samples,
+  W2Outcome,
+  WildFitterCache,
+} from './multivariable-association-v2';

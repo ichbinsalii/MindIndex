@@ -12,19 +12,22 @@ bounded protocol-v2 development cycle.
 **Done**
 - Board claim (e0dab40).
 - Protocol v2 (b734021).
+- Step 1 (0877c43): `src/core/statistics/calendar-wild.ts`: whitening and its inverse with gaps,
+  HC3, partial leverage, and the restricted and unrestricted wild bootstraps. 13 tests against the
+  numpy dense reference (`scripts/validation/calendar_wild_reference.py`).
+- Step 2 (this commit, SHA in `git log`): `src/core/scoring-engine/multivariable-association-v2.ts`
+  ('multivariable-0.2.0'), with:
+  - the M1-complete primary sample and the common-sample comparison block;
+  - the duplicate-date rule;
+  - D-041 entry validity;
+  - the leverage refusal;
+  - result contract v2.
+
+  22 tests in `tests/unit/scoring/multivariable-v2.test.ts`. `calendar-wild.ts` and the v2 engine
+  were added to the isolation allow-lists of the v1 and Phase 2.1 tests. `npm run check`: 1428
+  passed, 9 skipped (opt-in runners).
 
 **Remaining, in order** (update the SHA after each step)
-1. `src/core/statistics/calendar-wild.ts`: whitening and its inverse with gaps, HC3, partial
-   leverage, and the restricted and unrestricted wild bootstraps. Tests against dense references
-   (`tests/unit/statistics/calendar-wild.test.ts`).
-2. `src/core/scoring-engine/multivariable-association-v2.ts` ('multivariable-0.2.0'):
-   - M1-complete primary sample and the common-sample comparison block;
-   - duplicate-date rule;
-   - D-041 entry validity;
-   - leverage refusal;
-   - result contract v2.
-
-   Tests in `tests/unit/scoring/multivariable-v2.test.ts`.
 3. Generator version 2 in `tests/helpers/multivariableSim.ts`. Pin the v1 output hash first. Then
    add the new scenarios, the target calculator (`tests/helpers/p3v2Targets.ts`) and the resumable
    runner (`tests/unit/scoring/multivariable-v2-validation.test.ts`: checkpoint JSONL, manifest,
