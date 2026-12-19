@@ -534,9 +534,32 @@ M1 qualifies only if all of the following hold on the confirmation run:
 9. **Domain scores** are clamped at ±4 and rounded. The baseline scale differs between domains.
 10. **Generalisation.** Results are for one person. Nothing generalises to other people.
 
-## 12. Changes after the protocol commit
+## 12. Changes after the protocol commit (all made before any pilot run; no result seen)
 
-None yet.
+1. **Staged refusal evaluation (clarification of §6).** Checks run in stages: design, then fit and
+   φ, then influence, then bootstrap, then finiteness. The result lists every failing reason of
+   the first failing stage; later stages are not evaluated. The influence check runs before the
+   bootstrap, so a refused fit does not spend 499 refits. The reason table order is unchanged.
+2. **Field name.** The descriptive effective sample size is reported as `effectiveN`, because the
+   Phase 2 isolation guard matches the name `effectiveSampleSize`.
+3. **Observation from a unit test, rule unchanged.** A single extreme exposure, such as 720 minutes
+   (about 22 SD) paired with a floor score, has so much leverage that the fitted line passes
+   through it: DFBETAS was 0.70, below the refusal bound of 1. A moderately extreme one (120–360
+   minutes) gave DFBETAS 1.3–2.0 and is refused. R-influential (600 minutes) may therefore not be
+   caught by the rule. This was known before the pilot, and the threshold was not changed.
+4. **Cell count.** The R block in §10.8 lists 13 cells (9 at 120 days, 3 at 365, R-influential at
+   60), not the 12 written in the table: an arithmetic slip. The runner uses the 13 cells
+   described.
+5. **Runtime projection** (§10.8 fallback). It came from a plumbing smoke run on separate
+   `p3smoke|…` seeds (2 replications per cell), not from the first pilot shard, so that the
+   fallback could be decided before any pilot number exists.
+   - Median per dataset: 2.5 s at 60 days, 4.2 s at 120, 5.3 s at 90 and 12.5 s at 365.
+   - Projection: about 11 CPU-hours, or 2.8 hours on 4 cores. That is under 5 hours, so the
+     fallback is not used.
+   - The smoke numbers are not reported as results.
+6. **Benchmark detail.** The OLS benchmark centres the calendar trend, for numerical conditioning.
+   It uses the same days and columns as M1, has no refusal rule other than the minimum, and uses
+   t quantiles for its intervals.
 
 ## References (verified in Crossref on 2026-12-19, except books without DOI)
 

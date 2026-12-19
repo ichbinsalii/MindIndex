@@ -13,20 +13,31 @@ before any simulation. The AGENT_BOARD row is claimed.
   protocol (tiers P/R/E, verdicts, minimum-n selection, confirmation criteria, budget). All are in
   the Phase 3 document.
 
-**Remaining, in order** (do not repeat the steps above)
-1. Stage A, code:
+- Stage A code (dedf611 and earlier):
+  - `calendar-gls.ts`, `regression-diagnostics.ts`, `multivariable-association.ts`;
+  - unit tests (`calendar-gls`, `regression-diagnostics`, `multivariable-association`,
+    `multivariable-sim`).
+- Simulator `tests/helpers/multivariableSim.ts` and runner
+  `tests/unit/scoring/multivariable-validation.test.ts`, smoke-tested on `p3smoke` seeds.
+- §12 of the Phase 3 document lists the pre-pilot changes.
+
+**Remaining, in order** (do not repeat the steps above; steps 1–3 below are done)
+1. (done) Stage A, code:
    - `src/core/statistics/calendar-gls.ts`: fixed-φ GLS and leave-one-day-out.
    - `src/core/statistics/regression-diagnostics.ts`: VIF, κ, Jacobi eigenvalues.
    - `src/core/scoring-engine/multivariable-association.ts`: alignment, M0/M1/M2, C2 bootstrap,
      diagnostics, refusals, BH, result type, version 'multivariable-0.1.0'.
    - Exports in both index files.
-2. Stage A, tests: the list in the owner's request (§9 of the request), with an independent dense
+2. (done) Stage A, tests: the list in the owner's request (§9 of the request), with an independent dense
    GLS reference. Also extend the isolation guards.
-3. Simulator `tests/helpers/multivariableSim.ts` (protocol §10.2) and the opt-in sharded runner
+3. (done) Simulator `tests/helpers/multivariableSim.ts` (protocol §10.2) and the opt-in sharded runner
    `tests/unit/scoring/multivariable-validation.test.ts` (env `P3_STAGE=pilot`, `P3_SHARD`,
    `P3_OUT`, `P3_AGGREGATE`).
-4. Stage B pilot on `p3dev` seeds (grid §10.8; about 3 h on 4 cores), then the §10.6 rule for a
-   provisional minimum.
+4. Stage B pilot on `p3dev` seeds (grid §10.8; about 3 h on 4 cores). Run:
+   `for k in 0 1 2 3; do P3_STAGE=pilot P3_SHARD=$k/4 P3_OUT=$O npx jest tests/unit/scoring/multivariable-validation.test.ts & done; wait`.
+   Then aggregate with `P3_AGGREGATE=pilot P3_OUT=$O npx jest tests/unit/scoring/multivariable-validation.test.ts`.
+   The aggregate applies the §10.6 rule. If shard files were lost with the container, re-run the
+   pilot once on the same commit: same seeds, same results.
 5. Stage C:
    - `docs/STATISTICAL_INFERENCE_VALIDATION_3.md` with the results, runtime and proposed
      confirmation scope;
