@@ -1,51 +1,44 @@
 # PROGRESS
 
-## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; in progress)
+## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; paused at Stage C for independent review)
 
-This is the owner's Phase 3 request: an unwired multivariable longitudinal prototype. The
-specification and pre-registered protocol are in `docs/STATISTICAL_ENGINE_PHASE3.md`, committed
-before any simulation. The AGENT_BOARD row is claimed.
+This is the owner's Phase 3 request: an unwired multivariable longitudinal prototype.
+- **Specification and protocol:** `docs/STATISTICAL_ENGINE_PHASE3.md`, committed before any
+  simulation. §12 lists the changes made before the pilot.
+- **Pilot and Stage C report:** `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`.
+- **Decision:** D-049.
 
 **Done**
-- Repository review: PR #14 is open and not merged, so this branch stacks on
-  improve/statistical-inference-2-1.
-- Measurement-timing audit, causal diagram, M0/M1/M2, refusal rules, result type and the ADEMP
-  protocol (tiers P/R/E, verdicts, minimum-n selection, confirmation criteria, budget). All are in
-  the Phase 3 document.
+- Stage A code:
+  - `src/core/statistics/calendar-gls.ts` and `regression-diagnostics.ts`;
+  - `src/core/scoring-engine/multivariable-association.ts` ('multivariable-0.1.0');
+  - exports in both index files.
+- Stage A tests: `calendar-gls`, `regression-diagnostics`, `multivariable-association`,
+  `multivariable-sim`, and the isolation guard extended.
+- Simulator `tests/helpers/multivariableSim.ts` and the opt-in runner
+  `tests/unit/scoring/multivariable-validation.test.ts`.
+- Stage B pilot, run once on `p3dev` seeds at 3a5869e: 6,560 datasets, 11.4 CPU-hours.
+  - Rows are in `docs/validation/inference3-pilot-rows.json`.
+- **Result under the pre-registered rules: no minimum is selected.**
+  - S3 fails at every candidate: R-hetero, null rejection 0.164.
+  - Tier P has no failing verdict, and the pooled calibration passes.
+  - R-influential: a single entry error often escapes the DFBETAS rule. This is reported
+    descriptively, because the protocol gap means refusal-heavy cells cannot fail.
+- Stage C report, D-049, KNOWN_ISSUES and the stacked PR (base improve/statistical-inference-2-1).
 
-- Stage A code (dedf611 and earlier):
-  - `calendar-gls.ts`, `regression-diagnostics.ts`, `multivariable-association.ts`;
-  - unit tests (`calendar-gls`, `regression-diagnostics`, `multivariable-association`,
-    `multivariable-sim`).
-- Simulator `tests/helpers/multivariableSim.ts` and runner
-  `tests/unit/scoring/multivariable-validation.test.ts`, smoke-tested on `p3smoke` seeds.
-- §12 of the Phase 3 document lists the pre-pilot changes.
-
-**Remaining, in order** (do not repeat the steps above; steps 1–3 below are done)
-1. (done) Stage A, code:
-   - `src/core/statistics/calendar-gls.ts`: fixed-φ GLS and leave-one-day-out.
-   - `src/core/statistics/regression-diagnostics.ts`: VIF, κ, Jacobi eigenvalues.
-   - `src/core/scoring-engine/multivariable-association.ts`: alignment, M0/M1/M2, C2 bootstrap,
-     diagnostics, refusals, BH, result type, version 'multivariable-0.1.0'.
-   - Exports in both index files.
-2. (done) Stage A, tests: the list in the owner's request (§9 of the request), with an independent dense
-   GLS reference. Also extend the isolation guards.
-3. (done) Simulator `tests/helpers/multivariableSim.ts` (protocol §10.2) and the opt-in sharded runner
-   `tests/unit/scoring/multivariable-validation.test.ts` (env `P3_STAGE=pilot`, `P3_SHARD`,
-   `P3_OUT`, `P3_AGGREGATE`).
-4. Stage B pilot on `p3dev` seeds (grid §10.8; about 3 h on 4 cores). Run:
-   `for k in 0 1 2 3; do P3_STAGE=pilot P3_SHARD=$k/4 P3_OUT=$O npx jest tests/unit/scoring/multivariable-validation.test.ts & done; wait`.
-   Then aggregate with `P3_AGGREGATE=pilot P3_OUT=$O npx jest tests/unit/scoring/multivariable-validation.test.ts`.
-   The aggregate applies the §10.6 rule. If shard files were lost with the container, re-run the
-   pilot once on the same commit: same seeds, same results.
-5. Stage C:
-   - `docs/STATISTICAL_INFERENCE_VALIDATION_3.md` with the results, runtime and proposed
-     confirmation scope;
-   - D-049, KNOWN_ISSUES, PROGRESS, board release;
-   - `npm run check`, a stacked PR (base improve/statistical-inference-2-1), CI;
-   - a GPT message.
-   Then pause: no confirmation run without independent review and owner approval.
-
+**Next up**
+- Independent review of the Phase 3 PR and an owner decision (report §6):
+  - stop;
+  - protocol v2 (wild bootstrap, a leverage or plausibility refusal, the unconditional Tier R
+    rule) with a new pilot on fresh `p3v2dev|…` seeds;
+  - or accept the limits.
+- **Do not run confirmation** (`p3confirm|…`), and do not change M1 without that decision.
+- If v2 is approved:
+  - write the protocol v2 section first and commit it;
+  - implement it;
+  - pilot it (about 3 hours);
+  - only then consider confirmation (about 59 CPU-hours, about 15 hours on 4 cores, report §7).
+    The C-a to C-f generators still need writing.
 
 ## Statistical engine, Phase 2.1 (2026-12-19, branch improve/statistical-inference-2-1, PR open for independent review, not merged)
 

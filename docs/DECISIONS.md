@@ -407,3 +407,40 @@ screen, feature or service imports.
   - Activation, longer windows or any changed setting need an independent review and new seeds.
   - The circular shift test is not promoted and the double bootstrap stays deferred.
   - ESS remains a benchmark.
+
+## D-049 Phase 3: multivariable previous-day model, unwired; pilot selects no minimum (2026-12-19, owner-requested statistical-engine work)
+
+`src/core/scoring-engine/multivariable-association.ts` (`MULTIVARIABLE_VERSION`
+'multivariable-0.1.0') builds on Phase 2.1 C2. It uses the helpers
+`src/core/statistics/regression-diagnostics.ts` and `calendar-gls.ts`. It is a prototype that no
+screen, feature or service imports.
+- **Estimand.** The previous-day association between video and the next day's domain score, per 30
+  minutes, after measured covariates and calendar AR(1) errors. It is observational, not causal.
+- **Models.** M0 is unadjusted. M1 is primary: pre-exposure sleep plus weekend terms. M2 is a
+  sensitivity model that adds stress and work from the exposure day. Their ordering is unknown.
+  All three use the same complete-case days.
+- **Covariates.** The covariate roles come from a written causal diagram and a timing audit of the
+  log. These are excluded:
+  - same-day sleep, a possible mediator;
+  - total screen time, which contains the exposure.
+- **No new inputs or schema change.**
+- **Inference.** Exact Prais–Winsten GLS with calendar gaps and a restricted parametric bootstrap
+  (B = 499). BH runs across the four domains.
+- **Refusals.** Typed refusal reasons, run in stages: design, fit and φ, influence, bootstrap,
+  finiteness.
+- **Process.** The protocol (spec §10) was committed before any simulation (d391fd4). Changes made
+  before the pilot are listed in spec §12. The pilot ran once on `p3dev|…` seeds (3a5869e).
+- **Result.** No minimum is selected.
+  - **S3 fails at every candidate:** with exposure-dependent noise variance, null rejection is
+    0.164 [0.107, 0.242].
+  - **Tier P** has no failing verdict. The pooled null rejection (0.048) and the pooled 95%
+    coverage (0.946) pass.
+  - **A single planted entry error** escapes the DFBETAS rule in 22–48% of datasets, and the
+    accepted tests then reject a true null 81–97% of the time.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`.
+- **Consequences.**
+  - The confirmation run is not proposed without independent review and owner approval.
+  - Any fix (wild bootstrap, a leverage or plausibility refusal, the unconditional Tier R rule) is a
+    protocol v2 with new development seeds.
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.

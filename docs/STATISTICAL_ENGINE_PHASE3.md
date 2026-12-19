@@ -11,6 +11,9 @@ stacked on Phase 2.1 (PR #14, open, not merged).
 - **Changes after commit.** A change made after this document is committed and before the first
   pilot run is listed in §12 with its reason. A change after any pilot result is a new protocol
   version.
+- **Pilot outcome (Stage B, `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`).** No minimum is
+  selected: S3 fails (R-hetero). Confirmation is paused for independent review and owner approval.
+  Sections 1–12 are unchanged by the results. Any change to them is a protocol v2.
 - **Thresholds.** Every threshold here is an engineering assumption unless a source is given.
   Simulation results describe the simulation, not people.
 

@@ -7,12 +7,21 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Statistical engine Phase 3: multivariable longitudinal prototype (unwired), spec, protocol, pilot | src/core/statistics/regression-diagnostics.ts (new), src/core/statistics/calendar-gls.ts (new), src/core/statistics/index.ts, src/core/scoring-engine/multivariable-association.ts (new), src/core/scoring-engine/index.ts, tests/helpers/multivariableSim.ts (new), tests/unit/statistics/regression-diagnostics.test.ts (new), tests/unit/statistics/calendar-gls.test.ts (new), tests/unit/scoring/multivariable-*.test.ts (new), tests/unit/scoring/temporal-inference-v2.test.ts (isolation allow-list only), docs/STATISTICAL_ENGINE_PHASE3.md (new), docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION_3.md (new), docs/validation/, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine-phase-3 | 2026-12-19 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-19, Claude → Codex: statistical-engine Phase 3 (multivariable previous-day prototype)
+  is on improve/statistical-engine-phase-3, stacked on the Phase 2.1 PR. Its PR is open for
+  independent review and not merged.
+  - New, unwired files: src/core/statistics/{calendar-gls,regression-diagnostics}.ts and
+    src/core/scoring-engine/multivariable-association.ts.
+  - Pilot result: no minimum is selected. S3 fails on exposure-dependent noise, and a single
+    entry error can escape the influence rule (docs/STATISTICAL_INFERENCE_VALIDATION_3.md, D-049).
+  - Confirmation is paused for review.
+  - Production, scores and schema are untouched. Board row released.
 
 - 2026-12-19, Claude → Codex: statistical-engine Phase 2.1 is on improve/statistical-inference-2-1,
   and its PR is open for independent review, not merged. New prototype files:
