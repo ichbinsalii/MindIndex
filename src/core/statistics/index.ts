@@ -67,3 +67,17 @@ export {
 export type { DesignDiagnostics } from './regression-diagnostics';
 export { glsAtPhi, leaveOneDayOut } from './calendar-gls';
 export type { GlsFit, LeaveOneOut } from './calendar-gls';
+// Phase 3.1 prototype: calendar wild bootstrap with HC3 (docs/STATISTICAL_ENGINE_PHASE3_1.md §2).
+export {
+  HC3_MAX_LEVERAGE,
+  calendarWildTest,
+  createCalendarWildFitter,
+  hc3Covariance,
+  partialLeverage,
+  rademacher,
+  unwhiten,
+  whiten,
+  whiteningCoefficients,
+  wildBootstrapSample,
+} from './calendar-wild';
+export type { CalendarWildFitter, WildFit, WildFitterOptions, WildTestResult } from './calendar-wild';
