@@ -117,3 +117,15 @@ export type {
   Insufficient,
   InsufficientReason,
 } from './temporal-inference';
+
+// Phase 2.1 prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §3.6).
+export {
+  calendarAr1Test,
+  DEVELOPMENT_CANDIDATES_V2,
+  fixedBBootstrapTest,
+  fixedBIidBootstrap,
+  INFERENCE_V2_PARAMETERS,
+  INFERENCE_V2_VERSION,
+  V2_SELECTED,
+} from './temporal-inference-v2';
+export type { Ar1Result, V2Insufficient, V2Parameters, V2Reason, V2Result } from './temporal-inference-v2';

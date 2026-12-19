@@ -52,3 +52,6 @@ export {
   standardizedRanks,
 } from './dependent';
 export type { BlockBootstrapResult, HacSlope, ShiftTestResult } from './dependent';
+// Phase 2.1 prototype: regression with calendar AR(1) errors (docs/STATISTICAL_ENGINE_SPEC.md §3.6).
+export { createCalendarAr1Fitter, fitCalendarAr1Regression, normalGenerator, simulateCalendarAr1 } from './calendar-ar1';
+export type { Ar1Fit, Ar1Options } from './calendar-ar1';
