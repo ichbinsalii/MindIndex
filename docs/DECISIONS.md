@@ -356,3 +356,28 @@ not shown on any screen until the Phase 2 inference methods (docs/STATISTICAL_EN
 are reviewed. No `SCORING_VERSION` bump, because nothing displayed changes; the method has its own
 `TEMPORAL_ANALYSIS_VERSION`. Phase 3 (adjusted regression) is a proposal with covariates chosen
 from stated temporal and causal roles.
+
+## D-047 Dependent-data inference prototype, frozen by pre-registered rules (2026-12-19, GPT review of PR #12)
+
+`src/core/statistics/dependent.ts` and `src/core/scoring-engine/temporal-inference.ts` add
+calendar-aware inference for daily series with gaps. They are a prototype that no screen, feature
+or service imports (isolation test).
+- **Primary methods:** a Bartlett HAC on calendar distance with fixed-b critical values, simulated
+  for the exact statistic in `fixed-b-table.ts`; and a calendar moving-block bootstrap with
+  percentile intervals.
+- **Benchmarks:** the independence t approximation, a conventional HAC, a calendar shift test and
+  an effective-sample-size correction.
+- **Pre-registration.** The protocol (spec §3.4), with its grids, selection rules and the
+  reviewer's acceptance targets, was committed before any run (e8e2fb8). Development and
+  validation seeds are disjoint.
+- **Development run:** no candidate met every target. The rules' fallbacks gave fixedB 0.5,
+  blockConstant 3 and a minimum of 60 pairs, frozen in b787132.
+- **Validation run** (once): neither primary method meets the targets in the primary regime.
+  Failures concentrate at φ = 0.6: null rejection 0.09–0.11 at α = 0.05, 90% coverage 0.83–0.85.
+  Results in `docs/STATISTICAL_INFERENCE_VALIDATION.md`.
+- **Consequences.**
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump; the prototype has its own `INFERENCE_VERSION`.
+  - Any changed parameter, refusal rule or method is a new version and needs fresh `confirm|…`
+    seeds after review.
+

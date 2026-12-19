@@ -1,5 +1,54 @@
 # PROGRESS
 
+## Statistical engine, Phase 2 (2026-12-19, branch improve/statistical-inference, PR pending GPT review)
+
+Follows GPT's review of PR #12. Spec §3 (pre-registered protocol), decision D-047, results in
+`docs/STATISTICAL_INFERENCE_VALIDATION.md`.
+
+**Built (prototype, no screen uses it)**
+- `src/core/statistics/dependent.ts`:
+  - calendar Bartlett HAC;
+  - fixed-b p-values from a simulated table (`fixed-b-table.ts`; generator
+    `FIXED_B_GENERATE=1 npx jest tests/unit/statistics/fixed-b-generate.test.ts`, about 40 s);
+  - calendar moving-block bootstrap;
+  - shift test, calendar autocorrelation, effective sample size.
+- `src/core/scoring-engine/temporal-inference.ts`: `inferAssociation` runs every method. Each
+  returns a result or a typed `insufficient_for_inference` reason. `INFERENCE_PARAMETERS` is
+  frozen; `INFERENCE_VERSION` is 'inference-0.1.0'.
+- Tests:
+  - `tests/unit/statistics/dependent.test.ts` (24): hand-computed HAC, gaps, PSD, table monotone,
+    bootstrap determinism and gap keeping, shift test, ESS.
+  - `tests/unit/scoring/temporal-inference.test.ts` (11): refusals, intervals against p, seeds, a
+    small calibration check on `ci|` seeds, isolation.
+- Validation runner: `tests/unit/scoring/temporal-inference-validation.test.ts`, opt-in with
+  `INFERENCE_VALIDATION=dev|val`, sharded. The aggregate step applies the selection rules in code.
+
+**Process**
+1. Protocol committed before any run (e8e2fb8).
+2. Development run on `dev|` seeds: no candidate met every target. The fallbacks gave fixedB 0.5,
+   blockConstant 3 and minimum 60 pairs, frozen in b787132.
+3. Validation run, once, on `val|` seeds.
+
+**Result**
+- Neither primary method meets the reviewer's targets in the primary regime. 7 of 144 cells fail
+  for each method, mainly at φ = 0.6, with null rejection 0.09–0.11 and 90% coverage 0.83–0.85.
+- Fixed-b roughly halves the excess rejection of the independence approximation. The shift test
+  and the ESS correction have no failing cell, but they give no interval and have less power.
+- A minimum of 60 pairs refuses every 30- and 60-day history.
+- Production's same-day p-values reject a true null up to 19.5% of the time at φ = 0.6, for
+  series with at least 60 pairs.
+- One reporting correction was made after the run, in aggregation only (same-day coverage when
+  β > 0); it is documented in the results.
+
+**Unchanged:** production associations, scores, calibration, assessment timing, schema, demo,
+`SCORING_VERSION`.
+
+**Next up**
+- GPT review of the Phase 2 PR. Any new method version (finite-sample fixed-b tables at the
+  actual n, prewhitening, studentized bootstrap, shift test as a primary test) needs review first
+  and fresh `confirm|` seeds.
+- Phase 3 stays a proposal.
+
 ## Statistical engine, Phase 1 (2026-12-19, PR #12, merged into main as 97476de after GPT review fixes)
 
 **Review fixes (GPT review of ea1b29f)**
@@ -43,10 +92,8 @@ demo coefficients, `SCORING_VERSION`.
 - On the shipped demo seed: previous-day ρ is negative for all four domains, but nothing passes BH.
   The 7-day window is untestable there (7 complete windows).
 
-**Next up**
-- Phase 2 in a separate PR (improve/statistical-inference): calendar HAC and calendar block
-  bootstrap, with shift and ESS benchmarks, validated against the reviewer's targets. No
-  production activation.
+**Next up** (done: see Phase 2 above)
+- Phase 2 in a separate PR (improve/statistical-inference).
 
 ## Demo practice property test fixed (2026-12-19, PR #11). Demo consistency task closed.
 

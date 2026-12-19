@@ -204,10 +204,11 @@ function runSingle(cell: Cell, phase: Phase): Record<string, Acc> {
     record(m('shift'), g('shift'), truth);
     record(m('ess'), g('ess'), truth);
     if (s.window === 'prev_day') {
-      // Production check: same-day pairs. The generator has no same-day effect, so θ = 0 here.
+      // Production check: same-day pairs. Same-day θ is 0 only when β = 0 (with β > 0 and φ > 0,
+      // x_d tracks x_{d−1}), so coverage is recorded for null cells only.
       const sd = sameDayPairs(data);
       const rs = sd.x.length >= PHASE1_MIN ? inferAssociation(sd, undefined, { skipResampling: true }) : null;
-      const sameTruth = s.trend === 'none' ? 0 : null;
+      const sameTruth = s.trend === 'none' && s.beta === 0 ? 0 : null;
       record(m('sameDay|naive'), rs ? rs.naive : 'phase1_insufficient', sameTruth);
       record(m('sameDay|hacFixedB'), rs ? rs.hacFixedB : 'phase1_insufficient', sameTruth);
     }
@@ -307,7 +308,10 @@ interface Row {
   vCov90: Verdict;
 }
 
-function toRow(cell: Cell, method: string, a: Acc): Row {
+function toRow(cell: Cell, method: string, accumulated: Acc): Row {
+  // Correction for runs made before the same-day truth fix (validation run of b787132): drop
+  // same-day coverage in cells with β > 0, where the recorded truth (0) was not θ.
+  const a = method.startsWith('sameDay|') && cell.spec.beta > 0 ? { ...accumulated, covN: 0, cov90: 0, cov95: 0 } : accumulated;
   const rej05 = a.tested ? a.rej05 / a.tested : NaN;
   const rej10 = a.tested ? a.rej10 / a.tested : NaN;
   const cov90 = a.covN ? a.cov90 / a.covN : NaN;
@@ -399,8 +403,8 @@ function table(rows: Row[], methods: string[]): string {
 
 function summary(rows: Row[], methods: string[], filter: (r: Row) => boolean): string {
   const lines = [
-    '| Method | cells tested | pass | inconclusive | fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |',
-    '|---|---|---|---|---|---|---|---|---|',
+    '| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |',
+    '|---|---|---|---|---|---|---|---|',
   ];
   const median = (v: number[]) => {
     const s = v.filter(Number.isFinite).sort((a, b) => a - b);
@@ -414,7 +418,7 @@ function summary(rows: Row[], methods: string[], filter: (r: Row) => boolean): s
     const nulls = sel.filter((r) => r.spec.beta === 0).map((r) => r.rej05);
     const covs = sel.filter((r) => r.covN > 0).map((r) => r.cov95);
     lines.push(
-      `| ${method} | ${sel.length}/${all.length} | ${count('pass')} | ${count('inconclusive')} | ${count('fail')} | ${fmt(nulls.length ? Math.max(...nulls) : NaN)} | ${fmt(covs.length ? Math.min(...covs) : NaN)} | ${fmt(median(sel.filter((r) => r.spec.beta > 0).map((r) => r.rej05)))} | ${fmt(median(all.map((r) => 1 - r.tested / r.reps)))} |`,
+      `| ${method} | ${sel.length}/${all.length} | ${sel.filter((r) => [r.vRej05, r.vRej10, r.vCov95, r.vCov90].includes('fail')).length} | ${count('pass')} / ${count('inconclusive')} / ${count('fail')} | ${fmt(nulls.length ? Math.max(...nulls) : NaN)} | ${fmt(covs.length ? Math.min(...covs) : NaN)} | ${fmt(median(sel.filter((r) => r.spec.beta > 0).map((r) => r.rej05)))} | ${fmt(median(all.map((r) => 1 - r.tested / r.reps)))} |`,
     );
   }
   return lines.join('\n');

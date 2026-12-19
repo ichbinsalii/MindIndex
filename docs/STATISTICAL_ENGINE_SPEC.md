@@ -227,6 +227,11 @@ Demo coefficients were not changed.
 
 No screen uses any of it. The production association pipeline is unchanged.
 
+**Status (2026-12-19).** The protocol below was committed (e8e2fb8) before any run. The
+development run selected fixedB 0.5, blockConstant 3 and a minimum of 60 pairs by the fallback
+rules, frozen in b787132. The single validation run found that **neither primary method meets the
+targets in the primary regime** (§3.5).
+
 ### 3.1 Target estimand
 
 θ = Spearman's rank correlation between the calendar-detrended exposure summary X̄^W and the
@@ -306,6 +311,8 @@ Every method returns a typed refusal instead of a number when:
 - the bootstrap has fewer than 10 blocks (`too_few_blocks`) or more than 5% failed resamples
   (`unstable_resamples`);
 - the shift test has fewer than 19 usable shifts (`too_few_shifts`).
+
+`skipped` marks a method the caller chose not to run (fast checks); it says nothing about the data.
 
 Phase 1's `insufficient_pairs` (n < 14) applies first.
 
@@ -392,6 +399,26 @@ development seeds only, to check the plumbing; the runner refuses it for validat
 - A changed refusal rule or parameter after validation is a new method version. It needs a fresh
   seed set (`"confirm|…"`) before any claim.
 
+### 3.5 Results (summary; full output in `docs/STATISTICAL_INFERENCE_VALIDATION.md`)
+
+- **Primary regime.** Fixed-b HAC and block bootstrap each fail in 7 of 144 cells.
+  - Failures are mainly at φ = 0.6, and for the 3- and 7-day windows also at lower φ.
+  - Worst null rejection at α = 0.05 is 0.107 (HAC) and 0.105 (bootstrap); worst 95% coverage is
+    0.892 and 0.895.
+- **Benchmarks.**
+  - Conventional HAC fails in 23 cells, the independence approximation in 14.
+  - The shift test and the ESS correction fail in none, but give no interval and have less power.
+- **Refusals.** With a minimum of 60 pairs, 30- and 60-day histories are always refused, and the
+  bootstrap needs a span of about 91 days.
+- **Stress.** φ = 0.8, a nonlinear trend and informative missingness push the primary methods to
+  0.12–0.19.
+- **Production check.** Same-day independence p-values reach 0.195 at φ = 0.6 (series with at
+  least 60 pairs).
+- **Family cells.** With the independence approximation, FDR reaches 0.32 at φ = 0.6. With the
+  fixed-b HAC it is 0.12, and with the ESS correction 0.06.
+
+Nothing is wired. A next method version needs review and fresh `confirm|…` seeds.
+
 ## 4. Phase 3: adjusted associations (proposal, not built)
 
 ### 4.1 Model
@@ -465,7 +492,7 @@ and the screen must say so.
 | 1 | This specification | Done (this PR) |
 | 2 | Phase 1 module, BY adjustment, tests, opt-in calibration report | Done (this PR), not wired |
 | 3 | Independent review of §1–§4 (GPT, then a qualified statistician for Phase 2/3 acceptance criteria) | Pending |
-| 4 | Phase 2: candidates A–C behind one interface, simulation grid, decision per §3.2 | After review |
+| 4 | Phase 2: candidates A–C behind one interface, pre-registered simulation grid, development and validation runs (§3.4–§3.5) | Done (PR on improve/statistical-inference); targets not met; not wired |
 | 5 | Phase 3: QR solver, diagnostics, two pre-specified models | After Phase 2 |
 | 6 | UI wiring (non-causal copy via i18n), a `SCORING_VERSION` bump because displayed output would change, CHANGELOG | Separate owner approval |
 

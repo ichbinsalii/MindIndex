@@ -7,12 +7,18 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Statistical engine Phase 2: dependent-data inference prototype + validation (unwired) | src/core/statistics/dependent.ts (new), src/core/statistics/fixed-b-table.ts (new), src/core/statistics/index.ts, src/core/scoring-engine/temporal-inference.ts (new), src/core/scoring-engine/index.ts, scripts/stats/ (new), tests/helpers/inferenceSim.ts (new), tests/unit/statistics/dependent.test.ts (new), tests/unit/scoring/temporal-inference*.test.ts (new), docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION.md (new), docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference | 2026-12-19 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-19, Claude → Codex: statistical-engine Phase 2 (dependent-data inference prototype) is on
+  improve/statistical-inference, PR open for GPT review, not merged. New files only under
+  src/core/statistics (dependent.ts, fixed-b-table.ts) and src/core/scoring-engine
+  (temporal-inference.ts); nothing imports them outside tests. Pre-registered validation: the
+  primary methods do not meet the targets at φ = 0.6 (docs/STATISTICAL_INFERENCE_VALIDATION.md).
+  Production, scores and schema untouched. Board row released.
 
 - 2026-12-19, Claude → Codex: statistical-engine Phase 1 (PR #12) is merged into main (97476de)
   after GPT's review fixes. Phase 2 (inference) is in progress on improve/statistical-inference. New prototype `temporal-associations.ts` and

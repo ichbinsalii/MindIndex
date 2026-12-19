@@ -25,8 +25,85 @@ development seeds to check the plumbing. Its numbers were not used.
 - **Short series.** With a minimum of 60 pairs, 30- and 60-day series are never analysed: the
   previous-day window gives at most 59 pairs from 60 days. With c = 3 and at least 10 blocks, the
   bootstrap also needs a span of about 91 days or more.
-- **Freeze.** These values are frozen in `INFERENCE_PARAMETERS` (commit after this report). The
-  validation seeds are run once with them.
+- **Freeze.** These values were frozen in `INFERENCE_PARAMETERS` (b787132) before the validation
+  seeds were run once.
+
+## Summary of the final validation run
+
+Run once on validation seeds (`val|…`) at commit b787132, with the frozen parameters
+(fixedB 0.5, blockConstant 3, at least 60 pairs). 336 single-test cells × 400 datasets and
+8 family cells × 300 datasets. The full output follows this summary.
+
+**Verdict: neither primary method meets the acceptance targets in the primary regime.** Per the
+protocol a method meets the targets only if no cell in the regime fails.
+
+Primary regime (φ ≤ 0.6, no trend, missingness none or MCAR):
+
+| Method | Cells with any data / cells | Cells with a failing verdict | Worst null rejection at α = 0.05 | Worst 95% coverage |
+|---|---|---|---|---|
+| Fixed-b HAC (primary) | 55 / 144 | 7 | 0.107 | 0.892 |
+| Block bootstrap (primary) | 31 / 144 | 7 | 0.105 | 0.895 |
+| Conventional HAC (benchmark) | 55 / 144 | 23 | 0.182 | 0.815 |
+| Independence t, production's p-value (benchmark) | 55 / 144 | 14 | 0.282* | – |
+| Shift test (benchmark, no interval) | 55 / 144 | 0 | 0.083 | – |
+| Effective sample size (benchmark, no interval) | 55 / 144 | 0 | 0.072 | – |
+
+\* Excluding one cell where a single dataset was tested (see below); with it the maximum is 1.000.
+
+What the numbers show:
+- **Where the primary methods fail.** Failures concentrate at φ = 0.6, and for the 3- and 7-day
+  windows also at φ = 0.3 and at φ = 0 (the overlapping windows make the window means
+  dependent). The usual pattern is a null rejection of 0.09–0.11 at α = 0.05 and 90% coverage of
+  0.83–0.85. At φ ≤ 0.3 with the previous-day window, both primary methods mostly pass or are
+  inconclusive.
+- **Fixed-b corrects much of the problem.** The fixed-b HAC roughly halves the excess rejection of
+  the independence approximation and of the conventional HAC, at the cost of power (median power
+  at β = 0.3: 0.48 against 0.68).
+- **The benchmarks are better calibrated but cannot replace the primary methods.** The shift test
+  and the effective-sample-size correction have no failing cell in the primary regime. They give
+  no interval and have lower power (median 0.45 and 0.53). Under informative missingness the
+  effective-sample-size correction reaches 0.143.
+- **Refusals dominate.** With at least 60 pairs:
+  - every 30- and 60-day series is refused;
+  - at 90 days, the bootstrap is refused because of too few blocks;
+  - MCAR logging leaves the 3- and 7-day windows mostly untestable.
+  The median refusal rate across cells is 1.0. A well-calibrated "insufficient" is the expected
+  outcome for most realistic histories.
+- **Stress regimes.**
+  - φ = 0.8: the fixed-b HAC reaches 0.150 and the bootstrap 0.154.
+  - Nonlinear trend: 0.145 and 0.125, because linear detrending does not remove a curved trend.
+  - Informative missingness: up to 0.190, in cells with few tested datasets.
+  These regimes are reported only; they are not part of the pass criterion.
+- **Production check (same-day pairs, ≥ 60 pairs).** The independence approximation that
+  production uses rejects a true same-day null up to 19.5% of the time at φ = 0.6 (4 failing
+  cells). The fixed-b HAC on the same data reaches 11.5% (2 failing cells). The check covers only
+  same-day series with at least 60 pairs, because it uses the frozen minimum. Production itself
+  tests from 14 pairs; the Phase 1 calibration table (spec §2.6) covers that range.
+- **FDR (family cells, BH at q = 0.10).**
+  - At 60 days nothing is tested.
+  - At 120 days without missingness, the independence approximation gives an FDR of 0.149
+    (φ = 0.3) and 0.323 (φ = 0.6). The fixed-b HAC gives 0.072 and 0.118. The
+    effective-sample-size correction gives 0.056 for both.
+  - BH controls FDR only if the p-values are valid; these results show that directly.
+
+**Reporting notes.**
+- **Few-dataset cells.** A cell where only a handful of datasets reached the minimum gets an
+  unreliable verdict: across the grid, 14 cells have fewer than 30 for the fixed-b HAC, three of
+  them a single dataset. The binomial Monte Carlo SE is degenerate there. Verdicts are reported
+  as computed and not re-judged.
+- **Correction made after the run.** The runner recorded same-day coverage against θ = 0 in
+  every cell. That is right only when β = 0: with β > 0 and φ > 0, today's video tracks
+  yesterday's. The aggregate step drops same-day coverage for β > 0 cells, and the runner now
+  records it only for β = 0. Rejection rates and every method result are unchanged; nothing was
+  re-run.
+
+**Consequence.** The prototype stays unwired, and nothing here changes production. Possible
+next methods would be a new method version, to be checked on fresh `confirm|…` seeds after review:
+- finite-sample fixed-b tables at the actual n;
+- prewhitening or parametric (AR) corrections for persistence;
+- studentized or double bootstrap intervals;
+- the shift test as a primary test for previous-day windows.
+They are not built.
 
 ## Development run, full output (seeds `dev|…`)
 
@@ -575,3 +652,2378 @@ development seeds to check the plumbing. Its numbers were not used.
 | prev_day · 120d · φ 0.8 · mcar · β 0.3 | n20|bootstrap@1 | 300/300 | 0.463 (±0.029) | 0.573 | 0.463 | 0.837 | 0.770 | n/a/n/a/fail/fail | – |
 | prev_day · 120d · φ 0.8 · mcar · β 0.3 | n20|bootstrap@2 | 300/300 | 0.423 (±0.029) | 0.530 | 0.423 | 0.880 | 0.807 | n/a/n/a/fail/fail | – |
 | prev_day · 120d · φ 0.8 · mcar · β 0.3 | n20|bootstrap@3 | 300/300 | 0.413 (±0.028) | 0.540 | 0.413 | 0.887 | 0.827 | n/a/n/a/fail/fail | – |
+
+## Final validation run, full output
+
+### Primary regime (φ ≤ 0.6, no trend, missingness none or MCAR)
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 55/144 | 14 | 7 / 22 / 27 | 1.000 | – | 0.677 | 1.000 |
+| hacConventional | 55/144 | 23 | 12 / 95 / 59 | 0.182 | 0.815 | 0.677 | 1.000 |
+| hacFixedB | 55/144 | 7 | 28 / 124 / 14 | 0.107 | 0.892 | 0.482 | 1.000 |
+| bootstrap | 31/144 | 7 | 4 / 77 / 13 | 0.105 | 0.895 | 0.655 | 1.000 |
+| shift | 55/144 | 0 | 28 / 28 / 0 | 0.083 | – | 0.445 | 1.000 |
+| ess | 55/144 | 0 | 20 / 36 / 0 | 0.072 | – | 0.532 | 1.000 |
+| sameDay|naive | 30/48 | 4 | 4 / 18 / 8 | 0.195 | – | 0.120 | 0.323 |
+| sameDay|hacFixedB | 30/48 | 2 | 6 / 46 / 8 | 0.115 | 0.885 | 0.091 | 0.323 |
+
+#### prev_day
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 24/48 | 4 | 5 / 12 / 7 | 0.212 | – | 0.671 | 0.870 |
+| hacConventional | 24/48 | 7 | 6 / 47 / 19 | 0.145 | 0.837 | 0.676 | 0.870 |
+| hacFixedB | 24/48 | 2 | 21 / 45 / 6 | 0.107 | 0.892 | 0.501 | 0.870 |
+| bootstrap | 12/48 | 0 | 0 / 36 / 0 | 0.092 | 0.905 | 0.689 | 1.000 |
+| shift | 24/48 | 0 | 18 / 6 / 0 | 0.052 | – | 0.449 | 0.870 |
+| ess | 24/48 | 0 | 11 / 13 / 0 | 0.060 | – | 0.568 | 0.870 |
+| sameDay|naive | 30/48 | 4 | 4 / 18 / 8 | 0.195 | – | 0.120 | 0.323 |
+| sameDay|hacFixedB | 30/48 | 2 | 6 / 46 / 8 | 0.115 | 0.885 | 0.091 | 0.323 |
+
+#### prior_3_days
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 18/48 | 5 | 2 / 6 / 10 | 0.258 | – | 0.690 | 1.000 |
+| hacConventional | 18/48 | 8 | 2 / 34 / 18 | 0.182 | 0.818 | 0.682 | 1.000 |
+| hacFixedB | 18/48 | 1 | 3 / 49 / 2 | 0.100 | 0.900 | 0.472 | 1.000 |
+| bootstrap | 12/48 | 5 | 0 / 26 / 10 | 0.105 | 0.895 | 0.600 | 1.000 |
+| shift | 18/48 | 0 | 8 / 10 / 0 | 0.083 | – | 0.445 | 1.000 |
+| ess | 18/48 | 0 | 3 / 15 / 0 | 0.072 | – | 0.448 | 1.000 |
+| sameDay|naive | 0/0 | 0 | 0 / 0 / 0 | – | – | – | – |
+| sameDay|hacFixedB | 0/0 | 0 | 0 / 0 / 0 | – | – | – | – |
+
+#### prior_7_days
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 13/48 | 5 | 0 / 4 / 10 | 1.000 | – | 0.679 | 1.000 |
+| hacConventional | 13/48 | 8 | 4 / 14 / 22 | 0.180 | 0.815 | 0.607 | 1.000 |
+| hacFixedB | 13/48 | 4 | 4 / 30 / 6 | 0.098 | 0.900 | 0.431 | 1.000 |
+| bootstrap | 7/48 | 2 | 4 / 15 / 3 | 0.092 | 0.902 | 0.645 | 1.000 |
+| shift | 13/48 | 0 | 2 / 12 / 0 | 0.077 | – | 0.439 | 1.000 |
+| ess | 13/48 | 0 | 6 / 8 / 0 | 0.052 | – | 0.434 | 1.000 |
+| sameDay|naive | 0/0 | 0 | 0 / 0 / 0 | – | – | – | – |
+| sameDay|hacFixedB | 0/0 | 0 | 0 / 0 / 0 | – | – | – | – |
+
+### Stress: φ = 0.8
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 26/72 | 12 | 4 / 0 / 24 | 0.462 | – | 0.621 | 1.000 |
+| hacConventional | 26/72 | 23 | 8 / 5 / 67 | 0.308 | 0.692 | 0.502 | 1.000 |
+| hacFixedB | 26/72 | 15 | 8 / 32 / 40 | 0.150 | 0.850 | 0.306 | 1.000 |
+| bootstrap | 14/72 | 8 | 0 / 22 / 20 | 0.154 | 0.846 | 0.405 | 1.000 |
+| shift | 26/72 | 1 | 10 / 17 / 1 | 0.095 | – | 0.218 | 1.000 |
+| ess | 26/72 | 0 | 12 / 16 / 0 | 0.068 | – | 0.217 | 1.000 |
+| sameDay|naive | 14/24 | 7 | 0 / 0 / 14 | 0.338 | – | 0.475 | 0.680 |
+| sameDay|hacFixedB | 14/24 | 4 | 0 / 14 / 14 | 0.130 | 0.870 | 0.230 | 0.680 |
+
+### Stress: informative missingness (φ ≤ 0.6)
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 18/72 | 2 | 0 / 14 / 4 | 0.190 | – | 0.617 | 1.000 |
+| hacConventional | 18/72 | 3 | 1 / 43 / 10 | 0.190 | 0.810 | 0.642 | 1.000 |
+| hacFixedB | 18/72 | 0 | 12 / 42 / 0 | 0.190 | 0.810 | 0.449 | 1.000 |
+| bootstrap | 12/72 | 0 | 6 / 30 / 0 | 0.143 | 0.857 | 0.595 | 1.000 |
+| shift | 18/72 | 0 | 13 / 5 / 0 | 0.082 | – | 0.346 | 1.000 |
+| ess | 18/72 | 0 | 7 / 11 / 0 | 0.143 | – | 0.500 | 1.000 |
+| sameDay|naive | 12/24 | 2 | 3 / 6 / 3 | 0.167 | – | 0.105 | 0.881 |
+| sameDay|hacFixedB | 12/24 | 0 | 3 / 21 / 0 | 0.088 | 0.912 | 0.086 | 0.881 |
+
+### Stress: nonlinear trend (β = 0)
+
+| Method | cells tested / cells | cells with a fail | verdicts pass / inconcl. / fail | worst null rej .05 | worst cov 95 | median power .05 (β 0.3) | median refusal |
+|---|---|---|---|---|---|---|---|
+| naive | 24/48 | 16 | 1 / 15 / 32 | 0.422 | – | – | 0.500 |
+| hacConventional | 24/48 | 19 | 0 / 15 / 33 | 0.255 | – | – | 0.500 |
+| hacFixedB | 24/48 | 7 | 0 / 35 / 13 | 0.145 | – | – | 0.500 |
+| bootstrap | 12/48 | 7 | 0 / 11 / 13 | 0.125 | – | – | 1.000 |
+| shift | 24/48 | 0 | 6 / 42 / 0 | 0.083 | – | – | 0.500 |
+| ess | 24/48 | 0 | 9 / 39 / 0 | 0.070 | – | – | 0.500 |
+| sameDay|naive | 12/16 | 6 | 3 / 9 / 12 | 0.407 | – | – | 0.000 |
+| sameDay|hacFixedB | 12/16 | 3 | 1 / 17 / 6 | 0.142 | – | – | 0.000 |
+
+### Family cells (12 tests, BH q < 0.10)
+
+| Cell | Method | reps | FDR (±SE) | FWER | share of true associations found |
+|---|---|---|---|---|---|
+| 60d · φ 0.3 · none | naive | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · none | hacConventional | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · none | hacFixedB | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · none | ess | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · mcar | naive | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · mcar | hacConventional | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · mcar | hacFixedB | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.3 · mcar | ess | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · none | naive | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · none | hacConventional | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · none | hacFixedB | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · none | ess | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · mcar | naive | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · mcar | hacConventional | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · mcar | hacFixedB | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 60d · φ 0.6 · mcar | ess | 300 | 0.000 (±0.000) | 0.000 | 0.000 |
+| 120d · φ 0.3 · none | naive | 300 | 0.149 (±0.021) | 0.290 | 0.581 |
+| 120d · φ 0.3 · none | hacConventional | 300 | 0.137 (±0.020) | 0.263 | 0.566 |
+| 120d · φ 0.3 · none | hacFixedB | 300 | 0.072 (±0.015) | 0.150 | 0.339 |
+| 120d · φ 0.3 · none | ess | 300 | 0.056 (±0.013) | 0.113 | 0.430 |
+| 120d · φ 0.3 · mcar | naive | 300 | 0.031 (±0.010) | 0.053 | 0.230 |
+| 120d · φ 0.3 · mcar | hacConventional | 300 | 0.063 (±0.014) | 0.100 | 0.253 |
+| 120d · φ 0.3 · mcar | hacFixedB | 300 | 0.017 (±0.008) | 0.027 | 0.128 |
+| 120d · φ 0.3 · mcar | ess | 300 | 0.017 (±0.007) | 0.027 | 0.193 |
+| 120d · φ 0.6 · none | naive | 300 | 0.323 (±0.027) | 0.580 | 0.689 |
+| 120d · φ 0.6 · none | hacConventional | 300 | 0.210 (±0.024) | 0.387 | 0.576 |
+| 120d · φ 0.6 · none | hacFixedB | 300 | 0.118 (±0.019) | 0.217 | 0.328 |
+| 120d · φ 0.6 · none | ess | 300 | 0.056 (±0.013) | 0.107 | 0.372 |
+| 120d · φ 0.6 · mcar | naive | 300 | 0.127 (±0.019) | 0.183 | 0.244 |
+| 120d · φ 0.6 · mcar | hacConventional | 300 | 0.114 (±0.018) | 0.163 | 0.236 |
+| 120d · φ 0.6 · mcar | hacFixedB | 300 | 0.063 (±0.014) | 0.083 | 0.110 |
+| 120d · φ 0.6 · mcar | ess | 300 | 0.022 (±0.009) | 0.030 | 0.124 |
+
+### All cells
+
+| Cell | Method | tested/reps | rej .05 (±SE) | rej .10 | uncond. .05 | cov 95 | cov 90 | verdicts .05/.10/95/90 | refusals |
+|---|---|---|---|---|---|---|---|---|---|
+| prev_day · 30d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 393, phase1_insufficient 7 |
+| prev_day · 30d · φ 0 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 393, phase1_insufficient 7 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 398, phase1_insufficient 2 |
+| prev_day · 30d · φ 0 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 398, phase1_insufficient 2 |
+| prev_day · 30d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0 · none · β 0 · trend | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 396, phase1_insufficient 4 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prev_day · 30d · φ 0.3 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.3 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prev_day · 30d · φ 0.3 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0.3 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.3 · none · β 0 · trend | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0.6 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 395, phase1_insufficient 5 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prev_day · 30d · φ 0.6 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.6 · none · β 0 · trend | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 394, phase1_insufficient 6 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 397, phase1_insufficient 3 |
+| prev_day · 30d · φ 0.8 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 397, phase1_insufficient 3 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 385, phase1_insufficient 15 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.8 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 365, phase1_insufficient 35 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 378, phase1_insufficient 22 |
+| prev_day · 30d · φ 0.8 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 378, phase1_insufficient 22 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 35, too_few_pairs 365 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 24, too_few_pairs 376 |
+| prev_day · 30d · φ 0.8 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 24, too_few_pairs 376 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 30d · φ 0.8 · none · β 0 · trend | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 | sameDay|naive | 400/400 | 0.048 (±0.011) | 0.117 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.063 (±0.012) | 0.107 | 0.063 | 0.938 | 0.892 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 60d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0.3 | sameDay|naive | 400/400 | 0.058 (±0.012) | 0.087 | 0.058 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.060 (±0.012) | 0.102 | 0.060 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0 · none · β 0 · trend | sameDay|naive | 400/400 | 0.048 (±0.011) | 0.087 | 0.048 | – | – | inconclusive/pass/n/a/n/a | – |
+| prev_day · 60d · φ 0 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.055 (±0.011) | 0.110 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 | sameDay|naive | 400/400 | 0.068 (±0.013) | 0.125 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0.3 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.055 (±0.011) | 0.102 | 0.055 | 0.945 | 0.897 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | sameDay|naive | 400/400 | 0.095 (±0.015) | 0.163 | 0.095 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.3 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.090 (±0.014) | 0.145 | 0.090 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | sameDay|naive | 400/400 | 0.072 (±0.013) | 0.135 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0.3 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.075 (±0.013) | 0.120 | 0.075 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 | sameDay|naive | 400/400 | 0.190 (±0.020) | 0.278 | 0.190 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 60d · φ 0.6 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.115 (±0.016) | 0.185 | 0.115 | 0.885 | 0.815 | fail/fail/fail/fail | – |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | sameDay|naive | 400/400 | 0.313 (±0.023) | 0.398 | 0.313 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.6 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.190 (±0.020) | 0.290 | 0.190 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | sameDay|naive | 400/400 | 0.125 (±0.017) | 0.225 | 0.125 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 60d · φ 0.6 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.060 (±0.012) | 0.140 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 60d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 | sameDay|naive | 400/400 | 0.297 (±0.023) | 0.395 | 0.297 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 60d · φ 0.8 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.120 (±0.016) | 0.195 | 0.120 | 0.880 | 0.805 | fail/fail/fail/fail | – |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | sameDay|naive | 400/400 | 0.475 (±0.025) | 0.542 | 0.475 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.8 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.230 (±0.021) | 0.310 | 0.230 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · mcar · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | sameDay|naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · informative · β 0.3 | sameDay|hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | sameDay|naive | 400/400 | 0.282 (±0.023) | 0.372 | 0.282 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 60d · φ 0.8 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.142 (±0.017) | 0.217 | 0.142 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 | naive | 400/400 | 0.050 (±0.011) | 0.092 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.060 (±0.012) | 0.113 | 0.060 | 0.940 | 0.887 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.050 (±0.011) | 0.092 | 0.050 | 0.950 | 0.907 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0 · none · β 0 | shift | 400/400 | 0.028 (±0.008) | 0.090 | 0.028 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 | ess | 400/400 | 0.045 (±0.010) | 0.085 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 | sameDay|naive | 400/400 | 0.065 (±0.012) | 0.098 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.052 (±0.011) | 0.115 | 0.052 | 0.948 | 0.885 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | naive | 400/400 | 0.755 (±0.022) | 0.840 | 0.755 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.795 (±0.020) | 0.863 | 0.795 | 0.940 | 0.860 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.620 (±0.024) | 0.757 | 0.620 | 0.965 | 0.905 | n/a/n/a/pass/inconclusive | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0 · none · β 0.3 | shift | 400/400 | 0.705 (±0.023) | 0.825 | 0.705 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | ess | 400/400 | 0.738 (±0.022) | 0.828 | 0.738 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | sameDay|naive | 400/400 | 0.077 (±0.013) | 0.130 | 0.077 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.052 (±0.011) | 0.115 | 0.052 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0 · mcar · β 0 | naive | 120/400 | 0.025 (±0.014) | 0.067 | 0.007 | – | – | pass/pass/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | hacConventional | 120/400 | 0.033 (±0.016) | 0.075 | 0.010 | 0.967 | 0.925 | inconclusive/inconclusive/pass/inconclusive | too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | hacFixedB | 120/400 | 0.017 (±0.012) | 0.058 | 0.005 | 0.983 | 0.942 | pass/pass/pass/pass | too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 120, too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | shift | 120/400 | 0.000 (±0.000) | 0.017 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | ess | 120/400 | 0.017 (±0.012) | 0.058 | 0.005 | – | – | pass/pass/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0 · mcar · β 0 | sameDay|naive | 131/400 | 0.023 (±0.013) | 0.069 | 0.007 | – | – | pass/pass/n/a/n/a | too_few_pairs 269 |
+| prev_day · 90d · φ 0 · mcar · β 0 | sameDay|hacFixedB | 131/400 | 0.053 (±0.020) | 0.069 | 0.018 | 0.947 | 0.931 | inconclusive/pass/inconclusive/pass | too_few_pairs 269 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | naive | 129/400 | 0.605 (±0.043) | 0.729 | 0.195 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | hacConventional | 129/400 | 0.659 (±0.042) | 0.736 | 0.212 | 0.946 | 0.907 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 271 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | hacFixedB | 129/400 | 0.395 (±0.043) | 0.597 | 0.128 | 0.938 | 0.899 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 271 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271, too_few_blocks 129 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | shift | 129/400 | 0.326 (±0.041) | 0.535 | 0.105 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | ess | 129/400 | 0.550 (±0.044) | 0.659 | 0.177 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | sameDay|naive | 138/400 | 0.116 (±0.027) | 0.145 | 0.040 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 262 |
+| prev_day · 90d · φ 0 · mcar · β 0.3 | sameDay|hacFixedB | 138/400 | 0.080 (±0.023) | 0.130 | 0.028 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 262 |
+| prev_day · 90d · φ 0 · informative · β 0 | naive | 91/400 | 0.055 (±0.024) | 0.121 | 0.013 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | hacConventional | 91/400 | 0.099 (±0.031) | 0.143 | 0.022 | 0.901 | 0.857 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | hacFixedB | 91/400 | 0.088 (±0.030) | 0.132 | 0.020 | 0.912 | 0.868 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 91, too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | shift | 91/400 | 0.011 (±0.011) | 0.066 | 0.003 | – | – | pass/pass/n/a/n/a | too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | ess | 91/400 | 0.044 (±0.021) | 0.110 | 0.010 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 309 |
+| prev_day · 90d · φ 0 · informative · β 0 | sameDay|naive | 113/400 | 0.027 (±0.015) | 0.053 | 0.007 | – | – | pass/pass/n/a/n/a | too_few_pairs 287 |
+| prev_day · 90d · φ 0 · informative · β 0 | sameDay|hacFixedB | 113/400 | 0.044 (±0.019) | 0.088 | 0.013 | 0.956 | 0.912 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 287 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | naive | 89/400 | 0.618 (±0.052) | 0.719 | 0.138 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | hacConventional | 89/400 | 0.652 (±0.051) | 0.764 | 0.145 | 0.944 | 0.899 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | hacFixedB | 89/400 | 0.517 (±0.053) | 0.652 | 0.115 | 0.955 | 0.876 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311, too_few_blocks 89 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | shift | 89/400 | 0.404 (±0.052) | 0.551 | 0.090 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | ess | 89/400 | 0.551 (±0.053) | 0.697 | 0.122 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | sameDay|naive | 95/400 | 0.053 (±0.023) | 0.105 | 0.013 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 305 |
+| prev_day · 90d · φ 0 · informative · β 0.3 | sameDay|hacFixedB | 95/400 | 0.032 (±0.018) | 0.074 | 0.007 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 305 |
+| prev_day · 90d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.058 (±0.012) | 0.110 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.075 (±0.013) | 0.125 | 0.075 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.063 (±0.012) | 0.100 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.045 (±0.010) | 0.092 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.050 (±0.011) | 0.092 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | sameDay|naive | 400/400 | 0.045 (±0.010) | 0.095 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.063 (±0.012) | 0.095 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | naive | 400/400 | 0.060 (±0.012) | 0.100 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.070 (±0.013) | 0.115 | 0.070 | 0.930 | 0.885 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.033 (±0.009) | 0.083 | 0.033 | 0.968 | 0.917 | pass/pass/pass/pass | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.3 · none · β 0 | shift | 400/400 | 0.030 (±0.009) | 0.075 | 0.030 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | ess | 400/400 | 0.035 (±0.009) | 0.077 | 0.035 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | sameDay|naive | 400/400 | 0.090 (±0.014) | 0.120 | 0.090 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.068 (±0.013) | 0.120 | 0.068 | 0.932 | 0.880 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.738 (±0.022) | 0.833 | 0.738 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.757 (±0.021) | 0.833 | 0.757 | 0.930 | 0.877 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.532 (±0.025) | 0.688 | 0.532 | 0.932 | 0.885 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.595 (±0.025) | 0.772 | 0.595 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.647 (±0.024) | 0.797 | 0.647 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | sameDay|naive | 400/400 | 0.122 (±0.016) | 0.210 | 0.122 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.092 (±0.014) | 0.163 | 0.092 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | naive | 124/400 | 0.065 (±0.022) | 0.121 | 0.020 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | hacConventional | 124/400 | 0.056 (±0.021) | 0.129 | 0.018 | 0.944 | 0.871 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | hacFixedB | 124/400 | 0.024 (±0.014) | 0.081 | 0.007 | 0.976 | 0.919 | pass/inconclusive/pass/inconclusive | too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 124, too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | shift | 124/400 | 0.008 (±0.008) | 0.032 | 0.003 | – | – | pass/pass/n/a/n/a | too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | ess | 124/400 | 0.024 (±0.014) | 0.065 | 0.007 | – | – | pass/pass/n/a/n/a | too_few_pairs 276 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | sameDay|naive | 141/400 | 0.035 (±0.016) | 0.092 | 0.013 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 259 |
+| prev_day · 90d · φ 0.3 · mcar · β 0 | sameDay|hacFixedB | 141/400 | 0.050 (±0.018) | 0.113 | 0.018 | 0.950 | 0.887 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 259 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | naive | 123/400 | 0.520 (±0.045) | 0.691 | 0.160 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | hacConventional | 123/400 | 0.561 (±0.045) | 0.715 | 0.172 | 0.935 | 0.902 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | hacFixedB | 123/400 | 0.366 (±0.043) | 0.528 | 0.113 | 0.959 | 0.919 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 123, too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | shift | 123/400 | 0.252 (±0.039) | 0.439 | 0.077 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | ess | 123/400 | 0.431 (±0.045) | 0.602 | 0.133 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 277 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | sameDay|naive | 143/400 | 0.091 (±0.024) | 0.196 | 0.033 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 257 |
+| prev_day · 90d · φ 0.3 · mcar · β 0.3 | sameDay|hacFixedB | 143/400 | 0.091 (±0.024) | 0.147 | 0.033 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 257 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | naive | 89/400 | 0.124 (±0.035) | 0.135 | 0.028 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | hacConventional | 89/400 | 0.101 (±0.032) | 0.157 | 0.022 | 0.899 | 0.843 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | hacFixedB | 89/400 | 0.045 (±0.022) | 0.112 | 0.010 | 0.955 | 0.888 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311, too_few_blocks 89 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | shift | 89/400 | 0.022 (±0.016) | 0.034 | 0.005 | – | – | pass/pass/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | ess | 89/400 | 0.045 (±0.022) | 0.079 | 0.010 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | sameDay|naive | 96/400 | 0.052 (±0.023) | 0.135 | 0.013 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 304 |
+| prev_day · 90d · φ 0.3 · informative · β 0 | sameDay|hacFixedB | 96/400 | 0.052 (±0.023) | 0.063 | 0.013 | 0.948 | 0.938 | inconclusive/pass/inconclusive/pass | too_few_pairs 304 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | naive | 84/400 | 0.548 (±0.054) | 0.655 | 0.115 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 316 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | hacConventional | 84/400 | 0.595 (±0.054) | 0.714 | 0.125 | 0.893 | 0.821 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 316 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | hacFixedB | 84/400 | 0.393 (±0.053) | 0.536 | 0.083 | 0.952 | 0.929 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 316 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 316, too_few_blocks 84 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | shift | 84/400 | 0.262 (±0.048) | 0.440 | 0.055 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 316 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | ess | 84/400 | 0.500 (±0.055) | 0.643 | 0.105 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 316 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | sameDay|naive | 101/400 | 0.099 (±0.030) | 0.158 | 0.025 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 299 |
+| prev_day · 90d · φ 0.3 · informative · β 0.3 | sameDay|hacFixedB | 101/400 | 0.069 (±0.025) | 0.158 | 0.018 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 299 |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.085 (±0.014) | 0.142 | 0.085 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.100 (±0.015) | 0.155 | 0.100 | – | – | fail/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.068 (±0.013) | 0.138 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.048 (±0.011) | 0.102 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.063 (±0.012) | 0.117 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | sameDay|naive | 400/400 | 0.080 (±0.014) | 0.128 | 0.080 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.3 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.077 (±0.013) | 0.122 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | naive | 400/400 | 0.212 (±0.020) | 0.295 | 0.212 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.145 (±0.018) | 0.220 | 0.145 | 0.855 | 0.780 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.107 (±0.015) | 0.158 | 0.107 | 0.892 | 0.843 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.6 · none · β 0 | shift | 400/400 | 0.037 (±0.009) | 0.113 | 0.037 | – | – | pass/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | ess | 400/400 | 0.060 (±0.012) | 0.117 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | sameDay|naive | 400/400 | 0.195 (±0.020) | 0.287 | 0.195 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.110 (±0.016) | 0.168 | 0.110 | 0.890 | 0.833 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.677 (±0.023) | 0.765 | 0.677 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.610 (±0.024) | 0.705 | 0.610 | 0.885 | 0.810 | n/a/n/a/fail/fail | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.378 (±0.024) | 0.545 | 0.378 | 0.935 | 0.895 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.438 (±0.025) | 0.560 | 0.438 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.455 (±0.025) | 0.588 | 0.455 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | sameDay|naive | 400/400 | 0.347 (±0.024) | 0.455 | 0.347 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.180 (±0.019) | 0.270 | 0.180 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | naive | 120/400 | 0.125 (±0.030) | 0.225 | 0.037 | – | – | inconclusive/fail/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | hacConventional | 120/400 | 0.125 (±0.030) | 0.192 | 0.037 | 0.875 | 0.808 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | hacFixedB | 120/400 | 0.092 (±0.026) | 0.200 | 0.028 | 0.908 | 0.800 | inconclusive/fail/inconclusive/fail | too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 120, too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | shift | 120/400 | 0.025 (±0.014) | 0.083 | 0.007 | – | – | pass/inconclusive/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | ess | 120/400 | 0.050 (±0.020) | 0.108 | 0.015 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 280 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | sameDay|naive | 140/400 | 0.079 (±0.023) | 0.179 | 0.028 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 260 |
+| prev_day · 90d · φ 0.6 · mcar · β 0 | sameDay|hacFixedB | 140/400 | 0.050 (±0.018) | 0.107 | 0.018 | 0.950 | 0.893 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 260 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | naive | 104/400 | 0.558 (±0.049) | 0.654 | 0.145 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | hacConventional | 104/400 | 0.529 (±0.049) | 0.644 | 0.138 | 0.837 | 0.779 | n/a/n/a/fail/fail | too_few_pairs 296 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | hacFixedB | 104/400 | 0.317 (±0.046) | 0.423 | 0.083 | 0.913 | 0.875 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 296 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, too_few_blocks 104 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | shift | 104/400 | 0.231 (±0.041) | 0.375 | 0.060 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | ess | 104/400 | 0.308 (±0.045) | 0.490 | 0.080 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | sameDay|naive | 130/400 | 0.315 (±0.041) | 0.400 | 0.102 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 270 |
+| prev_day · 90d · φ 0.6 · mcar · β 0.3 | sameDay|hacFixedB | 130/400 | 0.192 (±0.035) | 0.262 | 0.063 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 270 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | naive | 97/400 | 0.165 (±0.038) | 0.237 | 0.040 | – | – | fail/fail/n/a/n/a | too_few_pairs 303 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | hacConventional | 97/400 | 0.186 (±0.039) | 0.237 | 0.045 | 0.814 | 0.763 | fail/fail/fail/fail | too_few_pairs 303 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | hacFixedB | 97/400 | 0.124 (±0.033) | 0.196 | 0.030 | 0.876 | 0.804 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 303 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 303, too_few_blocks 97 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | shift | 97/400 | 0.082 (±0.028) | 0.113 | 0.020 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 303 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | ess | 97/400 | 0.082 (±0.028) | 0.134 | 0.020 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 303 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | sameDay|naive | 102/400 | 0.167 (±0.037) | 0.196 | 0.043 | – | – | fail/inconclusive/n/a/n/a | too_few_pairs 298 |
+| prev_day · 90d · φ 0.6 · informative · β 0 | sameDay|hacFixedB | 102/400 | 0.078 (±0.027) | 0.118 | 0.020 | 0.922 | 0.882 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 298 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | naive | 89/400 | 0.596 (±0.052) | 0.708 | 0.133 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | hacConventional | 89/400 | 0.584 (±0.052) | 0.685 | 0.130 | 0.876 | 0.843 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | hacFixedB | 89/400 | 0.449 (±0.053) | 0.596 | 0.100 | 0.921 | 0.865 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 311 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311, too_few_blocks 89 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | shift | 89/400 | 0.348 (±0.051) | 0.449 | 0.077 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | ess | 89/400 | 0.382 (±0.052) | 0.539 | 0.085 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 311 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | sameDay|naive | 109/400 | 0.257 (±0.042) | 0.385 | 0.070 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291 |
+| prev_day · 90d · φ 0.6 · informative · β 0.3 | sameDay|hacFixedB | 109/400 | 0.165 (±0.036) | 0.220 | 0.045 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291 |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.190 (±0.020) | 0.270 | 0.190 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.138 (±0.017) | 0.212 | 0.138 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.077 (±0.013) | 0.147 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.043 (±0.010) | 0.085 | 0.043 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.048 (±0.011) | 0.122 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | sameDay|naive | 400/400 | 0.165 (±0.019) | 0.245 | 0.165 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.6 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.063 (±0.012) | 0.128 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | naive | 400/400 | 0.333 (±0.024) | 0.427 | 0.333 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.212 (±0.020) | 0.292 | 0.212 | 0.787 | 0.708 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.113 (±0.016) | 0.190 | 0.113 | 0.887 | 0.810 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.8 · none · β 0 | shift | 400/400 | 0.070 (±0.013) | 0.113 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | ess | 400/400 | 0.060 (±0.012) | 0.125 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | sameDay|naive | 400/400 | 0.338 (±0.024) | 0.412 | 0.338 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.130 (±0.017) | 0.193 | 0.130 | 0.870 | 0.807 | fail/fail/fail/fail | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.642 (±0.024) | 0.710 | 0.642 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.535 (±0.025) | 0.600 | 0.535 | 0.797 | 0.713 | n/a/n/a/fail/fail | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.313 (±0.023) | 0.417 | 0.313 | 0.900 | 0.825 | n/a/n/a/fail/fail | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.268 (±0.022) | 0.380 | 0.268 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.285 (±0.023) | 0.430 | 0.285 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | sameDay|naive | 400/400 | 0.552 (±0.025) | 0.595 | 0.552 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.230 (±0.021) | 0.333 | 0.230 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | naive | 116/400 | 0.198 (±0.037) | 0.284 | 0.058 | – | – | fail/fail/n/a/n/a | too_few_pairs 284 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | hacConventional | 116/400 | 0.138 (±0.032) | 0.224 | 0.040 | 0.862 | 0.776 | fail/fail/fail/fail | too_few_pairs 284 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | hacFixedB | 116/400 | 0.078 (±0.025) | 0.103 | 0.022 | 0.922 | 0.897 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 284 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 284, too_few_blocks 116 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | shift | 116/400 | 0.052 (±0.021) | 0.078 | 0.015 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 284 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | ess | 116/400 | 0.017 (±0.012) | 0.060 | 0.005 | – | – | pass/pass/n/a/n/a | too_few_pairs 284 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | sameDay|naive | 143/400 | 0.252 (±0.036) | 0.371 | 0.090 | – | – | fail/fail/n/a/n/a | too_few_pairs 257 |
+| prev_day · 90d · φ 0.8 · mcar · β 0 | sameDay|hacFixedB | 143/400 | 0.098 (±0.025) | 0.147 | 0.035 | 0.902 | 0.853 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 257 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | naive | 105/400 | 0.600 (±0.048) | 0.629 | 0.158 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | hacConventional | 105/400 | 0.533 (±0.049) | 0.571 | 0.140 | 0.790 | 0.752 | n/a/n/a/fail/fail | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | hacFixedB | 105/400 | 0.314 (±0.045) | 0.400 | 0.083 | 0.886 | 0.838 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 295, too_few_blocks 105 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | shift | 105/400 | 0.181 (±0.038) | 0.295 | 0.048 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | ess | 105/400 | 0.219 (±0.040) | 0.305 | 0.058 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | sameDay|naive | 127/400 | 0.465 (±0.044) | 0.551 | 0.147 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 273 |
+| prev_day · 90d · φ 0.8 · mcar · β 0.3 | sameDay|hacFixedB | 127/400 | 0.220 (±0.037) | 0.331 | 0.070 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 273 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | naive | 105/400 | 0.305 (±0.045) | 0.381 | 0.080 | – | – | fail/fail/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | hacConventional | 105/400 | 0.248 (±0.042) | 0.305 | 0.065 | 0.752 | 0.695 | fail/fail/fail/fail | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | hacFixedB | 105/400 | 0.114 (±0.031) | 0.190 | 0.030 | 0.886 | 0.810 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 295, too_few_blocks 105 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | shift | 105/400 | 0.038 (±0.019) | 0.076 | 0.010 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | ess | 105/400 | 0.038 (±0.019) | 0.095 | 0.010 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 295 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | sameDay|naive | 115/400 | 0.296 (±0.043) | 0.374 | 0.085 | – | – | fail/fail/n/a/n/a | too_few_pairs 285 |
+| prev_day · 90d · φ 0.8 · informative · β 0 | sameDay|hacFixedB | 115/400 | 0.070 (±0.024) | 0.157 | 0.020 | 0.930 | 0.843 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 285 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | naive | 112/400 | 0.446 (±0.047) | 0.500 | 0.125 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 288 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | hacConventional | 112/400 | 0.375 (±0.046) | 0.473 | 0.105 | 0.813 | 0.759 | n/a/n/a/fail/fail | too_few_pairs 288 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | hacFixedB | 112/400 | 0.295 (±0.043) | 0.339 | 0.083 | 0.920 | 0.786 | n/a/n/a/inconclusive/fail | too_few_pairs 288 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 288, too_few_blocks 112 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | shift | 112/400 | 0.188 (±0.037) | 0.250 | 0.052 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 288 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | ess | 112/400 | 0.179 (±0.036) | 0.277 | 0.050 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 288 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | sameDay|naive | 129/400 | 0.411 (±0.043) | 0.473 | 0.133 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271 |
+| prev_day · 90d · φ 0.8 · informative · β 0.3 | sameDay|hacFixedB | 129/400 | 0.225 (±0.037) | 0.271 | 0.072 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 271 |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.385 (±0.024) | 0.485 | 0.385 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.237 (±0.021) | 0.340 | 0.237 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.135 (±0.017) | 0.215 | 0.135 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.072 (±0.013) | 0.155 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.058 (±0.012) | 0.147 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | sameDay|naive | 400/400 | 0.407 (±0.025) | 0.495 | 0.407 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 90d · φ 0.8 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.133 (±0.017) | 0.225 | 0.133 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 | naive | 400/400 | 0.037 (±0.009) | 0.102 | 0.037 | – | – | pass/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.055 (±0.011) | 0.122 | 0.055 | 0.945 | 0.877 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.068 (±0.013) | 0.133 | 0.068 | 0.932 | 0.868 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0 | bootstrap | 400/400 | 0.092 (±0.014) | 0.150 | 0.092 | 0.907 | 0.850 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0 | shift | 400/400 | 0.037 (±0.009) | 0.090 | 0.037 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 | ess | 400/400 | 0.033 (±0.009) | 0.095 | 0.033 | – | – | pass/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 | sameDay|naive | 400/400 | 0.040 (±0.010) | 0.080 | 0.040 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.045 (±0.010) | 0.095 | 0.045 | 0.955 | 0.905 | inconclusive/inconclusive/pass/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | naive | 400/400 | 0.855 (±0.018) | 0.922 | 0.855 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.882 (±0.016) | 0.930 | 0.882 | 0.968 | 0.907 | n/a/n/a/pass/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.725 (±0.022) | 0.843 | 0.725 | 0.975 | 0.915 | n/a/n/a/pass/pass | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | bootstrap | 400/400 | 0.877 (±0.016) | 0.932 | 0.877 | 0.932 | 0.853 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | shift | 400/400 | 0.838 (±0.018) | 0.907 | 0.838 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | ess | 400/400 | 0.835 (±0.019) | 0.910 | 0.835 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | sameDay|naive | 400/400 | 0.040 (±0.010) | 0.102 | 0.040 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.055 (±0.011) | 0.107 | 0.055 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | naive | 400/400 | 0.033 (±0.009) | 0.060 | 0.033 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | hacConventional | 400/400 | 0.043 (±0.010) | 0.065 | 0.043 | 0.958 | 0.935 | pass/pass/pass/pass | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | hacFixedB | 400/400 | 0.025 (±0.008) | 0.055 | 0.025 | 0.975 | 0.945 | pass/pass/pass/pass | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | bootstrap | 400/400 | 0.055 (±0.011) | 0.102 | 0.055 | 0.945 | 0.897 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | shift | 400/400 | 0.005 (±0.004) | 0.020 | 0.005 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | ess | 400/400 | 0.025 (±0.008) | 0.058 | 0.025 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | sameDay|naive | 400/400 | 0.055 (±0.011) | 0.117 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0 | sameDay|hacFixedB | 400/400 | 0.055 (±0.011) | 0.125 | 0.055 | 0.945 | 0.875 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | naive | 400/400 | 0.665 (±0.024) | 0.760 | 0.665 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | hacConventional | 400/400 | 0.713 (±0.023) | 0.792 | 0.713 | 0.938 | 0.873 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | hacFixedB | 400/400 | 0.547 (±0.025) | 0.682 | 0.547 | 0.958 | 0.890 | n/a/n/a/pass/inconclusive | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | bootstrap | 400/400 | 0.708 (±0.023) | 0.792 | 0.708 | 0.917 | 0.865 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | shift | 400/400 | 0.460 (±0.025) | 0.598 | 0.460 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | ess | 400/400 | 0.642 (±0.024) | 0.735 | 0.642 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | sameDay|naive | 400/400 | 0.055 (±0.011) | 0.110 | 0.055 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · mcar · β 0.3 | sameDay|hacFixedB | 400/400 | 0.058 (±0.012) | 0.122 | 0.058 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · informative · β 0 | naive | 399/400 | 0.058 (±0.012) | 0.093 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | hacConventional | 399/400 | 0.070 (±0.013) | 0.108 | 0.070 | 0.930 | 0.892 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | hacFixedB | 399/400 | 0.045 (±0.010) | 0.090 | 0.045 | 0.955 | 0.910 | inconclusive/pass/pass/pass | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | bootstrap | 399/400 | 0.073 (±0.013) | 0.133 | 0.072 | 0.927 | 0.867 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | shift | 399/400 | 0.005 (±0.004) | 0.040 | 0.005 | – | – | pass/pass/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | ess | 399/400 | 0.040 (±0.010) | 0.080 | 0.040 | – | – | pass/pass/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0 | sameDay|naive | 400/400 | 0.052 (±0.011) | 0.083 | 0.052 | – | – | inconclusive/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · informative · β 0 | sameDay|hacFixedB | 400/400 | 0.050 (±0.011) | 0.100 | 0.050 | 0.950 | 0.900 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0 · informative · β 0.3 | naive | 399/400 | 0.662 (±0.024) | 0.757 | 0.660 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | hacConventional | 399/400 | 0.687 (±0.023) | 0.779 | 0.685 | 0.940 | 0.897 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | hacFixedB | 399/400 | 0.476 (±0.025) | 0.627 | 0.475 | 0.967 | 0.907 | n/a/n/a/pass/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | bootstrap | 399/400 | 0.647 (±0.024) | 0.757 | 0.645 | 0.942 | 0.877 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | shift | 399/400 | 0.409 (±0.025) | 0.574 | 0.407 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | ess | 399/400 | 0.627 (±0.024) | 0.739 | 0.625 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0 · informative · β 0.3 | sameDay|naive | 400/400 | 0.055 (±0.011) | 0.117 | 0.055 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · informative · β 0.3 | sameDay|hacFixedB | 400/400 | 0.050 (±0.011) | 0.110 | 0.050 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.052 (±0.011) | 0.098 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.065 (±0.012) | 0.115 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.058 (±0.012) | 0.102 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | bootstrap | 400/400 | 0.072 (±0.013) | 0.140 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.040 (±0.010) | 0.092 | 0.040 | – | – | pass/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.045 (±0.010) | 0.090 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | sameDay|naive | 400/400 | 0.030 (±0.009) | 0.072 | 0.030 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.045 (±0.010) | 0.080 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | naive | 400/400 | 0.085 (±0.014) | 0.130 | 0.085 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.077 (±0.013) | 0.140 | 0.077 | 0.922 | 0.860 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.065 (±0.012) | 0.117 | 0.065 | 0.935 | 0.882 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | bootstrap | 400/400 | 0.090 (±0.014) | 0.152 | 0.090 | 0.910 | 0.848 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | shift | 400/400 | 0.052 (±0.011) | 0.098 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | ess | 400/400 | 0.058 (±0.012) | 0.105 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | sameDay|naive | 400/400 | 0.077 (±0.013) | 0.147 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.060 (±0.012) | 0.130 | 0.060 | 0.940 | 0.870 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.835 (±0.019) | 0.892 | 0.835 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.835 (±0.019) | 0.887 | 0.835 | 0.930 | 0.873 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.635 (±0.024) | 0.795 | 0.635 | 0.953 | 0.890 | n/a/n/a/pass/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | bootstrap | 400/400 | 0.838 (±0.018) | 0.895 | 0.838 | 0.905 | 0.855 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.770 (±0.021) | 0.860 | 0.770 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.802 (±0.020) | 0.860 | 0.802 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | sameDay|naive | 400/400 | 0.120 (±0.016) | 0.200 | 0.120 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.095 (±0.015) | 0.182 | 0.095 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | naive | 400/400 | 0.058 (±0.012) | 0.128 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | hacConventional | 400/400 | 0.083 (±0.014) | 0.152 | 0.083 | 0.917 | 0.848 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | hacFixedB | 400/400 | 0.068 (±0.013) | 0.125 | 0.068 | 0.932 | 0.875 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | bootstrap | 400/400 | 0.087 (±0.014) | 0.147 | 0.087 | 0.912 | 0.853 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | shift | 400/400 | 0.020 (±0.007) | 0.045 | 0.020 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | ess | 400/400 | 0.048 (±0.011) | 0.092 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | sameDay|naive | 400/400 | 0.055 (±0.011) | 0.128 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0 | sameDay|hacFixedB | 400/400 | 0.052 (±0.011) | 0.120 | 0.052 | 0.948 | 0.880 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | naive | 400/400 | 0.647 (±0.024) | 0.745 | 0.647 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | hacConventional | 400/400 | 0.662 (±0.024) | 0.770 | 0.662 | 0.910 | 0.850 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | hacFixedB | 400/400 | 0.502 (±0.025) | 0.642 | 0.502 | 0.940 | 0.910 | n/a/n/a/inconclusive/pass | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | bootstrap | 400/400 | 0.635 (±0.024) | 0.733 | 0.635 | 0.915 | 0.850 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | shift | 400/400 | 0.405 (±0.025) | 0.550 | 0.405 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | ess | 400/400 | 0.550 (±0.025) | 0.690 | 0.550 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | sameDay|naive | 399/400 | 0.130 (±0.017) | 0.211 | 0.130 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · mcar · β 0.3 | sameDay|hacFixedB | 399/400 | 0.090 (±0.014) | 0.165 | 0.090 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | naive | 399/400 | 0.058 (±0.012) | 0.100 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | hacConventional | 399/400 | 0.055 (±0.011) | 0.115 | 0.055 | 0.945 | 0.885 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | hacFixedB | 399/400 | 0.043 (±0.010) | 0.065 | 0.043 | 0.957 | 0.935 | pass/pass/pass/pass | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | bootstrap | 399/400 | 0.065 (±0.012) | 0.128 | 0.065 | 0.935 | 0.872 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | shift | 399/400 | 0.015 (±0.006) | 0.038 | 0.015 | – | – | pass/pass/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | ess | 399/400 | 0.043 (±0.010) | 0.075 | 0.043 | – | – | pass/pass/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | sameDay|naive | 399/400 | 0.065 (±0.012) | 0.128 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0 | sameDay|hacFixedB | 399/400 | 0.045 (±0.010) | 0.103 | 0.045 | 0.955 | 0.897 | inconclusive/inconclusive/pass/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | naive | 399/400 | 0.617 (±0.024) | 0.727 | 0.615 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | hacConventional | 399/400 | 0.642 (±0.024) | 0.732 | 0.640 | 0.925 | 0.885 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | hacFixedB | 399/400 | 0.461 (±0.025) | 0.604 | 0.460 | 0.937 | 0.887 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | bootstrap | 399/400 | 0.612 (±0.024) | 0.712 | 0.610 | 0.912 | 0.870 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | shift | 399/400 | 0.293 (±0.023) | 0.481 | 0.292 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | ess | 399/400 | 0.534 (±0.025) | 0.662 | 0.532 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | sameDay|naive | 399/400 | 0.110 (±0.016) | 0.198 | 0.110 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · informative · β 0.3 | sameDay|hacFixedB | 399/400 | 0.103 (±0.015) | 0.168 | 0.102 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 1 |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.092 (±0.014) | 0.140 | 0.092 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.098 (±0.015) | 0.138 | 0.098 | – | – | fail/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.063 (±0.012) | 0.117 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | bootstrap | 400/400 | 0.095 (±0.015) | 0.152 | 0.095 | – | – | fail/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.063 (±0.012) | 0.098 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.070 (±0.013) | 0.120 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | sameDay|naive | 400/400 | 0.052 (±0.011) | 0.128 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.3 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.068 (±0.013) | 0.133 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | naive | 400/400 | 0.165 (±0.019) | 0.253 | 0.165 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.105 (±0.015) | 0.180 | 0.105 | 0.895 | 0.820 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.048 (±0.011) | 0.100 | 0.048 | 0.953 | 0.900 | inconclusive/inconclusive/pass/inconclusive | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | bootstrap | 400/400 | 0.072 (±0.013) | 0.130 | 0.072 | 0.927 | 0.870 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | shift | 400/400 | 0.048 (±0.011) | 0.110 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | ess | 400/400 | 0.052 (±0.011) | 0.102 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | sameDay|naive | 400/400 | 0.165 (±0.019) | 0.240 | 0.165 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.045 (±0.010) | 0.087 | 0.045 | 0.955 | 0.912 | inconclusive/pass/pass/pass | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.805 (±0.020) | 0.877 | 0.805 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.690 (±0.023) | 0.800 | 0.690 | 0.895 | 0.838 | n/a/n/a/fail/fail | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.500 (±0.025) | 0.640 | 0.500 | 0.943 | 0.860 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | bootstrap | 400/400 | 0.670 (±0.024) | 0.760 | 0.670 | 0.917 | 0.870 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.575 (±0.025) | 0.710 | 0.575 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.585 (±0.025) | 0.715 | 0.585 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | sameDay|naive | 400/400 | 0.427 (±0.025) | 0.535 | 0.427 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.205 (±0.020) | 0.305 | 0.205 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | naive | 400/400 | 0.133 (±0.017) | 0.207 | 0.133 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | hacConventional | 400/400 | 0.115 (±0.016) | 0.165 | 0.115 | 0.885 | 0.835 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | hacFixedB | 400/400 | 0.072 (±0.013) | 0.128 | 0.072 | 0.927 | 0.873 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | bootstrap | 400/400 | 0.087 (±0.014) | 0.140 | 0.087 | 0.912 | 0.860 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | shift | 400/400 | 0.033 (±0.009) | 0.072 | 0.033 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | ess | 400/400 | 0.035 (±0.009) | 0.092 | 0.035 | – | – | pass/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | sameDay|naive | 400/400 | 0.130 (±0.017) | 0.223 | 0.130 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0 | sameDay|hacFixedB | 400/400 | 0.072 (±0.013) | 0.125 | 0.072 | 0.927 | 0.875 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | naive | 400/400 | 0.618 (±0.024) | 0.710 | 0.618 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | hacConventional | 400/400 | 0.595 (±0.025) | 0.655 | 0.595 | 0.905 | 0.830 | n/a/n/a/inconclusive/fail | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | hacFixedB | 400/400 | 0.435 (±0.025) | 0.540 | 0.435 | 0.932 | 0.855 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | bootstrap | 400/400 | 0.540 (±0.025) | 0.645 | 0.540 | 0.938 | 0.877 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | shift | 400/400 | 0.328 (±0.023) | 0.443 | 0.328 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | ess | 400/400 | 0.383 (±0.024) | 0.532 | 0.383 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | sameDay|naive | 400/400 | 0.297 (±0.023) | 0.398 | 0.297 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · mcar · β 0.3 | sameDay|hacFixedB | 400/400 | 0.172 (±0.019) | 0.268 | 0.172 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · informative · β 0 | naive | 398/400 | 0.126 (±0.017) | 0.206 | 0.125 | – | – | fail/fail/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | hacConventional | 398/400 | 0.106 (±0.015) | 0.168 | 0.105 | 0.894 | 0.832 | fail/fail/fail/fail | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | hacFixedB | 398/400 | 0.073 (±0.013) | 0.136 | 0.072 | 0.927 | 0.864 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | bootstrap | 398/400 | 0.055 (±0.011) | 0.126 | 0.055 | 0.945 | 0.874 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | shift | 398/400 | 0.010 (±0.005) | 0.040 | 0.010 | – | – | pass/pass/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | ess | 398/400 | 0.028 (±0.008) | 0.075 | 0.028 | – | – | pass/pass/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | sameDay|naive | 398/400 | 0.131 (±0.017) | 0.226 | 0.130 | – | – | fail/fail/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0 | sameDay|hacFixedB | 398/400 | 0.088 (±0.014) | 0.153 | 0.087 | 0.912 | 0.847 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | naive | 398/400 | 0.678 (±0.023) | 0.761 | 0.675 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | hacConventional | 398/400 | 0.643 (±0.024) | 0.741 | 0.640 | 0.892 | 0.832 | n/a/n/a/fail/fail | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | hacFixedB | 398/400 | 0.425 (±0.025) | 0.583 | 0.422 | 0.947 | 0.894 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | bootstrap | 398/400 | 0.578 (±0.025) | 0.698 | 0.575 | 0.905 | 0.862 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | shift | 398/400 | 0.357 (±0.024) | 0.520 | 0.355 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | ess | 398/400 | 0.447 (±0.025) | 0.618 | 0.445 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | sameDay|naive | 398/400 | 0.324 (±0.023) | 0.440 | 0.323 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · informative · β 0.3 | sameDay|hacFixedB | 398/400 | 0.216 (±0.021) | 0.302 | 0.215 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.182 (±0.019) | 0.273 | 0.182 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.125 (±0.017) | 0.200 | 0.125 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.075 (±0.013) | 0.128 | 0.075 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | bootstrap | 400/400 | 0.105 (±0.015) | 0.160 | 0.105 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.065 (±0.012) | 0.115 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.050 (±0.011) | 0.120 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | sameDay|naive | 400/400 | 0.163 (±0.018) | 0.233 | 0.163 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.6 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.075 (±0.013) | 0.128 | 0.075 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | naive | 400/400 | 0.297 (±0.023) | 0.367 | 0.297 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.182 (±0.019) | 0.240 | 0.182 | 0.818 | 0.760 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.080 (±0.014) | 0.140 | 0.080 | 0.920 | 0.860 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | bootstrap | 400/400 | 0.087 (±0.014) | 0.152 | 0.087 | 0.912 | 0.848 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | shift | 400/400 | 0.065 (±0.012) | 0.092 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | ess | 400/400 | 0.050 (±0.011) | 0.105 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | sameDay|naive | 400/400 | 0.280 (±0.022) | 0.380 | 0.280 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 | sameDay|hacFixedB | 400/400 | 0.085 (±0.014) | 0.150 | 0.085 | 0.915 | 0.850 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.740 (±0.022) | 0.782 | 0.740 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.642 (±0.024) | 0.700 | 0.642 | 0.823 | 0.752 | n/a/n/a/fail/fail | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.393 (±0.024) | 0.520 | 0.393 | 0.915 | 0.870 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | bootstrap | 400/400 | 0.477 (±0.025) | 0.583 | 0.477 | 0.917 | 0.850 | n/a/n/a/inconclusive/inconclusive | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.395 (±0.024) | 0.502 | 0.395 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.375 (±0.024) | 0.545 | 0.375 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | sameDay|naive | 400/400 | 0.600 (±0.024) | 0.670 | 0.600 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0.3 | sameDay|hacFixedB | 400/400 | 0.268 (±0.022) | 0.378 | 0.268 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | naive | 400/400 | 0.273 (±0.022) | 0.345 | 0.273 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | hacConventional | 400/400 | 0.198 (±0.020) | 0.273 | 0.198 | 0.802 | 0.728 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | hacFixedB | 400/400 | 0.102 (±0.015) | 0.177 | 0.102 | 0.897 | 0.823 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | bootstrap | 400/400 | 0.095 (±0.015) | 0.182 | 0.095 | 0.905 | 0.818 | fail/fail/inconclusive/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | shift | 400/400 | 0.035 (±0.009) | 0.085 | 0.035 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | ess | 400/400 | 0.022 (±0.007) | 0.068 | 0.022 | – | – | pass/pass/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | sameDay|naive | 400/400 | 0.280 (±0.022) | 0.365 | 0.280 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0 | sameDay|hacFixedB | 400/400 | 0.117 (±0.016) | 0.182 | 0.117 | 0.882 | 0.818 | fail/fail/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | naive | 400/400 | 0.623 (±0.024) | 0.705 | 0.623 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | hacConventional | 400/400 | 0.542 (±0.025) | 0.613 | 0.542 | 0.805 | 0.748 | n/a/n/a/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | hacFixedB | 400/400 | 0.345 (±0.024) | 0.460 | 0.345 | 0.897 | 0.815 | n/a/n/a/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | bootstrap | 400/400 | 0.435 (±0.025) | 0.542 | 0.435 | 0.895 | 0.810 | n/a/n/a/fail/fail | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | shift | 400/400 | 0.253 (±0.022) | 0.360 | 0.253 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | ess | 400/400 | 0.242 (±0.021) | 0.378 | 0.242 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | sameDay|naive | 400/400 | 0.487 (±0.025) | 0.588 | 0.487 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · mcar · β 0.3 | sameDay|hacFixedB | 400/400 | 0.233 (±0.021) | 0.338 | 0.233 | – | – | n/a/n/a/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · informative · β 0 | naive | 392/400 | 0.217 (±0.021) | 0.311 | 0.212 | – | – | fail/fail/n/a/n/a | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | hacConventional | 392/400 | 0.176 (±0.019) | 0.237 | 0.172 | 0.824 | 0.763 | fail/fail/fail/fail | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | hacFixedB | 392/400 | 0.102 (±0.015) | 0.163 | 0.100 | 0.898 | 0.837 | fail/fail/fail/fail | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | bootstrap | 392/400 | 0.074 (±0.013) | 0.148 | 0.072 | 0.926 | 0.852 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | shift | 392/400 | 0.028 (±0.008) | 0.069 | 0.028 | – | – | pass/pass/n/a/n/a | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | ess | 392/400 | 0.028 (±0.008) | 0.071 | 0.028 | – | – | pass/pass/n/a/n/a | too_few_pairs 8 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | sameDay|naive | 394/400 | 0.223 (±0.021) | 0.302 | 0.220 | – | – | fail/fail/n/a/n/a | too_few_pairs 6 |
+| prev_day · 120d · φ 0.8 · informative · β 0 | sameDay|hacFixedB | 394/400 | 0.102 (±0.015) | 0.150 | 0.100 | 0.898 | 0.850 | fail/inconclusive/fail/inconclusive | too_few_pairs 6 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | naive | 398/400 | 0.595 (±0.025) | 0.671 | 0.593 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | hacConventional | 398/400 | 0.477 (±0.025) | 0.608 | 0.475 | 0.817 | 0.759 | n/a/n/a/fail/fail | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | hacFixedB | 398/400 | 0.294 (±0.023) | 0.389 | 0.292 | 0.899 | 0.827 | n/a/n/a/fail/fail | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | bootstrap | 398/400 | 0.405 (±0.025) | 0.508 | 0.403 | 0.915 | 0.837 | n/a/n/a/inconclusive/fail | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | shift | 398/400 | 0.191 (±0.020) | 0.299 | 0.190 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | ess | 398/400 | 0.201 (±0.020) | 0.314 | 0.200 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 2 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | sameDay|naive | 397/400 | 0.426 (±0.025) | 0.519 | 0.422 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 3 |
+| prev_day · 120d · φ 0.8 · informative · β 0.3 | sameDay|hacFixedB | 397/400 | 0.202 (±0.020) | 0.297 | 0.200 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 3 |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.333 (±0.024) | 0.430 | 0.333 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.198 (±0.020) | 0.273 | 0.198 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.107 (±0.015) | 0.152 | 0.107 | – | – | fail/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | bootstrap | 400/400 | 0.125 (±0.017) | 0.200 | 0.125 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.055 (±0.011) | 0.115 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.060 (±0.012) | 0.102 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | sameDay|naive | 400/400 | 0.357 (±0.024) | 0.440 | 0.357 | – | – | fail/fail/n/a/n/a | – |
+| prev_day · 120d · φ 0.8 · none · β 0 · trend | sameDay|hacFixedB | 400/400 | 0.120 (±0.016) | 0.180 | 0.120 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 30d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 295, too_few_pairs 105 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 101, phase1_insufficient 299 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 85, phase1_insufficient 315 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 325, too_few_pairs 75 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 316, too_few_pairs 84 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 299, too_few_pairs 101 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 92, phase1_insufficient 308 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 107, phase1_insufficient 293 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 131, phase1_insufficient 269 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 290, too_few_pairs 110 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 30d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 392, phase1_insufficient 8 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 383, phase1_insufficient 17 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382, phase1_insufficient 18 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 387, phase1_insufficient 13 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 27, too_few_pairs 373 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 386, phase1_insufficient 14 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 389, phase1_insufficient 11 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 384, phase1_insufficient 16 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 14, too_few_pairs 386 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 390, phase1_insufficient 10 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 381, phase1_insufficient 19 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 380, phase1_insufficient 20 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374, phase1_insufficient 26 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 60d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · none · β 0 | naive | 400/400 | 0.052 (±0.011) | 0.083 | 0.052 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.068 (±0.013) | 0.107 | 0.068 | 0.932 | 0.892 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 90d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.052 (±0.011) | 0.095 | 0.052 | 0.948 | 0.905 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 90d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0 · none · β 0 | shift | 400/400 | 0.045 (±0.010) | 0.095 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 | ess | 400/400 | 0.045 (±0.010) | 0.075 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | naive | 400/400 | 0.700 (±0.023) | 0.780 | 0.700 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.728 (±0.022) | 0.805 | 0.728 | 0.920 | 0.860 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.540 (±0.025) | 0.685 | 0.540 | 0.925 | 0.870 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | shift | 400/400 | 0.625 (±0.024) | 0.757 | 0.625 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0.3 | ess | 400/400 | 0.650 (±0.024) | 0.757 | 0.650 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.063 (±0.012) | 0.120 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.080 (±0.014) | 0.158 | 0.080 | – | – | inconclusive/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.048 (±0.011) | 0.098 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.043 (±0.010) | 0.102 | 0.043 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.040 (±0.010) | 0.100 | 0.040 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | naive | 400/400 | 0.098 (±0.015) | 0.185 | 0.098 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.083 (±0.014) | 0.158 | 0.083 | 0.917 | 0.843 | inconclusive/fail/inconclusive/fail | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.048 (±0.011) | 0.115 | 0.048 | 0.953 | 0.885 | inconclusive/inconclusive/pass/inconclusive | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | shift | 400/400 | 0.048 (±0.011) | 0.085 | 0.048 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 | ess | 400/400 | 0.045 (±0.010) | 0.095 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.690 (±0.023) | 0.800 | 0.690 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.682 (±0.023) | 0.772 | 0.682 | 0.905 | 0.833 | n/a/n/a/inconclusive/fail | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.472 (±0.025) | 0.647 | 0.472 | 0.960 | 0.905 | n/a/n/a/pass/inconclusive | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.500 (±0.025) | 0.642 | 0.500 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.522 (±0.025) | 0.657 | 0.522 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.115 (±0.016) | 0.172 | 0.115 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.095 (±0.015) | 0.152 | 0.095 | – | – | fail/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.048 (±0.011) | 0.100 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.045 (±0.010) | 0.092 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.043 (±0.010) | 0.095 | 0.043 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | naive | 400/400 | 0.247 (±0.022) | 0.352 | 0.247 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.158 (±0.018) | 0.245 | 0.158 | 0.843 | 0.755 | fail/fail/fail/fail | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.092 (±0.014) | 0.168 | 0.092 | 0.907 | 0.833 | inconclusive/fail/inconclusive/fail | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | shift | 400/400 | 0.050 (±0.011) | 0.113 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 | ess | 400/400 | 0.072 (±0.013) | 0.110 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.655 (±0.024) | 0.718 | 0.655 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.537 (±0.025) | 0.627 | 0.537 | 0.843 | 0.760 | n/a/n/a/fail/fail | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.357 (±0.024) | 0.465 | 0.357 | 0.922 | 0.848 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.360 (±0.024) | 0.487 | 0.360 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.367 (±0.024) | 0.482 | 0.367 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, phase1_insufficient 1 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.210 (±0.020) | 0.305 | 0.210 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.128 (±0.017) | 0.205 | 0.128 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.087 (±0.014) | 0.145 | 0.087 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.048 (±0.011) | 0.100 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.055 (±0.011) | 0.102 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | naive | 400/400 | 0.410 (±0.025) | 0.468 | 0.410 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.268 (±0.022) | 0.338 | 0.268 | 0.733 | 0.662 | fail/fail/fail/fail | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.150 (±0.018) | 0.215 | 0.150 | 0.850 | 0.785 | fail/fail/fail/fail | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | shift | 400/400 | 0.095 (±0.015) | 0.138 | 0.095 | – | – | fail/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 | ess | 400/400 | 0.063 (±0.012) | 0.122 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.640 (±0.024) | 0.708 | 0.640 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.495 (±0.025) | 0.557 | 0.495 | 0.767 | 0.688 | n/a/n/a/fail/fail | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.300 (±0.023) | 0.412 | 0.300 | 0.868 | 0.797 | n/a/n/a/fail/fail | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.245 (±0.022) | 0.345 | 0.245 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.230 (±0.021) | 0.343 | 0.230 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | naive | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | hacConventional | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | hacFixedB | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, too_few_blocks 1 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | shift | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0 | ess | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | naive | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | hacConventional | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | hacFixedB | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 399, too_few_blocks 1 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | shift | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0 | ess | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 399 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.390 (±0.024) | 0.470 | 0.390 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.237 (±0.021) | 0.310 | 0.237 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.145 (±0.018) | 0.223 | 0.145 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.063 (±0.012) | 0.120 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 90d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.065 (±0.012) | 0.135 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | naive | 400/400 | 0.065 (±0.012) | 0.115 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.085 (±0.014) | 0.125 | 0.085 | 0.915 | 0.875 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.060 (±0.012) | 0.092 | 0.060 | 0.940 | 0.907 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | bootstrap | 400/400 | 0.085 (±0.014) | 0.158 | 0.085 | 0.915 | 0.843 | inconclusive/fail/inconclusive/fail | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | shift | 400/400 | 0.060 (±0.012) | 0.130 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 | ess | 400/400 | 0.050 (±0.011) | 0.110 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | naive | 400/400 | 0.843 (±0.018) | 0.892 | 0.843 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.853 (±0.018) | 0.907 | 0.853 | 0.892 | 0.855 | n/a/n/a/fail/inconclusive | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.685 (±0.023) | 0.807 | 0.685 | 0.935 | 0.880 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | bootstrap | 400/400 | 0.833 (±0.019) | 0.895 | 0.833 | 0.897 | 0.850 | n/a/n/a/fail/inconclusive | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | shift | 400/400 | 0.785 (±0.021) | 0.877 | 0.785 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0.3 | ess | 400/400 | 0.805 (±0.020) | 0.877 | 0.805 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | naive | 20/400 | 0.050 (±0.049) | 0.200 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | hacConventional | 20/400 | 0.100 (±0.067) | 0.250 | 0.005 | 0.900 | 0.750 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | hacFixedB | 20/400 | 0.100 (±0.067) | 0.250 | 0.005 | 0.900 | 0.750 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | bootstrap | 20/400 | 0.100 (±0.067) | 0.150 | 0.005 | 0.900 | 0.850 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | shift | 20/400 | 0.000 (±0.000) | 0.050 | 0.000 | – | – | pass/inconclusive/n/a/n/a | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0 | ess | 20/400 | 0.050 (±0.049) | 0.150 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 380 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | naive | 29/400 | 0.552 (±0.092) | 0.793 | 0.040 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | hacConventional | 29/400 | 0.690 (±0.086) | 0.897 | 0.050 | 0.966 | 0.897 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | hacFixedB | 29/400 | 0.483 (±0.093) | 0.759 | 0.035 | 0.966 | 0.931 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | bootstrap | 29/400 | 0.655 (±0.088) | 0.793 | 0.048 | 0.931 | 0.931 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | shift | 29/400 | 0.310 (±0.086) | 0.379 | 0.022 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · mcar · β 0.3 | ess | 29/400 | 0.448 (±0.092) | 0.690 | 0.033 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 371 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | naive | 14/400 | 0.071 (±0.069) | 0.143 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | hacConventional | 14/400 | 0.143 (±0.094) | 0.286 | 0.005 | 0.857 | 0.714 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | hacFixedB | 14/400 | 0.143 (±0.094) | 0.214 | 0.005 | 0.857 | 0.786 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | bootstrap | 14/400 | 0.143 (±0.094) | 0.143 | 0.005 | 0.857 | 0.857 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | shift | 14/400 | 0.071 (±0.069) | 0.071 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0 | ess | 14/400 | 0.071 (±0.069) | 0.071 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 386 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | naive | 18/400 | 0.444 (±0.117) | 0.611 | 0.020 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | hacConventional | 18/400 | 0.500 (±0.118) | 0.556 | 0.022 | 1.000 | 0.944 | n/a/n/a/pass/inconclusive | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | hacFixedB | 18/400 | 0.222 (±0.098) | 0.444 | 0.010 | 1.000 | 0.889 | n/a/n/a/pass/inconclusive | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | bootstrap | 18/400 | 0.500 (±0.118) | 0.611 | 0.022 | 0.944 | 0.889 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | shift | 18/400 | 0.222 (±0.098) | 0.444 | 0.010 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · informative · β 0.3 | ess | 18/400 | 0.444 (±0.117) | 0.500 | 0.020 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 382 |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.052 (±0.011) | 0.085 | 0.052 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.065 (±0.012) | 0.122 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.045 (±0.010) | 0.092 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | bootstrap | 400/400 | 0.090 (±0.014) | 0.147 | 0.090 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.045 (±0.010) | 0.068 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 120d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.040 (±0.010) | 0.075 | 0.040 | – | – | pass/pass/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | naive | 400/400 | 0.095 (±0.015) | 0.160 | 0.095 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.075 (±0.013) | 0.133 | 0.075 | 0.925 | 0.868 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.060 (±0.012) | 0.122 | 0.060 | 0.940 | 0.877 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | bootstrap | 400/400 | 0.070 (±0.013) | 0.133 | 0.070 | 0.930 | 0.868 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | shift | 400/400 | 0.040 (±0.010) | 0.077 | 0.040 | – | – | pass/pass/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 | ess | 400/400 | 0.045 (±0.010) | 0.085 | 0.045 | – | – | inconclusive/pass/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.787 (±0.020) | 0.853 | 0.787 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.752 (±0.022) | 0.828 | 0.752 | 0.892 | 0.835 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.522 (±0.025) | 0.700 | 0.522 | 0.938 | 0.873 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | bootstrap | 400/400 | 0.713 (±0.023) | 0.800 | 0.713 | 0.907 | 0.838 | n/a/n/a/inconclusive/fail | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.645 (±0.024) | 0.735 | 0.645 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.662 (±0.024) | 0.762 | 0.662 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | naive | 42/400 | 0.024 (±0.024) | 0.048 | 0.003 | – | – | inconclusive/pass/n/a/n/a | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | hacConventional | 42/400 | 0.048 (±0.033) | 0.048 | 0.005 | 0.952 | 0.952 | inconclusive/pass/inconclusive/pass | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | hacFixedB | 42/400 | 0.071 (±0.040) | 0.071 | 0.007 | 0.929 | 0.929 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | bootstrap | 42/400 | 0.048 (±0.033) | 0.071 | 0.005 | 0.952 | 0.929 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | shift | 42/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0 | ess | 42/400 | 0.024 (±0.024) | 0.024 | 0.003 | – | – | inconclusive/pass/n/a/n/a | too_few_pairs 358 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | naive | 38/400 | 0.579 (±0.080) | 0.711 | 0.055 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | hacConventional | 38/400 | 0.605 (±0.079) | 0.658 | 0.058 | 0.921 | 0.895 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | hacFixedB | 38/400 | 0.342 (±0.077) | 0.474 | 0.033 | 0.974 | 0.921 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | bootstrap | 38/400 | 0.316 (±0.075) | 0.553 | 0.030 | 0.947 | 0.921 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | shift | 38/400 | 0.237 (±0.069) | 0.289 | 0.022 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · mcar · β 0.3 | ess | 38/400 | 0.342 (±0.077) | 0.500 | 0.033 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | naive | 21/400 | 0.190 (±0.086) | 0.286 | 0.010 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | hacConventional | 21/400 | 0.190 (±0.086) | 0.238 | 0.010 | 0.810 | 0.762 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | hacFixedB | 21/400 | 0.190 (±0.086) | 0.238 | 0.010 | 0.810 | 0.762 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | bootstrap | 21/400 | 0.143 (±0.076) | 0.143 | 0.007 | 0.857 | 0.857 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | shift | 21/400 | 0.000 (±0.000) | 0.095 | 0.000 | – | – | pass/inconclusive/n/a/n/a | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0 | ess | 21/400 | 0.143 (±0.076) | 0.143 | 0.007 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 379 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | naive | 26/400 | 0.692 (±0.091) | 0.731 | 0.045 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | hacConventional | 26/400 | 0.692 (±0.091) | 0.769 | 0.045 | 0.885 | 0.808 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | hacFixedB | 26/400 | 0.577 (±0.097) | 0.615 | 0.037 | 0.923 | 0.885 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | bootstrap | 26/400 | 0.731 (±0.087) | 0.808 | 0.048 | 0.885 | 0.885 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | shift | 26/400 | 0.346 (±0.093) | 0.577 | 0.022 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · informative · β 0.3 | ess | 26/400 | 0.538 (±0.098) | 0.654 | 0.035 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.145 (±0.018) | 0.207 | 0.145 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.113 (±0.016) | 0.188 | 0.113 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.068 (±0.013) | 0.125 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | bootstrap | 400/400 | 0.100 (±0.015) | 0.163 | 0.100 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.058 (±0.012) | 0.120 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.050 (±0.011) | 0.138 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | naive | 400/400 | 0.258 (±0.022) | 0.328 | 0.258 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.172 (±0.019) | 0.233 | 0.172 | 0.828 | 0.767 | fail/fail/fail/fail | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.085 (±0.014) | 0.155 | 0.085 | 0.915 | 0.845 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | bootstrap | 400/400 | 0.105 (±0.015) | 0.172 | 0.105 | 0.895 | 0.828 | fail/fail/fail/fail | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | shift | 400/400 | 0.083 (±0.014) | 0.140 | 0.083 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 | ess | 400/400 | 0.060 (±0.012) | 0.140 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.755 (±0.022) | 0.818 | 0.755 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.645 (±0.024) | 0.725 | 0.645 | 0.875 | 0.797 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.410 (±0.025) | 0.537 | 0.410 | 0.910 | 0.850 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | bootstrap | 400/400 | 0.545 (±0.025) | 0.645 | 0.545 | 0.900 | 0.828 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.445 (±0.025) | 0.580 | 0.445 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.448 (±0.025) | 0.610 | 0.448 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | naive | 33/400 | 0.212 (±0.071) | 0.303 | 0.018 | – | – | fail/fail/n/a/n/a | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | hacConventional | 33/400 | 0.182 (±0.067) | 0.212 | 0.015 | 0.818 | 0.788 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | hacFixedB | 33/400 | 0.061 (±0.042) | 0.182 | 0.005 | 0.939 | 0.818 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | bootstrap | 33/400 | 0.061 (±0.042) | 0.121 | 0.005 | 0.939 | 0.879 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | shift | 33/400 | 0.000 (±0.000) | 0.030 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0 | ess | 33/400 | 0.030 (±0.030) | 0.121 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 367 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | naive | 23/400 | 0.609 (±0.102) | 0.739 | 0.035 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | hacConventional | 23/400 | 0.391 (±0.102) | 0.609 | 0.022 | 0.913 | 0.913 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | hacFixedB | 23/400 | 0.261 (±0.092) | 0.348 | 0.015 | 1.000 | 0.870 | n/a/n/a/pass/inconclusive | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | bootstrap | 23/400 | 0.304 (±0.096) | 0.304 | 0.018 | 0.913 | 0.870 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | shift | 23/400 | 0.043 (±0.043) | 0.087 | 0.003 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · mcar · β 0.3 | ess | 23/400 | 0.130 (±0.070) | 0.261 | 0.007 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | naive | 23/400 | 0.043 (±0.043) | 0.174 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | hacConventional | 23/400 | 0.043 (±0.043) | 0.087 | 0.003 | 0.957 | 0.913 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | hacFixedB | 23/400 | 0.000 (±0.000) | 0.043 | 0.000 | 1.000 | 0.957 | pass/inconclusive/pass/inconclusive | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | bootstrap | 23/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | shift | 23/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0 | ess | 23/400 | 0.000 (±0.000) | 0.043 | 0.000 | – | – | pass/inconclusive/n/a/n/a | too_few_pairs 377 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | naive | 26/400 | 0.385 (±0.095) | 0.538 | 0.025 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | hacConventional | 26/400 | 0.385 (±0.095) | 0.423 | 0.025 | 0.962 | 0.846 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | hacFixedB | 26/400 | 0.269 (±0.087) | 0.500 | 0.018 | 0.962 | 0.962 | n/a/n/a/inconclusive/pass | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | bootstrap | 26/400 | 0.308 (±0.091) | 0.385 | 0.020 | 1.000 | 1.000 | n/a/n/a/pass/pass | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | shift | 26/400 | 0.077 (±0.052) | 0.115 | 0.005 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · informative · β 0.3 | ess | 26/400 | 0.154 (±0.071) | 0.269 | 0.010 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.250 (±0.022) | 0.338 | 0.250 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.142 (±0.017) | 0.212 | 0.142 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.080 (±0.014) | 0.145 | 0.080 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | bootstrap | 400/400 | 0.090 (±0.014) | 0.152 | 0.090 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.058 (±0.012) | 0.100 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.052 (±0.011) | 0.102 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | naive | 400/400 | 0.400 (±0.024) | 0.487 | 0.400 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.235 (±0.021) | 0.295 | 0.235 | 0.765 | 0.705 | fail/fail/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.102 (±0.015) | 0.185 | 0.102 | 0.897 | 0.815 | fail/fail/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | bootstrap | 400/400 | 0.152 (±0.018) | 0.225 | 0.152 | 0.848 | 0.775 | fail/fail/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | shift | 400/400 | 0.085 (±0.014) | 0.142 | 0.085 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 | ess | 400/400 | 0.068 (±0.013) | 0.145 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.715 (±0.023) | 0.767 | 0.715 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.552 (±0.025) | 0.630 | 0.552 | 0.770 | 0.705 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.352 (±0.024) | 0.455 | 0.352 | 0.897 | 0.797 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | bootstrap | 400/400 | 0.420 (±0.025) | 0.497 | 0.420 | 0.877 | 0.795 | n/a/n/a/fail/fail | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.285 (±0.023) | 0.410 | 0.285 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.302 (±0.023) | 0.432 | 0.302 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | naive | 26/400 | 0.462 (±0.098) | 0.500 | 0.030 | – | – | fail/fail/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | hacConventional | 26/400 | 0.308 (±0.091) | 0.385 | 0.020 | 0.692 | 0.615 | fail/fail/fail/fail | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | hacFixedB | 26/400 | 0.115 (±0.063) | 0.231 | 0.007 | 0.885 | 0.769 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | bootstrap | 26/400 | 0.154 (±0.071) | 0.308 | 0.010 | 0.846 | 0.692 | inconclusive/fail/inconclusive/fail | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | shift | 26/400 | 0.000 (±0.000) | 0.077 | 0.000 | – | – | pass/inconclusive/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0 | ess | 26/400 | 0.038 (±0.038) | 0.038 | 0.003 | – | – | inconclusive/pass/n/a/n/a | too_few_pairs 374 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | naive | 27/400 | 0.444 (±0.096) | 0.556 | 0.030 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | hacConventional | 27/400 | 0.296 (±0.088) | 0.444 | 0.020 | 0.815 | 0.704 | n/a/n/a/inconclusive/fail | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | hacFixedB | 27/400 | 0.222 (±0.080) | 0.370 | 0.015 | 0.852 | 0.815 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | bootstrap | 27/400 | 0.259 (±0.084) | 0.296 | 0.018 | 0.889 | 0.815 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | shift | 27/400 | 0.074 (±0.050) | 0.185 | 0.005 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · mcar · β 0.3 | ess | 27/400 | 0.074 (±0.050) | 0.148 | 0.005 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 373 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | naive | 38/400 | 0.211 (±0.066) | 0.316 | 0.020 | – | – | fail/fail/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | hacConventional | 38/400 | 0.132 (±0.055) | 0.211 | 0.013 | 0.868 | 0.789 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | hacFixedB | 38/400 | 0.105 (±0.050) | 0.132 | 0.010 | 0.895 | 0.868 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | bootstrap | 38/400 | 0.079 (±0.044) | 0.158 | 0.007 | 0.921 | 0.842 | inconclusive/inconclusive/inconclusive/inconclusive | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | shift | 38/400 | 0.026 (±0.026) | 0.026 | 0.003 | – | – | inconclusive/pass/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0 | ess | 38/400 | 0.026 (±0.026) | 0.079 | 0.003 | – | – | inconclusive/inconclusive/n/a/n/a | too_few_pairs 362 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | naive | 50/400 | 0.620 (±0.069) | 0.680 | 0.077 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | hacConventional | 50/400 | 0.420 (±0.070) | 0.600 | 0.052 | 0.780 | 0.640 | n/a/n/a/fail/fail | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | hacFixedB | 50/400 | 0.360 (±0.068) | 0.440 | 0.045 | 0.920 | 0.780 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | bootstrap | 50/400 | 0.340 (±0.067) | 0.480 | 0.043 | 0.900 | 0.840 | n/a/n/a/inconclusive/inconclusive | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | shift | 50/400 | 0.140 (±0.049) | 0.160 | 0.018 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · informative · β 0.3 | ess | 50/400 | 0.180 (±0.054) | 0.280 | 0.022 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 350 |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.383 (±0.024) | 0.453 | 0.383 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.198 (±0.020) | 0.270 | 0.198 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.113 (±0.016) | 0.168 | 0.113 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | bootstrap | 400/400 | 0.122 (±0.016) | 0.170 | 0.122 | – | – | fail/fail/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.068 (±0.013) | 0.130 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_3_days · 120d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.060 (±0.012) | 0.113 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 30d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 399, too_few_pairs 1 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 396, too_few_pairs 4 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 393, too_few_pairs 7 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 392, too_few_pairs 8 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 395, too_few_pairs 5 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 397, too_few_pairs 3 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 390, too_few_pairs 10 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 389, too_few_pairs 11 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 30d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 324, too_few_pairs 76 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 323, too_few_pairs 77 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 62, phase1_insufficient 338 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 337, too_few_pairs 63 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 311, too_few_pairs 89 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 326, too_few_pairs 74 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 332, too_few_pairs 68 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.3 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 335, too_few_pairs 65 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 74, phase1_insufficient 326 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 310, too_few_pairs 90 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 87, phase1_insufficient 313 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.6 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 322, too_few_pairs 78 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 328, too_few_pairs 72 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 282, too_few_pairs 118 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 288, too_few_pairs 112 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 60d · φ 0.8 · none · β 0 · trend | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 400 |
+| prior_7_days · 90d · φ 0 · none · β 0 | naive | 400/400 | 0.058 (±0.012) | 0.095 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.080 (±0.014) | 0.130 | 0.080 | 0.920 | 0.870 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.065 (±0.012) | 0.128 | 0.065 | 0.935 | 0.873 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0 · none · β 0 | shift | 400/400 | 0.052 (±0.011) | 0.107 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 | ess | 400/400 | 0.037 (±0.009) | 0.080 | 0.037 | – | – | pass/pass/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | naive | 400/400 | 0.675 (±0.023) | 0.785 | 0.675 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.735 (±0.022) | 0.810 | 0.735 | 0.917 | 0.860 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.563 (±0.025) | 0.703 | 0.563 | 0.932 | 0.890 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | shift | 400/400 | 0.570 (±0.025) | 0.730 | 0.570 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0.3 | ess | 400/400 | 0.580 (±0.025) | 0.728 | 0.580 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 202, phase1_insufficient 198 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 213, too_few_pairs 187 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 236, too_few_pairs 164 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 223, too_few_pairs 177 |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.058 (±0.012) | 0.105 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.092 (±0.014) | 0.125 | 0.092 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.048 (±0.011) | 0.102 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.050 (±0.011) | 0.095 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.037 (±0.009) | 0.080 | 0.037 | – | – | pass/pass/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | naive | 400/400 | 0.142 (±0.017) | 0.212 | 0.142 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.128 (±0.017) | 0.195 | 0.128 | 0.873 | 0.805 | fail/fail/fail/fail | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.085 (±0.014) | 0.158 | 0.085 | 0.915 | 0.843 | inconclusive/fail/inconclusive/fail | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | shift | 400/400 | 0.052 (±0.011) | 0.120 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 | ess | 400/400 | 0.040 (±0.010) | 0.113 | 0.040 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.565 (±0.025) | 0.677 | 0.565 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.527 (±0.025) | 0.632 | 0.527 | 0.873 | 0.792 | n/a/n/a/fail/fail | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.380 (±0.024) | 0.520 | 0.380 | 0.915 | 0.848 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.347 (±0.024) | 0.485 | 0.347 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.335 (±0.024) | 0.502 | 0.335 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 215, too_few_pairs 185 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 200, phase1_insufficient 200 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 159, phase1_insufficient 241 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 181, phase1_insufficient 219 |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.147 (±0.018) | 0.237 | 0.147 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.122 (±0.016) | 0.180 | 0.122 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.068 (±0.013) | 0.125 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.043 (±0.010) | 0.113 | 0.043 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.048 (±0.011) | 0.102 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | naive | 400/400 | 0.275 (±0.022) | 0.360 | 0.275 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.168 (±0.019) | 0.245 | 0.168 | 0.833 | 0.755 | fail/fail/fail/fail | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.098 (±0.015) | 0.147 | 0.098 | 0.902 | 0.853 | fail/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | shift | 400/400 | 0.065 (±0.012) | 0.130 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 | ess | 400/400 | 0.045 (±0.010) | 0.102 | 0.045 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.598 (±0.025) | 0.680 | 0.598 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.485 (±0.025) | 0.560 | 0.485 | 0.828 | 0.755 | n/a/n/a/fail/fail | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.323 (±0.023) | 0.425 | 0.323 | 0.900 | 0.838 | n/a/n/a/fail/fail | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.247 (±0.022) | 0.380 | 0.247 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.250 (±0.022) | 0.367 | 0.250 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 226, too_few_pairs 174 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 199, too_few_pairs 201 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 220, phase1_insufficient 180 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 195, too_few_pairs 205 |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.282 (±0.023) | 0.388 | 0.282 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.182 (±0.019) | 0.247 | 0.182 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.102 (±0.015) | 0.163 | 0.102 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.063 (±0.012) | 0.125 | 0.063 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.037 (±0.009) | 0.098 | 0.037 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | naive | 400/400 | 0.412 (±0.025) | 0.492 | 0.412 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.233 (±0.021) | 0.307 | 0.233 | 0.767 | 0.693 | fail/fail/fail/fail | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.107 (±0.015) | 0.185 | 0.107 | 0.892 | 0.815 | fail/fail/fail/fail | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | shift | 400/400 | 0.055 (±0.011) | 0.105 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 | ess | 400/400 | 0.048 (±0.011) | 0.110 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.595 (±0.025) | 0.642 | 0.595 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.458 (±0.025) | 0.545 | 0.458 | 0.757 | 0.670 | n/a/n/a/fail/fail | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.260 (±0.022) | 0.357 | 0.260 | 0.873 | 0.802 | n/a/n/a/fail/fail | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.175 (±0.019) | 0.260 | 0.175 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.152 (±0.018) | 0.258 | 0.152 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 187, phase1_insufficient 213 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 204, too_few_pairs 196 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 169, too_few_pairs 231 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 242, phase1_insufficient 158 |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.393 (±0.024) | 0.475 | 0.393 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.247 (±0.022) | 0.320 | 0.247 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.115 (±0.016) | 0.190 | 0.115 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_blocks 400 |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.052 (±0.011) | 0.135 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 90d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.050 (±0.011) | 0.102 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | naive | 400/400 | 0.072 (±0.013) | 0.120 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | hacConventional | 400/400 | 0.100 (±0.015) | 0.140 | 0.100 | 0.900 | 0.860 | fail/inconclusive/fail/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | hacFixedB | 400/400 | 0.060 (±0.012) | 0.115 | 0.060 | 0.940 | 0.885 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | bootstrap | 400/400 | 0.080 (±0.014) | 0.122 | 0.080 | 0.920 | 0.877 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | shift | 400/400 | 0.070 (±0.013) | 0.100 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 | ess | 400/400 | 0.052 (±0.011) | 0.107 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | naive | 400/400 | 0.770 (±0.021) | 0.860 | 0.770 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | hacConventional | 400/400 | 0.807 (±0.020) | 0.870 | 0.807 | 0.902 | 0.853 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | hacFixedB | 400/400 | 0.618 (±0.024) | 0.748 | 0.618 | 0.943 | 0.877 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | bootstrap | 400/400 | 0.767 (±0.021) | 0.868 | 0.767 | 0.910 | 0.865 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | shift | 400/400 | 0.750 (±0.022) | 0.828 | 0.750 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0.3 | ess | 400/400 | 0.713 (±0.023) | 0.830 | 0.713 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 296, phase1_insufficient 104 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 297, phase1_insufficient 103 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 283, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 139, too_few_pairs 261 |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | naive | 400/400 | 0.050 (±0.011) | 0.115 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | hacConventional | 400/400 | 0.077 (±0.013) | 0.150 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | hacFixedB | 400/400 | 0.068 (±0.013) | 0.122 | 0.068 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | bootstrap | 400/400 | 0.070 (±0.013) | 0.138 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | shift | 400/400 | 0.070 (±0.013) | 0.122 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0 · none · β 0 · trend | ess | 400/400 | 0.037 (±0.009) | 0.092 | 0.037 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | naive | 400/400 | 0.117 (±0.016) | 0.205 | 0.117 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | hacConventional | 400/400 | 0.085 (±0.014) | 0.152 | 0.085 | 0.915 | 0.848 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | hacFixedB | 400/400 | 0.052 (±0.011) | 0.117 | 0.052 | 0.948 | 0.882 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | bootstrap | 400/400 | 0.058 (±0.012) | 0.120 | 0.058 | 0.943 | 0.880 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | shift | 400/400 | 0.060 (±0.012) | 0.102 | 0.060 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 | ess | 400/400 | 0.035 (±0.009) | 0.102 | 0.035 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | naive | 400/400 | 0.728 (±0.022) | 0.805 | 0.728 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | hacConventional | 400/400 | 0.677 (±0.023) | 0.748 | 0.677 | 0.892 | 0.820 | n/a/n/a/fail/fail | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | hacFixedB | 400/400 | 0.482 (±0.025) | 0.635 | 0.482 | 0.935 | 0.863 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | bootstrap | 400/400 | 0.645 (±0.024) | 0.740 | 0.645 | 0.907 | 0.848 | n/a/n/a/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | shift | 400/400 | 0.530 (±0.025) | 0.665 | 0.530 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0.3 | ess | 400/400 | 0.532 (±0.025) | 0.655 | 0.532 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 291, phase1_insufficient 109 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 293, phase1_insufficient 107 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 290, phase1_insufficient 110 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 275, phase1_insufficient 125 |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | naive | 400/400 | 0.122 (±0.016) | 0.195 | 0.122 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | hacConventional | 400/400 | 0.110 (±0.016) | 0.155 | 0.110 | – | – | fail/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | hacFixedB | 400/400 | 0.072 (±0.013) | 0.117 | 0.072 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | bootstrap | 400/400 | 0.065 (±0.012) | 0.142 | 0.065 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | shift | 400/400 | 0.058 (±0.012) | 0.102 | 0.058 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.3 · none · β 0 · trend | ess | 400/400 | 0.048 (±0.011) | 0.098 | 0.048 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | naive | 400/400 | 0.282 (±0.023) | 0.357 | 0.282 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | hacConventional | 400/400 | 0.180 (±0.019) | 0.228 | 0.180 | 0.820 | 0.772 | fail/fail/fail/fail | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | hacFixedB | 400/400 | 0.077 (±0.013) | 0.145 | 0.077 | 0.922 | 0.855 | inconclusive/inconclusive/inconclusive/inconclusive | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | bootstrap | 400/400 | 0.092 (±0.014) | 0.158 | 0.092 | 0.907 | 0.843 | inconclusive/fail/inconclusive/fail | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | shift | 400/400 | 0.077 (±0.013) | 0.135 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 | ess | 400/400 | 0.050 (±0.011) | 0.122 | 0.050 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | naive | 400/400 | 0.682 (±0.023) | 0.738 | 0.682 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | hacConventional | 400/400 | 0.537 (±0.025) | 0.630 | 0.537 | 0.815 | 0.767 | n/a/n/a/fail/fail | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | hacFixedB | 400/400 | 0.343 (±0.024) | 0.445 | 0.343 | 0.902 | 0.838 | n/a/n/a/inconclusive/fail | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | bootstrap | 400/400 | 0.400 (±0.024) | 0.542 | 0.400 | 0.902 | 0.825 | n/a/n/a/inconclusive/fail | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | shift | 400/400 | 0.330 (±0.024) | 0.470 | 0.330 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0.3 | ess | 400/400 | 0.323 (±0.023) | 0.448 | 0.323 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | naive | 1/400 | 1.000 (±0.000) | 1.000 | 0.003 | – | – | fail/fail/n/a/n/a | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | hacConventional | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | hacFixedB | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | bootstrap | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | 1.000 | 1.000 | pass/pass/pass/pass | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | shift | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0 | ess | 1/400 | 0.000 (±0.000) | 0.000 | 0.000 | – | – | pass/pass/n/a/n/a | too_few_pairs 282, phase1_insufficient 117 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 279, phase1_insufficient 121 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 308, phase1_insufficient 92 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 90, too_few_pairs 310 |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | naive | 400/400 | 0.290 (±0.023) | 0.385 | 0.290 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | hacConventional | 400/400 | 0.170 (±0.019) | 0.235 | 0.170 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | hacFixedB | 400/400 | 0.092 (±0.014) | 0.140 | 0.092 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | bootstrap | 400/400 | 0.105 (±0.015) | 0.168 | 0.105 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | shift | 400/400 | 0.077 (±0.013) | 0.128 | 0.077 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.6 · none · β 0 · trend | ess | 400/400 | 0.055 (±0.011) | 0.117 | 0.055 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | naive | 400/400 | 0.403 (±0.025) | 0.485 | 0.403 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | hacConventional | 400/400 | 0.228 (±0.021) | 0.318 | 0.228 | 0.772 | 0.682 | fail/fail/fail/fail | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | hacFixedB | 400/400 | 0.083 (±0.014) | 0.158 | 0.083 | 0.917 | 0.843 | inconclusive/fail/inconclusive/fail | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | bootstrap | 400/400 | 0.102 (±0.015) | 0.160 | 0.102 | 0.897 | 0.840 | fail/fail/fail/fail | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | shift | 400/400 | 0.070 (±0.013) | 0.133 | 0.070 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 | ess | 400/400 | 0.040 (±0.010) | 0.102 | 0.040 | – | – | pass/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | naive | 400/400 | 0.677 (±0.023) | 0.730 | 0.677 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | hacConventional | 400/400 | 0.510 (±0.025) | 0.578 | 0.510 | 0.805 | 0.708 | n/a/n/a/fail/fail | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | hacFixedB | 400/400 | 0.297 (±0.023) | 0.395 | 0.297 | 0.900 | 0.855 | n/a/n/a/fail/inconclusive | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | bootstrap | 400/400 | 0.345 (±0.024) | 0.455 | 0.345 | 0.885 | 0.807 | n/a/n/a/fail/fail | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | shift | 400/400 | 0.247 (±0.022) | 0.338 | 0.247 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0.3 | ess | 400/400 | 0.215 (±0.021) | 0.328 | 0.215 | – | – | n/a/n/a/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | phase1_insufficient 108, too_few_pairs 292 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · mcar · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 298, phase1_insufficient 102 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 320, phase1_insufficient 80 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | naive | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | hacConventional | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | hacFixedB | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | bootstrap | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | shift | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · informative · β 0.3 | ess | 0/400 | – (±–) | – | 0.000 | – | – | n/a/n/a/n/a/n/a | too_few_pairs 331, phase1_insufficient 69 |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | naive | 400/400 | 0.422 (±0.025) | 0.492 | 0.422 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | hacConventional | 400/400 | 0.255 (±0.022) | 0.323 | 0.255 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | hacFixedB | 400/400 | 0.145 (±0.018) | 0.233 | 0.145 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | bootstrap | 400/400 | 0.120 (±0.016) | 0.200 | 0.120 | – | – | fail/fail/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | shift | 400/400 | 0.083 (±0.014) | 0.130 | 0.083 | – | – | inconclusive/inconclusive/n/a/n/a | – |
+| prior_7_days · 120d · φ 0.8 · none · β 0 · trend | ess | 400/400 | 0.052 (±0.011) | 0.128 | 0.052 | – | – | inconclusive/inconclusive/n/a/n/a | – |
