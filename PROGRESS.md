@@ -1,10 +1,14 @@
 # PROGRESS
 
-## Demo dataset redesign (2026-12-18/19, PR #10, conditionally approved by GPT; merge once CI is green)
+## Demo dataset redesign (2026-12-18/19, PR #10, approved by GPT, merged into main as 602e3cd)
+
+CI was green on the merge commit. Before the merge, Secret scanning failed on every pull request
+(including Dependabot ones): gitleaks-action got a 403 when it listed PR commits. The job now has
+`pull-requests: read` (2e83b1d, `.github/workflows/security.yml`). The repo scanner step never failed.
 
 The owner asked for this after Claude's audit, which GPT reviewed. GPT then reviewed 86bfb99; the
-architecture and the original seed were accepted with five fixes, now built (round 2). The PR still
-waits for GPT. Decisions: D-044, D-045. No change to scoring, thresholds, interpretation rules,
+architecture and the original seed were accepted with five fixes, now built (round 2). GPT approved round 2
+and the PR was merged. Decisions: D-044, D-045. No change to scoring, thresholds, interpretation rules,
 assessment timing or the schema.
 
 **Built**
