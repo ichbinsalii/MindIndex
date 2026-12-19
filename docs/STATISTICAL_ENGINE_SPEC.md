@@ -610,7 +610,14 @@ documented with whether it changed results.
 - **Next.** Independent review. Any activation, longer window or changed setting is a separate,
   reviewed step with new seeds. Phase 3 stays pending.
 
-## 4. Phase 3: adjusted associations (proposal, not built)
+## 4. Phase 3: adjusted associations (superseded by `docs/STATISTICAL_ENGINE_PHASE3.md`)
+
+**Status (2026-12-19).** The Phase 3 specification, measurement-timing audit, causal diagram and
+pre-registered validation protocol are in `docs/STATISTICAL_ENGINE_PHASE3.md`. Where it differs
+from the proposal below, it governs. For example, sleep logged on d − 1 is pre-exposure and is in
+the primary model, and same-day stress and work form the M2 sensitivity model. The text below is
+kept as the original proposal.
+
 
 ### 4.1 Model
 

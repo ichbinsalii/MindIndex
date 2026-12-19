@@ -1,5 +1,41 @@
 # PROGRESS
 
+## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; in progress)
+
+This is the owner's Phase 3 request: an unwired multivariable longitudinal prototype. The
+specification and pre-registered protocol are in `docs/STATISTICAL_ENGINE_PHASE3.md`, committed
+before any simulation. The AGENT_BOARD row is claimed.
+
+**Done**
+- Repository review: PR #14 is open and not merged, so this branch stacks on
+  improve/statistical-inference-2-1.
+- Measurement-timing audit, causal diagram, M0/M1/M2, refusal rules, result type and the ADEMP
+  protocol (tiers P/R/E, verdicts, minimum-n selection, confirmation criteria, budget). All are in
+  the Phase 3 document.
+
+**Remaining, in order** (do not repeat the steps above)
+1. Stage A, code:
+   - `src/core/statistics/calendar-gls.ts`: fixed-φ GLS and leave-one-day-out.
+   - `src/core/statistics/regression-diagnostics.ts`: VIF, κ, Jacobi eigenvalues.
+   - `src/core/scoring-engine/multivariable-association.ts`: alignment, M0/M1/M2, C2 bootstrap,
+     diagnostics, refusals, BH, result type, version 'multivariable-0.1.0'.
+   - Exports in both index files.
+2. Stage A, tests: the list in the owner's request (§9 of the request), with an independent dense
+   GLS reference. Also extend the isolation guards.
+3. Simulator `tests/helpers/multivariableSim.ts` (protocol §10.2) and the opt-in sharded runner
+   `tests/unit/scoring/multivariable-validation.test.ts` (env `P3_STAGE=pilot`, `P3_SHARD`,
+   `P3_OUT`, `P3_AGGREGATE`).
+4. Stage B pilot on `p3dev` seeds (grid §10.8; about 3 h on 4 cores), then the §10.6 rule for a
+   provisional minimum.
+5. Stage C:
+   - `docs/STATISTICAL_INFERENCE_VALIDATION_3.md` with the results, runtime and proposed
+     confirmation scope;
+   - D-049, KNOWN_ISSUES, PROGRESS, board release;
+   - `npm run check`, a stacked PR (base improve/statistical-inference-2-1), CI;
+   - a GPT message.
+   Then pause: no confirmation run without independent review and owner approval.
+
+
 ## Statistical engine, Phase 2.1 (2026-12-19, branch improve/statistical-inference-2-1, PR open for independent review, not merged)
 
 This is the bounded follow-up from GPT's review of PR #13. Spec §3.6 holds the protocol, which
