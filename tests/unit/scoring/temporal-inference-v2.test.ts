@@ -129,6 +129,8 @@ describe('Phase 2.1 prototype state', () => {
     const names = /temporal-inference-v2|calendarAr1Test|fixedBIidBootstrap|fixedBBootstrapTest|calendar-ar1|fitCalendarAr1Regression|createCalendarAr1Fitter|V2_SELECTED/;
     const allowed = new Set([
       path.join('core', 'scoring-engine', 'temporal-inference-v2.ts'),
+      // Phase 3 prototype: reuses the AR(1) fitter; it has its own isolation guard.
+      path.join('core', 'scoring-engine', 'multivariable-association.ts'),
       path.join('core', 'scoring-engine', 'index.ts'),
       path.join('core', 'statistics', 'calendar-ar1.ts'),
       path.join('core', 'statistics', 'index.ts'),

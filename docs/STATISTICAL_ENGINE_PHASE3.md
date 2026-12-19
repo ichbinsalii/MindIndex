@@ -260,7 +260,7 @@ All failing reasons are listed. The first, in the table order, is the primary re
 - **φ̂ and φ̂₀**, and whether either is at a bound.
 - **Residual autocorrelation:** the lag-1 correlation of the standardized GLS innovations over
   pairs of consecutive days (Δ = 1), with m pairs. It is flagged when \|r\| > 2/√m.
-- **Effective sample size (descriptive only):** n·(1 − φ̂)/(1 + φ̂).
+- **Effective sample size (descriptive only, field `effectiveN`):** n·(1 − φ̂)/(1 + φ̂).
 - **Leave-one-day-out**, at fixed φ̂: the range of β̂_(−i), whether the sign changes, whether
   significance changes (using the bootstrap critical value), the count of \|DFBETAS\| > 2/√n
   (flag), and the maximum \|DFBETAS\| (refusal above). DFBETAS_i = (β̂ − β̂_(−i))/se_(−i)

@@ -243,7 +243,7 @@ export interface Diagnostics {
   phi?: number;
   phiNull?: number;
   residualLag1?: { r: number; pairs: number; flagged: boolean } | null;
-  effectiveSampleSize?: number;
+  effectiveN?: number;
   influence?: {
     maxAbsDfbetas: number;
     countAboveSizeCutoff: number;
@@ -566,7 +566,7 @@ export function fitMultivariableModel(
     diagnostics.residualLag1 = a.length >= 10 ? lag1(a, b) : null;
     if (diagnostics.residualLag1?.flagged) flags.push('residual_autocorrelation');
   }
-  diagnostics.effectiveSampleSize = (n * (1 - full.phi)) / (1 + full.phi);
+  diagnostics.effectiveN = (n * (1 - full.phi)) / (1 + full.phi);
 
   // Stage 3: influence (leave one day out at fixed φ̂).
   let loo: ReturnType<typeof leaveOneDayOut> = null;
