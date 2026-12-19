@@ -38,3 +38,17 @@ export {
 } from './distributions';
 export { benjaminiHochberg, benjaminiYekutieli, dPrime, mannWhitney } from './inference';
 export type { MannWhitneyResult } from './inference';
+// Prototype inference for dependent daily series (docs/STATISTICAL_ENGINE_SPEC.md §3).
+export {
+  bartlettWeight,
+  calendarAutocorrelation,
+  calendarBlockBootstrap,
+  calendarHacSlope,
+  calendarShiftTest,
+  effectiveSampleSize,
+  fixedBTwoSidedP,
+  normalTwoSidedP,
+  percentileInterval,
+  standardizedRanks,
+} from './dependent';
+export type { BlockBootstrapResult, HacSlope, ShiftTestResult } from './dependent';

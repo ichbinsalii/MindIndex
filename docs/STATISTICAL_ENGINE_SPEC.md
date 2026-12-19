@@ -212,86 +212,185 @@ Demo coefficients were not changed.
   workload, illness), and confounding by weekday are not addressed. See Phase 3.
 - No control for repeated looks over time.
 
-## 3. Phase 2: inference for serially dependent days (proposal, not built)
+## 3. Phase 2: inference for serially dependent days (prototype, PR on improve/statistical-inference)
 
-**Review outcome (2026-12-19).** Calendar-aware HAC and the calendar block bootstrap are the
-primary candidates; the calendar shift test and the effective-sample-size correction are
-benchmarks. The reviewer set the acceptance targets. Phase 2 is specified and developed in a
-separate PR, which supersedes this section.
+**Review outcome (GPT, 2026-12-19).**
+- Primary candidates: calendar-aware HAC and the calendar block bootstrap.
+- Benchmarks: the calendar shift test and an effective-sample-size correction.
+- Bandwidth, fixed-b critical values, block length and the estimand must each be justified.
+- The reviewer set the acceptance targets (§3.4); they are not tuned after results.
 
-**Goal.** p-values and uncertainty intervals that stay approximately valid with serial dependence
-and calendar gaps at n = 14–60. Where that cannot be achieved, return a typed
-`insufficient_for_inference` result instead of a number.
+**Code.**
+- `src/core/statistics/dependent.ts`: the mathematics.
+- `src/core/statistics/fixed-b-table.ts`: simulated critical values.
+- `src/core/scoring-engine/temporal-inference.ts`: one call that runs every method.
 
-### 3.1 Candidates
+No screen uses any of it. The production association pipeline is unchanged.
 
-**A. Calendar-kernel HAC slope test.**
-- Let u, v be the rank-transformed, detrended exposure and outcome residuals, standardised.
-- Slope: β̂ = Σ u_i v_i / Σ u_i². Residuals: e_i = v_i − β̂ u_i.
-- Variance: V̂ = Σ_i Σ_j k(|d_i − d_j| / L) u_i e_i u_j e_j / (Σ u_i²)², with the Bartlett kernel
-  k(h) = max(0, 1 − h) evaluated on **calendar distance**, not index distance (Newey & West, 1987;
-  distance-based kernels as in Conley, 1999).
-- A gap therefore lowers the weight of a pair exactly as the elapsed days warrant.
-- The triangular kernel is positive definite on the real line (its Fourier transform is
-  non-negative), so the kernel matrix is positive semi-definite for any set of days.
-- The bandwidth L, in days, is fixed before any data by a stated rule (for example
-  L = ⌈0.75 n^{1/3}⌉); the choice must be justified in review.
-- HAC tests over-reject in small samples with strong persistence (Andrews, 1991; Kiefer &
-  Vogelsang, 2005). Fixed-b critical values (Kiefer & Vogelsang, 2005) are the candidate remedy
-  and must be checked at n ≤ 30.
+### 3.1 Target estimand
 
-**B. Calendar block bootstrap for intervals.**
-- Resample blocks of b consecutive *calendar* days, carrying missing days as missing so the gap
-  structure is kept (moving blocks: Künsch, 1989; stationary bootstrap: Politis & Romano, 1994;
-  Lahiri, 2003).
-- Recompute detrending and ρ̂ on each replicate and take percentile intervals.
-- b follows a fixed rule of order n^{1/3} (Hall, Horowitz & Jing, 1995).
-- B = 2,000 replicates. The seed is derived from the data (`hashStringToSeed` of the sorted
-  pairs), so results are deterministic.
-- Concern: at n ≈ 30 there are only 8–10 blocks and the intervals may be unstable. The simulation
-  must show the coverage.
+θ = Spearman's rank correlation between the calendar-detrended exposure summary X̄^W and the
+calendar-detrended outcome Y, over days d ∈ P^W (§2.2). The estimator is ρ̂ = (1/n) Σ u_i v_i,
+where u and v are the residual ranks centred and scaled to Σu² = Σv² = n.
 
-**C. Calendar shift test for p-values.**
-- Compare the observed |ρ̂| with |ρ̂| after shifting the exposure series by s days relative to the
-  outcome, with circular wrap over the calendar span, for every admissible s (|s| ≥ the window
-  length + 1).
-- A shift keeps each series' own autocorrelation and breaks the alignment.
-- Concerns: the p-value resolution is 1/(number of shifts + 1), about 0.03 at 30 days; the
-  wrap-around point and detrending break exact stationarity.
+Why this estimand:
+- It is the quantity Phase 1 and production already report, so methods are compared on the same
+  number.
+- Ranks are robust to the skew of self-reported minutes.
+- With standardized ranks ρ̂ equals the slope of v on u, so a regression HAC applies directly.
 
-An effective-sample-size correction for correlations under autocorrelation (reviewed in
-Pyper & Peterman, 1998) is a simpler baseline to compare against.
+For coverage, the true θ of a stationary Gaussian scenario is (6/π)·asin(r/2), with
+r = β/√(β² + 1) (§3.4).
 
-### 3.2 Validation plan
+Not part of θ:
+- Effects that work through a nonlinear trend.
+- Associations that exist only on a subset of days chosen by informative missingness. Both are
+  stress tests (§3.4).
 
-Run with the same generator as §2.6, extended, with fixed seeds. The full grid is opt-in; CI runs
-a small fixed subset.
+### 3.2 Methods
 
-- **Factors:**
-  - n ∈ {14, 21, 30, 45, 60}
-  - φ ∈ {0, 0.3, 0.6, 0.8}
-  - missingness: none, independent 15% and 30%, and bursty (two-state Markov)
-  - windows: the three predefined ones
-  - effect β ∈ {0, 0.2, 0.4}
-  - 2,000 replications per cell
-- **Metrics,** each with its Monte Carlo SE:
-  - null rejection rate at α = 0.05 and 0.10
-  - interval coverage and median width
-  - power
-  - share of `insufficient_for_inference`
-  - family-wise FDR over the 12 tests, with BH and BY
-- **Acceptance criteria are not set here.** A candidate rule for the reviewer is: null rejection
-  ≤ 1.5 × nominal and 90% intervals covering ≥ 85% at n ≥ 30 and φ ≤ 0.6, with a higher minimum n
-  or a refusal elsewhere. These figures are proposals, not validation claims.
-- **Decision rule:** adopt the simplest method that meets the reviewed criteria. If none does at
-  small n, raise the minimum n for inference and say so.
+**A. Calendar HAC with fixed-b critical values (primary).**
+- Slope and scores: β̂ = Σuv / Σu², e = v − β̂u, s_i = u_i e_i.
+- Variance: V̂ = Σ_i Σ_j k(|d_i − d_j| / L) s_i s_j, with Bartlett weights k(h) = max(0, 1 − h) on
+  calendar distance; se = √V̂ / Σu²; t = β̂ / se.
+- Positive semi-definite: the triangular kernel is a positive definite function on ℝ, so V̂ ≥ 0
+  for any set of days.
+- Bandwidth: L = b × span, where span is the number of calendar days from the first to the last
+  pair. b is chosen on development seeds from {0.1, 0.2, 0.3, 0.5} (§3.4).
+- **Why fixed-b.** Kiefer & Vogelsang (2005) treat b as fixed, so the null distribution of t
+  accounts for the randomness of V̂; normal critical values ignore it and over-reject in small,
+  dependent samples. A larger b gives better size and less power.
+- **Critical values.** They are simulated for exactly this statistic: detrending, then
+  standardized ranks, then the Bartlett calendar HAC, on 200 equally spaced independent Gaussian
+  days, 20,000 replications, seed 20261219 (`tests/unit/statistics/fixed-b-generate.test.ts`,
+  table in `fixed-b-table.ts`).
+  - p-values interpolate the |t| quantiles in b and in |t|. Above the 0.999 quantile they are
+    reported as ≤ 0.001.
+  - The Monte Carlo error is small in the centre and large at 0.999 (about 20 exceedances).
+  - Fixed-b theory assumes equal spacing. With calendar gaps the table is an approximation, so the
+    missingness scenarios evaluate it.
+- **Intervals:** Wald, β̂ ± c_b(α)·se, with c_b(α) from the same table.
 
-### 3.3 Also proposed
+**A′. Conventional HAC (benchmark).**
+- L = ⌈0.75 n^{1/3}⌉ days with normal critical values: a common rule of thumb, not attributed to a
+  source here.
+- It shows what the fixed-b correction changes.
 
-- n − 3 df when one trend is removed (or the correct df for the chosen method).
-- BY as the primary adjustment if the reviewer judges PRDS doubtful.
-- Typed results: `insufficient_pairs`, `no_variation`, `insufficient_for_inference` (for example
-  fewer than 10 bootstrap blocks).
+**B. Calendar moving-block bootstrap (primary).**
+- Blocks are runs of ℓ consecutive *calendar* days, starting anywhere in the span. A missing day
+  inside a block stays missing, so the gap pattern is kept.
+- Blocks are laid end to end until the resample covers the span. Detrending and ρ̂ are recomputed
+  on each resample, and equal-tailed percentile intervals are taken.
+- **Block length:** ℓ = ⌈c · span^{1/4}⌉. Equal-tailed percentile intervals rest on one-sided
+  distribution functions, for which Hall, Horowitz & Jing (1995) give the optimal order n^{1/4};
+  n^{1/3} would target variance estimation. c is chosen on development seeds from {1, 2, 3}.
+- **Replicates:** B = 499 (the running cost is in §3.4).
+- **Seed:** derived from the data (version, days and values), so a result is deterministic.
+- **Test:** reject at level α when 0 lies outside the (1 − α) interval.
+
+**C. Benchmarks.**
+- The independence t approximation (production's p-value).
+- The calendar shift test: shifts of 7 days up to the span minus 7 days, circular, each with at
+  least 10 aligned pairs; at least 19 shifts are required.
+- The effective-sample-size correction n_eff = n / (1 + 2 Σ_{j ≤ n/5} r_u(j) r_v(j)), using
+  calendar-lag autocorrelations of the residual ranks. This is the basic form; the refinements of
+  Pyper & Peterman (1998) and its erratum are not implemented.
+
+### 3.3 `insufficient_for_inference`
+
+Every method returns a typed refusal instead of a number when:
+- n < `minPairsForInference`, chosen on development seeds from {20, 30, 45, 60}
+  (`too_few_pairs`);
+- there is no variation after detrending (`no_variation`);
+- V̂ = 0 (`degenerate_variance`);
+- the bootstrap has fewer than 10 blocks (`too_few_blocks`) or more than 5% failed resamples
+  (`unstable_resamples`);
+- the shift test has fewer than 19 usable shifts (`too_few_shifts`).
+
+Phase 1's `insufficient_pairs` (n < 14) applies first.
+
+### 3.4 Validation protocol (written before any development or validation run)
+
+**Generator** (`tests/helpers/inferenceSim.ts`):
+- Exposure: AR(1) with coefficient φ, unit variance; minutes = 60 + 20·x.
+- Four domain outcomes: y_k = β_k·Z + e_k, where Z is the standardized mean of x over the effect
+  window and e_k are AR(1) noise series with cross-domain correlation 0.5.
+- Missingness:
+  - none;
+  - MCAR, 20% of logs and 20% of assessments;
+  - informative: high-video days logged less often, worse days assessed less often (logistic,
+    about 20% on average).
+- Nonlinear trend: a saturating practice curve in the outcomes and an accelerating drift in the
+  exposure.
+- The analysed outcome is the reaction domain; the analysed window equals the effect window.
+
+**Seeds.**
+- Development seeds are `hash("dev|<cell>|<rep>")`; final validation seeds are
+  `hash("val|<cell>|<rep>")`. The two never overlap.
+- The validation seeds are run once, after the chosen parameters are committed.
+
+**Development grid.**
+- Previous-day window; days {30, 60, 120}; φ {0, 0.3, 0.6, 0.8}; missingness {none, MCAR};
+  β {0, 0.3}.
+- 300 replications per cell.
+- Every candidate b, c and minimum n is evaluated on the same datasets.
+
+**Selection rules,** fixed now. The *regime* is the cells with φ ≤ 0.6 and at least 60 days.
+
+1. **b:** the smallest b for which every regime cell with β = 0 has a conditional null rejection
+   ≤ 0.065 at α = 0.05 and ≤ 0.12 at α = 0.10. If no b qualifies, take the b with the smallest
+   worst-case excess over those targets. Smaller b means more power.
+2. **c:** the smallest c for which every regime cell has 95% coverage ≥ 0.93 and 90% coverage
+   ≥ 0.88. If no c qualifies, take the c with the largest worst-case margin. Smaller c means more
+   blocks and fewer refusals.
+3. **minimum n:** with b and c fixed, the smallest candidate for which every development cell
+   with φ ≤ 0.6 (any length), restricted to datasets with n at or above the candidate, meets both
+   targets for both primary methods. If none does, take 60.
+
+**Validation grid.**
+- Windows {previous day, prior 3 days, prior 7 days}; days {30, 60, 90, 120}; φ {0, 0.3, 0.6, 0.8};
+  missingness {none, MCAR, informative}; β {0, 0.3}.
+- Nonlinear-trend stress cells: β = 0, no missingness, all windows, days and φ.
+- 400 replications per cell.
+- Family cells for FDR: days {60, 120}, φ {0.3, 0.6}, missingness {none, MCAR}; β = 0.4 on the
+  reaction domain only; all 12 tests; BH at q = 0.10; 300 replications.
+
+**Acceptance targets (reviewer's, fixed):**
+- null rejection ≤ 0.065 at α = 0.05 and ≤ 0.12 at α = 0.10;
+- 95% interval coverage ≥ 0.93 and 90% coverage ≥ 0.88.
+
+**How cells are judged.**
+- Targets are applied per cell to *conditional* rates (among datasets the method tested).
+  Unconditional rates, with refusals counted as non-rejection, are reported beside them.
+- A cell is **pass**, **fail**, or **inconclusive** when the target lies within 2 Monte Carlo SE
+  of the estimate.
+- A method meets the targets in a regime only if no cell in it fails.
+- **Regimes:**
+  - primary: φ ≤ 0.6, no trend, missingness none or MCAR;
+  - stress: φ = 0.8, nonlinear trend, informative missingness (reported, not part of the
+    primary pass criterion).
+
+**Reported per cell and method:**
+- conditional and unconditional rejection at α = 0.05 and 0.10, with Monte Carlo SE;
+- coverage of 90% and 95% intervals (HAC Wald and bootstrap);
+- power at β = 0.3;
+- refusal rate by reason;
+- in family cells, FDR and the share of true associations found.
+
+**Production check.** Same-day pairs with the independence t approximation (production §9.2) and
+with the fixed-b HAC are evaluated on the same datasets.
+
+**Runner.** `tests/unit/scoring/temporal-inference-validation.test.ts`, skipped unless
+`INFERENCE_VALIDATION=dev|val` is set; shards run in parallel and an aggregate step writes the
+report. The aggregate step applies the selection rules above in code, so the choice of b, c and
+minimum n is mechanical. A smoke run with fewer replications (`INFERENCE_REPS`) is allowed on
+development seeds only, to check the plumbing; the runner refuses it for validation seeds.
+
+**After validation.**
+- The results are reported as they are, including failures.
+- Nothing is wired to a screen.
+- A changed refusal rule or parameter after validation is a new method version. It needs a fresh
+  seed set (`"confirm|…"`) before any claim.
 
 ## 4. Phase 3: adjusted associations (proposal, not built)
 

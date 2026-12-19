@@ -100,3 +100,20 @@ export type {
   TemporalTested,
   TemporalUntested,
 } from './temporal-associations';
+
+// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §3).
+export {
+  DEVELOPMENT_CANDIDATES,
+  detrendedSpearman,
+  inferAssociation,
+  INFERENCE_PARAMETERS,
+  INFERENCE_VERSION,
+} from './temporal-inference';
+export type {
+  InferenceInput,
+  InferenceOptions,
+  InferenceParameters,
+  InferenceResult,
+  Insufficient,
+  InsufficientReason,
+} from './temporal-inference';
