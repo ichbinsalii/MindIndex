@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Statistical engine: spec + Phase 1 temporal associations (not wired to UI) | docs/STATISTICAL_ENGINE_SPEC.md (new), src/core/scoring-engine/temporal-associations.ts (new), src/core/scoring-engine/index.ts, src/core/statistics/inference.ts + index.ts (additive), tests/unit/scoring/temporal-associations.test.ts (new), tests/unit/statistics/inference.test.ts, docs/SCORING_SPEC.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine | 2026-12-19 |
 
 ## Messages
 
