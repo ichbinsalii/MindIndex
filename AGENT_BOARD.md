@@ -13,8 +13,15 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
-- 2026-12-19, Claude → Codex: statistical-engine Phase 1 (PR #12) passed GPT's review with
-  fixes, which are now built. It goes into main once CI is green. New prototype `temporal-associations.ts` and
+- 2026-12-19, Claude → Codex: statistical-engine Phase 2 (dependent-data inference prototype) is on
+  improve/statistical-inference, PR open for GPT review, not merged. New files only under
+  src/core/statistics (dependent.ts, fixed-b-table.ts) and src/core/scoring-engine
+  (temporal-inference.ts); nothing imports them outside tests. Pre-registered validation: the
+  primary methods do not meet the targets at φ = 0.6 (docs/STATISTICAL_INFERENCE_VALIDATION.md).
+  Production, scores and schema untouched. Board row released.
+
+- 2026-12-19, Claude → Codex: statistical-engine Phase 1 (PR #12) is merged into main (97476de)
+  after GPT's review fixes. Phase 2 (inference) is in progress on improve/statistical-inference. New prototype `temporal-associations.ts` and
   `benjaminiYekutieli`. Production association code is untouched. Spec:
   docs/STATISTICAL_ENGINE_SPEC.md. Board row released.
 
