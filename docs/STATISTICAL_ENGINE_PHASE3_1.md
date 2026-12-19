@@ -542,7 +542,34 @@ Bootstrap seeds are derived from the data and the method version, as in v1.
 
 ## 13. Changes after this commit (before any v2 pilot run)
 
-(none yet)
+Recorded before the pilot was launched. The smoke run (`p3v2smoke`) was used only for plumbing,
+integrity and runtime. None of these points changes a threshold, a scenario, a replication count, B
+or the grid. Each one fixes how a rule of this protocol is implemented.
+
+1. **Comparison M1 (§8).** "Only if its sample differs" is applied per cell. Without missingness
+   the M1-complete and common-complete samples are identical by construction, so the comparison M1
+   unit is reported only for cells with missingness. The engine reuses the primary fit whenever
+   the two samples hold the same days.
+2. **Pooled Tier P coverage (§9, §10).** Pooled over the Tier P units whose target meets the
+   precision requirement. Units marked `target imprecise` are excluded from the pooled coverage, as
+   they are from the per-unit coverage verdict. Pooled rejection and false alarm use the analytic
+   zeros, whose target SE is 0.
+3. **OLS benchmark (§8).** As in v1: M1's raw columns, φ fixed at 0, independence t intervals (df
+   n − k), on the primary (M1-complete) sample.
+4. **Leave-one-day-out flags for W (§3.3).** A significance change uses W's 95% interval critical
+   value with the full-data HC3 SE, the analogue of v1's rule. Flags only.
+5. **Commit check (§12).** The runner pins the code commit in `run.json` at the first start. A
+   resume is refused if `src/`, `tests/`, `scripts/` or the package files differ from that commit.
+   Commits of documents and checkpoint snapshots do not block a resume.
+6. **Checkpoint durability.** Checkpoints live in `validation-runs/p3v2/<stage>/` and are committed
+   and pushed periodically (`scripts/validation/p3v2-snapshot.sh`), so a lost container can resume
+   from git.
+7. **Targets of the contaminated generators.** τ_O is computed for the observed (contaminated)
+   generator as well, and reported. Contamination units are judged against τ_C as §6 states.
+8. **Analytic-zero check.** At units fixed to 0 by §6.1, the numerical target is computed anyway and
+   reported with its SE as a check of the analytic argument. It is never used as the target.
+9. **Runtime projection (§12 budget).** From the smoke run with four concurrent shards: about 19
+   CPU-hours, or about 5 hours of wall-clock time on 4 cores. This is below the 12-hour limit.
 
 ## References (verified in Crossref on 2026-12-19, except books without DOI)
 
