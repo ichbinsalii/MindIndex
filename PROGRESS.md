@@ -1,5 +1,40 @@
 # PROGRESS
 
+## Statistical engine, Phase 3.1 (2026-12-19, branch improve/statistical-engine-phase-3-1, stacked on PR #15; in progress)
+
+This is the owner's Phase 3.1 instruction after the independent review of PR #15. It is one
+bounded protocol-v2 development cycle.
+- **Protocol v2:** `docs/STATISTICAL_ENGINE_PHASE3_1.md`, committed before any v2 simulation
+  (b734021).
+- **v1 is preserved unchanged:** its protocol, `multivariable-0.1.0`, the pilot and the seeds.
+- **Do not run the original confirmation.** Do not use `p3confirm|…`.
+
+**Done**
+- Board claim (e0dab40).
+- Protocol v2 (b734021).
+
+**Remaining, in order** (update the SHA after each step)
+1. `src/core/statistics/calendar-wild.ts`: whitening and its inverse with gaps, HC3, partial
+   leverage, and the restricted and unrestricted wild bootstraps. Tests against dense references
+   (`tests/unit/statistics/calendar-wild.test.ts`).
+2. `src/core/scoring-engine/multivariable-association-v2.ts` ('multivariable-0.2.0'):
+   - M1-complete primary sample and the common-sample comparison block;
+   - duplicate-date rule;
+   - D-041 entry validity;
+   - leverage refusal;
+   - result contract v2.
+
+   Tests in `tests/unit/scoring/multivariable-v2.test.ts`.
+3. Generator version 2 in `tests/helpers/multivariableSim.ts`. Pin the v1 output hash first. Then
+   add the new scenarios, the target calculator (`tests/helpers/p3v2Targets.ts`) and the resumable
+   runner (`tests/unit/scoring/multivariable-v2-validation.test.ts`: checkpoint JSONL, manifest,
+   resume, integrity-checked aggregate).
+4. Smoke run (`p3v2smoke`, 2 replications per cell). Review checkpoints and integrity, project the
+   runtime, and check the 12-hour budget rule. Compute and commit the targets (`p3v2target`).
+5. Pilot (`p3v2dev`), detached and resumable. Then aggregate, write the report
+   (`docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`), update D-050, KNOWN_ISSUES and PROGRESS, open
+   the PR and pause for review.
+
 ## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; paused at Stage C for independent review)
 
 This is the owner's Phase 3 request: an unwired multivariable longitudinal prototype.
