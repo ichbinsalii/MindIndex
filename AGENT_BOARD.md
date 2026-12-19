@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | PR #12 review fixes (temporal prototype tests + spec wording + references) | src/core/scoring-engine/temporal-associations.ts, tests/unit/scoring/temporal-associations.test.ts, docs/STATISTICAL_ENGINE_SPEC.md, docs/SCORING_SPEC.md, docs/DECISIONS.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine | 2026-12-19 |
 
 ## Messages
 
