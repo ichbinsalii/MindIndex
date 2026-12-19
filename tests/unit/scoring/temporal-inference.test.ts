@@ -165,6 +165,8 @@ describe('prototype isolation', () => {
       /temporal-inference|inferAssociation|INFERENCE_PARAMETERS|calendarHacSlope|calendarBlockBootstrap|calendarShiftTest|fixedBTwoSidedP|effectiveSampleSize|fixed-b-table/;
     const allowed = new Set([
       path.join('core', 'scoring-engine', 'temporal-inference.ts'),
+      // Phase 2.1 prototype: reuses the calendar HAC; it has its own isolation guard.
+      path.join('core', 'scoring-engine', 'temporal-inference-v2.ts'),
       path.join('core', 'scoring-engine', 'index.ts'),
       path.join('core', 'statistics', 'dependent.ts'),
       path.join('core', 'statistics', 'fixed-b-table.ts'),

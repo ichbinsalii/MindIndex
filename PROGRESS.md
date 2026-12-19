@@ -1,6 +1,47 @@
 # PROGRESS
 
-## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
+## Statistical engine, Phase 2.1 (2026-12-19, branch improve/statistical-inference-2-1, PR open for independent review, not merged)
+
+This is the bounded follow-up from GPT's review of PR #13. Spec §3.6 holds the protocol, which
+was committed before any run. Decision D-048. Results are in
+`docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`, with rows in `docs/validation/inference21-*.json`.
+
+**Built (prototype, no screen uses it)**
+- `src/core/statistics/calendar-ar1.ts`: exact GLS with calendar AR(1) errors on gapped days,
+  with profile likelihood on a φ grid, and a stationary AR(1) simulator.
+- `src/core/scoring-engine/temporal-inference-v2.ts`:
+  - C1: the fixed-b calendar HAC, with critical values from a fixed-dates i.i.d. bootstrap.
+  - C2: AR(1) GLS with a restricted parametric bootstrap that re-estimates φ.
+  - `V2_SELECTED` is frozen; `INFERENCE_V2_VERSION` is 'inference-0.2.0'.
+- Tests: `calendar-ar1.test.ts` (7) and `temporal-inference-v2.test.ts` (9, including the
+  isolation guard).
+- Validation runner: `temporal-inference-v2-validation.test.ts`, opt-in with
+  `INFERENCE21_STAGE` (screen, dev or confirm), sharded with `INFERENCE21_SHARD`, and aggregated
+  with `INFERENCE21_AGGREGATE`.
+- The simulator gained misspecification options (AR(2) noise, t(3) innovations, log-normal
+  exposure). Its default output is unchanged.
+
+**Result**
+- Screening kept all five settings. Development selected C1 with b = 0.75 and minimum 30, and C2
+  with minimum 30.
+- On the confirmation run, done once on fresh seeds, **both candidates meet Q1–Q4, with no
+  robustness flag.**
+- Most primary rates are inconclusive, not passing: 35 of 108 pass. A few point estimates miss a
+  target within Monte Carlo error, at worst 0.066 and 0.064 null rejection and 0.870 and 0.860
+  90% coverage.
+- Power at 120 days, φ ≤ 0.3: C2 0.86, C1 0.61–0.63, ESS benchmark 0.79–0.84.
+- The simulation is C2's own model, so it favours C2.
+
+**Unchanged:** production associations, scores, calibration, assessment timing, schema, demo,
+`SCORING_VERSION`.
+
+**Next up**
+- Independent review of the Phase 2.1 PR. Do not merge or activate before it.
+- Only if the review approves: a separately reviewed step for longer windows (prior 3 and 7 days)
+  on new seeds, a phone timing check for C2, and wording for any screen use.
+- Phase 3 stays pending.
+
+## Statistical engine, Phase 2 (2026-12-19, PR #13, merged into main as 49d6ddf; conditionally approved by GPT as a research prototype with a negative result)
 
 Review conditions applied before merge:
 - The documentation now states that the fixed-b table is an empirical approximation.

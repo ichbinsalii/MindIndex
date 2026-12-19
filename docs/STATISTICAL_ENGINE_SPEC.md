@@ -422,6 +422,194 @@ development seeds only, to check the plumbing; the runner refuses it for validat
 
 Nothing is wired. A next method version needs review and fresh `confirm|…` seeds.
 
+### 3.6 Phase 2.1: bounded follow-up (pre-registered; written before any Phase 2.1 run)
+
+**Status (after the confirmation run).** Both candidates meet Q1–Q4 on fresh `confirm21|…`
+seeds, with no robustness flag. Neither is approved for production. Results are in §3.6.6. The
+subsections up to §3.6.5 are the protocol as committed before any run, and are unchanged.
+
+**Review outcome (GPT, review of PR #13).**
+- Phase 2 is conditionally approved as a research prototype with a negative result. Neither primary
+  method is approved for production.
+- Phase 2.1 tests **two candidates only**, on the **previous-day window only**.
+- ESS stays a benchmark. The double bootstrap is deferred. The circular shift test is not promoted.
+- The acceptance targets are unchanged.
+- If neither candidate qualifies, the work stops and the negative result is reported. No open-ended
+  search for more complex methods.
+
+**Code (prototype, unwired).**
+- `src/core/statistics/calendar-ar1.ts`: GLS with calendar AR(1) errors.
+- `src/core/scoring-engine/temporal-inference-v2.ts`: both candidates; `INFERENCE_V2_VERSION` is
+  'inference-0.2.0'.
+
+#### 3.6.1 Candidates
+
+**C1. Fixed-b calendar HAC with critical values from a fixed-dates i.i.d. bootstrap.**
+- Statistic: as in §3.2 A (detrend, standardized ranks, Bartlett calendar HAC with L = b × span);
+  estimand θ of §3.1.
+- Critical values come from B = 499 bootstrap replicates instead of the asymptotic table:
+  - each replicate draws n pairs with replacement and places them on the *observed* days;
+  - it repeats the full statistic and records t* = (ρ̂* − ρ̂)/se*;
+  - p = (1 + #{|t*| ≥ |t|})/(1 + replicates);
+  - the interval is ρ̂ ± c·se, with c the 90% or 95% quantile of |t*|.
+- Source: Rho & Vogelsang (2019).
+  - The calendar-distance kernel is their *amplitude modulated* form: missing days keep their
+    calendar position and contribute nothing.
+  - For that form, the fixed-b limit depends on where the gaps are but is otherwise pivotal.
+  - They find the naive i.i.d. bootstrap with the missing dates held fixed an effective way to
+    obtain the critical values.
+  - Their results do not cover ranks, detrending or n below about 100; that is what is validated
+    here.
+- **Known risk:** the replicates are independent, so the finite-sample effect of serial
+  dependence (the Phase 2 failure at φ = 0.6) is not reproduced, only that of n and the gaps.
+- Settings compared on development seeds:
+  - b ∈ {0.3, 0.5, 0.75, 1.0}. A larger b gives better size and less power. b = 1 was outside the
+    Phase 2 table; the bootstrap needs no table.
+  - Minimum pairs ∈ {30, 45, 60}.
+
+**C2. GLS regression with calendar AR(1) errors and a parametric bootstrap.**
+- Model: y_i = α + γ·(t_i − t̄)/span + β_X·x_i + e_i.
+  - x is the exposure window mean (minutes).
+  - Corr(e_i, e_j) = φ^|t_i − t_j| on integer days, so gaps are elapsed time.
+- **Estimand:** β_X, the trend-adjusted slope of the outcome on the exposure, per minute. It
+  differs from θ, but the null hypothesis of no association is the same. In the generator
+  (previous day, linear exposure), β_X = β/20.
+- Estimation:
+  - Exact GLS transform for gapped days (Prais–Winsten with gaps).
+  - φ is maximized by profile Gaussian likelihood over a fixed grid of step 0.01 on
+    [−0.80, 0.97].
+  - se is model based, with s² = RSS/(n − 3); t = β̂_X / se.
+- Inference: a restricted parametric bootstrap.
+  - Fit the null model (intercept and trend only) to get φ̂₀ and σ̂₀.
+  - Simulate B = 499 outcome series from it on the observed days, keeping x fixed.
+  - Refit the full model to each, **φ included**, and record t*. Re-estimating φ in every
+    replicate accounts for the estimated nuisance parameter.
+  - p and the interval are formed from |t*| as in C1.
+- Refusals:
+  - `near_unit_root` when φ̂ ≥ 0.95 in the full or the null model;
+  - `fit_failed`;
+  - `unstable_resamples` when more than 5% of replicates fail;
+  - `too_few_pairs`.
+- Settings compared: minimum pairs ∈ {30, 45, 60}.
+
+**Benchmarks.** The independence t (production's p-value) and the ESS correction, at each
+minimum.
+
+**Not run.** Double bootstrap, block bootstrap, shift test, and windows longer than one day. Longer
+windows are considered only if a candidate qualifies, and then in a separately reviewed step.
+
+#### 3.6.2 Scenarios (generator of §3.4 plus misspecification options)
+
+- **Primary cells:** previous-day window × days {30, 60, 90, 120} × φ {0, 0.3, 0.6} ×
+  missingness {none, MCAR} × β {0, 0.3}. The 30-day cells are reported; with a minimum of at
+  least 30 pairs they are always refused.
+- **Stress cells** (reported; they set only the robustness flag below):
+  - φ = 0.8: days {90, 120} × {none, MCAR} × β {0, 0.3};
+  - informative missingness: days {90, 120} × φ {0.3, 0.6}, β = 0;
+  - nonlinear trend: days {90, 120} × φ {0.3, 0.6}, β = 0;
+  - misspecification: days {90, 120} × φ {0.3, 0.6}, β = 0, for each of:
+    - AR(2) outcome noise (a₁ = 0.2, a₂ = 0.5);
+    - Student t(3) innovations in exposure and noise;
+    - log-normal exposure (minutes = 60·exp(0.5x)).
+- **Family cells** (confirmation only): 120 days × φ {0.3, 0.6} × {none, MCAR}, with β = 0.4 on
+  the reaction domain only. The family is the four previous-day tests, adjusted with BH at
+  q = 0.10.
+  - Reported: FDR, with an SE from the empirical variance of replicate-level FDP; FWER; and the
+    share of true associations found.
+- **Truth for coverage:**
+  - C1: θ = (6/π)·asin(r/2) with r = β/√(β² + 1).
+  - C2: β/20 per minute.
+  - In every β = 0 cell (including informative missingness and misspecification) the truth is 0
+    for both. Nonlinear-trend cells get no coverage.
+
+#### 3.6.3 Verdicts (revised at review)
+
+- m is the number of datasets the method evaluated in a cell. A verdict needs m ≥ 100; below that
+  the cell is **not assessable**.
+- Each rate gets a Wilson (1927) 95% interval [L, U]. The rates are null rejection at α = 0.05
+  and 0.10 (β = 0 cells) and 90% and 95% coverage (where a truth is defined).
+  - Upper target T: **fail** if L > T, **pass** if U ≤ T, otherwise **inconclusive**.
+  - Lower target T: **fail** if U < T, **pass** if L ≥ T, otherwise **inconclusive**.
+- **Targets (unchanged):** null rejection ≤ 0.065 at α = 0.05 and ≤ 0.12 at α = 0.10; 95%
+  coverage ≥ 0.93; 90% coverage ≥ 0.88.
+
+#### 3.6.4 Qualification criteria (all four must hold)
+
+- **Q1 calibration:** no failing verdict in any assessable primary cell with at least 60 days.
+- **Q2 assessability:** at least 50% of the primary cells with at least 60 days are assessable.
+  A method cannot qualify by refusing.
+- **Q3 availability:** refusal ≤ 10% in every primary cell with 90 or 120 days and no
+  missingness, and ≤ 50% in every primary cell with 120 days and MCAR.
+- **Q4 power:** rejection at α = 0.05 ≥ 0.50 in the primary cells with 120 days, no missingness,
+  β = 0.3 and φ ∈ {0, 0.3}.
+- The Q3 and Q4 floors were set after seeing the Phase 2 power and refusal levels, and before any
+  Phase 2.1 run.
+- **Robustness flag** (not a criterion): a qualifying method whose null rejection at α = 0.05
+  exceeds 0.10 (point estimate) in any assessable stress cell is reported as **qualified with a
+  robustness warning**.
+
+#### 3.6.5 Stages and seeds
+
+1. **Stage A, screening.** Seeds `dev21|…`, replications 0–199, primary cells.
+   - Every setting is run: C1 with each b, and C2. Each minimum is applied afterwards to the same
+     datasets.
+   - A setting is **dropped** when, at every minimum, some assessable primary cell with at least
+     60 days has a failing verdict on null rejection at α = 0.05 or on 95% coverage.
+   - If every setting of both candidates is dropped, the work stops and is reported.
+2. **Stage B, development.** Seeds `dev21|…`.
+   - Primary cells get replications 200–599, added to Stage A's for 600 per cell. Stress cells get
+     replications 0–399.
+   - For each candidate, settings are tried in order of the minimum (30, 45, 60) and then b,
+     ascending (C2 has no b). The first setting that survived Stage A and meets Q1–Q4 on the
+     development results is **selected**.
+   - If none does, the candidate stops and is not confirmed.
+3. **Stage C, confirmation.** Seeds `confirm21|…`.
+   - Replications 0–499 for primary and stress cells, 0–299 for family cells.
+   - Run **once**, with only the selected settings, frozen in code (`V2_SELECTED`) before the
+     run. Benchmarks run alongside.
+   - A candidate **qualifies** if Q1–Q4 hold on the confirmation results.
+4. **Stop rule.** If no candidate qualifies, or none reaches confirmation, the negative result is
+   reported. No further method is tried without a new review.
+
+**No changes after confirmation.** No threshold, criterion or setting changes after the
+confirmation run; a change is a new version with new seeds. Any code fix made between stages is
+documented with whether it changed results.
+
+**Runner:** `tests/unit/scoring/temporal-inference-v2-validation.test.ts`, opt-in with
+`INFERENCE21_STAGE`; the aggregate step applies the rules above in code.
+
+#### 3.6.6 Results (summary; full output in `docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`)
+
+- **Stage A** kept all five settings. **Stage B** selected C1 with b = 0.75 and a minimum of 30
+  pairs, and C2 with a minimum of 30. They were frozen in `V2_SELECTED` (298fba1). C1 with
+  b ≤ 0.5 failed Q1 at a minimum of 30 or 45.
+- **Stage C** ran once, with 500 replications per primary and stress cell and 300 per family
+  cell. **Both candidates qualify, with no robustness flag.**
+- **Qualified means no failing verdict.** Of the 108 primary rates per candidate, 35 pass and 73
+  are inconclusive.
+  - Point estimates miss a target in 7 rates for C1 and 4 for C2, all within Monte Carlo error.
+    They are mainly at φ = 0.6.
+  - Worst values: C1 has null rejection 0.066 and 90% coverage 0.870; C2 has null rejection
+    0.064 and 90% coverage 0.860.
+- **Power** at α = 0.05, 120 days, β = 0.3, for φ = 0 / 0.3 / 0.6:
+
+  | Method | φ = 0 | φ = 0.3 | φ = 0.6 |
+  |---|---|---|---|
+  | C1 | 0.63 | 0.61 | 0.41 |
+  | C2 | 0.86 | 0.86 | 0.89 |
+  | ESS benchmark | 0.84 | 0.79 | 0.56 |
+
+- **Stress:** the worst null rejection is 0.086 for C1 and 0.078 for C2.
+- **Family FDR** at q = 0.10 is 0.056–0.079 for C1 and 0.044–0.069 for C2, with an empirical
+  SE of about 0.01. For the independence t it is 0.088–0.228.
+- **Limits.**
+  - The primary generator is C2's own model (AR(1) noise, linear effect), so the simulation
+    favours C2. Misspecification was tested under the null only.
+  - C2 estimates a slope in minutes, not θ.
+  - Previous-day window only.
+- **Next.** Independent review. Any activation, longer window or changed setting is a separate,
+  reviewed step with new seeds. Phase 3 stays pending.
+
 ## 4. Phase 3: adjusted associations (proposal, not built)
 
 ### 4.1 Model
@@ -558,6 +746,10 @@ change to the windows, the family, the thresholds or the inference is a method c
     10.1139/cjfas-55-12-2710 for the same erratum).
   - The erratum's content was not read here. Read it before relying on the paper's formulas in
     Phase 2.
+- Rho, S.-H., & Vogelsang, T. J. (2019). Heteroskedasticity autocorrelation robust inference in time
+  series regressions with missing data. *Econometric Theory, 35*(3), 601–629.
+  https://doi.org/10.1017/S0266466618000117 (Crossref checked 2026-12-19; claims above are from
+  its abstract).
 - Schisterman, E. F., Cole, S. R., & Platt, R. W. (2009). Overadjustment bias and unnecessary
   adjustment in epidemiologic studies. *Epidemiology, 20*(4), 488–495.
   https://doi.org/10.1097/EDE.0b013e3181a819a1
@@ -567,3 +759,6 @@ change to the windows, the family, the thresholds or the inference is a method c
     no correction notice, and the PubMed record lists only two commentaries
     (10.1007/s10654-019-00495-5 and 10.1007/s10654-019-00501-w).
   - The reviewer mentioned a correction. If it exists, its DOI should be added here.
+- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference.
+  *Journal of the American Statistical Association, 22*(158), 209–212.
+  https://doi.org/10.1080/01621459.1927.10502953 (Crossref checked 2026-12-19).

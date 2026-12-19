@@ -7,6 +7,12 @@
  * of x over the effect window and e_k are AR(1) noise series that share a common component
  * (cross-domain correlation `domainCorrelation`).
  * Options add a nonlinear common trend and MCAR or informative missingness.
+ * Misspecification options (Phase 2.1, spec §3.6) leave the default stream untouched:
+ * - 'ar2_noise': outcome noise is AR(2) with a₁ = 0.2, a₂ = 0.5 (unit variance; lag-1
+ *   autocorrelation 0.4, lag-2 0.58), so an AR(1) error model is wrong;
+ * - 't3_innovations': exposure and noise innovations are Student t with 3 df, scaled to unit
+ *   variance;
+ * - 'lognormal_exposure': recorded minutes = 60·exp(0.5·x), a skewed exposure.
  */
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 import type { AssociationDay } from '@/core/scoring-engine';
@@ -15,6 +21,7 @@ import { addDays } from '@/utils/time';
 
 export type Missingness = 'none' | 'mcar' | 'informative';
 export type Trend = 'none' | 'nonlinear';
+export type Misspecification = 'none' | 'ar2_noise' | 't3_innovations' | 'lognormal_exposure';
 
 export interface Scenario {
   days: number;
@@ -25,6 +32,7 @@ export interface Scenario {
   domainCorrelation: number;
   missing: Missingness;
   trend: Trend;
+  misspecification?: Misspecification;
 }
 
 export const TODAY = '2026-12-18';
@@ -69,15 +77,29 @@ const logistic = (v: number) => 1 / (1 + Math.exp(-v));
 
 export function simulateScenario(s: Scenario, seed: number): AssociationDay[] {
   const { z, rand } = normals(seed);
+  const mis = s.misspecification ?? 'none';
+  // Student t(3) scaled to unit variance; draws extra normals only in that mode.
+  const draw =
+    mis === 't3_innovations'
+      ? () => {
+          const num = z();
+          const chi = z() ** 2 + z() ** 2 + z() ** 2;
+          return num / Math.sqrt(chi / 3) / Math.sqrt(3);
+        }
+      : z;
   const burn = 30;
   const total = s.days + burn;
   const innov = Math.sqrt(1 - s.phi * s.phi);
   const x: number[] = [];
-  let prev = z();
+  let prev = draw();
   for (let i = 0; i < total; i++) {
-    prev = i === 0 ? prev : s.phi * prev + innov * z();
+    prev = i === 0 ? prev : s.phi * prev + innov * draw();
     x.push(prev);
   }
+  const A1 = 0.2;
+  const A2 = 0.5;
+  const ar2Innov = Math.sqrt(((1 + A2) * ((1 - A2) ** 2 - A1 * A1)) / (1 - A2));
+  const prevE: Record<string, number> = {};
   const noise: Record<string, number[]> = {};
   const lastE: Record<string, number> = {};
   const c = s.domainCorrelation;
@@ -86,10 +108,16 @@ export function simulateScenario(s: Scenario, seed: number): AssociationDay[] {
     lastE[d] = 0;
   }
   for (let i = 0; i < total; i++) {
-    const common = z();
+    const common = draw();
     for (const d of DOMAIN_IDS) {
-      const shock = Math.sqrt(c) * common + Math.sqrt(1 - c) * z();
-      const e = i === 0 ? shock : s.phi * lastE[d]! + innov * shock;
+      const shock = Math.sqrt(c) * common + Math.sqrt(1 - c) * draw();
+      let e: number;
+      if (mis === 'ar2_noise') {
+        e = i < 2 ? shock : A1 * lastE[d]! + A2 * prevE[d]! + ar2Innov * shock;
+        prevE[d] = lastE[d]!;
+      } else {
+        e = i === 0 ? shock : s.phi * lastE[d]! + innov * shock;
+      }
       lastE[d] = e;
       noise[d]!.push(e);
     }
@@ -125,14 +153,23 @@ export function simulateScenario(s: Scenario, seed: number): AssociationDay[] {
     }
     out.push({
       localDate: addDays(TODAY, day - (s.days - 1)),
-      lifestyle: { shortVideoMin: logMissing ? null : 60 + 20 * xv },
+      lifestyle: {
+        shortVideoMin: logMissing ? null : mis === 'lognormal_exposure' ? 60 * Math.exp(0.5 * xv) : 60 + 20 * xv,
+      },
       domainZ,
     });
   }
   return out;
 }
 
-/** Seeds for development and final validation never overlap (different string prefixes). */
-export function scenarioSeed(phase: 'dev' | 'val', cell: string, rep: number): number {
+/**
+ * Seeds for each phase never overlap (different string prefixes): Phase 2 'dev' and 'val';
+ * Phase 2.1 'dev21' and 'confirm21' ('smoke21' only checks the plumbing).
+ */
+export function scenarioSeed(
+  phase: 'dev' | 'val' | 'dev21' | 'confirm21' | 'smoke21',
+  cell: string,
+  rep: number,
+): number {
   return hashStringToSeed(`${phase}|${cell}|${rep}`);
 }

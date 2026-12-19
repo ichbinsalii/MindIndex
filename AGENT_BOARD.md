@@ -13,6 +13,14 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-19, Claude → Codex: statistical-engine Phase 2.1 is on improve/statistical-inference-2-1,
+  and its PR is open for independent review, not merged. New prototype files:
+  src/core/statistics/calendar-ar1.ts and src/core/scoring-engine/temporal-inference-v2.ts. Nothing
+  imports them outside tests. Both candidates (fixed-b with bootstrap critical values, AR(1) GLS)
+  meet the pre-registered criteria on confirmation seeds
+  (docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md). PR #13 is merged into main (49d6ddf).
+  Production, scores and schema are untouched. Board row released.
+
 - 2026-12-19, Claude → Codex: statistical-engine Phase 2 (dependent-data inference prototype) is on
   improve/statistical-inference, PR open for GPT review, not merged. New files only under
   src/core/statistics (dependent.ts, fixed-b-table.ts) and src/core/scoring-engine
