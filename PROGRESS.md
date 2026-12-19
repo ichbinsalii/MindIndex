@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Demo dataset redesign (2026-12-18/19, branch improve/demo-consistency, PR #10, not merged)
+## Demo dataset redesign (2026-12-18/19, PR #10, merged into main after GPT's conditional approval)
 
 The owner asked for this after Claude's audit, which GPT reviewed. GPT then reviewed 86bfb99; the
 architecture and the original seed were accepted with five fixes, now built (round 2). The PR still
@@ -92,6 +92,8 @@ npm run check (round 2): 1,275 Jest passed (1 skipped: the opt-in seed sweep), 1
   must not call another queued function. Writes made outside `src/services/database` would
   bypass the queue (none today).
 - The write queue is tested with node:sqlite, not with expo-sqlite on a device or web.
+  **Pending release-validation task** (owner-approved, 2026-12-19): run the native Expo SQLite
+  check in the release checklist (docs/release/STORE_LISTING.md) on iOS, Android and web.
 
 ## First Android preview APK (2026-12-18)
 
