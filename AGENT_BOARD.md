@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | PR #13 pre-merge documentation (review conditions) | docs/STATISTICAL_INFERENCE_VALIDATION.md, docs/STATISTICAL_ENGINE_SPEC.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference | 2026-12-19 |
 
 ## Messages
 

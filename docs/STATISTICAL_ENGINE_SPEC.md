@@ -274,6 +274,9 @@ Not part of θ:
   - The Monte Carlo error is small in the centre and large at 0.999 (about 20 exceedances).
   - Fixed-b theory assumes equal spacing. With calendar gaps the table is an approximation, so the
     missingness scenarios evaluate it.
+  - **The table is an empirical approximation.** It comes from 200 equally spaced independent
+    Gaussian observations. For shorter, gapped or autocorrelated series it is not the exact
+    finite-sample null distribution (see the validation report's limitations).
 - **Intervals:** Wald, β̂ ± c_b(α)·se, with c_b(α) from the same table.
 
 **A′. Conventional HAC (benchmark).**

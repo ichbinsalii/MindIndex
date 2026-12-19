@@ -86,11 +86,39 @@ What the numbers show:
     effective-sample-size correction gives 0.056 for both.
   - BH controls FDR only if the p-values are valid; these results show that directly.
 
-**Reporting notes.**
-- **Few-dataset cells.** A cell where only a handful of datasets reached the minimum gets an
-  unreliable verdict: across the grid, 14 cells have fewer than 30 for the fixed-b HAC, three of
-  them a single dataset. The binomial Monte Carlo SE is degenerate there. Verdicts are reported
-  as computed and not re-judged.
+**Reporting notes and limitations (added at review, before merge; no number changed).**
+- **The fixed-b table is an empirical approximation.**
+  - It was simulated on 200 equally spaced, independent Gaussian observations (20,000
+    replications, seed 20261219).
+  - The validated series are shorter (n ≈ 60–120), have calendar gaps and are autocorrelated. For
+    them the tabulated critical values are an approximation, not the exact null distribution.
+  - Some of the excess rejection at φ = 0.6 may come from this finite-sample gap. Phase 2.1
+    examines that question separately; it was not tested here.
+- **Verdicts in cells with few evaluated datasets are unreliable.**
+  - Verdicts use the binomial SE √(p(1 − p)/m), where m is the number of datasets the method
+    evaluated in the cell. That SE is poor when m is small and is 0 when the rate is 0 or 1, so the
+    verdict then rests on the point estimate alone.
+  - Across the grid, 25 cells have 0 < m < 100 for the fixed-b HAC (14 of them with m < 30, three
+    with m = 1); for the bootstrap, 17 have m < 100.
+  - Every failing primary-regime cell of the two primary methods has m ≥ 120, so the main
+    conclusion does not rest on few-dataset cells. Fails in few-dataset cells occur for the
+    benchmarks: 5 for the independence t, 4 for the conventional HAC, and 1 bootstrap stress cell
+    with m = 26.
+  - Verdicts are reported as computed and not re-judged. Phase 2.1 uses Wilson intervals and a
+    minimum m.
+- **The FDR standard error is a bound, not an estimate.**
+  - The "±SE" in the family-cell table is √(F(1 − F)/R), with F the mean false discovery
+    proportion (FDP) over R replications.
+  - Because FDP lies in [0, 1], Var(FDP) ≤ F(1 − F), so this overstates the Monte Carlo SE.
+    FDP is often exactly 0, so the overstatement can be large.
+  - The runner kept only the sum of FDP, not its sum of squares, so the empirical SE cannot be
+    recovered without re-running. Phase 2.1 records replicate-level FDP and uses its empirical
+    variance.
+- **Original results are kept.**
+  - `docs/validation/inference-dev-rows.json` and `inference-val-rows.json` hold the aggregated
+    results of both runs (rounded to 4 decimals). They are kept as is.
+  - The per-shard raw outputs were in session scratch storage and are not in the repository; they
+    are reproducible from the commits and seeds.
 - **Correction made after the run.** The runner recorded same-day coverage against θ = 0 in
   every cell. That is right only when β = 0: with β > 0 and φ > 0, today's video tracks
   yesterday's. The aggregate step drops same-day coverage for β > 0 cells, and the runner now

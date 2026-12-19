@@ -1,6 +1,14 @@
 # PROGRESS
 
-## Statistical engine, Phase 2 (2026-12-19, branch improve/statistical-inference, PR pending GPT review)
+## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
+
+Review conditions applied before merge:
+- The documentation now states that the fixed-b table is an empirical approximation.
+- The limits of verdicts in cells with few datasets are documented.
+- The FDR standard error is documented as a bound, not an estimate.
+- The aggregated JSON results are kept.
+- Isolation is verified and CI is green.
+Neither primary method is approved for production. Follow-up: Phase 2.1, in a separate PR.
 
 Follows GPT's review of PR #12. Spec §3 (pre-registered protocol), decision D-047, results in
 `docs/STATISTICAL_INFERENCE_VALIDATION.md`.
