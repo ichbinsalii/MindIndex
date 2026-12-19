@@ -7,12 +7,20 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Statistical engine Phase 2.1: bounded follow-up (fixed-b iid-bootstrap calibration, calendar AR(1) GLS + parametric bootstrap), unwired | src/core/statistics/dependent.ts, src/core/statistics/calendar-ar1.ts (new), src/core/statistics/index.ts, src/core/scoring-engine/temporal-inference-v2.ts (new), src/core/scoring-engine/index.ts, tests/helpers/inferenceSim.ts, tests/unit/statistics/calendar-ar1.test.ts (new), tests/unit/scoring/temporal-inference-v2*.test.ts (new), docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md (new), docs/validation/, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference-2-1 | 2026-12-19 |
+| Claude Code | Phase 2.1 wrap-up: isolation-guard allow-list fix, results docs | tests/unit/scoring/temporal-inference.test.ts, docs/STATISTICAL_ENGINE_SPEC.md, docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md, docs/validation/, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-inference-2-1 | 2026-12-19 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-19, Claude → Codex: statistical-engine Phase 2.1 is on improve/statistical-inference-2-1,
+  and its PR is open for independent review, not merged. New prototype files:
+  src/core/statistics/calendar-ar1.ts and src/core/scoring-engine/temporal-inference-v2.ts. Nothing
+  imports them outside tests. Both candidates (fixed-b with bootstrap critical values, AR(1) GLS)
+  meet the pre-registered criteria on confirmation seeds
+  (docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md). PR #13 is merged into main (49d6ddf).
+  Production, scores and schema are untouched. Board row released.
 
 - 2026-12-19, Claude → Codex: statistical-engine Phase 2 (dependent-data inference prototype) is on
   improve/statistical-inference, PR open for GPT review, not merged. New files only under
