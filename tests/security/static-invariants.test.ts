@@ -179,3 +179,16 @@ describe('native app configuration (app.json)', () => {
     expect(Array.isArray(p) ? (p[1] as Record<string, unknown>).faceIDPermission : undefined).toBe(false);
   });
 });
+
+// F-08 (Phase 5, P0-3 (a)): delete-all keeps the database key (tests/security/storage-key.test.ts).
+// The privacy texts must describe that, and must not promise that the key is removed.
+describe('privacy statements match delete-all', () => {
+  const docs = ['docs/PRIVACY.md', 'docs/release/privacy-policy.en.md', 'docs/release/privacy-policy.tr.md']
+    .map((rel) => ({ rel, text: fs.readFileSync(path.join(ROOT, rel), 'utf8') }));
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s does not claim that deletion removes the key', (_, text) => {
+    expect(text).not.toMatch(/(also )?removes the (local )?key|deletes the (local |database )?key|anahtar(ı)? (da )?sil(er|inir)\b/i);
+  });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s says that the key is kept', (_, text) => {
+    expect(text).toMatch(/key is not removed|keeps the encrypted database file and the database key|anahtar silinmez/i);
+  });
+});

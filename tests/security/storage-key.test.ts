@@ -125,9 +125,18 @@ describe('delete-all (F-08)', () => {
     expect(statements).toContain('VACUUM;');
   });
 
-  // docs/PRIVACY.md §6 says local deletion "also removes the local key". The code keeps it.
-  it.failing('F-08: removes (or rotates) the local database key as PRIVACY.md promises', async () => {
+  // F-08 resolved by correcting the documents (Phase 5, P0-3 (a)): delete-all keeps the key and
+  // the encrypted file. Removing or rotating the key is a separate reviewed design (audit P1-7).
+  // If this behaviour changes, docs/PRIVACY.md §6 and the release privacy policies change with it.
+  it('F-08: keeps the existing database key; it is neither deleted, replaced nor rotated', async () => {
+    const existing = 'ab'.repeat(32);
+    mockRead.mockResolvedValue(existing);
     await mod.wipeAllUserData();
-    expect(mockDelete).toHaveBeenCalledWith('mindindex.db.key.v1', expect.anything());
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
+    const statements = mockDb.execAsync.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(statements).toContain(`PRAGMA key = "x'${existing}'";`);
+    expect(statements).not.toMatch(/PRAGMA\s+rekey/i);
+    expect(mockDb.closeAsync).not.toHaveBeenCalled();
   });
 });

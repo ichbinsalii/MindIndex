@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The privacy texts now describe "Delete all data on this device" exactly: it deletes your
+  records and preferences, and keeps the app's empty encrypted database and its device key. They
+  no longer say that the key is removed. Nothing about deletion itself changed.
+
 - Insights no longer shows correlation values (ρ), adjusted q values, "weak / moderate / clear
   pattern" labels, "found no clear pattern" verdicts or findings sorted by strength. It now
   compares your own days instead: choose a habit, and each task shows days with less of it beside

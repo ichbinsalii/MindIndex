@@ -203,7 +203,10 @@ These are Expo web previews in a 400 × 860 viewport at 2×, under
 
 ### CI
 
-Reported in the checkpoint message after the push.
+Commit `5031852` was pushed. No workflow ran: `ci.yml` and `security.yml` trigger only on a push
+to `main` and on pull requests, and opening a pull request is not authorised in this scope.
+`npm run check` runs the same steps locally (typecheck, Jest, lint, bridge tests, security tests)
+and passed.
 
 ### Remaining risks and open points for review
 
@@ -231,3 +234,68 @@ Reported in the checkpoint message after the push.
    These belong to the S4 device kit (P0-1).
 5. **The retained engine.** The undisplayed association engine is still in the bundle (P2-11, out
    of scope).
+
+## S2: P0-3 (a), privacy statement correction
+
+### Changes implemented
+
+- **What was wrong (F-08, ARC-1).** `docs/PRIVACY.md:77` said that local delete-all "also
+  removes the local key". The code does not.
+  - **What the code does.** `wipeAllUserData` deletes every row of the ten user tables in one
+    transaction and runs `VACUUM`, and the Profile screen then resets preferences.
+  - **What it keeps.** The encrypted database file and the Keychain / Keystore key stay.
+  - **The release drafts.** Both release privacy policies, in English and Turkish, also said that
+    deletion "removes everything" and that uninstalling "does too". Neither is exact about the
+    key.
+- **Corrected:**
+  - `docs/PRIVACY.md` §6 states what is deleted and what is kept:
+    - kept: the encrypted file, its write-ahead log and the key, neither removed nor rotated;
+    - anything that remains stays encrypted;
+    - on iOS the key may survive uninstall, where without the database file it opens nothing;
+    - key removal or rotation belongs to P1-7.
+  - `docs/release/privacy-policy.en.md` and `.tr.md`, "Export and deletion": the same facts in
+    plain language.
+- **In-app copy.** Checked; no change was needed. "Removes every session, log and preference.
+  This cannot be undone." makes no claim about the key.
+- **Tests:**
+  - **F-08 test, `tests/security/storage-key.test.ts`.** The `it.failing` test is replaced by a
+    passing test. With an existing key, delete-all neither deletes, replaces nor rotates the key,
+    and does not close the database.
+  - **New static test, `tests/security/static-invariants.test.ts`.** It fails if any of the three
+    privacy texts claims key removal, or stops saying that the key is kept.
+- **`docs/SECURITY_AUDIT.md` F-08.** The status line records the resolution.
+- **No key, schema or behaviour change.** Destructive key changes are not authorised.
+
+### Files affected
+
+- `docs/PRIVACY.md`
+- `docs/release/privacy-policy.en.md`
+- `docs/release/privacy-policy.tr.md`
+- `docs/SECURITY_AUDIT.md`
+- `tests/security/storage-key.test.ts`
+- `tests/security/static-invariants.test.ts`
+- `CHANGELOG.md`
+- `PROGRESS.md`
+- `AGENT_BOARD.md`
+
+### Validation
+
+`npm run check` exits 0. Totals are in the checkpoint message.
+
+### Screenshots
+
+None. No interface changed.
+
+### Remaining risks
+
+1. **Unverified platform claims.** The statement that the iOS key may survive uninstall is
+   phrased as "may": it has not been verified on a device here. It is added to the S4 device kit.
+   The Android Keystore behaviour on uninstall is likewise not device-verified.
+2. **Residue on disk.** Remaining encrypted residue in the file and its write-ahead log after
+   delete-all is not measured. P1-7 (ARC-10) remains the place for file, WAL / SHM and key
+   lifecycle work.
+3. **Legal review.** The release privacy policies are still drafts that have not been legally
+   reviewed (KNOWN_ISSUES "Release").
+4. **AI processing section.** `docs/PRIVACY.md` §7 still gives ρ and q as an example input for
+   planned AI wording. The feature is planned and not built, and it is outside P0-3 (a). It is
+   noted for the owner, because Insights no longer shows ρ or q.

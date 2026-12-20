@@ -43,8 +43,12 @@ kullanılmaz. Hatırlatıcıyı Profil'den ya da sistem ayarlarından kapatabili
 
 - **Dışa aktarma:** Profil → "Verilerimi dışa aktar", tüm verilerini bir JSON dosyası olarak
   oluşturur ve paylaşım ekranını açar. Dosyanın nereye gideceğini sen seçersin. Dosya şifrelenmemiştir.
-- **Silme:** Profil → "Bu cihazdaki tüm verileri sil" her şeyi kalıcı olarak siler. Uygulamayı
-  kaldırmak da verileri siler. Sunucuda bir kopyamız olmadığı için silinen veriler geri getirilemez.
+- **Silme:** Profil → "Bu cihazdaki tüm verileri sil" oturumlarını, kayıtlarını, deneylerini,
+  profilini, onay kayıtlarını ve tercihlerini kalıcı olarak siler. Uygulama, çalışmaya devam
+  edebilmek için boş ve şifreli veritabanını ve onu koruyan cihaz anahtarını tutar; anahtar silinmez.
+  Uygulamayı kaldırmak, veritabanı dahil uygulamanın dosyalarını siler (iOS'ta anahtar Anahtar
+  Zinciri'nde kalabilir; orada hiçbir şeyi açmaz). Sunucuda bir kopyamız olmadığı için silinen
+  veriler geri getirilemez.
 - Cihaz yedeklerine (iCloud / Google) dahil olup olmadığı işletim sistemi ayarlarına bağlıdır.
 
 ## Örnek veriler

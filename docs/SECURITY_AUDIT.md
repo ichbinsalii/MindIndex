@@ -161,6 +161,7 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Impact:** documentation does not match behaviour. Practical risk is small (rows are deleted and vacuumed, the file stays encrypted).
 - **Remediation:** either correct PRIVACY.md, or close the DB, delete the file (and `-wal`/`-shm`), delete the key and reopen with a fresh key. The second option is destructive and needs owner approval.
 - **Verification:** remove `.failing` from the F-08 test (if the key is removed), or delete the test (if the doc is corrected).
+- **Status (2026-12-20, Phase 5 P0-3 (a), D-056):** resolved by correcting the documents, the non-destructive option. `docs/PRIVACY.md` §6 and both release privacy policies now say that delete-all keeps the encrypted file and the key. The `it.failing` test is replaced by a passing test that pins the current behaviour (key kept, not deleted, replaced or rotated), and a static test fails if a privacy text claims key removal again. Key removal or rotation stays with the reviewed P1-7 design (ARC-10), not authorised in this scope.
 
 #### F-09 · Low · No app-switcher / screenshot privacy on sensitive screens
 - **Where:** absence; no `expo-screen-capture`, no inactive-state overlay (`src/app/_layout.tsx`). Planned in `docs/SECURITY.md` T1.

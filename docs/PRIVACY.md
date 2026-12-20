@@ -74,7 +74,9 @@ Not collected: contacts, location, advertising identifier, precise screen-conten
 - Export is free. It is generated on the device. The app warns before sharing an unencrypted JSON file of personal records, even in demo mode. The user controls saved copies.
 
 ### Deletion
-- Local: delete all data on the device, with a confirmation step. Also removes the local key.
+- Local: delete all data on the device, with a confirmation step. In one transaction it deletes every row of the ten user tables (sessions, trials, lifestyle logs, baseline events, experiments and their days, run checks, consent records, the research question and the profile), then compacts the database (`VACUUM`), and the app resets its preferences (`src/services/database/db.ts` `wipeAllUserData`; `src/app/(tabs)/profile.tsx`).
+- What it does **not** do: it keeps the encrypted database file and the database key in the iOS Keychain / Android Keystore (this device only, available when unlocked), so the app keeps working afterwards. The key is not removed or rotated, and the file and its write-ahead log are not deleted. Anything that remains in them stays encrypted with that key. Removing or rotating the key is a separate, reviewed design (Phase 4 audit P1-7, ARC-10); until then this document must not claim it (corrected in Phase 5, P0-3 (a), audit finding F-08).
+- Uninstalling the app removes its files, including the database. On iOS the key may stay in the Keychain after the app is removed; without the database file it opens nothing.
 - Cloud: account deletion creates a `deletion_requests` record. The server deletes all user-owned rows, including backups within a documented period, and revokes sessions. Third parties (analytics, error monitoring, payment provider) must also be covered. The status is shown to the user.
 - Failure handling: if any step fails, the request stays open and is retried and alerted on. Tests must prove that no user-owned row remains (SECURITY.md, T10).
 - Deletion must not be blocked by a paywall.

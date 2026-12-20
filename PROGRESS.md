@@ -25,13 +25,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   - `npm run check`: 71 suites passed (3 skipped); 1,244 tests passed (5 skipped). The count fell
     because the tests of the removed displays were deleted; the report lists what replaces them.
   - Open for review: the bands rarely fill on the demo data; no `SCORING_VERSION` bump.
-- S2 P0-3 (a): pending.
+- S2 P0-3 (a): done.
+  - PRIVACY.md §6 and both release privacy policies now say that delete-all keeps the
+    encrypted file and the key.
+  - F-08's `it.failing` test is replaced by a passing behaviour test and a static
+    documentation test.
+  - No key change.
 - S3 P0-4: pending.
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** S2, P0-3 (a) privacy statement correction (`docs/PRIVACY.md:77`, F-08; no key rotation).
+**Next up:** S3, P0-4 backup integrity and provenance. Define the material-impact criteria first, before any migration is evaluated.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
