@@ -24,14 +24,25 @@ This is the owner's decision after PR #16 (D-051).
 **Key findings** (details and evidence labels in the report)
 - **Distributed slips (F3).** The v2 leverage bound misses distributed slips through masking. An
   analytic illustration reproduces the pilot's −84% attenuation.
-- **Identification limit.** No estimator can remove slip attenuation for small effects, so only
-  better data can help there.
-- **The S5 rule.** It fails a calibrated method with probability about 0.027 per complete-null
-  cell at any R. A per-cell pass at the v1/v2 tolerances needs about 1,500–2,100 replications.
+- **Identification limit [conjecture].** No estimator is expected to remove slip attenuation for
+  small effects, so only better data may help there.
+- **The S5 rule [derived].** If a cell's true family error equals q (independent, exactly uniform
+  null p-values), the rule fails it with probability about 0.027 at any R; under PRDS this is an
+  upper bound. A per-cell pass at the v1/v2 tolerances needs about 1,500–2,100 replications
+  (normal approximation).
 - **Recommendation:**
   - Track A, validation criteria first;
   - Track B, a desk comparison of MM against Mallows-weighted pipelines;
   - entry-time confirmation of unusual values for the owner.
+
+- **Pre-review revisions (owner request).** The report now has:
+  - the BH assumptions;
+  - the S5 false-fail derivation and the Monte Carlo sample-size formula;
+  - conditional coverage versus unconditional non-coverage under refusal (§6.5);
+  - MM no longer described as uniquely handling bad leverage;
+  - a claim register with evidence labels.
+  Opened as a documentation-only PR with base improve/statistical-engine-phase-3-1 (PR #16's
+  head). Not merged.
 
 **Next up**
 - Independent review of the feasibility report and an owner decision.
