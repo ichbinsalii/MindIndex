@@ -37,12 +37,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   PRIVACY §7 states no AI feature is authorised or built; frozen band edges; §9.10 citations.
   D-057 accepted, `compare-1.0.0` and its bands unchanged. `npm run check`: 71 suites passed
   (3 skipped); 1,266 tests passed (5 skipped). CI not run (no PR).
-- S3 P0-4: pending.
+- S3 P0-4: in progress. Step 1 done: `docs/PHASE5_P0-4_PROVENANCE.md` fixes the scoring-version
+  equivalence table (score-1.0.0 to 1.6.0 all matching for metrics, status and quality; reasons
+  not compared for 1.0.0) and the material-impact criteria C1–C8 on datasets D1–D6, before any
+  evaluation. It also decides the `score-1.7.0` bump (new exclusion rule, SCORING_SPEC §10).
+  Next: schema migration (provenance, consistency, migration event), import validation and
+  rejection of inconsistent backups, calibration exclusion, unverified-history display and chart
+  marker, then the D1–D6 measurement against C1–C8 and the owner gate.
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** S3, P0-4 backup integrity and provenance. Define the material-impact criteria first, before any migration is evaluated.
+**Next up:** S3 (P0-4) implementation, following `docs/PHASE5_P0-4_PROVENANCE.md` sections 1–3 (do not edit them after evaluation starts): schema migration v-next with provenance + consistency + migration event; import validation; calibration exclusion; unverified history and chart marker; `score-1.7.0`; then measure D1–D6 against C1–C8.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
