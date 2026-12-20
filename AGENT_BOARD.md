@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Phase 3.2: research-only feasibility report (no engine, no simulation, no production change) | docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md (new), docs/DECISIONS.md, PROGRESS.md, AGENT_BOARD.md | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
