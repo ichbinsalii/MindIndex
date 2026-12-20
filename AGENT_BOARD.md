@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Track A revision 2 (docs only, after review round 1) | docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md, docs/validation/v3-criteria-calcs/, docs/DECISIONS.md, PROGRESS.md | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 

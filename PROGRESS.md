@@ -1,38 +1,43 @@
 # PROGRESS
 
-## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; paused for review and owner approval)
+## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft, revision 2 (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; paused for review round 2 and owner approval)
 
 This is the owner's decision D-052. It authorises Option A only: one criteria draft, no Track B, no
 estimator, no simulation, no pilot, no protocol-v2 change, no production change and no merge.
 
 **Done**
-- `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. It covers:
-  - common estimands (τ★);
-  - δ_min 0.20 and δ_design 0.30;
-  - trajectory units;
-  - pass, fail and inconclusive per endpoint (intersection–union passes, Bonferroni fails);
-  - joint gates G1–G11 and per-cell vetoes;
-  - Bernoulli-ized exact FDR;
-  - exact power tables;
-  - repeated-look analysis with spending boundaries;
-  - minimum-window forecasts;
-  - sealed generators;
-  - a compute estimate;
-  - assumptions and limitations.
-- D-052.
+- **Revision 1** (`5dc17f8`). Independent review round 1 returned a major revision. The reviewer
+  reproduced revision 1's arithmetic.
+- **Revision 2.** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md` is rewritten. It answers every
+  review item in Appendix B. The changes are:
+  - **Decision logic.** Safety and adequacy are separated. Two display plans (P365, then P180) are
+    tested by fixed-sequence testing. One frozen candidate is evaluated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed target.
+  - **Allocation.** An allocation table gives the actual denominators.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments, total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR limit of 0.10 is kept**, with 0.13 only an option that needs owner approval.
+  - **New gates:** G6R, G12 and G13.
+  - **Looks.** The 90-day look is dropped.
+  - **Sealing and compute.** The cost projection runs on development generators only. The run has a
+    hard cap, and all overheads are budgeted.
+- `docs/validation/v3-criteria-calcs/rev2.py` and its output `rev2.out`.
+- D-053.
 
 **Key results** (exact arithmetic or numerical integration; no simulation)
-- **Compute.** The proposed design has 23 cells and 4,650 trajectories, with looks at 90, 180 and
-  365 days. It needs about 38.5 CPU-hours (central) to 48.0 (pessimistic) for a W-like candidate.
-- **Repeated looks.** Daily re-testing from 14 to 365 days gives P(ever falsely significant) =
-  0.36. Three fixed looks give 0.11. Spending is required.
-- **Minimum windows.** About 180 days (complete data) to 365 days (MCAR) at δ 0.30. Windows of
-  30–60 days are not defensible for inference.
-- **Limits.** Per-cell detection is gross-only outside the 3 critical cells. A method exactly at
-  nominal qualifies with probability of only about 0.4–0.5 (conservative).
+- **Design.** 23 cells and 5,260 trajectories, with looks at 180 and 365 days. K_fail = 192, so
+  α_fail = 2.6e-4.
+- **Compute.** About 36.1 CPU-hours (central) to 44.9 (pessimistic) with all overheads. This is
+  conditional on W-like cost at B = 499.
+- **Windows.** For W-like precision, display power at 180 days is about 0.82–0.87 (Pocock-type
+  spending), before bootstrap and refusal losses. P180 is marginal, and P365 is the likely outcome.
+  The reviewer's 0.761 under revision 1's boundary is reproduced.
+- **Indicative pass product** for a method exactly at nominal: about 0.48 for P365 (a partial
+  figure).
 
 **Next up**
-- Independent review round 1 of the criteria draft, then an owner decision.
+- Independent review round 2 (the final round), then an owner decision. If round 2 finds a defect
+  that needs another cycle, recommend P5.
 - **Do not start Track B, implement, simulate, run a pilot or change protocol v2 without explicit
   owner approval.** Phase 3.1 remains final and negative.
 

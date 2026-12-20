@@ -532,3 +532,30 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   technical audit.
 - **Deliverable:** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. After Track A, work pauses
   for owner approval.
+
+## D-053 Track A criteria draft, revision 2 after independent review round 1 (2026-12-20, proposal for review; no owner decision on the criteria yet)
+
+- **Review round 1.** The reviewer returned a major revision and did not recommend P5 yet. They
+  reproduced revision 1's exact-power, veto and repeated-look arithmetic.
+- **Revision 2 proposes the following design changes.** They are proposals, not decisions.
+  - **Decision logic.**
+    - Safety and adequacy are separated, and adequacy has no FAIL state.
+    - Two display plans, P365 then P180, are tested by fixed-sequence testing.
+    - Exactly one frozen candidate is evaluated.
+    - K_fail = 192 is enumerated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed design-weighted
+    target.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments with total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR and FWER limit of 0.10 is kept.** 0.13 is now only an option that needs owner
+    approval.
+  - **New gates:** G6R (Tier R assessability), G12 (wrong-sign display) and G13 (a
+    distributed-contamination cell).
+  - **Looks.** The 90-day look is dropped for budget reasons.
+  - **Sealing and compute.**
+    - The cost projection runs on development generators only.
+    - The run has a hard 48 CPU-hour cap.
+    - All overheads are budgeted: about 36.1 CPU-hours central and 44.9 pessimistic, conditional on
+      W-like cost.
+- **Relation to earlier records.** D-050, D-051 and D-052 are unchanged. Round 2 is the last review
+  under D-052. If it finds a defect that needs another cycle, P5 is recommended.

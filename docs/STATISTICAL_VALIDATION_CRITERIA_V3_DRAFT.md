@@ -1,6 +1,7 @@
-# Statistical engine, Phase 3 Track A: protocol-v3 validation criteria (draft for review)
+# Statistical engine, Phase 3 Track A: protocol-v3 validation criteria (draft, revision 2)
 
-**Status.** Draft. It is desk work only.
+**Status.** Revision 2, after independent review round 1, which returned a major revision. This is
+desk work only.
 - **No estimator** was implemented.
 - **No simulation was run.** Every number below is one of three kinds:
   - exact binomial arithmetic;
@@ -10,10 +11,29 @@
 - **Production is unchanged**, and PRs #14–17 are not merged.
 - **No pilot is authorised by this document.**
 
+**Revision history.**
+- Revision 1: commit `5dc17f8`.
+- Revision 2: this document. The point-by-point response to review round 1 is in Appendix B.
+- **Main changes in revision 2:**
+  - **Decision logic.** Safety and adequacy are now separate. The minimum window is chosen by
+    fixed-sequence testing over two pre-specified display plans.
+  - **Conditional endpoints** use fixed accepted counts per cell, which gives them a fixed
+    population target.
+  - **Display procedure.** One display procedure now covers both domains and looks.
+  - **The v2 FDR and FWER limit of 0.10 is kept.** The 0.13 of revision 1 is now only an option that
+    needs owner approval.
+  - **New gates:**
+    - assessability in Tier R;
+    - a dedicated cell for distributed contamination;
+    - a wrong-sign gate.
+  - **Windows.** The 90-day look is dropped for budget reasons.
+  - **Sealing and compute.** The procedure is revised so that no step exposes the sealed set, and
+    every overhead is now in the compute budget.
+
 **Authority.** Owner decision of 2026-12-20 (D-052).
-- It accepts the Phase 3.2 feasibility report (revision 3, `75c40f2`) as the basis for the decision.
-- It authorises **Option A only: Track A, the design of validation criteria.** Track B is not
-  started.
+- **Basis.** It accepts the Phase 3.2 feasibility report (revision 3, `75c40f2`).
+- **Scope.** It authorises **Option A only: Track A, the design of validation criteria.** Track B
+  is not started.
 - **Budget:**
   - one deliverable;
   - a target of 3 desk hours;
@@ -21,7 +41,9 @@
   - any future pilot must fit within 48 CPU-hours.
 - **Stop rule.** If the criteria cannot be made scientifically defensible, the compute exceeds the
   budget, or the review allowance is exhausted, recommend closing Phase 3 (P5).
-- **Scientific requirements are not weakened to fit the budget.**
+- **Requirements.** Scientific requirements are not weakened to fit the budget.
+- **Review rounds.** Round 2 is the last. The reviewer asked that P5 be recommended, rather than a
+  further revision cycle, if these issues cannot be resolved.
 
 **Evidence labels.** The labels are those of the feasibility report:
 - **[E]** established, cited with a DOI;
@@ -29,15 +51,16 @@
 - **[D]** derived here: exact arithmetic or numerical integration;
 - **[C]** conjecture or proposal.
 
-Every threshold in this draft is a proposal **[C]** for review and owner decision, unless it is
-marked as inherited from protocol v2.
+Every threshold is a proposal **[C]** for review and owner decision, unless it is marked as
+inherited from protocol v2.
 
 **Relation to protocol v2 and D-050.**
 - **Protocol v2's stop rule** said "there is no v3 and no tuning against these scenarios" (Phase 3.1
   spec §12). D-050 recorded the negative result under that rule. Both stay unchanged.
 - **This draft exists by a later, explicit owner decision (D-052).** It designs criteria only.
-- **It does not reopen v2.** Nor does it re-score or relabel any v2 result. v2's data, seeds and
-  generators can never qualify a method under v3: they are development material at most (§10).
+- **It does not reopen v2.** Nor does it re-score or relabel any v2 result.
+- **v2 material cannot qualify a method.** v2's data, seeds and generators can never qualify a
+  method under v3; at most they are development material (§11).
 
 ---
 
@@ -45,20 +68,23 @@ marked as inherited from protocol v2.
 
 1. Scope and the claim a qualification would support
 2. Common scientific estimands
-3. Minimum practically meaningful effect size
-4. Units, events and endpoints
-5. Decision logic: pass, fail, inconclusive, and qualification
-6. Proposed thresholds
-7. Mixed-null FDR through the FDP
-8. Exact Monte Carlo power and operating characteristics
-9. Repeated looks in a continuously updated analysis
-10. Defensible minimum observation windows
-11. Scenarios: development set, sealed evaluation set, sealing procedure
+3. Planning effect sizes
+4. Units, cells and endpoint allocation
+5. Decision logic: safety, adequacy, display plans and qualification
+6. Proposed gates and thresholds
+7. The display procedure: domains, looks, intervals
+8. Mixed-null FDR through the FDP
+9. Exact power, fail tests and operating characteristics
+10. Observation windows
+11. Scenarios, freezing and sealing
 12. Compute estimate and budget rule
 13. Assumptions
 14. Unresolved limitations
 15. Assessment against the stopping criteria, and recommendation
 16. Not done
+
+Appendix A: reproducing the numbers. Appendix B: response to independent review round 1.
+References.
 
 ---
 
@@ -66,466 +92,736 @@ marked as inherited from protocol v2.
 
 A method that qualifies under these criteria would support **only** the following claim.
 
-> For a single user's daily data over the qualified window, the method's test of the
-> previous-day exposure association is:
-> - calibrated on average over the sealed evaluation scenarios, within the stated harm limits;
-> - free of gross scenario-specific failure;
-> - assessable often enough;
-> - powered at the stated design effect;
-> - and it controls false displays across the scheduled looks.
+> For a single user's daily data, at the qualified display plan's scheduled looks, the frozen
+> method's display of a previous-day exposure association, together with its interval:
+> - is calibrated **on average over the sealed evaluation scenarios** (pooled calibration), within
+>   the stated harm limits;
+> - is calibrated per cell in the designated critical cells and in the distributed-contamination
+>   cell;
+> - is free of gross failure in every other cell;
+> - is assessable often enough;
+> - shows the design effect often enough, and with the correct sign;
+> - controls false displays across domains and scheduled looks.
 
 It would **not** support:
 - a causal claim;
 - a population norm;
 - calibration under data-generating processes outside the sealed family;
-- per-scenario calibration at moderate miscalibration, except for the designated critical cells
-  (§6, §14).
+- per-scenario calibration at moderate miscalibration, outside the designated cells (§14);
+- any display before the plan's first look, or after 365 days (§10, §14).
 
 ---
 
 ## 2. Common scientific estimands
 
-**Fixed before any estimator is chosen.** These are the same for every candidate (feasibility report
-§3.2 item 6).
+**Fixed before any estimator is chosen.** These are the same for every candidate.
 
 | Symbol | Definition | Role |
 |---|---|---|
 | τ_S | Structural total effect of +30 min of true exposure on day d − 1 on the domain score on day d, in the generator, including mediated paths. | Reported only. τ★ − τ_S is the identification gap and is never judged as estimator error. |
-| **τ★** | The **common observational target**: the probability limit of the reference least-squares projection of the domain score on the recorded exposure (in units of 30 minutes), the M1 covariates, the intercept and the within-window day, with calendar AR(1) errors. It is computed on **clean** data by the pooled pseudo-true fit of protocol v2 §6.2: stacked series, G = 10 groups, ⌈60,000/D⌉ series per group, and the same precision requirement. | The calibration target for every candidate (rejection, coverage, bias, harm). |
-| τ★_C | τ★ of the same generator with contamination switched off, using the same seeds. | The target in contamination cells. |
+| **τ★(D)** | The **common observational target** at window length D. It is the probability limit of the reference least-squares projection of the domain score on: the recorded exposure (in units of 30 minutes), the M1 covariates, the intercept and the within-window day, with calendar AR(1) errors. It is computed on **clean** data by the pooled pseudo-true fit of protocol v2 §6.2: stacked series, G = 10 groups, ⌈60,000/D⌉ series per group, and the same precision requirement. | The target for every endpoint: rejection, coverage, sign, power, harm. |
+| τ★_C(D) | τ★ of the same generator with contamination switched off, using the same seeds. | The target in contamination cells. |
 
 **Rules [C]:**
 1. **No method-specific target.** A candidate whose own functional differs from τ★ (an MM slope, a
-   weighted projection) is judged against τ★. The difference counts as bias and may be reported
-   separately.
-2. **One τ★ per window.** τ★ depends on the window length D, because of trends, practice and
-   finite-window design. The targets are computed for each look D ∈ {90, 180, 365} (§9).
-3. **Null domains.** Analytic zeros follow protocol v2 §6.1. Every other target is numeric, with
-   its standard error reported.
-4. **Imprecise targets.** A target that fails the precision requirement makes the dependent
+   weighted projection) is judged against τ★. The difference counts as error.
+2. **One τ★ per look.** τ★ depends on D, so it is computed for D = 180 and D = 365.
+3. **Null domains.** Analytic zeros follow protocol v2 §6.1. Every other target is numeric, with its
+   standard error reported.
+4. **Effect domains are defined on τ★, not τ_S.** The generator author sets each planted
+   coefficient so that the effect domain's target satisfies |τ★(D) − δ| ≤ 0.02 at **both** looks,
+   for δ = δ_design or δ_min. This is checked on clean development runs of the sealed generator
+   **before** sealing (§11). If it fails at either look, the generator is revised before sealing.
+5. **Imprecise targets.** A target that fails the precision requirement makes the dependent
    endpoints **inconclusive**, never pass.
 
 ---
 
-## 3. Minimum practically meaningful effect size
+## 3. Planning effect sizes
 
 **The scale.** Domain scores are z-values relative to the user's own baseline, in units of the
 "usual day-to-day spread" (SCORING_SPEC). Effects are stated per +30 minutes of previous-day
 short-form video.
 
-| Quantity | Proposed value | Use |
+| Quantity | Provisional planning value | Use |
 |---|---|---|
-| δ_min, the minimum practically meaningful effect | **0.20** baseline-spread units per +30 min | the harm tolerance Δ in H3; interpretation; the disclosure of what the method can miss |
-| δ_design, the design effect for the power floor | **0.30** baseline-spread units per +30 min (the v1/v2 generator's planted effect) | the power floor (§6) and the minimum window (§10) |
+| δ_min | **0.20** baseline-spread units per +30 min | the H3 harm margin; the equivalence margin; one effect domain per mixed family, for the wrong-sign gate and for reporting |
+| δ_design | **0.30** baseline-spread units per +30 min | the power floor G7 and the windows (§10) |
 
-**Rationale [C]:**
-- **What δ_min means.** An effect of 0.20 per 30 minutes means a +90-minute day goes with a
-  0.6-spread lower score.
-  - The exposure SD in the generator is 30.8 minutes, so δ_min corresponds to about 4% of daily
-    score variance.
-  - An effect much smaller than that would be hard to act on for an individual.
-- **No validated individual change threshold exists.** No reliability coefficient exists yet either
-  (SCORING_SPEC "Evidence still needed"). The scores include measurement error, so true-score
-  effects are larger than observed ones. **δ_min must be revisited once the reliability study
-  exists.**
-- **Why δ_design is larger than δ_min.** δ_design is set above δ_min because, with W-like
-  precision, a power floor at δ_min cannot be met within 365 days for users with typical
-  missingness (§10). That is a property of the data, not of these criteria. It is disclosed, not
-  hidden.
-- **Owner choice.** The owner may set the power floor at δ_min = 0.20 instead. The consequence is
-  stated in §10: defensible windows would become about 1 year or more, and P5 is likely for users
-  with missing data.
+**These are provisional planning values, not validated meaningful-change thresholds [C].**
+- **No reliability evidence yet.** No validated individual change threshold exists, and no
+  reliability coefficient exists yet (SCORING_SPEC "Evidence still needed").
+- **Why 0.20.** An effect of 0.20 per 30 minutes means a +90-minute day goes with a 0.6-spread lower
+  score. With the generator's exposure SD of 30.8 minutes, that is about 4% of daily score variance.
+- **Revisit later.** Both values must be revisited once a reliability study exists, because the
+  scores include measurement error.
+- **Why the floor is set at δ_design.** The power floor is set at δ_design rather than δ_min because
+  W-like precision cannot meet a floor at δ_min within a year for users with missing data (§10). That
+  is a property of W-like precision; it is not a general limit, and it is disclosed.
+- **Owner option.** The owner may set the floor at δ_min. §10 states the consequence: P180 would then
+  be out of reach for a W-like candidate, and P365 would be marginal under MCAR.
 
-**Equivalence reporting (optional, for the product) [C].** "No association of practical size" may
-be stated only when the whole interval lies inside (−δ_min, +δ_min). This is the
-two-one-sided-tests logic (Schuirmann, 1987). It is evaluated like any other interval, under the
-repeated-look rules of §9.
+**Power is defined against τ★, with the correct sign.** It is P(A ∧ displayed ∧ sign(β̂) = sign(τ★))
+in a domain with τ★ = δ_design. A display with the wrong sign never counts as power: it counts as
+harm in gate G12 (the Type S error of Gelman & Tuerlinckx, 2000).
+
+**Equivalence statements [C].** "No association of practical size" may be shown only when the
+displayed repeated confidence interval (§7) lies wholly inside (−δ_min, +δ_min). This is TOST logic
+(Schuirmann, 1987) applied to an interval that is valid across looks.
 
 ---
 
-## 4. Units, events and endpoints
+## 4. Units, cells and endpoint allocation
 
 **The independent unit is a trajectory.** One trajectory is one simulated user history of 365 kept
-days, analysed cumulatively at the scheduled looks D ∈ {90, 180, 365} (§9).
-- Trajectories are independent: each has its own seed, and cells use disjoint seed streams.
-- Looks within a trajectory are **not** independent. Each endpoint is evaluated per look, with the
-  trajectory as the Bernoulli unit.
-- **One pre-specified primary domain per endpoint and trajectory.** Domains within a trajectory are
-  correlated, so the exact binomial tests use one primary domain per trajectory and endpoint. The
-  primary domain rotates across cells by a fixed rule. All other domains are reported as secondary,
-  with cluster-robust intervals.
+days.
+- **Looks.** It is analysed cumulatively at the scheduled looks D ∈ {180, 365} (§7, §10).
+- **Seeds.** Trajectories are independent: each has its own seed, and cells use disjoint seed
+  streams.
+- **Within a trajectory.** Looks within a trajectory are **not** independent. Each per-look endpoint
+  uses the trajectory as its Bernoulli unit.
+- **One pre-specified primary domain per endpoint and trajectory.** The exact tests use one primary
+  domain per trajectory and endpoint, by the fixed rule in the table below. Other domains are
+  reported as secondary.
 
-**Events, per trajectory, look and domain** (feasibility report §6.5):
+**Events, per trajectory, look and domain:**
 - A: the method accepts the dataset and returns an estimate;
 - I: an interval is computed;
-- C: the interval contains the target;
-- an accepted dataset with a failed interval counts as **not covering**.
+- C: the interval contains τ★;
+- Disp: the domain is displayed as associated (§7).
 
-| Endpoint | Definition | Denominator |
-|---|---|---|
-| Assessability a | P(A) | trajectories |
-| Conditional null rejection | P(reject \| A), null domain | accepted trajectories, m |
-| Unconditional false alarm H1 | P(A ∧ reject), null domain | trajectories |
-| Conditional coverage CC | P(I ∧ C \| A). It is undefined when m = 0 and is then reported as undefined. | m |
-| Unconditional non-coverage H2 | P(A ∧ ¬(I ∧ C)) = P(A)·(1 − CC) | trajectories |
-| Unconditional estimation harm H3 | P(A ∧ \|β̂ − τ\| > δ_min) | trajectories |
-| Unconditional power | P(A ∧ reject), domain with τ★ = δ_design | trajectories |
-| Complete-null FWER | P(at least one BH rejection), family with all τ★ = 0 | trajectories |
-| Mixed-null FDR | E[FDP], FDP = V / max(R, 1) for the BH family | trajectories (§7) |
-| Trajectory false display H1_traj | P(a null domain is displayed as an association at **any** scheduled look) | trajectories (§9) |
+An accepted dataset with a failed interval counts as **not covering**.
+
+**Cells (frozen before sealing; only numeric parameters are sealed, §11):**
+
+| Block | Cell | Generated R | Missingness |
+|---|---|---|---|
+| Tier P, complete-null families (4) | P-null × φ ∈ {0.3, 0.6} × {none, MCAR} | 240 each | as named |
+| Tier P, mixed families (5) | P-mixed × φ × {none, MCAR}; P-mixed-confound (φ 0.3, none, measured confounder) | 240 each | as named |
+| Tier R, critical (3) | exposure-dependent heteroskedasticity; heteroskedasticity with AR errors; error dependence beyond AR(1) | 400 each | none |
+| Tier R, other (7) | heavy tails; drift; practice; informative missingness; feedback; legitimate high-exposure days; stronger cross-domain correlation | 150 each | none, except informative |
+| Contamination (3) | single entry error; another error form (e.g. transposed digits, duplicated days); entry error with an outcome shock | 150 each | none |
+| Contamination, distributed (1) | several entry errors spread over the history | 400 | none |
+| **Total** | 23 cells | **5,260** | |
+
+Each mixed family has four domains: one with τ★ = δ_design, one with τ★ = δ_min, and two with
+τ★ = 0. Each complete-null family has four domains with τ★ = 0. That gives five Tier P cells with
+complete data and four with MCAR.
+
+**Fixed accepted counts for conditional endpoints [D].**
+- **The problem.** A pooled conditional rate over accepted trajectories has random weights, because
+  acceptance is random. Hoeffding's (1956) fixed-N Poisson-binomial bound does not by itself define
+  a fixed target under random weights.
+- **The rule.** Each cell has a pre-specified accepted count m\*_c. Conditional endpoints use the
+  **first m\*_c accepted trajectories in seed order**.
+- **Why it works.** Trajectories within a cell are i.i.d. So the accepted subsequence is i.i.d.
+  from the cell's accepted distribution. Its rejection (or non-coverage) indicators are therefore
+  independent Bernoulli(r_c), where r_c is the cell's conditional rate.
+- **The fixed population target.** The pooled conditional target is
+  θ_cond = Σ_c m\*_c r_c / Σ_c m\*_c. Its design weights are fixed in advance, and the exact
+  binomial test on the pooled count is valid for it by Hoeffding (1956) with fixed N.
+- **Choice of m\*_c.** m\*_c equals the count at which the cell's assessability pass test (G6, G6R)
+  passes. Whenever assessability passes, m\*_c accepted trajectories therefore exist. If fewer
+  exist, every conditional endpoint that uses the cell is **inconclusive** (never pass). That
+  cannot happen when assessability passes.
+
+| Cell type | Generated R | Assessability floor | m\*_c (accepted count used) |
+|---|---|---|---|
+| Tier P, complete data | 240 | 0.90 (inherited) | 224 |
+| Tier P, MCAR | 240 | 0.50 (inherited) | 134 |
+| Tier R critical | 400 | 0.70 (inherited level) | 296 |
+| Tier R other | 150 | 0.70 (inherited level) | 115 |
+| Contamination | 150 / 400 | none (inherited: refusing is correct) | not used: every contamination endpoint is unconditional |
+
+**Endpoint allocation, with actual denominators.** Each row applies at each look of the plan being
+judged.
+
+| Endpoint | Cells | Primary domain | Unit | N (denominator) |
+|---|---|---|---|---|
+| G1 conditional null rejection | 9 Tier P | complete-null cells: the domain by fixed rotation; mixed cells: the first τ★ = 0 domain | first m\*_c accepted | 5 × 224 + 4 × 134 = **1,656** |
+| G2 unconditional false alarm P(A ∧ reject) | 9 Tier P | as G1 | generated | 9 × 240 = **2,160** |
+| G3 conditional non-coverage | 9 Tier P | complete-null cells: as G1; mixed cells: the δ_design domain | first m\*_c accepted | **1,656** |
+| G4 trajectory complete-null FWER | 4 complete-null cells | family (all 4 domains) | generated | **960** |
+| G5 trajectory mixed-null FDR | 5 mixed cells | family | generated | **1,200** |
+| G6 assessability | each Tier P cell | — | generated | 240 per cell |
+| G6R assessability | each Tier R cell | — | generated | 400 or 150 per cell |
+| G7 display power | 5 mixed cells | δ_design domain | generated | **1,200** |
+| G8 Tier R pooled conditional rejection and non-coverage | 10 Tier R | domain by fixed rotation | first m\*_c accepted | 3 × 296 + 7 × 115 = **1,693** |
+| G9 critical-cell conditional rejection and non-coverage | each critical cell | as G8 | first m\*_c accepted | 296 per cell |
+| G10 contamination pooled: spurious display, H2, H3 | 4 contamination cells | domain by fixed rotation | generated | **850** |
+| G11 per-domain trajectory false display H1_traj | 9 Tier P | as G1 | generated | **2,160** |
+| G12 wrong-sign display | 5 mixed cells | δ_min domain | generated | **1,200** |
+| G13 distributed contamination: spurious display, H2 | the distributed cell | as G10 | generated | 400 |
+| Per-cell vetoes | every cell | as the matching pooled endpoint | as the matching pooled endpoint | per cell |
+
+**Unconditional endpoints have fixed design weights automatically.** Every generated trajectory
+counts, with refusal scored as "not displayed" or "not covering" as defined. Only conditional
+endpoints need m\*_c.
 
 **Refusal [D].**
-- Every unconditional harm metric (H1, H2, H3, H1_traj) can be improved by refusing more.
-- Every conditional metric becomes selective when refusal depends on the outcome.
-- Therefore no endpoint is sufficient alone. Qualification uses joint gates (§5).
+- **Unconditional harm.** Every unconditional harm metric (H1, H2, H3, spurious display, H1_traj,
+  G4, G5) can only decrease when the method refuses more.
+- **Conditional metrics** become selective when refusal depends on the outcome.
+- **The safeguards that stop refusal from hiding scenario-specific failure:**
+  1. **Assessability floors per cell**, in Tier P (G6, inherited) and now in Tier R (G6R).
+  2. **Conditional vetoes in every non-contamination cell**, evaluated on the accepted trajectories
+     by exact tests at any m. There is no "insufficient data" escape.
+  3. **Unconditional gates and vetoes in contamination cells.** Refusing there is the correct
+     protective action, so these cells have no floor.
+- **What is left [D].** Outcome-dependent refusal that leaves the accepted trajectories calibrated
+  is, by definition, not harmful within the sealed family. Its cost is low assessability, which
+  G6 and G6R gate.
 
 ---
 
-## 5. Decision logic: pass, fail, inconclusive, and qualification
+## 5. Decision logic: safety, adequacy, display plans and qualification
 
-**Per endpoint.** Each endpoint has a pre-specified limit and gets one of three states.
+### 5.1 One frozen candidate
 
-| State | Rule for a harm-type endpoint with limit θ_max (larger is worse) | Rule for a benefit-type endpoint with floor θ_min (assessability, power) |
+- **Exactly one candidate is evaluated.** It is frozen and committed before the reveal (§11). The
+  frozen candidate comprises:
+  - the estimator and its refusal rules;
+  - B and the other tuning;
+  - the display procedure, including both display plans with their spending choices (§7).
+- **Development data only.** Any selection among candidates happens on development data only.
+- **Benchmarks** (OLS, C2) may be run for context. They are never qualified.
+- **More than one candidate.** That would require splitting α_pass across candidates (Bonferroni)
+  and multiplying the compute. It does not fit the budget (§12).
+
+### 5.2 Display plans
+
+The frozen display procedure has two pre-specified plans (§7).
+
+| Plan | Looks at which an inferential result is shown | Minimum window if qualified |
 |---|---|---|
-| **PASS** | The exact one-sided binomial test rejects H₀: θ ≥ θ_max at α_pass = 0.05 | The exact test rejects H₀: θ ≤ θ_min at α_pass = 0.05 |
-| **FAIL** | The exact one-sided test rejects H₀: θ ≤ θ_max at α_fail = 0.05 / K_fail (Bonferroni over all fail and veto tests) | The exact test rejects H₀: θ ≥ θ_min at α_fail |
-| **INCONCLUSIVE** | neither | neither |
+| P365 | 365 | 365 days |
+| P180 | 180 and 365 | 180 days |
 
-**Why these two levels [E for the principles; D for the application].**
-- **Pass tests need no multiplicity correction.** Qualification requires that **every** gate
-  passes. This is an intersection–union test: if each component is tested at level α, the overall
-  claim "all gates hold" is tested at level α (Berger, 1982).
-- **Fail tests are corrected.** One fail ends qualification, so the chance of a false fail is the
-  chance of a union of events. Controlling it needs a family-wise correction. The v2 rules had none,
-  and they produced the "coin-flip" false fails that the feasibility report §6.2 quantifies.
-  Bonferroni is used for planning; Holm is allowed and is uniformly more powerful.
-- **Pooled tests across cells are valid for the average rate.** For independent Bernoulli units
-  with unequal rates p_i and mean p̄, Hoeffding (1956) shows that the binomial(N, p̄) tails bound the
-  Poisson-binomial tails beyond the mean: P(X ≤ c) for c ≤ Np̄ − 1, and P(X ≥ c) for c ≥ Np̄ + 1.
-  The rejection regions of the pass and fail tests lie in these regions. So the exact binomial pass test on a
-  pooled count remains valid, and conservative, for the **average** rate over cells. It says nothing
-  about a single cell, which is why per-cell vetoes exist.
+Between looks, the last result is shown, labelled with its date. Before a plan's first look, no
+inferential result is shown.
 
-**Overall decisions (pre-registered) [C].** Let L* be the set of looks {90, 180, 365}.
-- **QUALIFIED with minimum window n_min** if all of the following hold:
-  1. every global gate passes: Tier R pooled, the critical cells, contamination and the repeated-look
-     gate;
-  2. no FAIL and no veto occurs anywhere;
-  3. n_min is the smallest look in L* at which every Tier P gate passes **at that look and at every
-     larger look**.
-- **FAILED** if any FAIL or veto occurs. The failing endpoint, cell and look are reported.
-- **INCONCLUSIVE** otherwise. An inconclusive outcome is **not** a qualification. It is reported as
-  such.
+### 5.3 Two kinds of endpoint
+
+| Kind | Endpoints | States | Consequence of a negative result |
+|---|---|---|---|
+| **Safety** (harm-type) | G1–G5, G8–G13 and all vetoes | PASS / FAIL / INCONCLUSIVE | FAIL at a look disqualifies every plan that shows a result at that look. FAIL in a plan's display endpoints disqualifies that plan. |
+| **Adequacy** (benefit-type) | G6 assessability, G6R assessability, G7 display power | PASS / NOT PASSED | No FAIL state. Not passing makes **that window** inadequate. It never makes the candidate FAILED. |
+
+This removes the contradiction in revision 1. There, a FAIL test on G7 at an early look would have
+failed the whole candidate, even though low power early is expected.
+
+**Tests [E for the principles, D for the application]:**
+- **PASS** for a harm rate with limit θ_max: the exact one-sided binomial test rejects H₀: θ ≥ θ_max
+  at α_pass = 0.05. For a benefit rate with floor θ_min: it rejects H₀: θ ≤ θ_min.
+- **FAIL** for a harm rate: the exact one-sided test rejects H₀: θ ≤ θ_max at
+  α_fail = 0.05 / K_fail. This is Bonferroni over all K_fail = **192** fail and veto tests, which are
+  enumerated in §9.2. Holm is allowed. Within this protocol, a "veto" is a per-cell FAIL test.
+- **INCONCLUSIVE:** neither.
+- **Pass tests need no multiplicity correction within a plan.** A plan qualifies only if **every**
+  gate of the plan passes. That is an intersection–union test at level α (Berger, 1982).
+- **Pooled tests are valid for the design-weighted average rate.** For unconditional endpoints, the
+  weights are the generated R_c. For conditional endpoints, they are the fixed m\*_c (§4). Hoeffding
+  (1956) shows that binomial(N, p̄) tails bound the Poisson-binomial tails beyond the mean, where the
+  rejection regions lie. A pooled test therefore says nothing about a single cell; per-cell gates and
+  vetoes do that.
+
+### 5.4 Choosing the window: fixed-sequence testing
+
+Let H_k be "plan k does not satisfy all of its gates". The plans are tested in the pre-specified
+order **P365, then P180**, each at α = 0.05. Testing stops at the first plan that does not qualify.
+- **False-qualification control [E].** A fixed-sequence procedure controls the family-wise error
+  over the ordered hypotheses at α, with no α splitting (Westfall & Krishen, 2001). Each H_k is
+  itself tested by an intersection–union test at α (Berger, 1982).
+- **Consequence.** The probability of qualifying any plan that does not satisfy its gates is at most
+  0.05. This covers the selection of the minimum window.
+- **Why this order.** P365 is the plan most likely to hold. Testing P180 only after P365 has
+  qualified costs nothing in α.
+
+### 5.5 Gates per plan
+
+| Gate | P365 | P180 |
+|---|---|---|
+| Per-look safety (G1–G3, G8–G10, G13, vetoes) | at 365 | at 180 and at 365 |
+| Display safety (G4, G5, G11, G12 and display vetoes), under the plan's own display rule | over {365} | over {180, 365} |
+| Adequacy (G6, G6R, G7) | at 365 | at 180 and at 365 |
+
+The P180 display rule spends its error budget differently from P365 (§7). Its display endpoints are
+therefore evaluated separately, on the same trajectories and the same estimates.
+
+### 5.6 Overall decisions (pre-registered) [C]
+
+- **QUALIFIED (P180), minimum window 180 days:** P365 qualified, and then P180 qualified.
+- **QUALIFIED (P365), minimum window 365 days:** P365 qualified, and P180 did not.
+  - The P180 reason is reported: a window-specific safety FAIL, inadequacy, or inconclusive.
+- **FAILED:** any safety FAIL at the 365-day look, or in P365's display endpoints. The 365-day look
+  belongs to every plan, so no plan can qualify. The failing endpoint, cell and look are reported.
+- **INCONCLUSIVE:** P365 did not qualify, and nothing failed. The reason is reported:
+  - **"inadequate":** an adequacy gate did not pass;
+  - **"undecided":** a safety gate was neither PASS nor FAIL.
+
+  An inconclusive outcome is **not** a qualification.
+- **Window-specific safety failures** at the 180-day look, or in P180's display endpoints, are
+  always reported.
+  - They do not fail the candidate globally, because P365 never shows a 180-day result.
+  - They do bar P180.
 - **No sample extension.** There is no extension, re-run or added replication after results are
-  seen. That would be repeated looking at the Monte Carlo level. An inconclusive result leads to
-  the stop rule (§15), not to more replications.
-- **No escape for insufficient data.** v2 let conditional endpoints with m < 100 drop out
-  ("insufficient data"). In v3, a mandatory gate that cannot be decided is **inconclusive**, which
-  blocks qualification. This closes the gap through which F3 went unjudged.
+  seen. That would be repeated looking at the Monte Carlo level. An inconclusive or failed result
+  leads to the stop rule (§15).
+- **No escape for insufficient data.** A gate that cannot be decided is inconclusive, which blocks
+  qualification.
 
 ---
 
-## 6. Proposed thresholds
+## 6. Proposed gates and thresholds
 
-Nominal levels: two-sided tests at α = 0.05, 95% intervals, BH at q = 0.10.
+Nominal levels:
+- the marginal test at two-sided 0.05;
+- the display procedure at total error budget q_total = 0.075 (§7);
+- repeated confidence intervals at simultaneous 95% (§7).
 
-| Gate (all mandatory) | Scope | Limit | Kind | Units per look (planned) |
+| Gate | Kind | Scope | Limit | N |
 |---|---|---|---|---|
-| G1 Conditional null rejection | Tier P, pooled | ≤ 0.065 (inherited from v2) | pass/fail | 1,800 |
-| G2 Unconditional false alarm H1 | Tier P, pooled | ≤ 0.065 (inherited) | pass/fail | 1,800 |
-| G3 Conditional coverage | Tier P, pooled | ≥ 0.93, i.e. non-coverage ≤ 0.07 (inherited) | pass/fail | 1,800 |
-| G4 Complete-null FWER (BH) | Tier P null families, pooled | ≤ 0.13 (1.3 × q, the same ratio as 0.065/0.05) | pass/fail | 800 |
-| G5 Mixed-null FDR (BH) | Tier P mixed families, pooled | ≤ 0.13 (§7) | pass/fail | 800 |
-| G6 Assessability | each Tier P cell | ≥ 0.90 with no missingness; ≥ 0.50 under MCAR (inherited) | pass/fail | 200 per cell |
-| G7 Power floor | Tier P effect cells, pooled | P(A ∧ reject \| τ★ = δ_design) ≥ 0.80 | pass/fail | 800 |
-| G8 Tier R null rejection and coverage | Tier R, pooled over all 10 cells | rejection ≤ 0.10; coverage ≥ 0.85 (inherited Tier R levels) | pass/fail | 2,250 |
-| G9 Critical cells | each of 3 critical Tier R cells (§11) | **per-cell** rejection ≤ 0.10 and coverage ≥ 0.85 | pass/fail | 400 per cell |
-| G10 Contamination | pooled over contamination cells | spurious H1 ≤ 0.10; H2 ≤ 0.15; H3 ≤ 0.10 at looks ≥ 180 | pass/fail | 600 |
-| G11 Trajectory false display | Tier P null domains | H1_traj ≤ 0.065 over the scheduled looks (§9) | pass/fail | 1,800 |
-| V Per-cell vetoes | every cell, endpoint and look | rejection > 0.10; non-coverage > 0.15; FWER > 0.20; H2 > 0.15 | fail only | per cell |
+| G1 Conditional null rejection, marginal test at 0.05 | safety | Tier P pooled | ≤ 0.065 (inherited) | 1,656 |
+| G2 Unconditional false alarm H1 | safety | Tier P pooled | ≤ 0.065 (inherited) | 2,160 |
+| G3 Conditional non-coverage of the displayed interval | safety | Tier P pooled | ≤ 0.07, i.e. coverage ≥ 0.93 (inherited) | 1,656 |
+| G4 Trajectory complete-null FWER of the display | safety | Tier P complete-null pooled | **≤ 0.10 (inherited v2 limit kept)** | 960 |
+| G5 Trajectory mixed-null FDR of the display (§8) | safety | Tier P mixed pooled | **≤ 0.10 (inherited v2 limit kept)** | 1,200 |
+| G6 Assessability | adequacy | each Tier P cell | ≥ 0.90 with complete data; ≥ 0.50 under MCAR (inherited) | 240 per cell |
+| G6R Assessability | adequacy | each Tier R cell, including informative missingness (as in v2 requirement (c)) | ≥ 0.70 (inherited level; v2 used it as no-fail only) | 400 / 150 per cell |
+| G7 Display power, correct sign | adequacy | Tier P mixed pooled | ≥ 0.80 at τ★ = δ_design | 1,200 |
+| G8 Tier R pooled | safety | 10 Tier R cells | conditional rejection ≤ 0.10; non-coverage ≤ 0.15 (inherited Tier R levels) | 1,693 |
+| G9 Critical cells | safety | each of 3 cells | per-cell conditional rejection ≤ 0.10; non-coverage ≤ 0.15 | 296 per cell |
+| G10 Contamination pooled | safety | 4 contamination cells | spurious display ≤ 0.10; H2 ≤ 0.15; H3 ≤ 0.10 | 850 |
+| G11 Per-domain trajectory false display H1_traj | safety | Tier P pooled | ≤ 0.065 | 2,160 |
+| G12 Wrong-sign display | safety | Tier P mixed pooled, δ_min domain | ≤ 0.01 | 1,200 |
+| G13 Distributed contamination | safety | that cell | per-cell spurious display ≤ 0.10; H2 ≤ 0.15 | 400 |
+| Vetoes | safety (FAIL only) | every cell, look and plan | per-cell conditional rejection, conditional non-coverage, H2, spurious display or family error beyond the matching tier limit | per cell |
 
 **Notes:**
-- **Inherited values are kept.** No v2 tolerance is loosened. The Tier R level (0.10) becomes a
-  pooled **pass** requirement: v2 only required "no fail" in Tier R. The critical cells add a
-  per-cell pass requirement that v2 did not have.
-- **H3 is judged only at looks ≥ 180.** At 90 days the sampling error alone exceeds δ_min often:
-  the clean-data SE is about 0.12 **[M]**, so P(|error| > 0.20) ≈ 0.10. H3 at 90 days is reported,
-  not judged.
-- **Equivalence margins are not used for false-positive rates.** Conservativeness is judged through
-  G7, as the feasibility report recommends.
-- **Bias** (relative or standardized, as in v2) is reported for every cell and judged through H3
-  and the coverage gates. No separate bias gate is added: with m-based intervals, a bias gate
-  duplicates coverage and H3.
+- **No v2 tolerance is loosened.**
+  - v2's BH FDR limit was 0.10 (Phase 3.1 spec §10), and v3 keeps it.
+  - To make a nominal procedure passable at that limit, the display procedure's own error budget is
+    lowered to q_total = 0.075. That gives the same 4:3 headroom as 0.065 against 0.05.
+  - **Option requiring owner approval:** keep q = 0.10 and raise the FDR and FWER limits to 0.13.
+    That would be a **new, looser tolerance**. Revision 1 proposed it without saying so, and it is
+    not recommended.
+- **Stricter than v2:**
+  - The Tier R level (0.10) becomes a pooled **pass** requirement; v2 only required "no fail".
+  - The critical cells and the distributed-contamination cell get per-cell pass requirements.
+  - Tier R assessability becomes a pass requirement.
+- **H3** is judged at both looks. Contamination cells have complete data. At 180 days, the clean-data
+  sampling error alone exceeds δ_min with probability of about 0.01 **[D, from k in §10]**.
+- **Bias** (relative or standardized, as in v2) is reported for every cell. It is judged through H3
+  and the coverage gates, which with m-based intervals cover what a separate bias gate would.
+- **The wrong-sign limit of 0.01** is a proposal **[C]**. A calibrated W-like method has a
+  wrong-sign display probability far below that at δ_min (§9.1). The gate is meant to catch gross
+  sign errors, for example from contamination or misspecification.
 
 ---
 
-## 7. Mixed-null FDR through the FDP
+## 7. The display procedure: domains, looks, intervals
 
-- **Why the binomial does not apply.** In a mixed-null family, FDP = V / max(R, 1) takes values
-  such as 0, 1/3, 1/2 and 1, so its mean is not a binomial proportion.
-- **Primary decision rule, exact [D].** Each replicate's FDP is converted to an independent
-  Bernoulli draw B_i ~ Bernoulli(FDP_i), using a pre-registered, seeded uniform stream that is
-  separate from all data seeds.
-  - Then E[B_i] = FDR, and the B_i are i.i.d. across trajectories.
-  - The exact binomial tests of §5 apply to Σ B_i with no approximation.
-  - The cost is some power, because Var(B) ≥ Var(FDP).
-- **Deterministic alternative [D].** A Hoeffding-type bound for variables in [0, 1] is valid for any
-  FDP distribution, but wider.
-  - At one-sided level 0.05, it needs N ≥ ln(20)/(2ε²): 600 trajectories for ε = 0.05, and 1,665
-    for ε = 0.03.
-  - The protocol fixes one of the two rules in advance. **Proposed:** the Bernoulli-ized exact test.
-- **Reported, not used for decisions.** The replicate mean of FDP, with a t-interval or bootstrap
-  interval. These intervals are approximate and give no exact finite-sample guarantee.
-- **[M] context.** In the v2 pilot's P-effect families, W's BH FDR was 0.04–0.07, while P(V ≥ 1)
-  was 0.12–0.17. So the cruder bound FDR ≤ P(V ≥ 1) would be too loose to pass at 0.13, and it is
-  not used.
+**What the user sees** is an association label ("displayed": associated, with its sign) and an
+interval for each domain, at the plan's looks. The procedure below is part of the frozen candidate.
+Its parameters are proposals **[C]**; its error bounds are derived **[D]**.
 
----
+**Display rule.**
+1. At each look ℓ of the plan, the candidate produces a two-sided p-value p_jℓ for each of the four
+   domains j. A refused domain has p = 1.
+2. Domain j is displayed at look ℓ if it is rejected by BH (Benjamini & Hochberg, 1995) at level q_ℓ
+   among the four p-values of that look.
+3. The per-look levels are increments of an α-spending function of the information fraction t = D/365,
+   with total Σ_ℓ q_ℓ = q_total = 0.075.
 
-## 8. Exact Monte Carlo power and operating characteristics
-
-### 8.1 Exact power of each pass test [D]
-
-The test is the exact one-sided binomial test at α = 0.05: reject H₀: θ ≥ θ_max when X ≤ c, where
-c is the largest value with P(X ≤ c | θ_max) ≤ 0.05.
-- Power is not monotone in N, because X is discrete.
-- "Stable from" means power stays at or above the target for **every** N from that value up to
-  5,000, the numerically checked range. Nothing is claimed above 5,000.
-
-| Endpoint | Limit | True value assumed | Power 0.80: smallest N / stable from | Power 0.90: smallest N / stable from | Power at planned N |
-|---|---|---|---|---|---|
-| G1/G2 null rejection | 0.065 | 0.05 | 1,508 / 1,625 | 2,073 / 2,188 | 0.848 (N = 1,800) |
-| G3 non-coverage | 0.07 | 0.05 | 882 / 961 | 1,213 / 1,291 | 0.968 (1,800) |
-| G4 complete-null FWER | 0.13 | 0.10 | 708 / 767 | 974 / 1,032 | 0.842 (800) |
-| G5 mixed FDR (Bernoulli-ized) | 0.13 | 0.10 (worst case) / 0.05 (pilot-like) | 708 / 767; 89 / 98 | 974 / 1,032; 108 / 127 | 0.842 / 1.000 (800) |
-| G7 power floor (miss rate ≤ 0.20) | 0.80 | true power 0.90 / 0.85 | 82 / 94; 365 / 398 | 112 / 124; 501 / 528 | 1.000 / 0.982 (800) |
-| G8 Tier R pooled rejection | 0.10 | 0.05 / 0.07 | 179 / 203; 549 / 593 | 239 / 263; 748 / 792 | 1.000 / 0.994 (2,250) |
-| G6 assessability | 0.90 | 0.98 | 61 / 61 | 76 / 89 | 1.000 (200) |
-| G9 critical cell rejection | 0.10 | 0.05 / 0.07 | — | — | 0.981 / 0.625 (400) |
-| G9 critical cell non-coverage | 0.15 | 0.05 / 0.08 / 0.10 | — | — | 1.000 / 0.997 / 0.892 (400) |
-| G10 spurious / H2 / H3 | 0.10 / 0.15 / 0.10 | 0.03 / 0.08 / 0.04 | — | — | 1.000 each (600) |
-
-**False pass.** By construction, the probability of a PASS when the true rate equals the limit is
-at most 0.05 per test. For example, a critical cell with true rejection 0.16 passes G9 with
-probability below 10⁻⁴ at N = 400.
-
-### 8.2 Fail tests and vetoes [D]
-
-- **Planning size.** K_fail ≈ 207 fail and veto tests: 23 cells × 3 endpoint types × 3 looks.
-  Bonferroni then gives α_fail = 0.05/207 = 2.4 × 10⁻⁴.
-- **Pooled fail tests** at N:
-
-  | Endpoint | Fail when the observed rate is ≥ | P(FAIL) by true rate |
-  |---|---|---|
-  | G1 null rejection (N = 1,800) | 0.087 | 0.16 at 0.08, 0.70 at 0.09, 0.98 at 0.10 |
-  | G3 non-coverage (1,800) | 0.092 | 0.38 at 0.09, 0.87 at 0.10, 1.00 at 0.12 |
-  | G4 FWER (800) | 0.175 | 0.66 at 0.18, 0.97 at 0.20 |
-  | G8 Tier R rejection (2,250) | 0.123 | 0.84 at 0.13, 1.00 at 0.15 |
-
-- **Per-cell vetoes:**
-
-  | Endpoint | R per cell | Veto when the observed rate is ≥ | P(veto) for a calibrated cell | Power by true rate |
-  |---|---|---|---|---|
-  | null rejection | 150 / 200 | 0.200 / 0.185 | < 10⁻¹⁰ | 0.53 / 0.73 at 0.20; 0.94 / 0.99 at 0.25 |
-  | non-coverage | 150 / 200 | 0.267 / 0.250 | < 10⁻¹⁷ | 0.84 / 0.95 at 0.30 |
-  | FWER | 150 / 200 | 0.327 / 0.310 | < 10⁻¹³ | 0.75 / 0.90 at 0.35 |
-  | H2 | 150 | 0.267 | < 10⁻¹⁷ | 0.84 at 0.30; 1.00 at 0.57 (the v2 R-error-multi level) |
-
-- **What this means.** Per-cell vetoes detect **gross** failures only, roughly 4–5 times the
-  nominal rate. Moderate cell-specific miscalibration is controlled in only two ways:
-  - on average, by the pooled gates;
-  - per cell, only in the three critical cells (G9).
-
-  This is the main limitation the budget imposes (§14, §15).
-
-### 8.3 Operating characteristics of the whole decision [D]
-
-**Probability that a method qualifies**, approximated as the product of the pass probabilities.
-This assumes independence between endpoints, which the shared trajectories make only approximate.
-It covers two Tier P looks (180 and 365) and the critical cells.
-
-| Truth assumed | Per look (G1–G5) | Two looks | Critical cells | Overall |
-|---|---|---|---|---|
-| Exactly at nominal (rejection 0.05, FWER 0.10) | 0.69 | 0.48 | 0.89 | **≈ 0.43** |
-| Pilot-like (rejection 0.05, FWER 0.096) | 0.75 | 0.57 | 0.89 | ≈ 0.51 |
-| Slightly conservative (rejection 0.045, FWER 0.09) | 0.93 | 0.86 | 0.97 | ≈ 0.83 |
-
-- **For a harmful method, qualification probability is at most 0.05.** If any gate's true value is
-  at its limit, the intersection–union test bounds the qualification probability by 0.05. This
-  holds whatever the other gates do.
-- **The design is deliberately conservative.** A method that sits exactly at the nominal rates
-  qualifies only about half the time. Raising each pass test's power to 0.95 would roughly double
-  the Tier P size, from 1,800 to 2,700 units for G1. That exceeds the budget (§12).
-
----
-
-## 9. Repeated looks in a continuously updated analysis
-
-**The problem [E].** Repeating a fixed-level test as data accumulate inflates the probability of a
-false finding (Armitage, McPherson & Rowe, 1969). An app that recomputes its association on every
-visit is exactly this setting. SCORING_SPEC §9.2 already lists it as a limitation of the
-production analysis.
-
-**Size of the inflation [D].**
-- **Method.** Numerical integration of a Brownian motion with an exact recursive grid. It is
-  idealised: i.i.d. Gaussian information increments, known variance, and one null domain.
-- **Check.** It reproduces the known equal-spacing values: 0.083, 0.107, 0.142, 0.194 and 0.248
-  for 2, 3, 5, 10 and 20 looks.
-- **P(|Z| > 1.96 at any look) for one null association:**
-
-  | Look schedule | Looks | P(ever falsely significant) |
-  |---|---|---|
-  | One fixed look | 1 | 0.050 |
-  | 90, 180, 365 days | 3 | 0.114 |
-  | Every 30 days from 90 to 365 | 11 | 0.165 |
-  | Weekly from 90 to 365 | 41 | 0.201 |
-  | Daily from 90 to 365 | 276 | 0.228 |
-  | Daily from 14 to 365 (current production minimum of 14 pairs) | 352 | 0.364 |
-
-**Requirement for v3 [C].**
-1. **A fixed look schedule.** The user-facing inferential result is updated only at pre-specified
-   information milestones. Proposed: 90, 180 and 365 days of kept data. Between milestones the
-   last result is shown, labelled with its date. Continuous re-testing is not validatable within
-   the budget, because every look multiplies the cost (§12).
-2. **Alpha spending across the looks.** For example, a Lan–DeMets O'Brien–Fleming-type spending
-   function (Lan & DeMets, 1983; O'Brien & Fleming, 1979). Computed here for information fractions
-   90/365, 180/365 and 1:
-   - two-sided boundaries |Z| ≥ 3.947, 2.793 and 1.978;
-   - nominal p ≤ 0.0001, 0.0052 and 0.0479.
-
-   A Pocock-type function (Pocock, 1977) gives 2.372, 2.372 and 2.222. Anytime-valid confidence
-   sequences are an alternative that tolerates any look schedule (Howard, Ramdas, McAuliffe &
-   Sekhon, 2021). Their efficiency at these sample sizes is **[C]**.
-3. **G11 judges the behaviour the user actually sees.** H1_traj, the probability that a null
-   domain is displayed at any scheduled look, must pass ≤ 0.065. A candidate that tests at a fixed
-   level at each look would fail G11 by design: 0.114 > 0.065.
-4. **After 365 days.** Not covered. Continuing beyond one year needs its own spending plan, or
-   non-overlapping yearly windows. **[C], unresolved.**
-
-**Consequence for power [D].** Spending moves power to the last look. Under the O'Brien–Fleming-type
-boundaries, the 90-day look has almost no power. See the next section.
-
----
-
-## 10. Defensible minimum observation windows
-
-**Rule.** n_min is the smallest scheduled look at which every Tier P gate passes, including the
-power floor G7, at that look and all later looks (§5).
-
-**Forecast from existing evidence [D/M].**
-- **The precision model.** SE(β̂) ≈ k/√n, with k fitted to W's empirical standard errors in the
-  v2 pilot **[M]**:
-  - k ≈ 1.03 with no missingness at φ 0.3, and 0.88 at φ 0.6;
-  - k ≈ 1.44 under MCAR at φ 0.3, and 1.20 at φ 0.6.
-- **The power formula.** Power ≈ Φ(δ/SE − z_crit), a Wald approximation.
-- **Cross-check against the pilot.** At 60 days the formula agrees with W's pilot power. At 120 days
-  it overstates it by about 0.05–0.10: W's bootstrap test is less powerful than a Wald test. Pilot
-  values: 0.48–0.49 at 60 days and 0.76–0.77 at 120 days (φ 0.3, no missingness); 0.62–0.68 and
-  0.95–0.97 at φ 0.6.
-
-**Power by look**, with a fixed 1.96 critical value | with the O'Brien–Fleming-type boundary of §9:
-
-| Data | δ | 90 days | 180 days | 365 days |
-|---|---|---|---|---|
-| No missingness, φ 0.3 | 0.30 | 0.79 \| 0.12 | 0.97 \| **0.87** | 1.00 \| 1.00 |
-| No missingness, φ 0.6 | 0.30 | 0.90 \| 0.24 | 1.00 \| **0.96** | 1.00 \| 1.00 |
-| MCAR, φ 0.3 | 0.30 | 0.51 \| 0.02 | 0.80 \| 0.50 | 0.98 \| **0.98** |
-| MCAR, φ 0.6 | 0.30 | 0.66 \| 0.06 | 0.92 \| 0.71 | 1.00 \| **1.00** |
-| No missingness, φ 0.3 | 0.20 | 0.45 \| 0.02 | 0.74 \| 0.43 | 0.96 \| **0.96** |
-| MCAR, φ 0.3 | 0.20 | 0.26 \| 0.00 | 0.46 \| 0.18 | 0.76 \| 0.75 |
-
-**Days needed for power 0.80 with one fixed look** (two-sided 0.05):
-
-| Data | δ = 0.20 | δ = 0.30 |
+| Plan | Spending (proposed) | Per-look BH level q_ℓ |
 |---|---|---|
-| No missingness, φ 0.3 / 0.6 | 209 / 152 | 93 / 68 |
-| MCAR, φ 0.3 / 0.6 | 407 / 283 | 181 / 126 |
+| P365 | — | q_365 = 0.075 |
+| P180 | **Pocock-type** (proposed) | q_180 = 0.0460; q_365 = 0.0290 |
+| P180 | O'Brien–Fleming-type (alternative) | q_180 = 0.0112; q_365 = 0.0638 |
+
+**Error bounds [D].** Both bounds hold under BH's own validity condition at each look: independence
+or PRDS (Benjamini & Yekutieli, 2001). Correlated two-sided statistics are not guaranteed to be PRDS,
+so G4 and G5 judge the actual behaviour.
+- **Any false display over the whole trajectory, complete null.** At each look, BH controls FWER at
+  q_ℓ. A union over looks gives P(any false display at any look) ≤ Σ_ℓ q_ℓ = 0.075.
+- **Mixed nulls, over the whole trajectory.**
+  - Let V_∪ and R_∪ count the null domains and all domains displayed at any look.
+  - Then V_∪ ≤ Σ_ℓ V_ℓ and R_∪ ≥ R_ℓ. So FDP_∪ = V_∪ / max(R_∪, 1) ≤ Σ_ℓ V_ℓ / max(R_ℓ, 1).
+  - Hence FDR_∪ ≤ Σ_ℓ FDR_ℓ ≤ q_total · m₀/m.
+  - This is the trajectory FDR that G5 judges, with mixed-null families included.
+- **Per-domain trajectory false display.** BH displays a null domain at look ℓ only if its p ≤ q_ℓ.
+  - **The bound.** Numerical integration with the idealised Brownian model therefore gives
+    P(a given null domain is displayed at any look) ≤ 0.075 (P365), 0.0638 (P180, Pocock-type) and
+    0.0686 (P180, O'Brien–Fleming-type).
+  - **Typical values are lower.** In a mixed family where both effects are displayed, the threshold
+    for a null domain is 3q_ℓ/4. Pooled over the Tier P cells, a nominal procedure is forecast at
+    about 0.04 **[C]**.
+- **Per-domain error and family error are judged separately.**
+  - G11 judges the per-domain error: a given null domain is ever displayed.
+  - G4 judges the probability of any false display over the whole trajectory, under complete nulls.
+  - G5 judges the false-display proportion, over the whole trajectory, under mixed nulls.
+  - P(V_∪ ≥ 1) in mixed families is reported, not gated, because BH targets FDR.
+
+**Intervals and practical-equivalence statements under repeated looks [C, with D for the
+numbers].**
+- **Repeated confidence intervals.** The interval displayed at look ℓ is a per-domain repeated
+  confidence interval (RCI; Jennison & Turnbull, 1989). It uses a separate per-domain spending of
+  α = 0.05 over the plan's looks.
+  - P365: 95%.
+  - P180, Pocock-type: z = 2.161 at 180 days and 2.199 at 365 days, i.e. 96.9% and 97.2%.
+  - P180, O'Brien–Fleming-type: z = 2.791 and 1.978, i.e. 99.5% and 95.2%.
+- **Interpretation.** Under the planning model, the displayed intervals cover τ★ **simultaneously**
+  at all looks with probability at least 0.95. In comparison, two plain 95% intervals at 180 and 365
+  days miss at least once with probability 0.083.
+- **How the gates check it.**
+  - G3 judges each look's RCI marginally (non-coverage ≤ 0.07).
+  - Simultaneous non-coverage over the plan's looks is reported.
+- **Equivalence statements** ("no association of practical size") use only the RCI (§3). They
+  therefore inherit its validity across looks.
+- **Association label and interval are separate.** The label comes from the BH display rule; the
+  interval is per domain. An interval can exclude 0 without the domain being displayed, because BH
+  is stricter across domains. The product copy must not present the interval as the association
+  verdict. This is a Phase 4 wording item.
+
+**Brownian spending is a planning approximation, not a guarantee [E for the problem, C for the
+consequence].**
+- **The approximation.** The spending boundaries and the bounds above assume Brownian information
+  growth (Armitage, McPherson & Rowe, 1969; Lan & DeMets, 1983).
+- **Where real data depart from it:** AR errors, estimated variance, irregular missingness,
+  window-dependent targets τ★(D), and bootstrap p-values.
+- **The check.** Every display gate (G4, G5, G11, G12) is judged on the simulated behaviour itself,
+  not on the approximation.
+
+**Monte Carlo p-value resolution [E for the principle, D for the numbers].**
+- **The principle.** A Monte Carlo p-value with B resamples takes values k/(B+1). The test stays
+  exact at those levels (Hope, 1968), but it loses power when a threshold falls near 1/(B+1).
+- **The numbers.** The smallest BH threshold at a look is q_ℓ/4. With q_total 0.075, resolving it at
+  all needs B + 1 of at least:
+  - **357** at 180 days under O'Brien–Fleming-type spending;
+  - **87** at 180 days and **139** at 365 days under Pocock-type spending.
+- **Why Pocock-type.** For a bootstrap candidate at B = 499, Pocock-type spending is proposed for
+  P180. The power cost of coarse resolution is borne by the candidate through G7, not hidden.
+
+**Why there is no 90-day look.** Revision 1 had one. It is dropped from this protocol for two
+reasons:
+1. **Budget.** With the 90-day analysis, the pessimistic forecast is 53.2 CPU-hours, which exceeds
+   48 (§12).
+2. **Forecast power.** For W-like precision, the forecast display power at 90 days is far below the
+   floor: 0.45–0.54 with Pocock-type spending, and 0.11–0.14 with O'Brien–Fleming-type spending. That
+   is the equal-weight mean of the four data conditions, at δ_design.
+
+This is a scope limit of this protocol, not a claim that shorter windows are impossible for every
+method. A candidate with materially better precision would need a protocol amendment before sealing.
+
+---
+
+## 8. Mixed-null FDR through the FDP
+
+- **Why the binomial does not apply directly.** FDP_∪ takes values such as 0, 1/3, 1/2 and 1, so its
+  mean is not a binomial proportion.
+- **Primary decision rule [D].**
+  - Each trajectory's FDP_∪ is converted to a draw B_i ~ Bernoulli(FDP_∪,i). The draw uses a
+    pre-registered, seeded uniform stream that is separate from all data seeds.
+  - The B_i are independent, with E[B_i] = FDR_c(i).
+  - **The B_i are not identically distributed across cells,** because each cell has its own FDR.
+    The exact pooled test is therefore valid for the **design-weighted average** FDR (equal weights,
+    R = 240 per mixed cell), by Hoeffding (1956), as for every pooled endpoint.
+  - The cost of this conversion is some power, because Var(B) ≥ Var(FDP).
+- **Per-cell veto.** In each mixed cell, the B_i are i.i.d. So the per-cell FDR veto is an exact
+  binomial fail test.
+- **Deterministic alternative [D].**
+  - A Hoeffding bound for variables in [0, 1] is valid for any FDP distribution, but wider. At
+    one-sided level 0.05, it needs N ≥ ln(20)/(2ε²): 600 for ε = 0.05, and 1,665 for ε = 0.03.
+  - The protocol fixes one rule in advance. **Proposed:** the Bernoulli-ized exact test.
+- **Reported, not used for decisions.** The replicate mean of FDP, with a t-interval or bootstrap
+  interval. These are approximate.
+- **[M] context.** In the v2 pilot's P-effect families, W's BH FDR was 0.04–0.07, with
+  P(V ≥ 1) = 0.12–0.17.
+
+---
+
+## 9. Exact power, fail tests and operating characteristics
+
+### 9.1 Exact power of each pass test at the revised denominators [D]
+
+The test is the exact one-sided binomial test at α = 0.05. Power is not monotone in N, because X is
+discrete. The "true" values are planning assumptions **[C]**.
+
+| Gate | N | Limit | Power by assumed true value |
+|---|---|---|---|
+| G1 conditional null rejection | 1,656 | 0.065 | 0.809 at 0.05; 0.481 at 0.055 |
+| G2 unconditional false alarm | 2,160 | 0.065 | 0.907 at 0.05; 0.606 at 0.055 |
+| G3 conditional non-coverage | 1,656 | 0.07 | 0.959 at 0.05; 0.790 at 0.055 |
+| G4 trajectory complete-null FWER | 960 | 0.10 | 0.851 at 0.075 (P365 nominal); 0.998 at 0.06 |
+| G4, option requiring approval (limit 0.13, q 0.10) | 960 | 0.13 | 0.891 at 0.10 |
+| G5 trajectory mixed FDR (Bernoulli-ized) | 1,200 | 0.10 | 0.913 at 0.075 (worst case); 1.000 at 0.0375 (q·m₀/m) |
+| G7 display power (miss rate ≤ 0.20) | 1,200 | 0.80 | P(PASS) 0.044 at true power 0.80; 0.518 at 0.82; 0.998 at 0.85; 1.000 at ≥ 0.87 |
+| G11 per-domain trajectory false display | 2,160 | 0.065 | 1.000 at 0.04; 0.907 at 0.05 |
+| G12 wrong-sign display | 1,200 | 0.01 | 1.000 at 0.001; 0.927 at 0.003 |
+| G8 Tier R pooled rejection / non-coverage | 1,693 | 0.10 / 0.15 | 1.000 / 0.997 at 0.05 / 0.07; 1.000 at non-coverage 0.08 |
+| G9 critical cell rejection (per cell) | 296 | 0.10 | 0.930 at 0.05; 0.493 at 0.07 |
+| G9 critical cell non-coverage | 296 | 0.15 | 1.000 at 0.05; 0.986 at 0.08; 0.830 at 0.10 |
+| G10 contamination spurious / H2 / H3 | 850 | 0.10 / 0.15 / 0.10 | ≥ 0.996 at 0.05 / 0.10 / 0.06 |
+| G13 distributed cell spurious / H2 | 400 | 0.10 / 0.15 | 0.981 at 0.05; 0.892 at H2 0.10 |
+| G6 Tier P assessability (complete / MCAR) | 240 | 0.90 / 0.50 | 0.904 at 0.95; 0.916 at 0.60; 1.000 at ≥ 0.98 / ≥ 0.70 |
+| G6R Tier R assessability (critical / other) | 400 / 150 | 0.70 | 0.999 / 0.868 at 0.80; 1.000 at 0.90 |
+
+**Realistic acceptance [M].**
+- **Under the fixed-count design, N does not depend on acceptance.** Acceptance enters only through
+  the probability that m\*_c accepted trajectories exist. That equals the assessability pass
+  probability above.
+- **W's acceptance in the v2 pilot** was largely determined by history length:
+  - **365 days:** 1.00 in every Tier P cell, including MCAR, and in the Tier R cells it ran at that
+    length.
+  - **R-t3 at 120 days:** 0.98.
+  - **MCAR at 120 days:** 0.00, because the minimum number of kept pairs was not reached.
+- **At 180 days under MCAR**, W-like acceptance is **unknown**. That is a specific risk for P180
+  (§10).
+
+**False pass.** By construction, the probability of a PASS when the true rate equals the limit is at
+most 0.05 per test. Within a plan, the intersection–union structure keeps the probability of
+qualifying at most 0.05 if any gate's true value is at or beyond its limit.
+
+### 9.2 The exact count of fail and veto tests, and their thresholds [D]
+
+| Family | Per look | Looks or plans | Total |
+|---|---|---|---|
+| Tier P pooled (G1, G2, G3) | 3 | × 2 looks | 6 |
+| Tier P per-cell vetoes (9 cells × conditional rejection, conditional non-coverage, H2) | 27 | × 2 | 54 |
+| Tier R pooled (rejection, non-coverage) | 2 | × 2 | 4 |
+| Tier R per-cell vetoes (10 cells × conditional rejection, conditional non-coverage, H2) | 30 | × 2 | 60 |
+| Contamination pooled (spurious display, H2, H3) | 3 | × 2 | 6 |
+| Contamination per-cell vetoes (4 cells × spurious display, H2) | 8 | × 2 | 16 |
+| Display pooled (G4, G5, G11, G12) | 4 | × 2 plans | 8 |
+| Display per-cell vetoes: Tier P complete-null FWER (4 cells) | 4 | × 2 | 8 |
+| Display per-cell vetoes: Tier P mixed FDR (5 cells) | 5 | × 2 | 10 |
+| Display per-cell vetoes: Tier R family error (10 cells; FWER where all τ★ = 0, else FDR) | 10 | × 2 | 20 |
+| **K_fail** | | | **192** |
+
+So α_fail = 0.05/192 = **2.60 × 10⁻⁴**.
+- **Not included.** The G9 and G13 per-cell limits are the same as the veto limits, so their FAIL
+  side is the veto; they are not counted twice.
+- **No fail tests for adequacy.** G6, G6R and G7 have none.
+
+| FAIL test | N | Limit | FAIL when the observed rate is ≥ | P(FAIL) by true rate |
+|---|---|---|---|---|
+| G1 pooled | 1,656 | 0.065 | 0.088 | 0.14 at 0.08; 0.65 at 0.09; 0.96 at 0.10 |
+| G3 pooled | 1,656 | 0.07 | 0.093 | 0.35 at 0.09; 0.84 at 0.10; 1.00 at 0.12 |
+| G4 pooled | 960 | 0.10 | 0.136 | 0.89 at 0.15; 1.00 at 0.18 |
+| G8 Tier R pooled rejection | 1,693 | 0.10 | 0.127 | 0.65 at 0.13; 1.00 at 0.15 |
+| Veto: Tier P cell rejection (complete / MCAR) | 224 / 134 | 0.10 | 0.179 / 0.209 | 0.81 / 0.43 at 0.20; 1.00 / 0.89 at 0.25 |
+| Veto: critical cell rejection | 296 | 0.10 | 0.169 | 0.36 at 0.16; 0.92 at 0.20 |
+| Veto: other Tier R cell rejection | 115 | 0.10 | 0.217 | 0.36 at 0.20; 0.82 at 0.25 |
+| Veto: other Tier R cell non-coverage | 115 | 0.15 | 0.287 | 0.65 at 0.30; 0.94 at 0.35 |
+| Veto: contamination cell spurious display | 150 | 0.10 | 0.200 | 0.53 at 0.20; 0.94 at 0.25 |
+| Veto: distributed cell H2 | 400 | 0.15 | 0.217 | 0.94 at 0.25; 1.00 at 0.57 (the v2 R-error-multi level) |
+| Veto: Tier P complete-null cell FWER | 240 | 0.10 | 0.175 | 0.85 at 0.20; 1.00 at 0.25 |
+| Veto: Tier R cell family error | 150 | 0.10 | 0.200 | 0.53 at 0.20; 0.94 at 0.25 |
+
+**What this means.**
+- **Outside the designated cells, vetoes detect gross failures only:** roughly twice the tier limit,
+  or 4 times the nominal rate.
+- **Moderate miscalibration of one cell** is controlled only through the pooled gates, except in the
+  three critical cells (G9) and the distributed cell (G13).
+- This is the main limitation the budget imposes (§14).
+
+### 9.3 An indicative, partial product of pass probabilities [D, under stated simplifications]
+
+This is **not** the probability of passing the whole protocol. It is a product of the marginal pass
+probabilities of the pass tests that are not near 1 at the assumed truths.
+- **The plan.** It is computed for P365.
+- **The assumed truths:**
+  - W-like acceptance (a ≈ 1);
+  - marginal rejection 0.05 and non-coverage 0.05;
+  - display FWER 0.075 and display FDR 0.0375;
+  - critical-cell rejection 0.05.
+- **Treated as about 1:** the other gates. At these truths, their pass probability is ≥ 0.99.
+
+| Pass test | Pass probability |
+|---|---|
+| G1 | 0.809 |
+| G2 | 0.907 |
+| G3 | 0.959 |
+| G4 | 0.851 |
+| G5 | 1.000 |
+| G9, three cells | 0.805 |
+| **Product** (independence) | **0.48** |
+| Product without G2 | 0.53 |
+
+**How to read this product:**
+- **Dependence goes both ways.** G1 and G2 share units: when a ≈ 1, G2's count contains G1's. So
+  their joint pass probability is closer to the smaller marginal than to the product. Other
+  dependence may go the other way.
+- **Assumed truths, and the plan.** The figure holds only at the assumed truths. Qualifying P180
+  additionally requires its own gates at 180 days, including G7 at 180 (§10).
+- **What it means for a nominal method.** A method exactly at the nominal rates qualifies P365 with
+  probability of roughly one half. The design is conservative toward users; a slightly conservative
+  method fares much better.
+
+---
+
+## 10. Observation windows
+
+**Forecast basis [D/M].**
+- **Precision model.** SE(β̂) ≈ k/√n, with k fitted to W's empirical standard errors in the v2 pilot
+  **[M]**:
+  - k ≈ 1.03 with complete data at φ 0.3, and 0.88 at φ 0.6;
+  - k ≈ 1.44 under MCAR at φ 0.3, and 1.20 at φ 0.6.
+- **Power formula.** A Wald approximation, Power ≈ Φ(δ/SE − z).
+- **Known bias of the formula.** It overstated W's bootstrap power by about 0.05–0.10 at 120 days in
+  the pilot.
+- **Scope.** These are forecasts for **W-like precision** only.
+
+**Reconciliation with the reviewer's figure [D].**
+- **Reproduced.** Under revision 1's three-look O'Brien–Fleming boundary at 180 days (|Z| ≥ 2.793),
+  the equal-weight mean power of the four data conditions at δ_design is 0.761. The per-condition
+  values are 0.868, 0.963, 0.501 and 0.713. This reproduces the reviewer's figure, and it is below
+  the 0.80 floor.
+- **Under the revision 2 display rule,** with BH across domains (threshold between q_ℓ/4 and q_ℓ/2 for
+  the δ_design domain):
+
+| Plan and spending | Look | Display power at δ = 0.30, by condition (complete φ 0.3 / φ 0.6 / MCAR φ 0.3 / φ 0.6) | Equal-weight mean |
+|---|---|---|---|
+| P365 | 365 | 1.00 / 1.00 / 0.95–0.97 / 0.99–1.00 | 0.985–0.992 |
+| P180, Pocock-type | 180 | 0.92–0.95 / 0.98–0.99 / 0.61–0.70 / 0.80–0.86 | **0.82–0.87** |
+| P180, Pocock-type | 365 | 1.00 / 1.00 / 0.90–0.94 / 0.98–0.99 | 0.970–0.982 |
+| P180, O'Brien–Fleming-type | 180 | 0.82–0.87 / 0.94–0.96 / 0.42–0.51 / 0.64–0.72 | 0.71–0.77 |
+
+At δ_min = 0.20, the corresponding means are:
+- P365: 0.83–0.88;
+- P180 at 180 days: 0.47–0.56 (Pocock-type) or 0.31–0.38 (O'Brien–Fleming-type).
 
 **What follows [D/C]:**
-- **Windows of 30–60 days are not defensible** for inferential display at δ_design = 0.30, whatever
-  the calibration. Power there is about 0.5 even with one look and no missing data [M].
-- **With repeated-look control, the earliest defensible window is about 180 days** for users with
-  complete data, and **365 days** for users with MCAR-type missingness.
-- **At δ_min = 0.20, only 365 days** reach the 0.80 floor, and only with complete data.
-- **Shorter histories can still be shown descriptively,** with the existing non-causal wording and
-  without an inferential claim. That is a product decision for Phase 4, not part of these criteria.
-- **These are forecasts for W-like precision.** A different estimator changes k. G7 in the pilot
-  decides.
+- **G7 at 180 days is marginal for a W-like candidate.** The forecast mean of 0.82–0.87 comes
+  **before** two losses:
+  - the bootstrap power loss seen in the pilot, about 0.05–0.10;
+  - any refusal under MCAR at 180 days, whose size is unknown (§9.1).
+
+  G7 passes with probability 0.52 at a true power of 0.82, and 0.998 at 0.85. **For W-like precision,
+  P180 is therefore unlikely to qualify, and P365 is the likely outcome if anything qualifies.**
+- **P365 meets the floor comfortably** at δ_design for W-like precision, in every data condition.
+- **These are forecasts, not limits for every method.** A candidate with better precision could
+  qualify P180, and the gates decide that. Windows of 30–90 days are outside this protocol's scope
+  (§7). The present evidence concerns W-like precision only.
+- **Shorter histories** can still be shown descriptively, with the existing non-causal wording and
+  no inferential claim. That is a product decision for Phase 4.
+
+**Global or data-quality-specific qualification [C].**
+- **Primary (proposed): global.** All gates are pooled over the data conditions with fixed equal
+  cell weights, and the claim is a design-weighted average. Per-condition power and calibration are
+  reported.
+  - **The disclosed consequence.** Under P180, a global pass at 180 days could coexist with a power
+    of about 0.61–0.70 for users with MCAR-type data at φ 0.3.
+- **Owner option: data-quality-specific adequacy.**
+  - **What changes.** Safety stays global. Adequacy for P180 at 180 days is judged separately for an
+    observable stratum: the share of missing days, with a threshold fixed before sealing.
+  - **How it is tested.** It extends the fixed sequence: P365 (global), then P180 for the
+    complete-data stratum, then P180 for the MCAR-type stratum, each at α = 0.05.
+  - **Units.** It uses the existing units: 720 for complete data and 480 for MCAR.
+  - **Power.** G7 passes with probability 0.971 (complete data) and 0.886 (MCAR) at a true power
+    of 0.85.
+  - **Cost.** Calibration is then not separately shown per stratum. Showing that would need about
+    1,650 conditional units per stratum, which exceeds the budget.
 
 ---
 
-## 11. Scenarios: development set, sealed evaluation set, sealing procedure
+## 11. Scenarios, freezing and sealing
 
 **Development set.** The v1/v2 generators and the `p3dev` and `p3v2dev` seeds may be used to
 develop a candidate. **They never count toward qualification.**
 
-**Sealed evaluation set (proposed families) [C].** New generator code, written before any candidate
-method work. The families below are fixed now; their parameters are sealed.
+**Frozen before sealing (in this protocol, by the owner's approval of it):**
+- the cell list, the families and the R per cell (§4);
+- the m\*_c values, the endpoint allocation and the primary-domain rules;
+- the looks, the plans and the order of the fixed sequence;
+- all limits, α_pass, α_fail and K_fail;
+- the FDR decision rule and its auxiliary seed namespace;
+- the evaluation seed namespace `p3v3eval|…`;
+- the compute cap.
 
-| Tier | Cells | R per cell | Contents (families, not parameters) |
-|---|---|---|---|
-| P | 9 | 200 | null and mixed-effect families (effects at δ_min and δ_design in different domains) × φ ∈ {0.3, 0.6} × {none, MCAR}; one measured-confounding cell |
-| R, critical | 3 | 400 | exposure-dependent heteroskedasticity; heteroskedasticity together with AR errors; error dependence beyond AR(1) |
-| R, other | 7 | 150 | heavy tails; drift; practice; informative missingness; feedback; legitimate high-exposure days; stronger cross-domain correlation |
-| Contamination | 4 | 150 | single entry error; several entry errors; a different error form (for example transposed digits or duplicated days); an entry error with an outcome shock |
+Nothing in that list may change after sealing. In particular, revision 1's permission to drop
+non-critical cells before the reveal is **removed**.
 
-**Why these three cells are critical.** Exposure-dependent noise, combined with error dependence,
-produced the only calibration failures in v1 **[M]** (C2, R-hetero 0.164). It is the most plausible
-real-data risk. Those cells therefore get a per-cell pass requirement (G9) rather than only a gross
-veto.
+**Sealed:** the numeric parameters of each family. These are written by the generator author within
+the frozen families, and they satisfy the τ★ calibration of §2 rule 4.
 
 **Sealing procedure [C]:**
-1. **Separate authorship.** The generator code is written by an agent or person who does not
-   develop the candidate method, for example Codex under the AGENT_BOARD rules, or the independent
-   reviewer.
-2. **Commitment.** Before any candidate work, the SHA-256 hash of the generator file and of the
-   seed namespace `p3v3eval|…` is committed to the repository. The file itself is held outside the
-   repository by the owner.
-3. **Reveal at launch.** At pilot launch the file is added, and its hash is checked against the
-   commitment. Any mismatch invalidates the pilot.
-4. **Freeze first.** The method, its version and the analysis code are frozen and committed before
-   the reveal.
-5. **One run.** One evaluation run. Its result stands, whether qualified, failed or inconclusive.
+1. **Separate authorship.** The generator code is written by someone who does not develop the
+   candidate: for example Codex under the AGENT_BOARD rules, or the independent reviewer. The
+   generator author also computes the targets τ★ and τ★_C.
+2. **Calibration before commitment.** The generator author runs the τ★ checks (§2 rule 4) on clean
+   runs. Those runs use a seed namespace separate from the evaluation seeds. Only "pass" or "revise"
+   is reported, never parameter values.
+3. **Commitment.** The SHA-256 hashes of these are committed to the repository before any candidate
+   work:
+   - the generator file;
+   - the target file;
+   - the seed namespace.
+
+   The files themselves are held outside the repository by the owner.
+4. **Freeze the candidate.** The candidate, its version, its display procedure and the analysis code
+   are frozen and committed **before** the reveal.
+5. **Cost projection without the sealed set.** The cost projection (§12) runs on the **development**
+   generators, at the same history lengths, missingness patterns and looks. Runtime depends on
+   these and on the method, not on the sealed parameter values. **No smoke run touches the sealed
+   generators.** That closes the leak path in revision 1.
+6. **Reveal and one run.** At launch, the files are added and their hashes are checked; any mismatch
+   invalidates the pilot. There is one evaluation run under the compute cap (§12). Its result stands,
+   whatever it is.
+7. **No feedback loop.** After the reveal, the candidate cannot change. Any abort, including one at
+   the compute cap, ends as INCONCLUSIVE (budget) and leads to §15. It never leads to a re-run.
+
+**Why these three cells are critical.** Exposure-dependent noise, combined with error dependence,
+produced the only calibration failures in v1 **[M]**: C2, R-hetero 0.164. It is the most plausible
+real-data risk.
+
+**Why distributed contamination has its own cell.** In v2, distributed entry errors
+(R-error-multi) produced unconditional non-coverage of 0.57 **[M]**. Pooling it with other
+contamination forms could dilute a failure of that size. So it gets a per-cell pass requirement
+(G13) at R = 400.
 
 ---
 
 ## 12. Compute estimate and budget rule
 
 **Cost per trajectory [M → forecast].**
-- **Basis.** W's measured median times per dataset in the v2 pilot: 5.30 s at 90 days, 5.72 s at
-  120 days and 13.39 s at 365 days, on one core. That includes 178-point φ re-estimation and
-  B = 499 bootstrap replicates.
-- **Interpolation.** About 7.6 s at 180 days. A trajectory analysed at 90, 180 and 365 days costs
-  about 26.3 s at the median, or **29 s with a 10% overhead allowance**. At the 90th percentile it
-  costs about 36.4 s.
-- **Benchmarks.** Not run, apart from a cheap OLS reference.
+- **Basis.** W's measured median times per dataset in the v2 pilot: 5.30 s at 90 days, 5.72 s at 120
+  days and 13.39 s at 365 days, on one core. That includes 178-point φ re-estimation and B = 499
+  bootstrap replicates.
+- **Interpolation.** About 7.6 s at 180 days.
+- **Per trajectory, looks 180 and 365.** About 21.0 s at the median, or 23.1 s with a 10% allowance
+  for I/O. The pessimistic figure scales W's p90 trajectory cost to these looks: 29.1 s.
+- **The same display rule applies to P365 and P180.** Both plans reuse the same estimates and
+  p-values. The display rule and the RCI cost nothing measurable.
 
-| Block | Cells × R | Trajectories |
+| Item | Central | Pessimistic |
 |---|---|---|
-| Tier P | 9 × 200 | 1,800 |
-| Tier R critical | 3 × 400 | 1,200 |
-| Tier R other | 7 × 150 | 1,050 |
-| Contamination | 4 × 150 | 600 |
-| **Total** | 23 cells | **4,650** |
+| Evaluation run: 5,260 trajectories, looks 180 and 365 | 33.7 CPU-h | 42.5 CPU-h |
+| Targets τ★ and τ★_C: pooled reference fits, 23 cells × 2 looks, plus clean contamination versions | ≤ 2.0 (forecast) | 2.0 |
+| τ★ calibration runs by the generator author (§11 step 2) | included in the 2.0 above | |
+| Cost projection on development generators: 2 trajectories × 23 cells | 0.3 | 0.4 |
+| Gate computation, FDR Bernoulli-ization, reports | < 0.1 | < 0.1 |
+| **Total** | **≈ 36.1** | **≈ 44.9** |
 
-| Scenario | CPU-hours |
-|---|---|
-| Central (29 s per trajectory) | 37.5 |
-| Pessimistic (p90 cost for every trajectory, 36.4 s) | 47.0 |
-| Reference targets (pooled GLS fits, forecast) | ≤ 1 |
-| **Central total / pessimistic total** | **≈ 38.5 / ≈ 48.0** |
+**The 48 CPU-hour forecast is conditional, not established feasibility [C].** It holds only for a
+candidate with W-like cost at B = 499.
+- **If the candidate needs larger B.** For example, O'Brien–Fleming-type spending at 180 days, where
+  B + 1 ≥ 357 is needed just to resolve the threshold. Bootstrap cost scales roughly with B, and the
+  budget would then fail.
+- **If the candidate refits φ.** The feasibility report §7.1 forecasts minutes per dataset for an MM
+  estimator that refits φ. That does not fit.
+- **The 90-day look would break the budget.** It costs 5.3 s per trajectory, and the pessimistic
+  total would rise to 53.2 CPU-hours. It was dropped for that reason (§7).
 
 **Budget rule [C].**
-1. A smoke run on the sealed generators, with 2 trajectories per cell and seeds separate from the
-   evaluation, projects the cost of the actual frozen candidate.
-2. **If the projection exceeds 48 CPU-hours, the pilot is not launched.**
-3. R, B, the looks and the gates are never reduced to fit.
-4. The only permitted adjustment is to drop whole non-critical cells, with a written scientific
-   justification, before the reveal. Otherwise P5 is recommended (§15).
-5. **A candidate costlier than W.** For example, MM with φ re-estimation by refitting, which the
-   feasibility report §7.1 forecasts at minutes per dataset, would not fit. That is a constraint on
-   Track B, not a reason to change these criteria.
-6. The pessimistic total already sits at the 48 CPU-hour limit, so the margin is **thin**.
+1. **Before the freeze,** the cost projection on development generators (§11 step 5) forecasts the
+   cost of the frozen candidate.
+2. **If the projected total exceeds 48 CPU-hours, the pilot is not launched,** and P5 is recommended.
+3. **The run has a hard cap of 48 CPU-hours, including every item above.** Reaching the cap ends the
+   run as INCONCLUSIVE (budget). There is no re-run.
+4. **Nothing is reduced to fit:** not R, not B, not the looks, the gates or the cells. Revision 1's
+   permission to drop cells is removed.
+5. **The margin is thin.** The pessimistic total is 3.1 CPU-hours below the cap.
 
 ---
 
@@ -534,44 +830,46 @@ veto.
 1. **The generators.** Sealed generators are plausible stand-ins for real user data. Nothing here
    validates against real users. **[C]**
 2. **Independence.** Trajectories are independent, given disjoint seeds. **[D]**
-3. **The primary domain.** One primary domain per endpoint is enough for the exact tests. The other
-   domains are secondary. **[C]**
-4. **The forecasts.** The precision model (k values) and the per-dataset costs come from W in the v2
-   pilot. A different candidate changes both. **[M → C]**
-5. **The repeated-look model.** The figures assume Brownian information growth. Real data with AR
-   errors and estimated variance follow it only approximately. **[D under the idealisation]**
-6. **The effect sizes.** δ_min and δ_design are planning assumptions until reliability data exist.
-   **[C]**
-7. **The look schedule.** A fixed schedule (90, 180, 365) is acceptable to the product. If it is
-   not, the repeated-look gate cannot be validated within budget. **[C], owner decision**
+3. **The primary domain.** One primary domain per endpoint is enough for the exact tests. **[C]**
+4. **The forecasts.** The precision model (k values) and the costs come from W in the v2 pilot. A
+   different candidate changes both. **[M → C]**
+5. **The planning model.** The repeated-look figures, the spending boundaries and the RCI levels
+   assume Brownian information growth. They are a planning approximation; the display gates judge
+   the actual behaviour. **[D under the idealisation]**
+6. **The effect sizes.** δ_min and δ_design are provisional planning values until reliability data
+   exist. **[C]**
+7. **The look schedule.** Fixed looks at 180 and 365 days, with no inferential display before the
+   plan's first look and the last result shown between looks, are acceptable to the product.
+   **[C], owner decision**
+8. **Acceptance.** W-like acceptance at 365 days is about 1 **[M]**. At 180 days under MCAR it is
+   unknown. **[C]**
 
 ---
 
 ## 14. Unresolved limitations
 
-1. **Gross-only per-cell detection.** Outside the three critical cells, a scenario with moderate
-   miscalibration, for example rejection 0.12–0.18, can pass if the pooled average stays within its
-   limit.
-   - Vetoing a cell with true rejection 0.16 against 0.10, at power 0.80 under the Bonferroni fail
-     level, needs about 590–600 trajectories per cell (exact; power is not monotone in R).
-   - For all 20 non-critical cells, that adds about 8,550 trajectories, for a total of about 107
-     CPU-hours. That is roughly 2.2 times the budget.
+1. **Gross-only per-cell detection outside the designated cells.** Outside the three critical cells
+   and the distributed-contamination cell, a scenario with moderate miscalibration, for example
+   rejection 0.12–0.18, can pass if the pooled average stays within its limit.
+   - **What full per-cell detection would cost.** Vetoing a cell with true rejection 0.16 against
+     0.10, at power 0.80 under the Bonferroni fail level, needs about 570–600 accepted trajectories
+     per cell (exact; power is not monotone in N; `rev2.py` section 8). That is about 2.5 to 4 times the current R in Tier P and Tier R, which would exceed the
+     budget by roughly a factor of 2.
 2. **A conservative qualification probability.** A method exactly at the nominal rates qualifies
-   with probability of only about 0.4–0.5 (§8.3). This protects users, but it can reject a good
-   method.
-3. **Long windows.** Defensible inferential windows are about 180–365 days, and longer for small
-   effects with missing data (§10). This is a property of daily single-user data at these effect
-   sizes, not of any method.
-4. **Nothing past one year.** The repeated-look rules cover only the first 365 days.
-5. **Validation against simulation only.** It shows nothing about real users. Real-data checks
-   would need the reliability study and consented data, outside Phase 3.
-6. **Correlated domains.** Domains within a trajectory are correlated. Secondary domains are
-   reported with cluster-robust intervals only, which are approximate.
-7. **The Bernoulli-ized FDR test is randomised.** It is exact and reproducible (seeded), but two
-   analysts with different auxiliary seeds can reach different decisions near the limit. The
-   Hoeffding alternative is deterministic but wider.
-8. **Cost for other candidates.** The forecasts hold for W-like candidates only. A robust estimator
-   with φ re-estimation by refitting would not fit.
+   P365 with probability of roughly one half (§9.3, a partial and indicative figure).
+3. **Long windows.** For W-like precision, the likely minimum window is 365 days. P180 is marginal
+   (§10).
+4. **Nothing before 180 days or after 365 days.** Displays after one year need their own spending
+   plan or non-overlapping windows. **[C], unresolved**
+5. **Validation against simulation only.** It shows nothing about real users.
+6. **Correlated domains.** Secondary domains are reported with approximate cluster-robust intervals.
+   BH validity under correlated two-sided statistics is judged only empirically (G4, G5).
+7. **The Bernoulli-ized FDR test is randomised.** It is exact and seeded, but a different auxiliary
+   seed could change a decision near the limit.
+8. **Cost for other candidates.** The budget holds for W-like cost at B = 499 only (§12).
+9. **The planning approximation.** Spending and RCI levels are planned under Brownian growth. If
+   real behaviour departs strongly, a candidate fails the display gates rather than being falsely
+   qualified. The gates judge the actual behaviour, so this costs power, not validity.
 
 ---
 
@@ -579,25 +877,28 @@ veto.
 
 | Stopping criterion | Assessment |
 |---|---|
-| Can the criteria be made scientifically defensible? | **Yes, for the narrower claim of §1.** Average calibration within inherited tolerances; per-cell calibration for the three critical cells; gross-failure vetoes elsewhere; joint gates; control of repeated looks; sealed generators. **No,** if the owner requires per-cell calibration at moderate miscalibration in **every** scenario. |
-| Does the compute fit 48 CPU-hours? | **Yes, narrowly,** for a W-like candidate: 38.5 CPU-hours central and 48.0 pessimistic. **No** for a candidate several times costlier. |
-| Review allowance | Round 1 of 2 is pending. |
+| Can the criteria be made scientifically defensible? | **Yes, for the narrower claim of §1.** Every review item is addressed (Appendix B). Safety is separated from adequacy. Window selection is controlled by fixed-sequence testing. Conditional targets are fixed. One display procedure covers domains and looks. The v2 limits are kept. Refusal is guarded. Sealing does not leak. **No,** if the owner requires per-cell calibration at moderate miscalibration in **every** scenario (§14 item 1). |
+| Does the compute fit 48 CPU-hours? | **Conditionally:** about 36.1 CPU-hours central and 44.9 pessimistic, for a W-like candidate at B = 499. That is not established feasibility. **No** for a costlier candidate, larger B, or a 90-day look. |
+| Review allowance | Round 2 of 2 is next. After it, no further revision cycle is possible under D-052. |
 
 **Recommendation [C].**
-- **Accept the criteria for independent review** with the narrower claim in §1. This draft does not
-  pre-judge any method.
-- **Decide three product-level questions before any further phase.** They determine whether
-  Phase 3 still has value:
-  1. **Fixed look schedule (90, 180, 365) and spending.** If continuous re-testing must stay, the
-     user-facing behaviour cannot be validated within the budget, and **P5 is recommended**.
-  2. **Inferential display only from about 180 days** (complete data) or 365 days (MCAR-type data).
-     If inference is needed from 30–90 days, no design can provide adequate power at δ_design, and
-     **P5 is recommended**.
-  3. **Accept gross-only per-cell detection outside the critical cells.** If not, the compute exceeds
-     the budget, and **P5 is recommended**.
-- **My reading.** These criteria are defensible, but they show that a qualifying method would serve
-  only users with about 6–12 months of data, at moderate effects. Whether that justifies Track B is
-  an owner decision. Closing Phase 3 (P5) is a legitimate outcome if it does not.
+- **Submit this revision for the second and final independent review.**
+- **If the review finds a remaining defect that cannot be fixed without another cycle,** recommend
+  P5. Do not revise again.
+- **If the review accepts it,** the owner decides whether Phase 3 still has value. The following
+  conditions must hold for it to continue:
+  1. **The product accepts fixed looks.** That means looks at 180 and 365 days, no inferential
+     display before the first look, and the dated last result shown between looks. If continuous
+     re-testing must stay, **P5**.
+  2. **The likely outcome is acceptable.** For a W-like candidate, that is inference only from about
+     365 days (P365), with P180 possible only for a materially more precise candidate. If inference
+     is needed from 30–90 days, this protocol cannot provide it, and **P5**.
+  3. **Gross-only per-cell detection outside the designated cells is accepted.** If not, the compute
+     exceeds the budget, and **P5**.
+  4. **The candidate's projected cost fits** (§12 rule 2). If not, **P5**.
+- **My reading.** These criteria are defensible. But for W-like methods they point to an inferential
+  display that serves only users with about a year of data. Closing Phase 3 (P5) is a legitimate
+  outcome if the owner judges that insufficient.
 
 ---
 
@@ -606,7 +907,7 @@ veto.
 - **No Track B work**, and no estimator was implemented.
 - **No simulation.** The only computations were:
   - exact binomial arithmetic;
-  - deterministic numerical integration for the repeated looks and the spending boundaries;
+  - deterministic numerical integration;
   - re-use of existing pilot rows.
 - **No change to protocol v2**, its seeds or its reports. No confirmation run.
 - **No production change.** The production association analysis (SCORING_SPEC §9.2) is unchanged.
@@ -615,18 +916,94 @@ veto.
 
 ---
 
-## Appendix: reproducing the numbers
+## Appendix A: reproducing the numbers
 
 The scripts are in `docs/validation/v3-criteria-calcs/`. They use Python 3 and numpy only, and are
 deterministic: no random numbers and no simulation. Run them from that folder.
 
 | Script | What it computes |
 |---|---|
-| `calc.py` | exact pass-test power (§8.1); per-cell veto thresholds and power (§8.2) |
-| `ops.py`, `ops2.py` | critical-cell and contamination power; operating characteristics; pooled fail tests (§8.2, §8.3) |
-| `chk.py`, `chk2.py` | R needed to veto 0.16 against 0.10 (§14); N for power 0.95 (§8.3) |
-| `looks.py` | repeated-look crossing probabilities and spending boundaries (§9) |
-| `win.py` | power by look, and days needed (§10) |
+| `rev2.py` (revision 2) | m\*_c; pass-test power at the revised denominators; K_fail and the fail and veto thresholds; display spending, per-domain bounds, display power and RCI levels; Monte Carlo resolution; G7 at 180 days and the strata option; the §9.3 product; compute. Its output is in `rev2.out`. |
+| `calc.py`, `ops.py`, `ops2.py`, `chk.py`, `chk2.py`, `looks.py`, `win.py` (revision 1) | revision 1's tables. `looks.py` (crossing probabilities, the three-look boundaries) and `win.py` (the k model) are still used for the 0.761 reconciliation. |
+
+---
+
+## Appendix B: response to independent review round 1
+
+The reviewer's verdict was major revision; the reviewer did not recommend P5 yet. The reviewer
+reproduced these revision 1 figures:
+- the G1, G3 and G4 exact powers;
+- the R = 200 veto threshold and its power;
+- the three-look Brownian crossing probability and the spending boundaries.
+
+**1. Qualification logic.**
+
+| Item | Response | Where |
+|---|---|---|
+| G7 FAIL vs global failure | Safety and adequacy are separated. Adequacy endpoints (G6, G6R, G7) have no FAIL state. | §5.3 |
+| Early-window inadequacy disqualifies the window, not the candidate | Inadequacy at 180 days bars P180 only. | §5.3, §5.6 |
+| Global safety failure vs window-specific inadequacy | FAILED means a safety FAIL at the 365-day look or in P365's display. A FAIL at 180 days bars P180 and is reported. | §5.6 |
+| False-qualification control under window selection | Two pre-specified plans, tested by fixed-sequence testing (P365, then P180) at α 0.05 each (Westfall & Krishen, 2001). Each plan is an intersection–union test (Berger, 1982). Any false plan qualification has probability ≤ 0.05. | §5.4 |
+| Freeze one candidate | Exactly one frozen candidate, including its display procedure. Benchmarks never qualify. | §5.1 |
+| Exact number of fail and veto tests | K_fail = 192, enumerated; α_fail = 2.60 × 10⁻⁴. | §9.2 |
+
+**2. Pooled and conditional endpoints.**
+
+| Item | Response | Where |
+|---|---|---|
+| Endpoint-by-cell allocation with denominators | Full table. | §4 |
+| Generated vs accepted | Generated R per cell, and a fixed accepted count m\*_c per cell. | §4 |
+| Conditional OCs under realistic acceptance | Under fixed m\*_c, N is fixed. Acceptance enters via assessability pass probabilities. W's pilot acceptance is cited, and MCAR at 180 days is flagged as unknown. | §9.1 |
+| Fixed population target for pooled conditional rates | θ_cond = Σ m\*_c r_c / Σ m\*_c. The weights are fixed by design, and the first m\*_c accepted trajectories in seed order are i.i.d. Hoeffding then applies with fixed N. | §4 |
+| Bernoulli-ized FDP draws not identically distributed | Stated. The pooled test is for the design-weighted average; per-cell vetoes are i.i.d. | §8 |
+| §8.3 product mislabelled | Relabelled as an indicative, partial product of marginal pass probabilities, with dependence caveats. | §9.3 |
+
+**3. Scenario-specific safeguards.**
+
+| Item | Response | Where |
+|---|---|---|
+| Keep the narrower pooled-calibration claim | Kept and sharpened. | §1 |
+| Distributed contamination | Its own cell at R = 400 with per-cell pass gates G13 (spurious display ≤ 0.10, H2 ≤ 0.15), plus vetoes. | §4, §6, §11 |
+| Assessability for Tier R and contamination | Tier R: per-cell ≥ 0.70 (G6R, pass). Contamination: none, inherited, because refusal is correct; all its endpoints are unconditional. | §4, §6 |
+| Refusal cannot conceal scenario-specific failure | Per-cell floors, conditional vetoes at any m, unconditional contamination gates, and the residual argument. | §4 |
+| FDR 0.10 → 0.13 | Identified as a new, looser tolerance. Revision 2 keeps 0.10 and lowers the display budget to q_total 0.075. The 0.13 option needs owner approval and is not recommended. | §6, §9.1 |
+
+**4. Effect sizes and power.**
+
+| Item | Response | Where |
+|---|---|---|
+| Provisional planning values | Stated as such. | §3 |
+| Power against τ★ | Effect domains are calibrated so that \|τ★(D) − δ\| ≤ 0.02 at both looks, before sealing. Power is P(A ∧ displayed ∧ correct sign) at τ★ = δ_design. | §2, §3 |
+| Correct direction and wrong sign | Correct sign is required for power. Wrong-sign display is a safety gate, G12 ≤ 0.01. | §3, §6 |
+
+**5. Repeated looks.**
+
+| Item | Response | Where |
+|---|---|---|
+| One display procedure across domains and looks | BH per look at the α-spending increments q_ℓ, with Σ q_ℓ = 0.075. | §7 |
+| Per-domain vs any-false-display | G11 (per domain, any look); G4 (any false display, complete null, whole trajectory); G5 (trajectory FDR, mixed null). Bounds are derived. | §7 |
+| Mixed nulls in the false-display assessment | FDR_∪ ≤ Σ_ℓ FDR_ℓ ≤ q_total·m₀/m, judged by G5. | §7 |
+| Intervals and equivalence under repeated looks | Per-domain RCIs with simultaneous 95% coverage under the planning model. Equivalence is stated only from the RCI. The label and the interval are distinguished. | §7 |
+| Brownian spending as an approximation | Stated. All display gates judge the simulated behaviour. Monte Carlo p-value resolution is quantified. | §7 |
+
+**6. Observation windows.**
+
+| Item | Response | Where |
+|---|---|---|
+| The 0.761 forecast | Reproduced (0.868, 0.963, 0.501, 0.713 → 0.761). Under revision 2's rule, the forecast is 0.82–0.87 (Pocock-type) or 0.71–0.77 (O'Brien–Fleming-type), before bootstrap and refusal losses. | §10 |
+| Reconcile with the 0.80 floor | G7 at 180 days is marginal for W-like precision: P180 is unlikely, and P365 is the likely outcome. Pass probability is given as a function of true power. | §9.1, §10 |
+| No universal impossibility claims | Removed. Shorter windows are a scope limit of this protocol for W-like precision. | §7, §10 |
+| Global vs data-quality-specific | Global is primary. Data-quality-specific adequacy is an owner option within the fixed sequence, with units and power stated. | §10 |
+
+**7. Sealing and compute.**
+
+| Item | Response | Where |
+|---|---|---|
+| Smoke tests must not expose sealed information | The cost projection runs on development generators only. No run touches the sealed set before the reveal, and there is no feedback loop after it. | §11 |
+| Freeze inclusion and allocation before sealing | Listed. The permission to drop cells is removed. | §11 |
+| All overheads in the budget | Targets, calibration runs, the projection and the gate computation are added. Totals: 36.1 central and 44.9 pessimistic. | §12 |
+| 48 CPU-hours as conditional | Stated, with the conditions under which it fails. | §12 |
+| No reduction to fit | Rule 4; the cap ends the run as INCONCLUSIVE. | §12 |
 
 ---
 
@@ -637,13 +1014,18 @@ confirms existence and metadata, not support for a particular claim.
 
 - Armitage, P., McPherson, C. K., & Rowe, B. C. (1969). Repeated significance tests on accumulating data. *Journal of the Royal Statistical Society, Series A*, 132(2), 235–244. https://doi.org/10.2307/2343787
 - Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. *JRSS B*, 57(1), 289–300. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
+- Benjamini, Y., & Yekutieli, D. (2001). The control of the false discovery rate in multiple testing under dependency. *Annals of Statistics*, 29(4), 1165–1188. https://doi.org/10.1214/aos/1013699998
 - Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance sampling. *Technometrics*, 24(4), 295–300. https://doi.org/10.1080/00401706.1982.10487790
+- Gelman, A., & Tuerlinckx, F. (2000). Type S error rates for classical and Bayesian single and multiple comparison procedures. *Computational Statistics*, 15(3), 373–390. https://doi.org/10.1007/s001800000040
 - Hoeffding, W. (1956). On the distribution of the number of successes in independent trials. *Annals of Mathematical Statistics*, 27(3), 713–721. https://doi.org/10.1214/aoms/1177728178
+- Hope, A. C. A. (1968). A simplified Monte Carlo significance test procedure. *JRSS B*, 30(3), 582–598. https://doi.org/10.1111/j.2517-6161.1968.tb00759.x
 - Howard, S. R., Ramdas, A., McAuliffe, J., & Sekhon, J. (2021). Time-uniform, nonparametric, nonasymptotic confidence sequences. *Annals of Statistics*, 49(2), 1055–1080. https://doi.org/10.1214/20-AOS1991
+- Jennison, C., & Turnbull, B. W. (1989). Interim analyses: the repeated confidence interval approach. *JRSS B*, 51(3), 305–334. https://doi.org/10.1111/j.2517-6161.1989.tb01433.x
 - Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. *Biometrika*, 70(3), 659–663. https://doi.org/10.1093/biomet/70.3.659
 - O'Brien, P. C., & Fleming, T. R. (1979). A multiple testing procedure for clinical trials. *Biometrics*, 35(3), 549–556. https://doi.org/10.2307/2530245
 - Pocock, S. J. (1977). Group sequential methods in the design and analysis of clinical trials. *Biometrika*, 64(2), 191–199. https://doi.org/10.1093/biomet/64.2.191
 - Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics*, 15(6), 657–680. https://doi.org/10.1007/BF01068419
+- Westfall, P. H., & Krishen, A. (2001). Optimally weighted, fixed sequence and gatekeeper multiple testing procedures. *Journal of Statistical Planning and Inference*, 99(1), 25–40. https://doi.org/10.1016/S0378-3758(01)00077-5
 
-Further sources (Wilson intervals, BH and BY under dependence, Monte Carlo design and pre-registration)
-are as cited in `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`.
+Further sources (Wilson intervals, Monte Carlo design and pre-registration) are as cited in
+`docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`.
