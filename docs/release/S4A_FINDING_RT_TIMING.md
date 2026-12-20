@@ -1,187 +1,187 @@
-# S4-A finding F-S4A-1: reaction time rejected for timing on the Galaxy S23 FE
+# S4-A finding F-S4A-1: trial-level timing flags invalidate reaction time (Galaxy S23 FE)
 
-**Status: Open, unresolved.** Timing validation has **not** passed on any device. No threshold,
-rule or code has changed because of this finding. Matrix rows T1 and T3 are not passed
-(`DEVICE_VALIDATION_MATRIX.md`).
+**Status: Open. Pre-existing measurement reliability finding.**
+- **Not a schema-9 regression.** The timing logic has not changed since `score-1.0.1` (commit
+  `a91f12c`, 2026-12-14). `runner.ts`, `useTaskRunner.ts` and `frameStats.ts` received only export
+  removals afterwards (`d22257d`). Invalid sessions also occur under `score-1.6.0`.
+- Timing validation has **not** passed on any device.
+- No threshold, rule, scoring or app code has changed. T1 and T3 are not passed.
 
-## 1. Observation (owner report, 2026-12-20)
+| Revision | Basis | Result |
+|---|---|---|
+| 0 | Owner symptom report, code reading | Hypothesis: session-level frame quality (path A) fails through 60/120 Hz switching |
+| 1 | Owner's analysis of the raw export | **Revision 0 refuted for the two latest sessions** (quality `good`). The failure comes from trial-level `timing_unstable` flags (path B) |
 
-| Item | Reported |
-|---|---|
-| Device | Samsung Galaxy S23 FE (slot AND-1), owner's phone |
-| Build | EAS `preview` APK per `S4A_ANDROID_S23FE.md`. The build commit was not reported. Expected: branch head `827096c`, app code identical to `a09daa7`. To be confirmed |
-| Event 1 | Daily four-task assessment: Reaction Time rejected with "The device couldn't keep stable timing." |
-| Event 2 | Standalone practice run (`single` mode): Reaction Time rejected with the same message |
-| Other tasks | Sustained attention, working memory and symbol match completed |
-| Not yet available | Session export, timing fields, trial flags, display settings, battery mode, temperature |
+## 1. Evidence (owner's export analysis, reported 2026-12-20)
 
-These two events are owner observations. No trial-level data has been read yet. Everything in
-§3 below comes from the source code and stays a hypothesis until §4 produces data.
+**Reaction Time.** All four sessions are invalid.
 
-## 2. How the message arises (fact, from the code at `a09daa7`)
+| Session (local date as reported) | Scorer | Valid trials | Frame median / P95 (ms) | Long-frame ratio | Session quality |
+|---|---|---|---|---|---|
+| Dec 18 | `score-1.6.0` | 8 / 15 | not reported | not reported | not reported |
+| Dec 19 | `score-1.6.0` | 3 / 15 | not reported | not reported | not reported |
+| Dec 21, daily | `score-1.7.0` | 7 / 15 | 15.56 / 18.23 | 0.006 | good |
+| Dec 21, single | `score-1.7.0` | 8 / 20 | 15.66 / 18.25 | 0.007 | good |
 
-The message is the translation of the validity reason `timing_poor` (`en.ts`,
-`result.invalidReason.timing_poor`). The result screen shows only the **first** reason
-(`invalidReasons[0]`). Two separate paths put `timing_poor` first:
+**Sustained attention.** The latest session completed with 11 / 60 valid trials.
 
-- **Path A, session quality.** `computeTimingReport` (`src/core/timing/frameStats.ts`) sorts the
-  recorded frame intervals and takes their median. An interval counts as "long" when it is greater
-  than 2 × that median. A long ratio above 0.15 gives `quality: 'poor'`. For `reaction_time` only,
-  `poor` invalidates the session (`session-metrics.ts`, `computeSessionMetrics`).
-- **Path B, per-trial flags plus attribution.** A trial is flagged `timing_unstable` when any of
-  these holds (`runner.ts`, SCORING_SPEC "Unreliable onset", D-016):
-  - (a) a long interval falls within about ±1.5 frames of onset (`longFrameNear`);
-  - (b) the onset callback ran more than 50 ms after the stimulus was emitted;
-  - (c) the response arrived before the onset callback.
+**Not available.**
+- Which criterion flagged each trial: not stored.
+- The frame-interval series: not stored; only its summary is kept.
+- Timing fields of the attention session.
+- The display mode during the runs.
 
-  Flagged trials give no valid RT (`hasValidRt`). If fewer than 8 valid RTs remain, or fewer than
-  60 % of trials, the run is invalid. When ≥ 25 % of scored trials are flagged, `timing_poor` is
-  put first, even if the session quality is `good`.
+## 2. Global versus trial-level classification (fact, code)
 
-**Only reaction time can fail this way.** For the other three tasks, `poor` quality only adds a
-"Limited" tag. Their validity rules count trials and outcomes, not valid RTs. So "the other tasks
-completed" is **not** evidence that timing was good during them. If they showed a "Limited" tag,
-timing was `poor` there too.
+| | Session quality (`computeTimingReport`) | Trial flag (`runner.ts`, `longFrameNear`) |
+|---|---|---|
+| What it reads | All scored-phase intervals | Intervals in a window around one onset |
+| Long | > 2 × session median (here > 31.1 ms) | > 2 × median of the last 120 intervals (here about 31 ms) |
+| Rule | Ratio > 0.15 → `poor`, which invalidates reaction time only | Any long interval in the window → `timing_unstable` |
+| Effect | Validity of reaction time; "Limited" elsewhere | Trial gives no valid RT; it still counts for accuracy (§6) |
 
-## 3. Candidate origins (the five areas the owner named)
+**The two readings measure different things, so they can disagree without contradiction.**
+- The session ratio is diluted by idle intervals. The trial check samples exactly at the stimulus
+  event.
+- Example (inference: the counts use estimated durations). A 15-trial run with 1–4 s foreperiods
+  lasts about 45 s, about 2,700 intervals at 15.6 ms. A ratio of 0.006 is then about 16 long
+  intervals. That is enough to flag 8 trials if long intervals cluster at stimulus and response
+  events.
+- So `good` session quality does not show that trial onsets were stable.
 
-### 3.1 Measurement instrument and QC implementation: most likely (inference)
+**Gap (fact).** Session quality ignores the share of flagged trials when a session is otherwise
+valid. An attention session with 49 of 60 trials flagged is `usable`, and its RT-derived secondary
+metrics rest on 11 trials or fewer.
+
+## 3. Exact conditions for `timing_unstable` (fact, code; SCORING_SPEC "Unreliable onset", D-016)
+
+Here `median` is the median of the last 120 recorded intervals.
+
+| | Condition | At a 15.6 ms median |
+|---|---|---|
+| (a) | An interval longer than 2 × `median`, whose end lies within 1.5 × max(`median`, 8 ms) + its own length of the onset timestamp, before or after | A long interval is ≥ 31 ms. One missed vsync at 60 Hz (33.3 ms) qualifies. At 120 Hz, roughly 4 vsyncs are needed |
+| (b) | Onset timestamp more than 50 ms after the stimulus was emitted (`ONSET_LAG_LIMIT_MS`) | — |
+| (c) | Response handled before the onset timestamp was taken | Onset falls back to the emission time |
+
+The flag's sensitivity therefore depends on the refresh rate in effect, which the device chooses.
+
+## 4. Frame estimation and stimulus scheduling
 
 **Facts.**
-- In React Native 0.88 the New Architecture is always on (`isNewArchEnabled(): Boolean = true` in
-  the gradle plugin).
-- There, `requestAnimationFrame` is **not** tied to a displayed frame.
-  `ReactCommon/react/runtime/TimerManager.cpp` says it is "the same as setTimeout(0)". The callback
-  receives `performance.now()` at the moment it runs, not the vsync time.
-- On Android, a zero-delay timer is stored with an integer-millisecond target
-  (`JavaTimerManager.createTimer`). It fires on the next Choreographer `doFrame` whose frame time is
-  strictly later. The JS callback then runs after a hop from the UI thread to the JS thread.
-- So the "frame monitor" in `useTaskRunner.ts` measures how regularly a UI→JS→native timer round
-  trip completes, at frame granularity. It does not measure when frames reach the screen.
-- The long-frame rule (2 × median) assumes one fixed refresh rate per session.
-- Arithmetic: with a 120 Hz median of 8.33 ms, the threshold is 16.67 ms. One 60 Hz interval is
-  also 16.67 ms. If measurement jitter is symmetric, roughly half of all 60 Hz intervals land above
-  the threshold.
+- **The monitor measures a timer loop, not frames.** In React Native 0.88 `requestAnimationFrame`
+  is a zero-delay timer (`TimerManager.cpp`). On Android it fires on the next Choreographer frame
+  (`JavaTimerManager`), with `performance.now()` taken when the JS callback runs. The "frame monitor"
+  measures a UI→JS timer loop at frame granularity, not displayed frames.
+- **Order at each onset:**
+  1. the foreperiod timer fires and the emission time is taken;
+  2. React renders and commits the stimulus on the JS thread;
+  3. a layout effect requests the onset timer;
+  4. the next frame tick fires it, and the onset timestamp is taken.
 
-**Inference, not verified on this unit.**
-- The S23 FE display is described publicly as adaptive between 60 and 120 Hz. Android lowers the
-  rate when screen content is static. Reaction time is the task with long static waits (foreperiods).
-- If the panel drops to 60 Hz for a share f of the time while 120 Hz intervals still form the
-  median, the long ratio is about 30f / (120 − 60f). That exceeds 0.15 for f between about 0.46 and
-  0.67. The result is session quality `poor` with no real stall (path A).
-- The rule is also non-monotonic. If f rises above about 0.67, the median becomes 16.7 ms and the
-  same device reads `good`.
-- Path B: the per-trial check looks for a long interval at the very moment the JS thread renders
-  the stimulus. The refresh rate also tends to rise when content changes. The stimulus render, or the
-  60→120 Hz switch, can create the long interval that flags the trial (self-interference).
+  The stimulus render happens inside the window that criterion (a) inspects.
+- **Construct.** Every delay in steps 1–4 happens *before* the onset timestamp, so the timestamp
+  already contains it. Criteria (a) and (b) therefore exclude trials for a delay that does not bias
+  the RT as computed. What can bias the RT is not checked:
+  - latency after the timestamp (UI-thread mount, compositor, refresh switching);
+  - response-side delay: touches are timed with `performance.now()` in the JS `onTouchStart`
+    handler, not with the native event timestamp.
 
-### 3.2 Frame scheduling: likely contributor (inference)
+**Inference (likely, not proven).** On this device the stimulus render sometimes pushes the JS
+thread past one vsync. The monitor interval that ends at the onset tick then lasts about 33 ms, and
+(a) fires.
 
-At 120 Hz the timer round trip must finish within 8.33 ms, half the 60 Hz budget, or the tick moves
-to the next frame. The interval then doubles and is counted long. React renders on each stimulus,
-response and feedback change on the same JS thread. Garbage collection or a background process has
-the same effect. Integer-millisecond truncation in the Android timer adds a small extra chance of
-missing a frame.
+**Limit on that inference.** In the attention task, trials are at least 500 ms apart and the window
+is under about 60 ms, so one long interval can flag at most one trial. If the attention session's
+long ratio is of the same order as above (not reported), (a) alone cannot flag 49 trials. Then (b)
+also fires. The split is undetermined.
 
-### 3.3 Stimulus timestamps: possible contributor (inference)
+## 5. Adaptive refresh (60/120 Hz)
 
-The onset is the time of the first timer callback after the commit (`useLayoutEffect` →
-`requestAnimationFrame`), not the presentation time. The code comment "onset ≈ the frame on which
-the stimulus is drawn" is weaker than stated. Rule (b) fires only for lags over 50 ms. That needs
-several missed frames or a slow render, so (b) alone is less likely to flag ≥ 25 % of trials.
+- **Fact.** A median of 15.56 ms is neither 16.67 ms (60 Hz) nor 8.33 ms (120 Hz).
+- **Inference.** It fits a loop ticking at about 60 Hz with skewed callback jitter, or a mix of
+  single and double 120 Hz ticks. The stored summary cannot tell these apart.
+- Revision 0's mechanism (session ratio above 0.15 through switching) is refuted for the two latest
+  sessions.
+- **What remains (inference).** The flag's threshold corresponds to one missed vsync at 60 Hz but
+  about four at 120 Hz. A change of display rate therefore changes the flag rate. This *may* explain
+  the variation between sessions (3/15 versus 7–8/15). This is not shown.
 
-### 3.4 Touch timestamps: not a direct cause (inference)
+## 6. Do flagged trials count for accuracy metrics?
 
-Responses are timed with `performance.now()` when the JS handler runs, not with the native event
-timestamp. This adds latency and jitter to every RT (a validity limitation already listed in
-KNOWN_ISSUES). It can trigger `timing_poor` only through rule (c), when the response beats the onset
-callback. That needs an onset delay longer than a human RT (about 200 ms), which is unlikely.
+**Fact: yes, by design** (SCORING_SPEC: "Accuracy counts … use all scored trials. Timing flags
+affect RT precision, not whether a response occurred.").
 
-### 3.5 Clock consistency: unlikely (fact, Android path)
-
-Frame timestamps, onset, response and foreperiod all use the same `performance.now()` clock. The
-monitor's first `last` value comes from it too. No mixed clocks were found. iOS was not examined.
-
-## 4. Phone-only diagnostic procedure (no computer)
-
-Run this on the same APK. It is diagnostic only: **no result here counts as timing validation.**
-
-**Preparation (once).**
-1. Battery above 50 %, phone not warm, Power saving **off**, other apps closed, notifications
-   silenced.
-2. Enable Developer options: Settings → About phone → Software information → tap **Build number**
-   seven times.
-3. Settings → Developer options → turn on **Show refresh rate**, if your One UI version has it. A
-   small number (60 or 120) appears in a corner.
-4. Note the current Settings → Display → **Motion smoothness** setting (Adaptive or Standard).
-
-**Runs.** Use Practice → Reaction Time each time. Practice runs do not enter your baseline.
-
-| Run | Motion smoothness | Watch and note |
+| Task | Uses all scored trials, flagged included | Excludes flagged trials |
 |---|---|---|
-| R1 | Adaptive | The overlay **while waiting** for the stimulus, and whether it changes when the stimulus appears or you tap. Accepted or rejected, and the exact message |
-| R2 | Standard (60 Hz) | Accepted or rejected |
-| R3 | Standard (60 Hz) | Accepted or rejected (repeat) |
-| R4 | Adaptive | Accepted or rejected (repeat) |
-| R5 (optional) | Adaptive, Power saving **on** | Accepted or rejected. A rejection here is expected and belongs to T2 |
+| Sustained attention | omission rate, commission rate, d′ | go RT median, go RT CV |
+| Working memory | hit rate, false-alarm rate, accuracy, d′ | n-back RT median |
+| Symbol match | correct per minute, error rate | choice RT median |
 
-Also note whether the other three tasks in the daily run showed a **Limited** tag on the result
-screen.
+**The "11 / 60" figure is `valid_trial_count`.** It counts trials with no timing or anticipation
+flag, no false start and a plausible RT, so it is an RT-clean count. It appears in the export only,
+plays no part in attention validity, and its name overstates what it means.
 
-**Reading the result.**
+**Scientific justification: mostly justified, with caveats (assessment).**
+- **The windows start at the onset callback.** The response window (attention 800 ms, n-back
+  2000 ms) and the n-back visibility (500 ms) are timed from it. A delay *before* the timestamp
+  does not shorten them.
+- **Excluding flagged trials would add no protection.** The flag cannot see the failure that would
+  matter for accuracy: the stimulus appearing later or for less time on screen than JS records.
+  Excluding these trials would discard up to 80 % of attention data and select trials by device
+  load.
+- **Caveat.** Display latency after the timestamp and JS delay before the response timestamp shorten
+  the effective window for every trial alike. Only responses within tens of milliseconds of the
+  window end are affected. Size unknown.
 
-| Pattern | Points to |
+## 7. Root-cause status
+
+| Established | Not established |
 |---|---|
-| Rejected on Adaptive (R1, R4), accepted on Standard (R2, R3); overlay switches 60↔120 | §3.1: refresh switching meets the fixed-rate long-frame rule |
-| Rejected on Standard too | §3.2 or §3.3: JS-thread load or onset lag. Export values needed |
-| Overlay stays at 120 during rejections | Weakens the refresh-switching explanation |
-| Accepted everywhere this time | Intermittent: repeat later and note temperature and battery |
-| Other tasks showed "Limited" | Their timing was also `poor`; consistent with a device-wide measurement effect |
+| The mechanism is trial-level (path B), not session quality | Which of (a), (b) or (c) fires, and how often |
+| The finding is pre-existing, not schema 9 | Whether the render cost, refresh switching or both drive (a) |
+| Accuracy metrics are not affected by the flags | The size of post-timestamp and response-side latency |
+| Criteria (a)/(b) target delays already inside the onset timestamp | |
 
-A Standard-mode pass is **not** a workaround and does not validate timing. It only discriminates
-between hypotheses.
+## 8. Next diagnostic steps (proposed; no scoring change)
 
-**Optional, most informative: read the session values on the phone.**
-1. Profile → Export my data. In the share sheet, choose a target that **saves the file on the phone**
-   (for example a "Save to" or Files option). The file holds all your assessment data: avoid cloud
-   uploads and messaging apps.
-2. Open the file in any offline text viewer that can search. If it does not open, skip this part.
-3. Search for `"reaction_time"`. Use `startedAtUtc` to find the run you want. In that session, read
-   these values or take a screenshot of only these lines:
-   - `invalidReasons` (the full list, not only the first);
-   - `timing.frameIntervalMedianMs`, `timing.frameIntervalP95Ms`, `timing.longFrameRatio`,
-     `timing.quality`;
-   - `metrics.scored_trial_count`, `metrics.valid_trial_count`, `metrics.false_start_count`.
+- **D1, offline reconstruction from the existing export.** No app change and no new build.
+  - Foreperiods are deterministic from the stored `seed` and `mode` (`buildPlan`).
+  - In the scored phase the next trial starts immediately after the previous record. So the emission
+    time is about the previous record time (response time, or onset + response window) plus the
+    foreperiod.
+  - Estimated onset lag = `onsetMs` − emission. A lag over 50 ms points to (b). A small lag on a
+    flagged trial points to (a) or (c), and the RT separates (c).
+  - Also compare the RTs of flagged and unflagged trials.
+  - Timer quantization adds up to about one frame of uncertainty; feasibility to be verified. Needs
+    the owner's export, kept outside the repository.
+- **D2, only if D1 is inconclusive.** Needs authorisation and a new APK. Record per trial which
+  criterion fired, the onset lag and the nearest long interval. These are diagnostic fields only:
+  flags, validity and scoring stay the same; the export and import format changes.
+- **D3, phone-only A/B** of Motion smoothness Adaptive versus Standard, refresh-rate overlay
+  (revision 0 procedure, still valid for refresh dependence):
+  1. Settings → About phone → Software information → tap Build number seven times.
+  2. Developer options → Show refresh rate.
+  3. Run Practice → Reaction Time twice under Adaptive and twice under Standard. Note accepted or
+     rejected, and the overlay value while waiting.
 
-| Values | Points to |
-|---|---|
-| median ≈ 8.3, `longFrameRatio` > 0.15, `quality: "poor"` | Path A with a 120 Hz median: the §3.1 signature |
-| median ≈ 16.7 and `quality: "poor"` | Intervals ≥ 33 ms: real JS-thread stalls (§3.2) |
-| `quality` "good" or "fair", `invalidReasons` starts `timing_poor` then e.g. `too_few_valid_trials` | Path B: per-trial onset flags (§3.1 self-interference or §3.3) |
-| `invalidReasons` includes `too_many_false_starts` | The timing message hides a different primary failure |
+  A Standard-mode pass is not a remedy and validates nothing.
 
-## 5. Candidate remedies (none authorised or implemented)
+## 9. Proposed correction (justified in principle; details after D1/D2)
 
-Each needs an owner decision. Each also needs a spec entry, and a SCORING_VERSION bump where
-validity changes. Each must be re-validated, including T2 induced-load runs proving that real
-stalls are still detected. **Relaxing 0.15, the 2× multiple, 50 ms or 25 % is not a remedy.**
+Each item needs an owner decision, a SCORING_SPEC entry and a versioning decision. Old sessions keep
+their stored flags and are not re-scored.
 
-1. **Measure display frames natively.** Use a UI-thread frame callback (for example Reanimated
-   `useFrameCallback`, present at 4.7.1) or a native module that reports Choreographer frame times.
-   Before use, verify which clock its timestamps share with `performance.now()`.
-   `DEVICE_TIMING_PROTOCOL.md` already names this route.
-2. **Make the long-frame rule refresh-aware.** Judge each interval against the refresh period in
-   effect, not one session median. This changes what "poor" means, so it is a QC redefinition
-   needing specification and validation, not a looser threshold.
-3. **Native touch timestamps** for responses, after their clock base is verified.
-4. **Release-visible timing details** for a rejected reaction-time run (the §4 values on the result
-   screen). This would make phone-only diagnosis practical. It needs a new APK.
+- **Acceptance criteria are fixed before any device run.** They must include:
+  - induced-load runs (T2) still produce flags or `poor`;
+  - synthetic unit cases: a stall after the onset timestamp is flagged, one wholly before it is not;
+  - the flagged versus unflagged RT comparison.
+- **No change is accepted because it raises the pass rate.**
 
-## 6. Gaps this finding exposes
+| # | Correction | Assessment |
+|---|---|---|
+| C1 | Take the onset from the first UI-thread frame after the stimulus is mounted (native frame callback; Reanimated `useFrameCallback` is available, its clock base still to be verified against `performance.now()`). Take the response from the native touch timestamp. Redefine "unreliable onset" as a long UI-thread interval at the onset frame | **Recommended.** Measures what the flag claims; also removes the response-side JS delay |
+| C2 | Interim: restrict (a) to long intervals that end after the onset timestamp; keep (b) as a stored diagnostic, not an exclusion | Smaller change, still blind to presentation latency. It lowers the flag rate, so it can be mistaken for loosening. Acceptable only with the criteria fixed in advance |
+| C3 | Let the share of flagged trials limit session quality for RT-derived metrics (all tasks) | Closes the §2 gap. A scoring change |
+| C4 | Document `valid_trial_count` as an RT-clean count | Docs only; renaming would change the format |
 
-- `DEVICE_TIMING_PROTOCOL.md` does not address adaptive refresh. Its device table lists 60/90 Hz
-  Android, and its pass row expects one stable median.
-- Even a passing T1 run with the current instrument would show the regularity of the JS timer loop,
-  not display timing. The T1 pass criteria need review together with remedy 1.
-- KNOWN_ISSUES "Timing" described onset as "first animation frame after React commit". In RN 0.88
-  it is the first zero-delay timer callback after the commit (corrected there).
+**Recommended order:** D1 first, then C1 with acceptance criteria written before any run.

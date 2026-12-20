@@ -135,5 +135,5 @@ names of the screenshots or recordings.
 ## Open finding during S4-A
 
 **F-S4A-1 (2026-12-20):** Reaction Time is rejected with "The device couldn't keep stable timing."
-on this phone. Do not repeat runs to obtain a pass. Follow the phone-only diagnostic procedure in
-`S4A_FINDING_RT_TIMING.md` §4 and report what you note. Timing validation is not passed.
+on this phone. Do not repeat runs to obtain a pass. The cause is trial-level timing flags, pre-existing
+since `score-1.0.1` (finding revision 1). Phone-only A/B: `S4A_FINDING_RT_TIMING.md` §8 D3. Timing validation is not passed.

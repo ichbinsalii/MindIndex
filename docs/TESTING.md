@@ -42,6 +42,7 @@ Node results do not belong here.
 | Date | Slot, device | Build | Matrix IDs | Observation | Evidence | Status |
 |---|---|---|---|---|---|---|
 | 2026-12-20 | AND-1, Samsung Galaxy S23 FE (OS version not reported) | EAS `preview` APK; commit not reported (expected `827096c`, app code = `a09daa7`) | T1, T3 | Reaction Time rejected with "The device couldn't keep stable timing." twice: once in the daily four-task run, once in a practice run. Sustained attention, working memory and symbol match completed | Owner report only; no export or screenshots yet | **Unresolved finding F-S4A-1** (`docs/release/S4A_FINDING_RT_TIMING.md`). Not a pass |
+| 2026-12-20 (sessions Dec 18–21, local dates as reported) | AND-1, Samsung Galaxy S23 FE | As above, plus earlier installs under `score-1.6.0` | T1, T3 | Owner's raw-export analysis. Reaction Time: 4 of 4 sessions invalid (8/15, 3/15, 7/15, 8/20 valid). Latest two: frame median 15.56 / 15.66 ms, P95 18.23 / 18.25 ms, long-frame ratio 0.006 / 0.007, quality `good`, trials flagged `timing_unstable`. Sustained attention: 11/60 RT-clean trials | Owner's export (kept outside the repository) | **F-S4A-1 revision 1**: pre-existing, trial-level. Not a pass |
 
 ## Manual / exploratory (web preview)
 
