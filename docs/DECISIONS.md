@@ -739,3 +739,98 @@ consistency apart lets a restored record that reproduces exactly count like a lo
 **Consequences.** A user restoring an old backup sees the unverifiable part kept but unscored;
 the measured effect on D1–D6 is reported in the protocol §5 against C1–C9. Device-shape,
 `localHour` and ISO-timestamp validation of imports remain open (SECURITY_AUDIT F-06).
+
+## D-059 Phase 5 S3 closed; strict eligibility kept; migration impact disclosure, forward backup compatibility, S4 and security hardening authorised (2026-12-20, owner decision)
+
+**Context.** The independent review accepted the S3 implementation and evaluation at checkpoint
+`6c37b1b` (review round 2 closed). The owner chose option (c): approval with conditions.
+
+**Decision.**
+1. **Strict consistency eligibility (D-058 confirmed).**
+   - Only consistency-checked personal records qualify for calibration and scoring.
+   - Provenance alone never decides eligibility.
+   - Unverified and inconsistent historical records stay preserved and accessible.
+   - Unverified records cannot optionally be included.
+   - No automatic recalibration.
+   - Historical measurement payloads are never rewritten or deleted.
+2. **Conditional acceptance of the C6/C7/C9 exceedances** (protocol §5.5–5.6). They are accepted as
+   documented consequences of the approved exclusion policy, subject to the remaining release
+   conditions.
+   - **Preserved unchanged:**
+     - the thresholds and the frozen protocol sections;
+     - the declared D5/D6 sets;
+     - both evaluation harnesses and both pinned outputs (r0, r1);
+     - the historical golden fixtures;
+     - every reported negative outcome.
+   - **What the results are:** an exceeded threshold is not redefined as passed. D5/D6 are
+     reference-sensitive synthetic stress scenarios. They are neither representative real-world
+     estimates nor mathematically established upper bounds.
+   - **The C6 threshold:** the five-point C6 threshold stays a provisional operational criterion,
+     not a validated psychometric property.
+   - **No more data:** no further simulations or synthetic evaluation datasets.
+3. **Migration impact disclosure authorised.** It is minimal, scientifically honest and
+   user-facing.
+   - **What it reports:**
+     - records retained and excluded, with reasons;
+     - whether reference values, historical scores or score availability, and descriptive
+       comparisons changed;
+     - stated uncertainty where the exact impact is unknown;
+     - that a software-induced score change is not a change in cognitive performance.
+   - **How it is shown:** dismissible, with persistent access; migration and restore are kept
+     distinct; English and Turkish; existing design system.
+   - **Specification first:** a specification precedes the implementation
+     (`docs/PHASE5_MIGRATION_DISCLOSURE.md`).
+   - **Back to the owner:** a material architectural or backup-contract change returns to the
+     owner first.
+4. **Forward backup compatibility.** Unsupported backups are explicitly and safely rejected.
+   - **Kept as is:**
+     - structurally compatible records with an unsupported scoring or assessment version stay
+       `not_verifiable`;
+     - unknown finite metric keys alone are not corruption.
+   - **Never coerced:** unsupported task identifiers, outcomes or structures are rejected before
+     any data is replaced.
+   - **The error message** distinguishes unsupported from corrupted where technically possible.
+   - **Not built:** general forward-version conversion, partial restore and speculative scorers.
+5. **S4 native-device validation** is authorised after the disclosure and its deterministic
+   checks.
+   - A written device matrix comes first.
+   - Physical Android and iOS devices are used where available.
+   - The device, operating system, build, runtime and commit are recorded.
+   - Web, simulators and V8 tests are never presented as device evidence.
+   - Pending items are marked pending.
+6. **A separate security and dependency hardening work package** is authorised.
+   - **Scope:** F-05, the F-06 remainder, Dependabot assessment, production versus development
+     vulnerabilities, Expo/React Native/Reanimated/Worklets and Actions compatibility, lockfile
+     integrity.
+   - **Order:** a risk-ranked inventory and plan come first; narrowly scoped compatible fixes may
+     follow.
+   - **Owner approval required for:** SDK upgrades and scoring-relevant, backup-contract or
+     architectural changes.
+   - **Never:** `npm audit fix --force`, Dependabot auto-merge or GitHub settings changes.
+   - **Release blockers:** unresolved material security or integrity risks.
+7. **Reciprocal critical review** continues at every substantive checkpoint.
+
+**Still not authorised:**
+- merges;
+- reopening Phase 3 inference;
+- Phase 6 or 7;
+- new cognitive assessments beyond the E0 specifications;
+- GitHub settings changes;
+- weakening validation requirements.
+
+PRs #14–17 and their evidence are preserved.
+
+**Consequences.** Production release stays blocked until all of these are complete:
+- the disclosure;
+- native-device verification;
+- the relevant security remediation;
+- final release approval.
+
+**Execution order:**
+1. This record.
+2. The disclosure specification.
+3. The implementation and tests.
+4. The disclosure checkpoint review.
+5. S4.
+6. The security plan.
+7. Isolated security checkpoints.

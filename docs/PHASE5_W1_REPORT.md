@@ -439,3 +439,21 @@ disclosure the review proposes is not built: it needs the owner's explicit autho
 
 Validation: `npm run check` exits 0, 79 suites passed (3 skipped); 1,598 tests (1,593 passed, 5
 skipped). CI not run (no pull request).
+
+## S3 closure and next authorisation (D-059)
+
+The independent review accepted the round-2 corrections at `6c37b1b` (implementation ACCEPT,
+evaluation ACCEPT; round 2 closed). The owner decision is recorded as D-059.
+- **Strict consistency eligibility is kept.**
+- **C6, C7 and C9 are accepted conditionally.** They stay reported as exceeded. D5/D6 are
+  reference-sensitive synthetic stress scenarios, not real-world estimates or proven upper
+  bounds, and the 5-point C6 threshold stays provisional.
+- **Authorised next:**
+  - a minimal migration impact disclosure (specification first:
+    `docs/PHASE5_MIGRATION_DISCLOSURE.md`);
+  - forward backup compatibility messages;
+  - S4 native-device validation;
+  - a separate security and dependency hardening package.
+- **Release:** production release stays blocked until the disclosure, device verification, the
+  relevant security remediation and final approval are complete.
+

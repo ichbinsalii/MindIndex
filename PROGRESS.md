@@ -61,7 +61,19 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** independent review of the round-2 corrections, then the owner decision on the P0-4 thresholds exceeded in D5/D6 (C6, C7, C9; protocol §5.5–5.6) and on the proposed migration-impact disclosure. Do not release or merge P0-4 before them and before S4 device validation. Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
+- **S3 closed (D-059, 2026-12-20):** review round 2 accepted at 6c37b1b (implementation and
+  evaluation ACCEPT). Strict eligibility kept; C6/C7/C9 exceedances accepted conditionally and
+  still reported as exceeded. Authorised next: migration impact disclosure (spec first), forward
+  backup compatibility messages, S4 device validation, a separate security and dependency
+  hardening package.
+- Migration impact disclosure: specification `docs/PHASE5_MIGRATION_DISCLOSURE.md` revision 0
+  written; **waiting for the owner on §7 (additive schema 9 table `integrity_notices`)** before
+  any implementation.
+
+**Next up:** owner answer on the disclosure spec §7 (schema 9). If yes: implement the disclosure
+(spec §1–6, §9 tests) and the forward-compatibility error split (spec §8) as separate commits,
+`npm run check`, then the disclosure checkpoint for independent review. Then S4 (device matrix
+first), then the security hardening plan. Production release stays blocked (D-059). Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
