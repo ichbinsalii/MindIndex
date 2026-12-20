@@ -696,6 +696,13 @@ It describes two fixed groups of the person's own days. It performs no test.
   its result.
 - **Fixed copy.** "This compares your own days. It does not test whether the difference is
   real, whether it will continue, or what caused it."
+- **Display rounding.** Medians, quartiles and the difference are each rounded only for display
+  (task points to whole points; durations and ratings as in `formatLifestyle`). The difference is
+  calculated from the unrounded medians and is never adjusted to agree with the rounded medians;
+  the screen and the report say "calculated before rounding" (Phase 5 review round 1).
+- **Report detail.** Each report row shows, per group, n, median and middle half in the outcome's
+  unit, the completeness counts above (except the window, given once), the signed difference
+  with its direction, and the method version.
 
 Lifestyle values never change a task score. No stored output changes: comparisons are computed
 on display and not persisted.

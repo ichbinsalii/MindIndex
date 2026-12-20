@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 5 S1–S2 review corrections (round 1) | src/core/scoring-engine/day-comparison.ts, src/features/{analytics,report}/, src/i18n/, tests/, docs/{PRIVACY,SCORING_SPEC,DECISIONS,KNOWN_ISSUES,PHASE5_W1_REPORT}.md, docs/release/privacy-policy.{en,tr}.md, CHANGELOG.md, PROGRESS.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 

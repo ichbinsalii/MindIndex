@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The privacy texts now say that "Delete all data on this device" deletes the app's records but
+  is not a guarantee that every copy is erased: files you exported and device backups are not
+  affected. MindIndex keeps no server copy. The planned AI wording feature is described as not
+  authorised and not built; no data is sent to any AI provider.
+- Day comparisons say that each difference is calculated before rounding. The PDF report now shows
+  each group's middle half, the days behind each comparison and the comparison method version.
+  When a comparison does not have enough days yet, Insights says there is no need to change a
+  habit to fill a group.
+
 - The privacy texts now describe "Delete all data on this device" exactly: it deletes your
   records and preferences, and keeps the app's empty encrypted database and its device key. They
   no longer say that the key is removed. Nothing about deletion itself changed.

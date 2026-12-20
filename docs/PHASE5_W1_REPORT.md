@@ -232,8 +232,13 @@ and passed.
    - large Dynamic Type, which was not checked in the web preview.
 
    These belong to the S4 device kit (P0-1).
-5. **The retained engine.** The undisplayed association engine is still in the bundle (P2-11, out
-   of scope).
+5. **The retained engine.** The undisplayed association functions (`analyzeAssociations`,
+   `earlyObservations`) are still exported from the `src/core/scoring-engine` barrel, which
+   screens import, so they are reachable from the import graph. `buildAssociations`
+   (`src/features/analytics/associations.ts`) is imported by no module. Whether either ends up
+   in a release bundle has **not** been established: no bundle was inspected. Removal is P2-11
+   (out of scope). *(Wording corrected in review round 1; it earlier said "still in the
+   bundle".)*
 
 ## S2: P0-3 (a), privacy statement correction
 
@@ -298,4 +303,50 @@ None. No interface changed.
    reviewed (KNOWN_ISSUES "Release").
 4. **AI processing section.** `docs/PRIVACY.md` §7 still gives ρ and q as an example input for
    planned AI wording. The feature is planned and not built, and it is outside P0-3 (a). It is
-   noted for the owner, because Insights no longer shows ρ or q.
+   noted for the owner, because Insights no longer shows ρ or q. *Resolved in review round 1 (S2-3): §7 is aligned; see below.*
+
+## Review round 1 corrections (S1 and S2)
+
+Independent review of S1 (MINOR REVISION) and S2 (ACCEPT WITH MINOR REVISIONS). Each correction
+was committed and pushed on its own.
+
+| # | Correction | Commit | What changed | Tests |
+|---|---|---|---|---|
+| 5 | Specification consistency | `9ec513a` | Every `SCORING_SPEC §9.9` citation for the comparisons now reads §9.10. `COMPARISON_BANDS` and each band's `low` / `high` edge objects are frozen (`frozenBands`), so nested values cannot be mutated. | `day-comparison.test.ts`: every band and edge is frozen; an assignment leaves the value unchanged. |
+| 3 | Privacy wording | `152c591` | `docs/PRIVACY.md` §6 and both release policies separate deleting the app's active records from guaranteed irreversible erasure. They name exported files, OS backups (iCloud / Google) and unmeasured encrypted residue. They state that MindIndex holds no server copy to restore from. They no longer say "cannot be recovered" or imply that uninstalling removes every copy. The key and delete-all behaviour are unchanged. | `static-invariants.test.ts`: no unqualified irrecoverability or "uninstall removes everything" claim; each text names exports, backups, "not a guarantee" and "no server copy"; the existing "key is kept" checks still pass. |
+| 4 | Planned AI processing | `152c591` | §7 and its data-inventory row state that no AI-processing feature is authorised or implemented and nothing is sent to any AI provider. The ρ / FDR-q example is replaced by the descriptive values Insights shows. | `static-invariants.test.ts`: §7 says "not authorised and not implemented"; PRIVACY.md has no ρ, FDR or q-value wording. |
+| 2 | Numerical presentation | `2b20dcf` | Rounded medians and differences can disagree (0.14 and 0.36 SD show as +1 and +4 points; their difference, 0.22 SD, shows as +2). The statistic is not changed. The Insights caption reads "… calculated before rounding"; the report adds a rounding note. SCORING_SPEC §9.10 records the rule. | `compareCopy.test.ts`: that example, and the EN / TR copy. `buildReport.test.ts`: the note is in the report. |
+| 1 | Report consistency | `d09cc76` | Each report row shows per group: days, median and middle half in the outcome's unit (task values say "points"); the completeness counts (days with the result, with the habit, with both, between the groups, outside the allowed range); the signed difference, with its direction in the header; and the method version `compare-1.0.0`. Fixed order, window, units and the non-inferential disclaimer are kept. | `buildReport.test.ts`: a ready row and an insufficient row from a log fixture, fixed order and version, and Turkish. |
+| S1-1 | Group availability | `d09cc76` | Bands, window and minimum unchanged. The insufficient hint adds: "This only describes the days you log: there is no need to change a habit to fill a group." | Screen tests read the copy through `t()`. |
+| 6 | Validation and reporting | this commit | S1 risk 5 no longer claims the retained engine is "in the bundle" (no bundle was inspected). Local checks and CI are separated below. | — |
+
+### Replacement coverage for the UI tests removed in S1
+
+| Removed test | What replaces it |
+|---|---|
+| `insightRows.test.ts` (ranking and labels of findings) | `tests/screens/insights.test.tsx` (fixed order, no ρ / q / strength wording, ready and insufficient states); `compareCopy.test.ts` (EN / TR copy has no test, strength or ranking) |
+| `questionReadiness.test.ts` | `dayComparisons.test.ts` (`missingInput`: task, habit, both, same day) and the pinned-question screen tests |
+| `findingSentence.test.ts` | `compareCopy.test.ts` (every task and log pair, both languages, non-causal, in the outcome's unit) |
+| `rhythm/observations.test.ts` (screen copy of early observations) | Early observations are no longer displayed; `earlyObservations` keeps its core tests. |
+
+### Local validation versus CI
+
+- **Local (this container):** `npm run check` exits 0 after every correction: typecheck, Jest
+  (71 suites passed, 3 skipped; 1,266 tests passed, 5 skipped at `d09cc76`), lint, the bridge
+  tests and the security tests.
+- **GitHub CI:** **not run.** `ci.yml` and `security.yml` trigger only on a push to `main` and
+  on pull requests, and no pull request is open for `claude/phase5-w1`
+  (`actions/runs?branch=claude/phase5-w1` → `total_count: 0`). A local pass is not a CI pass.
+
+### Remaining risks after round 1
+
+1. Ready-state task rows in the report (points with unit) are covered by code review and the
+   Insights screen tests, but the report regression test uses a log outcome, because the demo
+   and simple fixtures do not fill both task groups.
+2. The rounding note explains a disagreement; it does not remove it. Users can still compare
+   rounded figures by hand.
+3. The privacy wording on Android Keystore and iOS Keychain behaviour after uninstall, and any
+   residue in the database file or its write-ahead log, remain unverified (S4 device kit; P1-7).
+4. Many insufficient comparisons can still add cognitive load; this is kept for the Phase 7 UI
+   audit, with the reviewer's other suggestions.
+

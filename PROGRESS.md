@@ -31,6 +31,12 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   - F-08's `it.failing` test is replaced by a passing behaviour test and a static
     documentation test.
   - No key change.
+- Review round 1 (S1 MINOR REVISION, S2 ACCEPT WITH MINOR REVISIONS): done, each correction pushed
+  on its own (9ec513a, 152c591, 2b20dcf, d09cc76, then the report commit). Report rows match
+  Insights detail; "calculated before rounding"; deletion is not presented as guaranteed erasure;
+  PRIVACY §7 states no AI feature is authorised or built; frozen band edges; §9.10 citations.
+  D-057 accepted, `compare-1.0.0` and its bands unchanged. `npm run check`: 71 suites passed
+  (3 skipped); 1,266 tests passed (5 skipped). CI not run (no PR).
 - S3 P0-4: pending.
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
