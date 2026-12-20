@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Statistical engine, Phase 3.1 (2026-12-19, branch improve/statistical-engine-phase-3-1, stacked on PR #15; in progress)
+## Statistical engine, Phase 3.1 (2026-12-20, branch improve/statistical-engine-phase-3-1, stacked on PR #15; pilot complete, negative result, paused for independent review)
 
 This is the owner's Phase 3.1 instruction after the independent review of PR #15. It is one
 bounded protocol-v2 development cycle.
@@ -56,14 +56,32 @@ bounded protocol-v2 development cycle.
   - Targets (570 groups) in `docs/validation/p3v2-targets.json`.
   - Three aggregation defects fixed. Protocol §13 items 1–11.
 
-- Step 5 (running): pilot launched 2026-12-19 19:12 UTC at code c133304 with 4 detached shards.
-  The checkpoint snapshot loop commits every 60 minutes. If the session or container stops, re-run
-  `scripts/validation/p3v2-run.sh pilot`; it resumes with the pinned code commit.
+- Step 5: pilot complete.
+  - Run once on `p3v2dev|…` seeds at code c1333048fd84a75cc92669a175199d9050051ba0, from
+    2026-12-19 19:12 to 2026-12-20 00:35 UTC. 8,650/8,650 jobs, integrity verified, 21.04 CPU-h.
+  - A container restart at about 21:10 UTC stopped the shards. They were resumed at 21:11 with the
+    same commit, seeds and shards, and the checkpoints were intact (report §6).
+  - Final checkpoint snapshot 0e98497. Generated report and rows ecfb096.
+- Step 6: report, D-050, KNOWN_ISSUES and PROGRESS (commit after ecfb096; see `git log`).
 
-**Remaining, in order** (update the SHA after each step)
-5. Pilot (`p3v2dev`), detached and resumable. Then aggregate, write the report
-   (`docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`), update D-050, KNOWN_ISSUES and PROGRESS, open
-   the PR and pause for review.
+**Final pilot status: negative under the pre-registered rules. No minimum is selected.**
+- At minimums 30, 45 and 60, the only fail is S5: BH FDR 0.145 [0.103, 0.200] in the complete-null
+  family P-null 365 d, φ 0.3, MCAR.
+- S1–S4 hold. The pooled Tier P measures pass (0.049 / 0.048 / 0.944).
+- The heteroskedasticity failure is fixed (R-hetero 0.067). There are no spurious findings under
+  contamination.
+- Three decimal slips attenuate the accepted estimates (−84%, coverage 0.096). No verdict covers
+  this, because m < 100.
+- **Stop rule:** method development stops. No v3, no confirmation.
+
+- **Report:** `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`. The full generated report is
+  `validation-runs/p3v2/pilot/pilot-report.md`, with rows in `docs/validation/p3v2-pilot-rows.json`.
+- **PR:** see "Next up".
+
+**Next up**
+- Independent review and an owner decision on the Phase 3.1 PR (report §7).
+- **Do not merge.** Do not run any confirmation (`p3v2confirm|…`, `p3confirm|…`). Do not start a v3
+  without a new, explicit owner decision and a new protocol.
 
 ## Statistical engine, Phase 3 (2026-12-19, branch improve/statistical-engine-phase-3, stacked on PR #14; paused at Stage C for independent review)
 

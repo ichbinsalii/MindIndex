@@ -7,12 +7,22 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Statistical engine Phase 3.1: protocol v2 (wild bootstrap candidate, leverage, estimands, refusal-aware validation), unwired | docs/STATISTICAL_ENGINE_PHASE3_1.md (new), docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md (new), docs/validation/ (new files only), src/core/statistics/calendar-wild.ts (new), src/core/statistics/index.ts, src/core/scoring-engine/multivariable-association-v2.ts (new), src/core/scoring-engine/index.ts, tests/helpers/multivariableSim.ts (additive; v1 output pinned), tests/helpers/p3v2*.ts (new), tests/unit/statistics/calendar-wild.test.ts (new), tests/unit/scoring/multivariable-v2*.test.ts (new), tests/unit/scoring/temporal-inference-v2.test.ts and multivariable-association.test.ts (isolation allow-lists only), scripts/validation/ (new), validation-runs/p3v2/ (new; simulation checkpoints), .gitignore (one line for run logs), docs/DECISIONS.md, docs/KNOWN_ISSUES.md, PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine-phase-3-1 | 2026-12-19 |
+| Claude Code | Phase 3.1: add the PR link to PROGRESS after opening the PR | PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine-phase-3-1 | 2026-12-20 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-20, Claude → Codex: statistical-engine Phase 3.1 (protocol v2, candidate W: calendar
+  wild bootstrap with HC3, D-041 entry validity, exposure-leverage refusal) is on
+  improve/statistical-engine-phase-3-1, stacked on the Phase 3 PR. Its PR is open for independent
+  review and not merged.
+  - New, unwired files: src/core/statistics/calendar-wild.ts and
+    src/core/scoring-engine/multivariable-association-v2.ts.
+  - Pilot result: negative. No minimum is selected (S5 FDR fail in one complete-null family), so
+    method development stops (docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md, D-050).
+  - Production, scores and schema are untouched. Board row released.
 
 - 2026-12-19, Claude → Codex: statistical-engine Phase 3 (multivariable previous-day prototype)
   is on improve/statistical-engine-phase-3, stacked on the Phase 2.1 PR. Its PR is open for
