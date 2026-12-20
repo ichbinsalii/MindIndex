@@ -1,7 +1,7 @@
 # MindIndex Phase 4: comprehensive technical and psychometric audit
 
-**Status.** In progress, built in stages with checkpoints. This is a read-only audit; only
-documentation changes.
+**Status.** Complete; awaiting independent review and explicit owner approval before any
+implementation (D-055). This is a read-only audit; only documentation changes.
 - No production code, scoring engine, SCORING_VERSION or assessment configuration was changed.
 - No simulation was run, and no new statistical method was implemented.
 - No PR was merged.
@@ -31,13 +31,79 @@ documentation changes.
 | 2 | Data quality and capture; production analytics | done (checkpoint) |
 | 3 | Repository and architecture | done (checkpoint) |
 | 4 | Future research feasibility | done (checkpoint) |
-| 5 | Prioritized remediation plan; executive summary | pending |
+| 5 | Prioritized remediation plan; executive summary | done |
 
 ---
 
 ## Executive summary (for the owner)
 
-*Written at stage 5.*
+**What was done.** A read-only review of the production app (`main` at `49d6ddf`) and, separately,
+of the open PRs #14–#17.
+- **Nothing was changed.** No code, score, setting or merge was touched.
+- **How the calculations were made.** All of them are exact arithmetic with stated assumptions.
+  Nothing was simulated.
+- **What was not imported.** No reliability figure from other apps or studies was used as if it
+  described MindIndex.
+
+**The main points, in plain language.**
+
+1. **The four tasks are built carefully, but nobody yet knows how precise they are for one person
+   from day to day.**
+   - MindIndex has never measured its own day-to-day measurement error.
+   - Until it does, no one can say how large a change has to be before it means something.
+   - A small study using the existing daily tasks would answer this (P1-2).
+2. **Three scoring issues can move a score for reasons that have nothing to do with the person.**
+   - **Full sessions** are scored on a different scale from Daily sessions, but both feed the same
+     baseline (PSY-1).
+   - **A single slip** in the attention or memory task can push a very consistent user to the lowest
+     band (PSY-2).
+   - **The processing-speed task** cannot tell fast guessing from real performance (PSY-3).
+   - All three are fixable together, in one scoring revision (P1-S).
+3. **Timing on real phones has never been tested** (PSY-4). The reaction task depends on it, so this
+   blocks release (P0-1).
+4. **The Insights screen presents its statistics as more certain than they are.**
+   - **It tests 44 pairs again on every visit.** Each test assumes days are independent, and they are
+     not (AN-1 to AN-3).
+   - **The labels overstate.** A "Clear pattern" at 14 days is compatible with no pattern at all
+     (AN-4).
+   - **The proposal** is to show plain side-by-side comparisons of your own days instead, with no
+     "finding" labels and weekly updates (§3.3, P0-2).
+5. **Some comparisons run in the wrong time order.**
+   - Screen time and stress are logged for the whole day, but are paired with a session that
+     usually happened earlier that day (DQ-4).
+   - Pairing whole-day habits with the **next** day's session fixes this (P1-3).
+6. **The large number on Today is a blend of the four domains, and its caption overstates how much
+   it normally moves** (AN-7).
+   - The proposal is to lead with the four domains and keep the blend secondary, labelled
+     experimental (P1-1).
+7. **Manual logging is protected against typing slips**, because sliders allow no free text. Two
+   gaps remain:
+   - nothing asks you to confirm an unusual value;
+   - restored backups can carry values the app itself would refuse (DQ-1, DQ-2).
+8. **Automatic tracking cannot measure short-form video.**
+   - Apple's and Google's official interfaces report time per app (or per category or website),
+     not per feature inside an app (§2.2).
+   - Automatic sleep duration is available on both platforms.
+9. **Privacy and security are sound by design, with gaps the repository's own tests already flag.**
+   - The privacy notice says "delete all" removes the key, but it does not (P0-3).
+   - Restored backups can carry scores that no recorded trial supports (P1-4).
+   - A phone restored onto new hardware can lock you out of your data (P1-5).
+10. **The statistical code in PRs #14–#16 is not used by any screen.** Merging it would add about
+    2,800 lines of unqualified research code to the app. The recommendation is to keep it out of
+    the app (ARC-6, §4.3).
+11. **Future options:**
+    - **Robustness bounds** describe how much your recorded history could change before a
+      comparison flips. They are cheap and honest, but optional (§5.A).
+    - **Randomized personal experiments** are possible, but a weekly-block design needs about
+      **12 weeks** to detect even a large effect, and cannot reach a conventional test result at all
+      within 4–6 weeks (§5.B).
+    - **No reliable result should be promised within 30–90 days.**
+
+**What happens next.**
+- **Approval first.** This audit needs independent review and your explicit approval before any
+  item is implemented (D-055).
+- **The suggested first steps** are small and remove the most misleading claims: a descriptive
+  Insights screen and a correct privacy statement (P0-2, P0-3). Then the device test (P0-1).
 
 ---
 
@@ -1033,7 +1099,7 @@ entries", or "under any correction of each entry by at most ε".
   coarse outcome is still about that outcome.
 
 **Assessment.** Feasible as a **descriptive add-on** to §3.3. It neither replaces nor depends on
-inference. Suggested priority P2, after the P0/P1 items.
+inference. Suggested priority P3 (optional), after the P0/P1 items and §3.3.
 
 ### 5.B Randomized within-person experiments
 
@@ -1142,14 +1208,103 @@ These are design assumptions. A design cannot test carryover with this few block
   adherence, drop-out and the within-person σ and φ of the primary outcomes.
 - **Use the measured values.** The pilot's σ and φ replace the illustrative values above, and then
   set the block length and duration.
-- **Priority P2.** The current descriptive module can stay as it is meanwhile, with AN-8's
+- **Priority P3 (optional research option).** The current descriptive module can stay as it is meanwhile, with AN-8's
   clarifications.
 
 ---
 
 ## 6. Prioritized remediation plan
 
-*Stage 5.*
+**Classes.**
+- **P0:** release-blocking.
+- **P1:** scientific or technical integrity.
+- **P2:** important.
+- **P3:** optional.
+
+**Effort.**
+- **S:** under a day.
+- **M:** a few days.
+- **L:** a week or more, or a study.
+
+**Version change.** "Analysis version" means a method change recorded in SCORING_SPEC §9 for the
+association or experiment output. It does not change SCORING_VERSION.
+
+**Avoiding unnecessary refactoring.**
+- No item rewrites a module that works.
+- The scoring changes are batched into **one** SCORING_VERSION bump (item P1-S below), so that the
+  history gets one chart marker, not several.
+
+**Authorisation.** Nothing here is authorised yet. Implementation requires independent review of
+this audit and the owner's explicit approval (D-055).
+
+### P0: release-blocking
+
+| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
+|---|---|---|---|---|---|---|
+| P0-1 | **PSY-4, ARC-9.** The device timing protocol was never run; behaviour on real devices is unverified | One structured device pass on at least a low-end Android and an iPhone:<br>• timing protocol<br>• interruption<br>• sharing timing (ARC-4)<br>• backup restore (ARC-2)<br>• large text<br>Record results in `docs/TESTING.md` "Device timing" | Owner's devices | M | Protocol acceptance criteria in `DEVICE_TIMING_PROTOCOL.md` | None, unless timing fails. A failure would be a task change with a SCORING_VERSION bump |
+| P0-2 | **AN-1 to AN-5.** Insights shows a "reportable" flag, q, and "Clear pattern" / "no clear pattern". These imply error control that independence, repeated looks and dependence do not support | Remove the inferential layer from Insights and the pinned question. Replace it with the §3.3 descriptive comparison: fixed split, n per group, medians, IQR, stated window, weekly refresh, and no ranking across the 44 pairs | DQ-4 pairing (P1-3) for the window wording; it can ship first with same-day wording plus a caveat | M | Component tests for absent flags and fixed copy; deterministic unit tests of group medians; i18n review (EN, TR) | Analysis version. No SCORING_VERSION change |
+| P0-3 | **ARC-1, F-08.** Delete-all keeps the key, but PRIVACY.md says it removes it | Owner choice:<br>(a) correct PRIVACY.md (S); or<br>(b) rotate the key and delete the `-wal`/`-shm` files on delete-all (M, destructive path, owner approval) | Owner decision | S or M | The F-08 `it.failing` test is resolved one way or the other | None. Option (b) touches storage, not the schema |
+
+### P1: scientific or technical integrity
+
+| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
+|---|---|---|---|---|---|---|
+| P1-S | **One batched scoring revision:**<br>• **PSY-1:** Daily and Full are pooled.<br>• **PSY-2:** the d′ floor and ceiling.<br>• **PSY-3:** symbol match chance responding. | • **PSY-1:** score the daily-equivalent prefix of Full, or exclude Full from the series.<br>• **PSY-2:** a scale floor tied to the binomial sampling SD at the session's trial counts; show counts beside d′.<br>• **PSY-3:** a validity rule of an exact binomial test above chance; a guessing-corrected rate as the candidate primary metric. | Owner approval; the device pass (P0-1) first, so that timing changes and scoring changes are not confounded | M–L | Exact unit tests:<br>• perfect daily and full sessions on one scale;<br>• one-slip sessions no longer reach z = −4 from the floor alone;<br>• random responding is invalid at a stated rate, by exact enumeration.<br>Plus regression tests on the demo data | **SCORING_VERSION bump**, one chart marker, SCORING_SPEC update |
+| P1-1 | **AN-7.** The composite's caption is wrong, and the composite is the headline over the four domains | Lead Today with the four domains. Keep the composite secondary and labelled experimental. Correct or remove "10 points is about one typical day-to-day swing" | None | S–M | Screen tests (`today.test.tsx`); copy review | None (display only) |
+| P1-2 | **Reliability study** (no measured σ_w, between-session SD, practice curve or minimum detectable change for any domain; PSY-6, PSY-10, §1.3) | A pre-registered within-person study:<br>• it measures σ_w, the between-session SD, learning curves, abandonment (PSY-8), and Daily against Full;<br>• no new statistical engine; descriptive estimands with exact or standard intervals;<br>• its burden stays at the existing daily battery | P1-S (so it measures the revised metrics); ethics and consent under RESEARCH_PROTOCOL.md | L | A pre-registration document reviewed before data collection | None (study) |
+| P1-3 | **DQ-4, AN-6.** Same-date pairing mixes the time order | Pair by temporal role: pre-session variables with the same day, whole-day variables with the **next** day's session. State the window in every row | P0-2 | S–M | Unit tests of the pairing on hand-built calendars, including sessions after midnight | Analysis version |
+| P1-4 | **ARC-1, F-06.** Imported metrics drive scores without being checked against trials | Validate the nested fields. Recompute metrics from trials on restore and reject mismatches | None | M | Resolve the F-06 `it.failing` tests; a restore round-trip test | None (the scoring engine is unchanged) |
+| P1-5 | **ARC-2, F-13.** A restore on a new device brings back the database without its key | Decide the device-transfer policy:<br>• exclude the database from OS backups and rely on the export; or<br>• offer "start with empty storage" after confirmation.<br>Verify Android `allowBackup` by introspection | Owner decision | S–M | Device pass (P0-1); introspected manifest | None |
+| P1-6 | **ARC-1, F-03 and F-04.** Unused Android permissions; an unused Face ID string | `blockedPermissions` in `app.json`; `faceIDPermission: false` | None | S | Resolve the `it.failing` tests; `expo config --type introspect` | None |
+
+### P2: important
+
+| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
+|---|---|---|---|---|---|---|
+| P2-1 | **PSY-5.** Alternate forms are unbalanced | Balanced forms: a shuffled fixed set of foreperiods, an exact 50 % match share, controlled lures | It should coincide with P1-S, to share the bump | S–M | Exact tests of form properties | Task version and SCORING_VERSION (batch with P1-S) |
+| P2-2 | **DQ-1.** No confirmation of an unusual value; a possible anchoring risk | A non-blocking confirmation outside the user's own range or near a ceiling. A descriptive check of values recorded at the resting position | None | S–M | Component tests; a descriptive count of values at the resting position | None (an optional marker would be a schema change) |
+| P2-3 | **DQ-2.** Restored or legacy values bypass D-041 | A read-only plausibility flag at analysis time. Exclude flagged days, and show the excluded count | P0-2 | S | Unit tests with restored implausible combinations | Analysis version |
+| P2-4 | **DQ-3.** Missingness is not shown | A completeness display: days with a session, with a log, and with both | P0-2 | S | Component test | None |
+| P2-5 | **DQ-5, KNOWN_ISSUES.** Future-dated sessions still enter the baseline | Owner decision: exclude them from the baseline | Owner decision | S | Unit tests with a skewed clock | SCORING_VERSION (batch with P1-S) |
+| P2-6 | **PSY-8.** Selective abandonment | Store and show abandonment counts. Flag days whose scored session followed an abandoned one | None (counts derive from stored sessions) | S | Unit tests | None |
+| P2-7 | **PSY-9.** Device change | Offer recalibration after a confirmed device change (owner decision already listed) | Owner decision | S | Screen test | None (uses the existing recalibration event) |
+| P2-8 | **PSY-7.** The label implies sustained vigilance | Copy: "attention (go/no-go)" or similar | None | S | i18n review | None |
+| P2-9 | **AN-8.** Experiment results | Show adherent days per period. Name practice-effect direction in the headline caveat | None | S | Component test | None |
+| P2-10 | **ARC-3.** Reminders fail silently | A technical-issue state on the reminder setting. Re-check permission when the app becomes active | None | S | Unit test with a rejected scheduler | None |
+| P2-11 | **ARC-6.** Unwired prototypes in the bundle | Stop re-exporting research modules from the production index, or move them out of `src/` | None. Do **not** merge PRs #14–#16 into the app graph | S | `knip`; the typecheck; the bundle no longer contains them | None |
+| P2-12 | **ARC-8.** The dependency-review CI job fails | Enable the dependency graph (a settings change, **needs separate owner approval**), or change the job's condition | Owner approval | S | A green CI run | None |
+| P2-13 | **ARC-1, F-05 and F-09.** Free-text question on import; no app-switcher cover | Accept only preset question ids. Add a neutral cover when the app is inactive | None | S | Resolve the `it.failing` tests; manual device check | None |
+| P2-14 | **ARC-4.** Sharing deletes the file when the call returns | Verify in P0-1. If needed, defer deletion to the next app start | P0-1 | S | Device pass | None |
+
+### P3: optional
+
+| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
+|---|---|---|---|---|---|---|
+| P3-1 | **§5.A.** Sensitivity bounds | A descriptive "direction holds for corrections up to …" display | P0-2, P1-3 | M | Brute-force enumeration tests on small n | Analysis version |
+| P3-2 | **§5.B.** Randomized within-person experiments | A pilot first, measuring adherence, drop-out, σ and φ. Then the block design with a fixed horizon and an exact randomization test, around 84 days. **No promise of findings in 30–90 days** | P1-S, P1-2, P1-3 | L | Exact randomization-set tests; pilot report | Analysis version; the experiment record gains a seed and schedule (schema change) |
+| P3-3 | **ARC-5.** Quadratic per-screen recomputation | One shared analytics cache; an incremental per-day baseline | None | M | Identical output on the existing deterministic tests | None |
+| P3-4 | **ARC-7.** Dependency hygiene | Move `eslint-config-expo` to dev dependencies; upstream updates through `npx expo install` | Board claim on `package.json` | S | `npm run check`; `audit:prod` | None |
+| P3-5 | **ARC-10.** WAL residue after delete | `wal_checkpoint(TRUNCATE)` after `VACUUM`, if P0-3 option (a) is chosen | P0-3 | S | Storage test | None |
+| P3-6 | **§1.3.** Re-balance trial types at constant duration (more no-go trials and targets) | Only after P1-2 shows where precision is lacking | P1-2 | M | Exact d′ resolution tables; reliability study | Task version and SCORING_VERSION |
+
+### Suggested order (roadmap)
+
+1. **P0-2 and P0-3.** Insights becomes descriptive, and the privacy statement is corrected or the
+   key rotated. Both are small, and they remove the main misleading claims.
+2. **P0-1 device pass.** It brings P2-14, and the verification part of P1-5, along with it.
+3. **P1-1, P1-3, P1-4, P1-6.** Display, pairing and import fixes, with no score change.
+4. **P1-S with P2-1 and P2-5.** One batched SCORING_VERSION revision.
+5. **P1-2.** Pre-register the reliability study, and run it on the revised metrics.
+6. **P2 items** in any order.
+7. **P3** only on evidence from step 5.
+
+**What stays out of scope until step 5 reports:**
+- inferential claims about individual associations;
+- adaptive testing;
+- optional extra sessions;
+- any 30–90-day promise.
+
+---
 
 ## Appendix: inspected files and commits per stage
 
@@ -1196,4 +1351,6 @@ These are design assumptions. A design cannot test carryover with this few block
 - `src/core/experiments/index.ts`, `src/features/experiments/templates.ts`,
   `src/core/scoring-engine/analytics.ts:255–320`;
 - calculations: `docs/validation/phase4-calcs/feasibility.py` and `.out` (exact, closed form).
+
+**Stage 5:** synthesis of stages 1–4; no new code inspected.
 

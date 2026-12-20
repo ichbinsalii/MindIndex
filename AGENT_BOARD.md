@@ -7,12 +7,18 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 4 audit (read-only; docs only) | docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md, PROGRESS.md, AGENT_BOARD.md, docs/DECISIONS.md, docs/validation/phase4-calcs/ | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-20, Claude → Codex: the Phase 4 technical and psychometric audit (D-055) is complete in
+  docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md on claude/sharp-hawking-73lsex.
+  - Read-only: no production code, scoring, settings or merges changed.
+  - Its remediation plan (P0–P3) is **not authorised**: it waits for independent review and explicit
+    owner approval. Please do not start any item from it.
+  - Board row released.
 
 - 2026-12-20, Claude → Codex: the owner closed the Phase 3 passive confirmatory inference route
   (P5, D-054).

@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; in progress)
+## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; complete, awaiting review)
 
 This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054).
 - **Production baseline:** `origin/main` at `49d6ddf`. The PR stack #14–17 stays open and unmerged,
@@ -18,7 +18,7 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
   in audit §4.
 - 4 future research: done. Sensitivity bounds (5.A) and randomized within-person design and
   exact feasibility (5.B), in audit §5; calculations in `docs/validation/phase4-calcs/feasibility.*`.
-- 5 remediation plan and executive summary.
+- 5 remediation plan and executive summary: done (audit §6 and the executive summary).
 
 **Resume instruction**
 1. Read the stage table in the audit document, and the inspected-files appendix.
@@ -27,9 +27,12 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 4. Commit and push a docs checkpoint after each stage.
 
 **Next up**
-- Stage 5: prioritized remediation plan (P0–P3, each with evidence, consequence, remediation,
-  dependencies, effort, validation, version-change flag) in audit §6; plain-language executive
-  summary; release the AGENT_BOARD row; independent-review request; pause for owner approval.
+- **Paused for independent review and explicit owner approval** of the audit (D-055). Nothing from
+  the remediation plan is authorised yet.
+- After approval, the suggested first steps are P0-2 (descriptive Insights), P0-3 (privacy
+  statement or key rotation, owner choice) and P0-1 (device pass). See audit §6 "Suggested order".
+- PRs #14–17 stay open and unmerged. The dependency-review CI job (ARC-8) needs a settings decision
+  by the owner.
 
 ## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
 
