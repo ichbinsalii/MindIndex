@@ -474,3 +474,40 @@ Revision 0 is preserved unchanged below it.
 | M6 | `unsupported_records`, in a separate commit |
 
 Acceptance conditions A1–A26 are listed in spec R1.6.
+
+## Migration impact disclosure: implementation (stages B–E, D-060)
+
+| Stage | Commit | Content |
+|---|---|---|
+| B | 264f7e1 | Schema 9 `integrity_notices`; attribution (established only for a direct upgrade from below 8); restore replaces notices; delete-all; stale-write guard (`WHERE id = ? AND summary_json IS NULL`) |
+| C | 6b6483c | Pure impact computation (`consistencyImpact.ts`); queued summary computation with fingerprint check and three bounded attempts |
+| D | 9a5966e | Today banner, `/data-checks`, Trends and Profile entry points, restore marker on Trends and in the report, EN + TR |
+| E | 771b6b2 | `unsupported_records` (separate commit) |
+
+**Acceptance (spec R1.6).** Every condition A1–A26 has a deterministic test:
+- storage and lifecycle: `tests/unit/storage/integrity-notices.test.ts`;
+- computation: `tests/unit/storage/integrity-compute.test.ts`, `tests/unit/analytics/consistency-impact.test.ts`;
+- presentation: `tests/screens/integrity-notices.test.tsx`, `tests/screens/restore.test.tsx`;
+- forward compatibility: `tests/unit/backup/import-consistency.test.ts`;
+- report: `tests/unit/report/buildReport.test.ts`.
+
+A3–A6 reproduce the r1 evidence on the declared D5 set: references recalculated for reaction
+time, sustained attention and n-back; 49 task days with a different engine value, 6 task scores
+lost, 1 MindIndex score lost, 3 comparisons lost.
+
+**Mutation checks** (each made the tests fail, then was reverted):
+- stage B: no id guard; `INSERT OR REPLACE`; no `AUTOINCREMENT`; attribution always established;
+- stage C: no attempt cap; no fingerprint check; computation outside the write queue;
+- stage D: banner ignores acknowledgement; restore text without the replacement line; demo guard removed;
+- stage E: `unsupported_records` reported as `invalid_records` (11 tests failed).
+
+**Unchanged:** frozen P0-4 protocol (hash test passes), D1–D6, C1–C9, r0/r1 pinned outputs,
+goldens, strict eligibility, scoring algorithms and tolerances, `SCORING_VERSION`.
+
+**Security tests changed:** three closed-set cases and the F-06 outcome case now expect
+`unsupported_records`; all are still rejected before any write (SECURITY_AUDIT F-06 note).
+
+**Implementation notes and departures:** spec R1.7.
+
+**Checks.** `npm run check` after stage E: 83 suites passed (3 skipped); 1,683 tests
+(1,678 passed, 5 skipped). CI not run (no PR). No browser or device run of the new screens.

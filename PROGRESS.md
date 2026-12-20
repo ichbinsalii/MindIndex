@@ -81,8 +81,15 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   guards; tests A8–A11 and A17–A20, with mutation checks. The P0-4 harnesses dump only the
   schema-8 tables; both pinned outputs are unchanged.
 
-**Next up:** stage C of the disclosure (spec R1.2–R1.3, impact computation). Then C, D, E, F; then S4 (device matrix
-first), then the security hardening plan. Production release stays blocked (D-059, D-060).
+- Disclosure stages C (6b6483c), D (9a5966e) and E (771b6b2, `unsupported_records`) done;
+  stage F docs at this commit. A1–A26 tested, mutation checks recorded in the W1 report;
+  departures in spec R1.7. `npm run check`: 83 suites passed (3 skipped); 1,683 tests
+  (1,678 passed, 5 skipped). CI not run. **Waiting for independent review of the disclosure
+  before S4.**
+
+**Next up:** independent review of the disclosure (stages B–E). After acceptance: S4 (write the
+device matrix first; no results without a device), then the security and dependency hardening
+plan. Production release stays blocked (D-059, D-060).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

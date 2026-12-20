@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- After an app update or a backup restore, MindIndex now tells you, once, when its consistency
+  check left measurements out of your personal reference. A note on Today offers "See what
+  changed" and "Dismiss". The new Data checks screen (also under Profile and on Trends, "Kept,
+  not scored") lists how many measurements were counted and not counted, and why; for which
+  tasks the personal reference was recalculated; and how many days of scores and comparisons are
+  shown differently, are no longer available or have become available. It says that these
+  figures compare scores with and without the check under the same rules, that this is not a
+  measurement, and that a different score reflects how the software counts records, not a
+  change in performance. When the exact effect cannot be worked out, it says so and why.
+  After an update the note says your measurements were kept; after a restore it says the data
+  previously on the device was replaced by the backup. Demo mode shows no notes.
+- Trends and the PDF report mark the date of the current backup restore. The PDF report now also
+  names the date the consistency check was introduced (it did not print it before).
+- A backup with values this version cannot read (for example an unknown task or trial outcome)
+  is refused with its own message: "This version of MindIndex cannot read some records in this
+  file". Nothing on the device changes. The message does not claim the file came from a newer
+  version. Files with wrongly shaped records keep the existing "not valid" message.
+
 - Backups are now checked when you restore them. Each session's stored result is recalculated
   from its recorded trials; a file with any session that does not match, or with an incomplete
   session, is refused as a whole, and nothing on the device changes. Sessions recorded under a

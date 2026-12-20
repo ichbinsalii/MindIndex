@@ -247,6 +247,31 @@ sensitive by a controlled mutation, which is then reverted.
 
 ---
 
+## R1.7 Implementation notes (stages B–E; recorded at stage F)
+
+Departures from, or additions to, revision 1, for the reviewer:
+
+1. **`otherwiseEligible`** is stored in the summary only, not in `event_counts_json`. It is known
+   only for basis `full`; for `no_excluded_at_event` it is `null` and it is not shown.
+2. **P0-4 harnesses.** Schema 9 adds a table, which changed the r0 table listing and made r1 C8
+   fail. Both harnesses now dump only the tables created by the first eight migrations
+   (`P0_4_TABLES`). This is a change to harness code; the pinned outputs
+   (`p0-4-evaluation.json`, `p0-4-evaluation-r1.json`) are byte-for-byte unchanged and pass.
+3. **Exports** now carry `schemaVersion: 9`. `parseExport` does not read `schemaVersion`, as before.
+4. **References** are named by task (`tasks.<id>.name`), since the reference is per task.
+5. **`unsupported_records`** applies to every closed set in the file (experiment status,
+   adherence, run-check answers, baseline-event kind as well as the session fields listed in
+   R1.5). This follows the R1.5 definition ("a value of the expected type outside a closed set").
+   Trial outcome, flags and timing quality are now checked in the parser, before the consistency
+   check. The A26 "database unchanged" test is structurally guaranteed (parsing writes nothing);
+   it is kept as a regression guard.
+6. **Restore screen.** The new notice is summarised right after a successful restore. A failure
+   there is swallowed: the restore has succeeded, and the summary is retried when notices are read.
+7. **Report.** The S3 summary said the consistency-check marker was in the PDF report; it was not
+   (the dates reached analytics, but the report never printed them). The report now prints a
+   context line with both the consistency-check and restore dates.
+8. **Not done here:** a browser or device run of the banner and the screen (S4).
+
 # Revision 0 (superseded; preserved unchanged)
 
 # Migration impact disclosure: implementation specification
