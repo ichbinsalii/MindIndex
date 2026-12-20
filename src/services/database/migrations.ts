@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { recordMigrationNotice } from './integrity';
 import { labelPreexistingSessions } from './provenance';
 
 /**
@@ -179,6 +180,27 @@ export const MIGRATIONS: readonly string[] = [
     counts_json TEXT NOT NULL
   );
   `,
+  // v9 — integrity notices for the migration impact disclosure (D-060,
+  // docs/PHASE5_MIGRATION_DISCLOSURE.md revision 1). Additive: one new table, no existing table or
+  // value changes. Counts, a dataset fingerprint and acknowledgement state only; never exported.
+  // POST_STEPS[9] records the schema-8 migration's notice with its attribution.
+  `
+  CREATE TABLE integrity_notices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_key TEXT UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('migration','restore')),
+    occurred_at_utc TEXT NOT NULL,
+    scoring_version TEXT NOT NULL,
+    attribution TEXT NOT NULL CHECK (attribution IN ('established','unknown')),
+    event_fingerprint TEXT,
+    event_counts_json TEXT,
+    summary_json TEXT,
+    computed_at_utc TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    acknowledged_at_utc TEXT,
+    CHECK ((attribution = 'established') = (event_fingerprint IS NOT NULL AND event_counts_json IS NOT NULL))
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -187,8 +209,9 @@ export const SCHEMA_VERSION = MIGRATIONS.length;
  * Data steps that run right after a schema step, inside the same transaction, keyed by the
  * schema version they complete. A failure rolls back the schema change too.
  */
-const POST_STEPS: Readonly<Record<number, (db: SQLiteDatabase, nowUtc: string) => Promise<void>>> = {
+const POST_STEPS: Readonly<Record<number, (db: SQLiteDatabase, nowUtc: string, fromVersion: number) => Promise<void>>> = {
   8: labelPreexistingSessions,
+  9: (db, _nowUtc, fromVersion) => recordMigrationNotice(db, fromVersion),
 };
 
 export async function migrate(db: SQLiteDatabase, nowUtc: string = new Date().toISOString()): Promise<void> {
@@ -202,7 +225,7 @@ export async function migrate(db: SQLiteDatabase, nowUtc: string = new Date().to
   await db.withTransactionAsync(async () => {
     for (let v = current; v < SCHEMA_VERSION; v++) {
       await db.execAsync(MIGRATIONS[v]!);
-      await POST_STEPS[v + 1]?.(db, nowUtc);
+      await POST_STEPS[v + 1]?.(db, nowUtc, current);
     }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });

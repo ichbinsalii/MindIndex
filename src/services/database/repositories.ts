@@ -23,6 +23,7 @@ import { toLocalDate } from '@/utils/time';
 
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
+import type { EventCounts } from './integrity';
 import { PROVENANCE_MIGRATION_KIND } from './provenance';
 import { serializeWrite } from './writeQueue';
 
@@ -738,6 +739,65 @@ export const migrationEventsRepo = {
       occurredAtUtc: r.occurred_at_utc,
       counts: parse<Record<string, number>>(r.counts_json, {}),
     }));
+  },
+};
+
+export interface IntegrityNotice {
+  id: number;
+  kind: 'migration' | 'restore';
+  occurredAtUtc: string;
+  scoringVersion: string;
+  attribution: 'established' | 'unknown';
+  eventCounts: EventCounts | null;
+  /** The computed impact summary (spec R1.3); null while it is still to be computed. */
+  summary: unknown;
+  computedAtUtc: string | null;
+  attempts: number;
+  acknowledgedAtUtc: string | null;
+}
+
+interface NoticeRow {
+  id: number;
+  kind: 'migration' | 'restore';
+  occurred_at_utc: string;
+  scoring_version: string;
+  attribution: 'established' | 'unknown';
+  event_counts_json: string | null;
+  summary_json: string | null;
+  computed_at_utc: string | null;
+  attempts: number;
+  acknowledged_at_utc: string | null;
+}
+
+/** Device-local integrity notices (schema 9, D-060). Never exported, wiped by delete-all. */
+export const integrityNoticesRepo = {
+  /** Newest event first. */
+  async list(): Promise<IntegrityNotice[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<NoticeRow>('SELECT * FROM integrity_notices ORDER BY id DESC');
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      occurredAtUtc: r.occurred_at_utc,
+      scoringVersion: r.scoring_version,
+      attribution: r.attribution,
+      eventCounts: r.event_counts_json === null ? null : parse<EventCounts | null>(r.event_counts_json, null),
+      summary: r.summary_json === null ? null : parse<unknown>(r.summary_json, null),
+      computedAtUtc: r.computed_at_utc,
+      attempts: r.attempts,
+      acknowledgedAtUtc: r.acknowledged_at_utc,
+    }));
+  },
+
+  /** Dismisses the banner for one event. An UPDATE only: a removed notice is never recreated. */
+  async acknowledge(id: number, nowUtc: string): Promise<void> {
+    await serializeWrite(async () =>
+      (await getDb()).runAsync(
+        'UPDATE integrity_notices SET acknowledged_at_utc = ? WHERE id = ? AND acknowledged_at_utc IS NULL',
+        nowUtc,
+        id,
+      ),
+    );
   },
 };
 

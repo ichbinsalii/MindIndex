@@ -125,7 +125,7 @@ describe('lifestyle schema and field ownership', () => {
   it('upgrades actual v6 rows without backfill or data loss and enforces integer 0–10 ratings', async () => {
     sql.close();
     const db = await openTestDatabase(6);
-    expect(SCHEMA_VERSION).toBe(8);
+    expect(SCHEMA_VERSION).toBe(9);
     expect(sql.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 6 });
     sql.exec(`
       INSERT INTO lifestyle_logs
@@ -232,7 +232,7 @@ describe('backup rating scales', () => {
     });
     const first = await exportAll();
     expect(first).toMatchObject({
-      formatVersion: 2, schemaVersion: 8,
+      formatVersion: 2, schemaVersion: 9,
       ratingScales: { current: '0-10', legacy: '1-5' },
     });
     const [legacyOnly, mixed] = first.lifestyleLogs as LifestyleLog[];

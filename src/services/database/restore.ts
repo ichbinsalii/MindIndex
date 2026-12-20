@@ -1,6 +1,7 @@
 import type { RestoreData } from '@/features/backup/parseExport';
 
 import { getDb } from './db';
+import { recordRestoreNotice } from './integrity';
 import {
   consistencyLabel,
   writeBaselineEvent,
@@ -54,7 +55,7 @@ async function demoIds(table: 'assessment_sessions' | 'personal_experiments' | '
  * The demo-id check and the replacement run as one queued write (writeQueue.ts), so a demo
  * reseed or any other write cannot slip in between them or into the transaction.
  */
-export async function restoreFromExport(data: RestoreData): Promise<void> {
+export async function restoreFromExport(data: RestoreData, nowUtc: string = new Date().toISOString()): Promise<void> {
   await serializeWrite(async () => {
     const [demoSessions, demoExperiments, demoChecks] = await Promise.all([
       demoIds('assessment_sessions', 'id'),
@@ -106,6 +107,9 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
       for (const c of data.runChecks) await writeRunCheck(db, c);
       await writeQuestion(db, data.researchQuestion);
       if (data.profile) await writeProfile(db, data.profile);
+      // Integrity notice for the disclosure (D-060, spec R1.1): replaces the notices of the data
+      // just replaced, with this dataset's fingerprint and counts, in the same transaction.
+      await recordRestoreNotice(db, nowUtc);
     });
   });
 }

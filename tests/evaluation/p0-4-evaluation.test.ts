@@ -45,10 +45,19 @@ import type { LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
 import { FIXTURE_DAYS, FIXTURE_TODAY, personalLogs, personalSessions } from '../helpers/personalFixture';
-import { dumpAllTables, wrapSqlite } from '../helpers/testDb';
+import { dumpAllTables as dumpEveryTable, wrapSqlite } from '../helpers/testDb';
 import { D5_DECLARED, D6_DECLARED } from './p0-4-declared';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
+
+/**
+ * D-060: this evaluation is defined over the tables of schema 8, the schema it evaluated. Schema 9
+ * adds `integrity_notices`, which is outside P0-4 and is tested in
+ * tests/unit/storage/integrity-notices.test.ts. Restricting the dumps to the schema-8 tables keeps
+ * the measured results and the pinned output byte-identical.
+ */
+const P0_4_TABLES = new Set(MIGRATIONS.slice(0, 8).flatMap((m) => [...m.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((x) => x[1]!)));
+const dumpAllTables = (db: DatabaseSync) => Object.fromEntries(Object.entries(dumpEveryTable(db)).filter(([t]) => P0_4_TABLES.has(t)));
 
 const NOW = '2026-12-20T10:00:00.000Z';
 const RESULTS = path.join(__dirname, '..', '..', 'docs', 'validation', 'p0-4-evaluation.json');
