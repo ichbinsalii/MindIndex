@@ -16,7 +16,8 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
   capture check (§2.2, official docs) and the descriptive alternative (§3.3), in audit §2–3.
 - 3 repository and architecture: done. Findings ARC-1 to ARC-10 and the PR stack review (§4.3),
   in audit §4.
-- 4 future research.
+- 4 future research: done. Sensitivity bounds (5.A) and randomized within-person design and
+  exact feasibility (5.B), in audit §5; calculations in `docs/validation/phase4-calcs/feasibility.*`.
 - 5 remediation plan and executive summary.
 
 **Resume instruction**
@@ -26,11 +27,9 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 4. Commit and push a docs checkpoint after each stage.
 
 **Next up**
-- Stage 4: future research feasibility (audit §5). A: finite-history sensitivity analysis (bounded
-  plausible-entry corrections, directional robustness, exact conditions; separate from significance
-  and causality). B: randomized within-person experiments (fixed-horizon randomization test, ITT,
-  carryover, adherence, missing outcomes, burden, ethics, realistic power by exact arithmetic only;
-  no promise for 30–90 days).
+- Stage 5: prioritized remediation plan (P0–P3, each with evidence, consequence, remediation,
+  dependencies, effort, validation, version-change flag) in audit §6; plain-language executive
+  summary; release the AGENT_BOARD row; independent-review request; pause for owner approval.
 
 ## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
 

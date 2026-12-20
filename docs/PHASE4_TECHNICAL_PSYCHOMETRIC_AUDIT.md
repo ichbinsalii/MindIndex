@@ -30,7 +30,7 @@ documentation changes.
 | 1 | Psychometric audit of the four domains | done (checkpoint) |
 | 2 | Data quality and capture; production analytics | done (checkpoint) |
 | 3 | Repository and architecture | done (checkpoint) |
-| 4 | Future research feasibility | pending |
+| 4 | Future research feasibility | done (checkpoint) |
 | 5 | Prioritized remediation plan; executive summary | pending |
 
 ---
@@ -949,7 +949,203 @@ have read it yet.**
 
 ## 5. Future research feasibility
 
-*Stage 4.*
+**Scope.** Two options are assessed for feasibility only; neither is implemented:
+- **A.** A finite-history sensitivity analysis (GPT Astra's proposal).
+- **B.** Randomized within-person experiments.
+
+**Method.** The arithmetic is exact, in `docs/validation/phase4-calcs/feasibility.py`, with its
+output in `feasibility.out`:
+- closed-form variances;
+- exact counting of randomization sets;
+- a normal approximation for power, stated as such.
+
+**What it does not do.**
+- **No simulation.** None was run.
+- **Assumed parameters.** Every "true" parameter is an illustrative assumption. The day-to-day noise
+  SD (σ), the lag-1 autocorrelation (φ) and the practice slope (β) have **not** been measured for
+  MindIndex.
+
+### 5.A Finite-history sensitivity analysis
+
+**What it is [C].** A deterministic, worst-case statement about the **observed** history only. For
+example: "the sign of this difference would stay the same under any correction of up to k
+entries", or "under any correction of each entry by at most ε".
+
+**What it is not.**
+- It makes no claim about future days.
+- It is not a significance test.
+- It is not causal.
+
+**Exact conditions [D].**
+1. **Bounded outcome correction.**
+   - **The condition.** Let D be the difference between group means (or medians), for example
+      days with ≥ 7 h sleep against < 6 h. If every outcome may be off by at most ε, each group's
+     mean or median moves by at most ε. The sign of D is robust **iff |D| > 2ε**.
+   - **The proof.** Necessity: shift one group up by ε and the other down by ε. Sufficiency: a mean
+     and a median are each monotone and 1-Lipschitz under uniform bounded perturbation.
+2. **Bounded exposure misclassification.**
+   - **Which entries can switch.** An entry within one input step of the split threshold (for
+     example, ±30 min of sleep, DQ-1) may belong to either group.
+   - **The extremes.** For b such borderline entries, the extremes of D are found by enumerating
+     how many move each way, (m₁, m₂) ∈ [0, b]². For each pair, the extreme choice is the entries
+     with the largest or smallest outcomes.
+   - **The cost.** This is O(b² log b) and exact. No search over 2^b subsets is needed, because
+     with the group sizes fixed, the mean is monotone in which entries are moved.
+3. **Arbitrary change of k entries in a rank statistic.**
+   - **The bound.** Let S be the Kendall statistic (concordant minus discordant pairs). Changing k
+     of n entries can alter at most k(n−k) + k(k−1)/2 pairs, each by at most 2. So the sign of S is
+     robust if **|S| > 2[k(n−k) + k(k−1)/2]**.
+   - **Thresholds on τ = S / C(n, 2):**
+
+     | n | k = 1 | k = 2 | k = 3 | k = 5 |
+     |---|---|---|---|---|
+     | 14 | 0.29 | 0.55 | 0.79 | not reachable |
+     | 30 | 0.13 | 0.26 | 0.39 | 0.62 |
+     | 90 | 0.04 | 0.09 | 0.13 | 0.22 |
+
+   - **What it is.** A sufficient, worst-case condition. It is conservative, and it is not
+     inferential.
+4. **Missing days (Manski-type bounds).**
+   - **The method.** If the m days without a pair could take any outcome within the z clamp ±4, the
+     bounds on D follow from setting the missing outcomes to the extremes in each group.
+   - **What they look like.** With realistic missingness these bounds are **wide and usually
+     include zero**. Saying so honestly is the point of the analysis.
+
+**Feasibility.**
+- **Computation:** trivial. It is pure TypeScript and deterministic.
+- **Testing:** exact. Brute-force enumeration on small n is a unit test, not a simulation.
+- **Burden:** none, because it uses existing data.
+
+**Preconditions.** These come before any display:
+- the lag-correct pairing (DQ-4);
+- removing the inferential flags (§3.3);
+- choosing ε.
+  - **For lifestyle inputs,** the input step gives a defensible ε for quantisation (DQ-1).
+  - **For cognitive z,** no measured σ_w exists (§1). So ε must be shown as a **user-visible
+    sensitivity curve** ("the direction holds for corrections up to ε = …"), not as a fixed
+    assumed error.
+
+**Risks.**
+- **"Robust" is read as "real".** The copy must say what the bound covers (corrections of entries)
+  and what it does not (chance, other causes, future days).
+- **It does not remove other problems.** The temporal-order issue (DQ-4) and the
+  measurement-quality issues (PSY-1 to PSY-3) stay; a sensitivity bound on a mis-paired or
+  coarse outcome is still about that outcome.
+
+**Assessment.** Feasible as a **descriptive add-on** to §3.3. It neither replaces nor depends on
+inference. Suggested priority P2, after the P0/P1 items.
+
+### 5.B Randomized within-person experiments
+
+**The current module (facts).**
+- **What it compares.** It compares a reference period with a "during" period of 7, 14, 21 or 28
+  days (`core/experiments/index.ts:13`), requiring at least 5 days per period
+  (`analytics.ts:260`).
+- **How the timing is chosen.** The user chooses the timing. No randomization exists.
+- **What it reports.** It reports descriptively, with no p-value (§3.1).
+- **What can explain a difference.** The order of the periods is confounded with practice, season
+  and expectation (AN-8).
+
+**Upgrade design [C].**
+1. **Unit of assignment.** Use a block of L days (L ≥ the plausible carryover). The schedule is
+   generated from a seed fixed and stored **before** the first block, and shown to the user one
+   block at a time.
+   - **Paired blocks:** random order within each adjacent pair. This is trend-robust.
+   - **Complete randomization of blocks:** half of the blocks go to each condition.
+2. **Pre-specified washout.** The first w days of each block are excluded from the outcome.
+3. **One primary outcome per experiment.** It is one domain's daily z, chosen at setup. The other
+   domains are descriptive only, which avoids the multiplicity in AN-3.
+4. **Analysis by assignment (ITT).**
+   - **The statistic** is the difference of means between assigned conditions over the non-washout
+     days.
+   - **The test** is an exact randomization test over the **actual** assignment set.
+   - **Adherence** is recorded with one tap, as now, and reported. It never redefines groups.
+5. **Fixed horizon.**
+   - **One look:** one analysis at the pre-set end.
+   - **Interim views:** these show adherence and completeness only, never the comparison. This
+     avoids the repeated-look problem (AN-2).
+6. **Missing outcomes.** Use the observed days only. Report the missing count by arm, and add
+   Manski-type bounds (5.A item 4) as a sensitivity display. Do not impute.
+7. **Expectancy.** Blinding is impossible. The outcome is task performance rather than self-report,
+   which helps but does not remove motivation effects. State this in the method text.
+
+**What a test can achieve [D]** (`feasibility.out`).
+- **The discreteness floor.** It holds whatever the effect: a design with few randomization units
+  cannot reach p < .05 at all.
+
+  | Days | Design | Smallest two-sided p | MDE in SD units (φ = 0 to 0.6, β = 0 to 0.01) |
+  |---|---|---|---|
+  | 28 | weekly blocks, paired or complete | 0.50 / 0.33 | **not reachable** |
+  | 28 | daily randomization | < 0.0001 | 1.00–1.06 |
+  | 42 | weekly blocks, paired or complete | 0.25 / 0.10 | **not reachable** |
+  | 56 | 4-day blocks, paired, washout 1 | 0.016 | 0.86–1.09 |
+  | 56 | weekly blocks, complete, washout 1 | 0.029 | 0.81–1.38 |
+  | 84 | weekly blocks, paired, washout 1 | 0.031 | 0.66–1.04 |
+  | 84 | daily randomization | < 0.0001 | 0.60–0.63 |
+
+- **MDE** is the normal-approximation minimum detectable effect at α = .05 two-sided and 80 %
+  power, in SD units of the daily outcome noise.
+- **Daily randomization** has the smallest MDE, but it assumes **no carryover**. That is not
+  plausible for sleep regularity or for habits around short-form video. Switching conditions every
+  day also adds burden.
+- **Weekly blocks with washout** are the realistic design for habits. They need about **84 days**
+  to reach a detectable effect of about **0.7–1.0 SD**. The figures assume measurement noise as it
+  is now, so measurement improvements (§1) would lower them.
+
+**What this means [C].**
+- **Effects of this size are large.** An effect of 0.7–1.0 within-person SD in a daily cognitive
+  score is large.
+- **The data cannot say whether such effects occur.** MindIndex has no data showing whether habit
+  changes produce effects of this size in its tasks, and no external figure is imported here as a
+  MindIndex property.
+- **So, in plain terms:** within 30–90 days, a randomized personal experiment can at best detect
+  **large** effects, and only with weekly blocks lasting close to 90 days. A null result in that
+  window is uninformative. **No valid finding should be promised within 30–90 days.** This follows
+  the owner's constraint.
+
+**Carryover.** The block length should exceed the plausible carryover, with the first day(s)
+excluded:
+- **Sleep regularity:** probably several days, so blocks of ≥ 7 days with w = 2.
+- **Short-form video limits:** possibly shorter, so 4-day blocks with w = 1.
+
+These are design assumptions. A design cannot test carryover with this few blocks.
+
+**Burden.**
+- **No extra sessions.** The outcome is the existing daily battery (about 4.5 min of task time,
+  `psychometrics.out`).
+- **Added per day:** one adherence tap.
+- **Added per block:** one notice at the start, giving the condition for the block.
+- **The main cost is duration.** Eight to twelve weeks of keeping a schedule is demanding.
+  Adherence and drop-out should be measured in a pilot before any claim is made about usefulness.
+
+**Ethics.**
+- **Templates stay low risk.** Keep the current ones (`features/experiments/templates.ts:3–14`
+  explicitly exclude sleep restriction, medication and testing more often).
+- **No condition may require harm.** Never assign sleep restriction, substance use or skipped
+  medication.
+- **The user stays in control.** The user can stop at any time, with no penalty or streak framing.
+- **Data stay local.**
+- **No claims beyond the person.** Nothing is claimed about health or diagnosis.
+- **Research use needs its own approval.** Aggregating personal experiments for research would need
+  ethics review and consent under `docs/RESEARCH_PROTOCOL.md`. It is not covered by personal use.
+
+**Dependencies.**
+- PSY-1: a single scale per domain.
+- PSY-3: a validity rule for symbol match.
+- PSY-4: device timing.
+- DQ-4: the time order.
+- The removal of inferential flags elsewhere (§3.3), so the app presents one consistent kind of
+  evidence.
+
+**Assessment.**
+- **Feasible as a research-grade option, with a long horizon.** A pilot should first measure
+  adherence, drop-out and the within-person σ and φ of the primary outcomes.
+- **Use the measured values.** The pilot's σ and φ replace the illustrative values above, and then
+  set the block length and duration.
+- **Priority P2.** The current descriptive module can stay as it is meanwhile, with AN-8's
+  clarifications.
+
+---
 
 ## 6. Prioritized remediation plan
 
@@ -995,4 +1191,9 @@ have read it yet.**
 - `docs/SECURITY_AUDIT.md`, `docs/PRIVACY.md:77`, `docs/KNOWN_ISSUES.md`;
 - tools: `knip`, `npm audit --package-lock-only` (with and without `--omit=dev`), grep counts;
   `git diff --stat origin/main...<branch> -- src app.json package.json` for #14–#16.
+
+**Stage 4** (on `origin/main` @ `49d6ddf`):
+- `src/core/experiments/index.ts`, `src/features/experiments/templates.ts`,
+  `src/core/scoring-engine/analytics.ts:255–320`;
+- calculations: `docs/validation/phase4-calcs/feasibility.py` and `.out` (exact, closed form).
 
