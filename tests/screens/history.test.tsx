@@ -374,6 +374,25 @@ describe('unverified history (P0-4)', () => {
     expect(screen.getAllByText(t('history.excluded.version'))).toHaveLength(restored.length);
   });
 
+  it('keeps the provenance of a consistency-checked restored or earlier session, never "verified"', async () => {
+    mockSessions = [
+      { ...restored[0]!, consistency: 'consistent', consistencyReason: null },
+      { ...restored[1]!, provenance: 'unknown', consistency: 'consistent', consistencyReason: null },
+      { ...restored[2]!, provenance: 'local', consistency: 'consistent', consistencyReason: null },
+    ];
+    jest.mocked(runChecksRepo.get).mockResolvedValue(null);
+    await open();
+    expect(screen.getByText(t('history.checkedRestored'))).toBeTruthy();
+    expect(screen.getByText(t('history.checkedEarlier'))).toBeTruthy();
+    expect(screen.queryByText(/\bverified\b/i)).toBeNull();
+  });
+
+  it('labels an excluded local session as recorded on this device', async () => {
+    mockSessions = [{ ...restored[0]!, provenance: 'local', consistency: 'inconsistent', consistencyReason: 'mismatch' }];
+    await openTrends();
+    expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
+  });
+
   it('never marks demo sessions', async () => {
     mockIsDemo = true;
     mockSessions = last;

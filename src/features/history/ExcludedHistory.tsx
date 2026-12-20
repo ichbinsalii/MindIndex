@@ -6,6 +6,12 @@ import { formatTaskValue } from '@/features/analytics/format';
 import { formatDate, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
 
+const PROVENANCE_LABEL = {
+  local: 'trends.excludedLocal',
+  restored: 'trends.excludedRestored',
+  unknown: 'trends.excludedEarlier',
+} as const;
+
 /** The raw primary metric as recorded: never a baseline-relative score (P0-4 §1.1). */
 function rawValue(s: StoredSession): string {
   const v = s.metrics[TASK_SCORING[s.assessmentId].primaryMetric];
@@ -30,7 +36,7 @@ export function ExcludedHistory({ sessions }: { sessions: readonly StoredSession
             <Text variant="metric">{rawValue(s)}</Text>
           </View>
           <Text variant="caption" tone="secondary">
-            {`${t(s.provenance === 'restored' ? 'trends.excludedRestored' : 'trends.excludedEarlier')} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}
+            {`${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}
           </Text>
         </View>
       ))}

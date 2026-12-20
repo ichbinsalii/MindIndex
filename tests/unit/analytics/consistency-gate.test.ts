@@ -108,12 +108,24 @@ describe('buildAnalytics consistency gate', () => {
     expect(buildAnalytics([practice], today).unverified).toEqual([]);
   });
 
-  it('near the calibration minimum, one excluded day keeps the baseline calibrating', () => {
+  it('just below, at and just above the calibration minimum', () => {
     const required = buildAnalytics(allConsistent, today).calibrationRequired;
     const exact = allConsistent.filter((s) => days.indexOf(s.localDate) < required);
     const enough = buildAnalytics(exact, today);
     expect(enough.calibrationDone).toBe(required);
     expect(enough.overallBaselineStatus).not.toBe('calibrating');
+
+    const above = buildAnalytics(allConsistent.filter((s) => days.indexOf(s.localDate) <= required), today);
+    expect(above.overallBaselineStatus).not.toBe('calibrating');
+    const belowFromAbove = buildAnalytics(
+      allConsistent
+        .filter((s) => days.indexOf(s.localDate) <= required)
+        .map((s) => (s.localDate === days[required]! ? personal(s, 'not_verifiable', 'restored') : s)),
+      today,
+    );
+    // One excluded day above the minimum leaves exactly the minimum: still calibrated.
+    expect(belowFromAbove.overallBaselineStatus).not.toBe('calibrating');
+    expect(belowFromAbove.calibrationDone).toBe(required);
 
     const lastDay = days[required - 1]!;
     const short = buildAnalytics(exact.map((s) => (s.localDate === lastDay ? personal(s, 'inconsistent', 'unknown') : s)), today);

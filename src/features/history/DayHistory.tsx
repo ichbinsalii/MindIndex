@@ -212,6 +212,9 @@ function DayDetail({ date, index, analytics, demo }: {
                 {!s.isDemo && s.consistency !== 'consistent' && (
                   <Text variant="caption" tone="secondary">{t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}</Text>
                 )}
+                {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
+                  <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>
+                )}
               </View>
             );
           })}
