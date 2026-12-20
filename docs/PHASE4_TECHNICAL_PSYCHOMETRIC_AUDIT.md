@@ -29,7 +29,7 @@ documentation changes.
 | 0 | Setup, D-055 | done |
 | 1 | Psychometric audit of the four domains | done (checkpoint) |
 | 2 | Data quality and capture; production analytics | done (checkpoint) |
-| 3 | Repository and architecture | pending |
+| 3 | Repository and architecture | done (checkpoint) |
 | 4 | Future research feasibility | pending |
 | 5 | Prioritized remediation plan; executive summary | pending |
 
@@ -712,7 +712,240 @@ SCORING_VERSION are unaffected.
 
 ## 4. Repository and architecture
 
-*Stage 3.*
+**Scope.** `main` at `49d6ddf`. The stacked PRs are covered separately in §4.3.
+
+**Method.** Code reading, and these read-only tools:
+- `knip` (`npm run lint:unused`);
+- `npm audit --package-lock-only`, with and without dev dependencies;
+- grep counts;
+- the existing security audit (`docs/SECURITY_AUDIT.md`) and its `it.failing` gap tests.
+
+**Two areas are excluded:**
+- **Benchmarks.** None were run (performance is assessed by complexity).
+- **Device testing.** None was done.
+
+### 4.1 What is sound (facts)
+
+**Architecture boundaries hold.**
+- **`src/core` is pure.** It has no React, clock or `Math.random()`. A grep for `Date.now(`,
+  `Math.random(`, `new Date()` and React imports in non-test `src/core` files finds only comments
+  stating the rule.
+- **Routes and other code are separate.** Routes live in `src/app`, and features, services and the
+  design system live elsewhere.
+
+**Type safety.**
+- **Settings.** `strict` is on, and so is `noUncheckedIndexedAccess`.
+- **Escape hatches in non-test `src`.** There are 3 uses of `any`, 2 non-null property accesses,
+  0 `@ts-ignore`/`@ts-expect-error`, and 4 `eslint-disable`. There are about 62 casts to a named
+  type (`as Foo`), mostly at parse and database boundaries. That is a low count for a codebase of
+  this size.
+
+**Storage.**
+- **The engine is verified before the key is used.** SQLCipher is checked before any key is sent
+  (`services/database/db.ts:15–17`).
+- **A new key is persisted only after the schema read succeeds** (`db.ts:24–28`).
+- **Errors are redacted** so that key material cannot leak (`db.ts:45–48`).
+- **The key is device-bound.** It is stored `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (`db.ts:12`).
+- **Production web refuses to open storage** (`db.ts:38`).
+- **One write queue.** Every write goes through one FIFO queue (`writeQueue.ts:100–109`, D-045),
+  which prevents interleaved `BEGIN`.
+- **Migrations are atomic and versioned** (`migrations.ts:166–180`). They are tested from older
+  versions against real SQLite (`node:sqlite`) in `tests/unit/backup/restore.test.ts:60–137`.
+
+**Restore and delete.**
+- **Restore** is one queued transaction that replaces personal rows, checks demo-id conflicts first
+  and leaves consent and demo rows alone (`restore.ts:49–89`).
+- **Delete-all** empties all ten tables in one transaction, then runs `VACUUM` (`db.ts:63–82`).
+  Preferences are reset, which cancels reminders through `applyReminders`
+  (`app/(tabs)/profile.tsx:171–177`, `app/_layout.tsx:95–100`).
+
+**Shared files are cleaned up.** The export and the PDF are deleted from the cache after sharing
+(`exportFile.ts:32–40`, `shareReport.ts:46–56`).
+
+**Backgrounding interrupts a running task** (`features/assessments/useTaskRunner.ts:86–91`). An
+interrupted run is saved as interrupted and never scored (`app/assessment/[mode].tsx:148–156`).
+
+**Test suite.**
+- **Size.** 84 suites, 1,457 tests. The 5 skipped suites are environment-gated simulation or
+  report runners (`FIXED_B_GENERATE`, `TEMPORAL_SIM`, the validation runners and the demo seeds),
+  not disabled tests.
+- **No `.only`** is in the tree.
+- **Real SQL.** The database tests use real SQL through `node:sqlite` rather than mocks
+  (`tests/unit/storage/isolation.test.ts:2`).
+
+### 4.2 Findings
+
+**ARC-1 [F] Security and privacy gaps confirmed by the repository's own tests remain open on
+`main`.**
+- **Evidence.** These `it.failing` tests pass because each gap still exists:
+  - **F-08:** delete-all keeps the database key, but `docs/PRIVACY.md:77` says it "Also removes the
+    local key" (`tests/security/storage-key.test.ts:129`).
+  - **F-06:** import does not shape-check several fields, and imported `metrics` drive scores
+    without being recomputed from trials (`tests/security/import-validation.test.ts:181–197`;
+    `parseExport.ts:152–185`).
+  - **F-05:** a free-text "research question" of any size is accepted from an import (`:169–173`).
+  - **F-03:** unused Android template permissions are not blocked
+    (`tests/security/static-invariants.test.ts:165`; `app.json` has no `blockedPermissions`).
+  - **F-04:** a Face ID usage string is declared but never used (`static-invariants.test.ts:177`).
+  - **F-09:** there is no app-switcher privacy cover.
+  - **F-13:** a lost key leaves only Retry.
+  - All of these are in `docs/SECURITY_AUDIT.md`.
+- **Consequence.**
+  - **F-08** is a published privacy statement that does not match behaviour.
+  - **F-06** also matters for the psychometrics: a crafted or corrupted backup can plant scores
+    that no trial supports, and they would enter the baseline.
+  - **The rest** are minor or availability issues.
+- **Remediation.**
+  - **F-08:** correct PRIVACY.md, or rotate the key on delete. Rotation is destructive, so it needs
+    the owner's decision.
+  - **F-06:** validate the fields, and recompute metrics from trials on restore, rejecting any
+    mismatch. Recomputation follows the scoring engine, so this needs no version change.
+  - **F-03 and F-04:** configuration only.
+  - **F-13:** the owner decision already pending.
+
+**ARC-2 [R] Backups across devices: the database file can be restored without its key.**
+- **Evidence.**
+  - **The key never leaves the device.** It is `THIS_DEVICE_ONLY` (`db.ts:12`), so it is excluded
+    from device backups by design, and the database is never replaced when unreadable
+    (`db.ts:24–27`).
+  - **Android behaviour is unchecked.** `app.json` does not set `android.allowBackup`, so Expo's
+    default applies. Whether the database file is included in Android Auto Backup was **not
+    verified** in this audit. It needs an introspected manifest.
+- **Consequence.** On iOS (documented as F-13), and possibly on Android, a new device can restore an
+  unreadable file and stop at Retry.
+- **Remediation.**
+  - Decide the device-transfer policy explicitly: exclude the database from OS backups and rely on
+    the export, or offer "start with empty storage" after confirmation.
+  - Verify the Android setting with `npx expo config --type introspect`.
+
+**ARC-3 [R] Reminder scheduling fails silently.**
+- **Evidence.** `applyReminders(...).catch(() => undefined)` and the weekly refresh
+  (`app/_layout.tsx:95–100, 104–111`) swallow every error. The other silent catches are cosmetic:
+  haptics, the system UI colour and the splash screen (`ThemeProvider.tsx:28`, `Button.tsx:101`,
+  `_layout.tsx:31`).
+- **Consequence.** A user can see reminders as "on" while none is scheduled. For example, the
+  permission was revoked in OS settings, or scheduling threw. This hurts adherence, and adherence
+  is the main data-quality lever (DQ-3).
+- **Remediation.** On failure, show a technical-issue state on the reminder setting, using the
+  warning colour, which the product rules allow for technical issues. Re-check the permission when
+  the app becomes active.
+
+**ARC-4 [R] Sharing deletes the file when the share call returns, and the receiving app may not
+have read it yet.**
+- **Evidence.** `Sharing.shareAsync` is awaited, then the file is deleted in `finally`
+  (`exportFile.ts:37–39`, `shareReport.ts:52–55`).
+- **Why this is a risk.** If, on a platform, the promise resolves before the receiving app reads
+  the file (for example, an email client that attaches lazily), the attachment fails. This audit
+  did not verify `shareAsync`'s resolution timing on either platform.
+- **Remediation.** Verify on both platforms during the device pass (PSY-4 session). If needed,
+  delete on the next app start instead of immediately, keeping the "no lingering copy" intent with a
+  bounded delay.
+
+**ARC-5 [R] Analytics are recomputed per screen, and the work grows quadratically with history.**
+- **Evidence.**
+  - **Quadratic work.** For every day, `buildAnalytics` filters all earlier points and rebuilds a
+    baseline (`features/analytics/buildAnalytics.ts:113–117`). That is O(n²) baseline builds per
+    task, for n days of history.
+  - **Separate recomputation.** `useAnalytics` memoises per component (`features/data/hooks.ts:103–112`),
+    so every mounted screen that calls it recomputes separately. The association query builds a
+    second snapshot (`hooks.ts:175`).
+- **Consequence.** It is negligible now. After 1–2 years of daily use, it could cause noticeable
+  delays on low-end Android when a tab is opened. This was **not measured**.
+- **Remediation.**
+  - Hoist the analytics into one shared query or cache, keyed by the data version.
+  - Make the per-day baseline incremental. Because the reference is fixed after calibration, most
+    per-day rebuilds repeat the same work.
+  - Both must keep the numbers identical, verified by the existing deterministic tests. They need no
+    version change.
+
+**ARC-6 [F] Unwired prototype statistics ship in the production bundle.**
+- **Evidence.**
+  - **Exported but unused.** `src/core/scoring-engine/index.ts:85–120` re-exports
+    `temporal-associations.ts` (338 lines) and `temporal-inference.ts` (302 lines). No screen,
+    feature or service imports them; the only non-test references are the index and the files
+    themselves. The comment says "Prototype, not used by any screen".
+  - **Unused types.** `knip` reports 23 unused exported types, most of them from these modules.
+  - **Other unused exports:** `DAY_MINUTES`, `rulerStepWidth`, `rulerIndexAt`, `CHECK_IN_KEYS`,
+    `yesterdayOf`, and two bridge helpers.
+- **Consequence.**
+  - The bundle is larger.
+  - Reviewers must keep in mind which statistics are live.
+  - It is easy to wire a non-qualified method by accident. Phases 3 and 3.1 ended negative, and
+    D-054 closed that route.
+- **Remediation.** Move research-only modules out of the app's import graph, for example into
+  `research/` or `tests/`, or stop re-exporting them from the production index. Keep the files and
+  their history. No version change.
+
+**ARC-7 [R] Dependency hygiene.**
+- **Evidence.**
+  - **Production tree.** `npm audit --omit=dev` gives **24 moderate, 0 high, 0 critical**
+    (css-what through react-native-svg; minimatch and glob through the Expo and Jest tooling). This
+    matches `SECURITY_AUDIT.md` F-11: only css-what ships, and the app renders only its own SVG.
+  - **npm's fixes are downgrades** (`expo@52`) and must not be applied.
+  - **Misplaced dependency.** `eslint-config-expo` is listed under `dependencies` instead of
+    `devDependencies` (`package.json:10`).
+- **Remediation.**
+  - Keep the high/critical gate.
+  - Move `eslint-config-expo` to dev dependencies when the board next allows a `package.json` edit.
+  - Take upstream updates through `npx expo install`.
+
+**ARC-8 [F] CI: the dependency-review job fails since the repository became public.**
+- **Evidence.**
+  - **The job's condition.** It runs when `github.event.repository.private == false`
+    (`.github/workflows/security.yml:84–97`).
+  - **The failure.** Since the visibility change it runs, and fails with "Dependency review is not
+    supported on this repository. Please ensure that Dependency graph is enabled" (observed on
+    `604b87f`).
+- **Remediation.** Enabling the dependency graph is a repository settings change. Per the owner's
+  instruction, it needs **separate owner approval**. The alternative is a workflow condition change,
+  which is a CI edit outside this read-only audit.
+
+**ARC-9 [R] Platform compatibility is unverified on real devices.**
+- **Evidence.**
+  - **What is unverified.** The timing protocol (PSY-4) and the native rechecks
+    (`docs/KNOWN_ISSUES.md:11`: safe inset, log-sheet gestures, large text) are still pending.
+  - **Platform targets.** Web is a development preview only (`db.ts:38`). Everything else targets
+    iOS and Android through Expo SDK 58.
+  - **Background behaviour.** The release relies on correct `AppState` transitions on both
+    platforms for interruption (`useTaskRunner.ts:86–91`), and has not been checked on devices.
+- **Remediation.** Run one structured device pass covering timing, interruption, sharing (ARC-4),
+  backup restore (ARC-2) and accessibility, on at least one low-end Android and one iPhone.
+
+**ARC-10 [R] Restored data and the WAL file.**
+- **Evidence.**
+  - **WAL with no `secure_delete`.** `PRAGMA journal_mode = WAL` is set (`db.ts:42`), and
+    `secure_delete` is not.
+  - **What delete-all does.** It runs `VACUUM` but no explicit `wal_checkpoint(TRUNCATE)`.
+  - **Still encrypted.** SQLCipher encrypts WAL pages, so residual pages remain encrypted.
+- **Consequence.** It is low. Deleted rows may persist, encrypted, in the WAL or in free pages until
+  a checkpoint. This matters only together with F-08, where the key is kept.
+- **Remediation.** If F-08 is fixed by rotating the key, delete the `-wal` and `-shm` files too. If
+  it is not, add `PRAGMA wal_checkpoint(TRUNCATE)` after `VACUUM`. Both are small storage changes,
+  but they touch production code and need owner approval.
+
+### 4.3 Stacked PRs #14–#16 (inspected separately)
+
+| PR | Branch @ commit | `src` changes against `main` | Wired into any screen? |
+|---|---|---|---|
+| #14 | `improve/statistical-inference-2-1` @ `a2210a6` | 4 files, +544: `temporal-inference-v2.ts`, `statistics/calendar-ar1.ts`, index exports | No: `src/core` only |
+| #15 | `improve/statistical-engine-phase-3` @ `803f7ea` | 7 files, +1,605: adds `multivariable-association.ts`, `calendar-gls.ts`, `regression-diagnostics.ts` | No |
+| #16 | `improve/statistical-engine-phase-3-1` @ `276c719` | 9 files, +2,780: adds `multivariable-association-v2.ts`, `calendar-wild.ts` | No |
+| #17 | `claude/sharp-hawking-73lsex` | the stack above plus documentation only (Phase 3.2, Track A, Phase 4) | No |
+
+**What they share.**
+- None of the stacked PRs changes `src/app`, `src/features`, `src/services`, `app.json` or
+  `package.json`.
+- All of them add re-exports to `src/core/scoring-engine/index.ts` and `src/core/statistics/index.ts`.
+
+**Implication [C].**
+- **What merging would do.** Merging the stack as it is would add about 2,800 lines of unwired,
+  **non-qualified** statistical code to the production import graph. That makes ARC-6 worse.
+- **What D-054 implies.** It closed this route and preserves the records. The research code can
+  stay on its branches, or move to a research-only location, without entering the app bundle.
+- **No merge is recommended in this audit.** The owner's instruction keeps the PRs open and
+  unmerged.
+
+---
 
 ## 5. Future research feasibility
 
@@ -749,3 +982,17 @@ SCORING_VERSION are unaffected.
   research, experiments, today, notification strings);
 - `docs/SCORING_SPEC.md` §9.1–9.3, `docs/KNOWN_ISSUES.md`; Track A revision 1 §9 (commit `5dc17f8`);
 - official platform documentation listed in §2.2 (retrieved 2026-12-20).
+
+**Stage 3** (on `origin/main` @ `49d6ddf`, plus the PR branches at the commits in §4.3):
+- `src/services/database/{db,writeQueue,migrations,restore,exportFile,repositories}.ts`;
+- `src/features/report/shareReport.ts`; `src/stores/preferences.ts`;
+  `src/services/notifications/reminders.ts`; `src/services/device/index.ts`;
+- `src/app/_layout.tsx`, `src/app/(tabs)/profile.tsx`, `src/app/assessment/[mode].tsx`;
+  `src/features/assessments/useTaskRunner.ts`; `src/features/data/{hooks.ts,StorageGate.tsx}`;
+- `src/core/scoring-engine/index.ts`, `temporal-{associations,inference}.ts` (wiring only);
+- `package.json`, `app.json`, `.github/workflows/{ci,security}.yml`;
+- `tests/unit/storage/*`, `tests/unit/backup/restore.test.ts`, `tests/security/*` (gap tests);
+- `docs/SECURITY_AUDIT.md`, `docs/PRIVACY.md:77`, `docs/KNOWN_ISSUES.md`;
+- tools: `knip`, `npm audit --package-lock-only` (with and without `--omit=dev`), grep counts;
+  `git diff --stat origin/main...<branch> -- src app.json package.json` for #14–#16.
+
