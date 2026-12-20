@@ -11,7 +11,7 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 
 **Stages.**
 - 0 setup: done.
-- 1 psychometrics: next.
+- 1 psychometrics: done. Findings PSY-1 to PSY-10, in audit §1.
 - 2 data quality, capture and analytics.
 - 3 repository and architecture.
 - 4 future research.
@@ -24,8 +24,10 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 4. Commit and push a docs checkpoint after each stage.
 
 **Next up**
-- Stage 1: the psychometric audit of reaction time, sustained attention, working memory and
-  processing speed.
+- Stage 2: data quality and capture (decimal slips, unusual-value confirmation, missingness,
+  alignment, firstSessionPerDay, passive capture APIs from official docs), and the production
+  association pipeline (independence p-values, repeated testing, multiplicity, same-day ambiguity,
+  composite on Today).
 
 ## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
 
