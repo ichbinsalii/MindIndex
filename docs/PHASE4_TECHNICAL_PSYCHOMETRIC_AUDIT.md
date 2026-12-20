@@ -28,7 +28,7 @@ documentation changes.
 |---|---|---|
 | 0 | Setup, D-055 | done |
 | 1 | Psychometric audit of the four domains | done (checkpoint) |
-| 2 | Data quality and capture; production analytics | pending |
+| 2 | Data quality and capture; production analytics | done (checkpoint) |
 | 3 | Repository and architecture | pending |
 | 4 | Future research feasibility | pending |
 | 5 | Prioritized remediation plan; executive summary | pending |
@@ -266,11 +266,449 @@ exists.
 
 ## 2. Data quality and capture
 
-*Stage 2.*
+**Scope.** On `main` at `49d6ddf`:
+- the lifestyle log (input controls, limits, storage, restore);
+- missingness and adherence;
+- how logs are aligned in time with sessions;
+- within-day aggregation;
+- whether passive capture is feasible on iOS and Android.
+
+**Method.** Code reading. The platform capabilities are checked against official documentation,
+retrieved on 2026-12-20 and labelled [S]. Where a page does not state something, this report says
+"not stated" and draws no inference from the silence.
+
+### 2.1 Findings
+
+**DQ-1 [R] Manual entry protects against decimal slips, but a slider's resting position can anchor
+the answer. Nothing confirms an unusual value.**
+- **Evidence.**
+  - **There is no free-text entry.** Every duration is entered with a bounded slider or stepper in
+    fixed steps: sleep 30 min, 0–14 h; screen time 30 min, 0–20 h; short-form video 15 min, 0–12 h;
+    work 30 min, 0–16 h (`features/rhythm/logGroups.ts:28–40`, `logControls.ts:38–45`).
+  - **Cross-field limits are enforced for new input.** These are the D-041 limits
+    (`core/lifestyle/durationLimits.ts:17–22, 31–60`): for example, sleep plus awake activity must
+    fit in 24 h, and short-form video cannot exceed screen time.
+  - So a decimal slip (7.5 entered as 75) or a unit slip (hours read as minutes) cannot be made
+    through the UI.
+  - **Unit conversion has one owner.** Units are mixed in storage: sleep and work are in hours,
+    screen time and short-form video in minutes. One function converts them
+    (`logGroups.ts:24–26, 46–51`).
+  - **Each empty field shows a resting position** that records nothing: sleep 7 h, screen time 3 h,
+    short-form video 30 min, work 4 h (`logGroups.ts:28–40`).
+  - **Nothing confirms an unusual value.** No code or string asks the user to confirm a value that
+    is unusual against their own history. The only "unusual" copy in `src/i18n` is about time of
+    day.
+- **Consequence.**
+  - **Anchoring [R].** A user who confirms a value near the resting position, without estimating,
+    pulls reports towards it and shrinks their variance. Shrunken variance weakens every later
+    association.
+  - **Rounding to the step.** Reports are quantised to the step, which adds tied ranks to the
+    Spearman analysis.
+  - **Neither effect has been measured.**
+- **Remediation [C].**
+  1. **A non-blocking confirmation.** It would appear only when a value lies outside the user's own
+     range so far (for example, beyond the observed min–max once 14 logs exist), or within one step
+     of a ceiling. It shows the value back in words ("You entered 13 h 30 min of sleep. Keep?") and
+     never prevents saving.
+  2. **An optional "estimated / checked" marker** for durations. If adopted, it is a schema change.
+  3. **A usability check of the resting position** before a redesign. Compare the distribution of
+     recorded values with the resting values, as a descriptive check on existing data. It needs no
+     new collection.
+- **Version change.** None for item 1. A schema change for item 2.
+
+**DQ-2 [R] Restored, legacy and stored values bypass the D-041 limits and enter the analysis
+unflagged.**
+- **Evidence.**
+  - **Restore checks each field's range only.** `features/backup/parseExport.ts:222–228` accepts
+    sleep and work at 0–24 h, and screen time and short-form video at 0–1440 min. It has no
+    cross-field check: short-form video can exceed screen time, and sleep plus work can exceed 24 h.
+  - **The database checks each column's range only** (`services/database/migrations.ts:61–66`, for
+    example `sleep_hours` 0–24).
+  - **Analysis eligibility keeps any finite duration** (`core/lifestyle/eligibility.ts:23–27`). Only
+    ratings are restricted, to integers 0–10.
+  - **This follows D-041 by design.** D-041 applies the new limits to new input only and never
+    rewrites stored values.
+- **Consequence.**
+  - **What can enter.** A restored or older backup can carry combinations the current UI cannot
+    produce, such as 20 h of sleep, or more short-form video than screen time.
+  - **Their effect.** They enter the association pipeline without any marker. Spearman's ρ depends
+    only on ranks, but the OLS detrending before it is not robust to outliers. A single extreme day
+    can move both residual series.
+- **Remediation [C].**
+  - Keep D-041: never rewrite stored values.
+  - Add a read-only **plausibility flag** computed at analysis time from the same D-041 rules.
+    Flagged days would be excluded from associations and shown as "excluded: outside the input
+    limits", with a count.
+- **Version change.** It changes which days enter associations, so it is an analysis-version change
+  recorded in SCORING_SPEC §9. It needs no schema change.
+
+**DQ-3 [R] Missing data cannot be ignored here, and nothing records why it is missing.**
+- **Evidence.**
+  - **A day enters the association only with both records.** It needs a usable session for that
+    domain and a log with at least one eligible value, on the same `localDate`
+    (`features/analytics/associations.ts:39–60`). Every other day drops out.
+  - **No reason is recorded for a missing session or log.** The only adherence data in the app is
+    the self-reported yes / partly / no during an experiment (`core/experiments/index.ts:159–170`).
+  - **There is no completeness summary.** The Insights screen shows paired-day counts against
+    `minPairs` (`AssociationResults.tsx:52–64`), but no share of days with both records, and no
+    comparison of days with and without a log.
+- **Consequence.** If people skip the session or the log on bad days, both members of a pair are
+  more likely to be missing exactly when the values are extreme.
+  - **What this does.** It truncates the joint distribution and biases ρ, in a direction that cannot
+    be known.
+  - **What does not help.** Detrending and BH do not address this.
+  - **Status.** The direction and size are unmeasured. This is a structural risk.
+- **Remediation [C].**
+  - Show completeness descriptively: the days with a session, with a log, and with both, over the
+    analysis window.
+  - Optionally, a one-tap reason when a session or log is skipped. This adds burden, so it should be
+    tested for acceptability first.
+  - Do not impute (product rule).
+
+**DQ-4 [F] On the same date, part of the log describes the time before the session and part may
+describe the time after it.**
+- **Evidence.**
+  - **Logs and sessions are joined on calendar date only** (`associations.ts:55–58`).
+  - **The log's wording sets different time windows:**
+    - sleep is "Sleep last night" (`i18n/en.ts:791`);
+    - the evening prompt is "How did today go? Screens, stress and focus" (`en.ts:493`);
+    - screen time, short-form video, work, stress, fatigue and focus describe the whole day.
+  - **Order is not checked.** A session usually comes earlier in the day than the end of the day it
+    is paired with. Sessions store `startedAtUtc`, but no code compares it with when the log was
+    entered (`LifestyleLog.updatedAtUtc`, `types/lifestyle.ts:41–60`).
+  - **The local date follows the session's start time.** A session started just after midnight is
+    dated the next day, which pairs it with a "last night" that has not finished.
+- **Consequence.**
+  - **Reversed order.** For the "today" variables, the reported exposure can come after the
+    measured performance.
+  - **What the pattern then means.** A same-day association may reflect the session affecting the
+    day (for example, a poor session followed by more stress or more screen use), or a common cause
+    on that day. It does not show an effect of the habit on performance. The current sentence
+    ("On days with more {variable}, your {domain} scores tended to be higher", `en.ts:408–410`) is
+    associational. That is correct, but a user will naturally read it as habit → performance.
+  - **Self-ratings.** Ratings such as focus and fatigue entered after a session may be shaped by
+    the session result the user has just seen.
+  - **The order is right for sleep only.** Sleep is the one variable whose wording matches the
+    natural order (sleep, then session).
+- **Remediation [C].**
+  1. **Pair by temporal role.** Pair pre-session variables (sleep last night) with the same day's
+     session. Pair whole-day variables with the **next** day's session, so a lagged pairing keeps
+     the order.
+  2. **Show the time window in each finding**: "screen time on the day before the session".
+  3. Record when each log field was last edited, relative to the session. If adopted, it is a
+     schema change.
+- **Version change.** Pairing is an analysis change, recorded in SCORING_SPEC §9 with a method
+  marker. No scoring change.
+
+**DQ-5 [R] The first session of a day, the local date and the clock.**
+- **Rationale for `firstSessionPerDay`** (`core/scoring-engine/baseline.ts:146–166`).
+  - **Why it exists.** Taking the first valid session avoids rewarding repetition within a day and
+    keeps one observation per day for the baseline. It is defensible.
+- **Weaknesses:**
+  - **Invalid sessions are skipped** (`baseline.ts:151`). A user can abandon or invalidate sessions
+    until one "counts". This is PSY-8.
+  - **Ordering follows the device's UTC timestamp**, and the date is the device's local date. A
+    device clock that is wrong, or travel across time zones, can reorder or re-date sessions. The
+    KNOWN_ISSUES entry "Sessions dated after 'today'… are still eligible for baseline construction"
+    (`docs/KNOWN_ISSUES.md:17`) is still open, awaiting an owner decision.
+  - **No future leakage in daily scores.** `buildAnalytics.ts:113–117` scores each day against
+    `localDate < p.localDate` only. Future-dated rows enter only the calibration-progress baseline
+    (`buildAnalytics.ts:109`) and the association series. They can enter the association series
+    only if a log exists for that date, and logs dated after today are dropped
+    (`associations.ts:51`).
+- **Within-day aggregation of logs.**
+  - The database holds one log per date: the `lifestyle_logs` row is keyed by `local_date`, and the
+    first row per date is used (`associations.ts:49–53`).
+  - Ratings are one value per day, so nothing is averaged within a day. That is correct for the
+    current design.
+- **Remediation [C].**
+  - **Clock and travel:** resolve the open KNOWN_ISSUES decision. This changes scoring and needs a
+    version bump.
+  - **Selective abandonment:** see PSY-8, which proposes showing the count of abandoned or invalid
+    sessions before the counted session, without changing scores.
+
+### 2.2 Passive capture: what the platforms allow [S]
+
+All pages were retrieved on 2026-12-20. Quotations are verbatim.
+
+**Apple: Screen Time APIs** (DeviceActivity, FamilyControls).
+- **What the API is for.** "Device Activity provides a privacy-preserving way for an application to
+  monitor a person's application and website activity."
+  (https://developer.apple.com/documentation/deviceactivity)
+- **Usage data stays in a sandboxed extension.**
+  - "To protect the user's privacy, your extension runs in a sandbox. This sandbox prevents your
+    extension from making network requests or moving sensitive content outside the extension's
+    address space."
+  - The extension receives data "only … if the user has authorized your app for family controls".
+  - Source: https://developer.apple.com/documentation/deviceactivity/deviceactivityreport
+  - Whether the host app can read durations into its own storage is **not stated** on these pages.
+    The documented design renders a report view inside the sandbox.
+- **Authorisation for an individual.**
+  - The call is `requestAuthorization(for: FamilyControlsMember.individual)`, on iOS and iPadOS 16
+    and later. It requires the device owner's approval and biometric authentication.
+    (https://developer.apple.com/documentation/familycontrols/authorizationcenter,
+    https://developer.apple.com/documentation/familycontrols/familycontrolsmember/individual)
+- **Entitlement.** "Before submitting your app to the App Store, you must request permission to use
+  the entitlement."
+  (https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.family-controls)
+- **Granularity.** "An event that represents an application, category, or website activity"
+  (DeviceActivityEvent). **No feature-level granularity within an app is stated.**
+
+**Apple: HealthKit sleep.**
+- `HKCategoryTypeIdentifier.sleepAnalysis` provides samples with the stages awake, core (light or
+  intermediate), deep and REM, plus asleepUnspecified and inBed.
+  (https://developer.apple.com/documentation/healthkit/hkcategoryvaluesleepanalysis)
+- No screen-time data type is stated on these pages.
+
+**Android: UsageStatsManager.**
+- **Permission.** "Most methods on this API require the permission
+  android.permission.PACKAGE_USAGE_STATS. However, declaring the permission implies intention to
+  use the API and the user of the device still needs to grant permission through the Settings
+  application."
+- **Aggregation.** "Usage data is aggregated into time intervals: days, weeks, months, and years."
+- **Retention of events.** "Events are only kept by the system for a few days."
+- Source: https://developer.android.com/reference/android/app/usage/UsageStatsManager
+- **Events.** `UsageEvents.Event.ACTIVITY_RESUMED` carries a package name and a class name ("This
+  may be null for certain events").
+  (https://developer.android.com/reference/android/app/usage/UsageEvents.Event)
+- **Identifying content within an app is not stated.**
+
+**Android: Health Connect.**
+- **Sleep.** `SleepSessionRecord` "Captures the user's sleep length and its stages", with the stages
+  awake, sleeping, out of bed, light, deep, REM and awake in bed, under the `READ_SLEEP` permission.
+  History beyond 30 days needs `READ_HEALTH_DATA_HISTORY`.
+  (https://developer.android.com/reference/kotlin/androidx/health/connect/client/records/SleepSessionRecord,
+  https://developer.android.com/health-and-fitness/guides/health-connect/plan/data-types)
+- **No screen-time or app-usage type appears in the data-types table.** This is an absence from the
+  table, not a stated prohibition.
+
+**Implications for MindIndex** (inference from the [S] items, labelled [C]):
+1. **Short-form video cannot be measured passively from these APIs.**
+   - The documented granularity is the app, category or web domain on iOS, and the package or
+     activity on Android.
+   - Many apps mix short-form video with other content. App-level time is therefore **not** a
+     measure of short-form video consumption, and must not be labelled as one.
+   - Using the Android activity class name as a proxy would be an undocumented heuristic that
+     varies by app version. It is not recommended.
+2. **On iOS, total screen time could reach the app's own analysis only if the sandbox allowed it.**
+   The pages do not say that it does. The documented route keeps the data inside a report
+   extension. Feasibility for an on-device analysis is **unverified**. It needs a prototype and an
+   entitlement request before any product promise.
+3. **Passive sleep duration is documented on both platforms.**
+   - The cost is a new health-data permission and its privacy disclosure, a change to the threat
+     model, and a decision on wearable-derived against self-reported sleep.
+   - The two are not interchangeable, so they would be separate variables, never merged.
+4. **Android usage access is a Settings-level grant.** It adds onboarding friction. Raw events are
+   retained only "a few days", so a daily on-device summary would be needed.
+
+---
 
 ## 3. Existing production analytics
 
-*Stage 2.*
+**Scope.** What production computes and shows on `main` at `49d6ddf`:
+- the Insights associations;
+- the pinned research question;
+- the personal experiments;
+- the composite headline on Today.
+
+**Out of scope.** The stacked PRs #14–#16 contain unwired statistics modules that production does
+not call. Stage 3 covers them.
+
+### 3.1 What production does (facts)
+
+**Associations** (`core/scoring-engine/analytics.ts:129–249`; SCORING_SPEC §9.2).
+- **Family.** Each of the 10 active lifestyle variables is paired with each of the 4 domains' daily
+  z, plus 4 lifestyle × lifestyle pairs (`observations.ts:6–11`). That is up to **44 tests**.
+- **Per pair:**
+  - take complete same-date pairs;
+  - require n ≥ 14;
+  - remove an OLS linear trend from both series;
+  - compute Spearman's ρ on the residuals;
+  - compute p from the t approximation (`statistics/distributions.ts:209–214`), which assumes
+    independent observations.
+- **Across the family.** BH runs over all tested pairs. A pair is reportable if q < 0.10 and
+  |ρ| ≥ 0.3, where ρ is rounded first (`analytics.ts:239–248`).
+
+**Recomputed on every visit.** `useAssociationQuery` (`features/data/hooks.ts:129`) recomputes the
+analysis from all data each time Insights is opened. There is no fixed look schedule.
+
+**What is shown:**
+- **For a reportable pair:**
+  - a strength tag, which is "Weak / Moderate / Clear pattern" by |ρ| at 0.3 and 0.5
+    (`analytics.ts:113–115`, `en.ts:427`);
+  - a sentence ("On days with more {variable}, your {domain} scores tended to be higher",
+    `en.ts:408–410`);
+  - the limitation "This association cannot establish cause…" (`en.ts:402`);
+  - a disclosure "Paired days: n · ρ · q" (`FindingDetails.tsx:6–13`).
+- **p is not displayed.**
+- **Pinned question.** A tested pair that is not reportable shows "We checked this pair and found no
+  clear pattern." (`research/QuestionSection.tsx:42–48`, `en.ts:368`).
+
+**Experiments** (`core/experiments/index.ts:140–157`, `analytics.ts:255–320`).
+- **What is compared.** The comparison is before against during, by calendar period. It does not
+  depend on adherence, so the grouping is by assignment.
+- **What is shown.** The median difference in index points, an overlap sentence from the
+  rank-biserial r (`app/experiments/[id].tsx:69–96`), and "r · n" details.
+- **What is not shown.** The Mann–Whitney p is computed but not displayed.
+- **The method text.** It names expectation, practice, season, workload and illness as alternative
+  explanations (`en.ts:606`). This is honest.
+
+**Composite headline.**
+- **What Today shows.** The large figure on Today is `index = round(100 + 10 · mean(domain z))`,
+  clamped to 60–140, with ≥ 3 usable domains (`core/scoring-engine/scores.ts:89–117`;
+  `app/(tabs)/today.tsx:115–129`).
+- **What sits beneath it.** The four domains are listed below (`today.tsx:212–217`).
+- **The caption.** It reads "100 is your baseline. 10 points is about one typical day-to-day swing"
+  (`en.ts:130`).
+
+### 3.2 Findings
+
+**AN-1 [F] The p-values assume independent days. Daily cognitive and lifestyle series are not
+independent, and the code's own documentation lists this.**
+- **Evidence.**
+  - **Where the assumption sits.** `correlationPValue` (`distributions.ts:209–214`) is the
+    t-distribution p for n independent pairs. SCORING_SPEC §9.2 lists this as a limitation.
+  - **Detrending does not fix it.** The OLS step (`analytics.ts:218–221`) removes only a linear
+    trend. It does not remove autocorrelation or weekly cycles.
+- **Size [D].** These figures use illustrative AR(1) coefficients. MindIndex has **not** measured
+  autocorrelation.
+  - **The approximation used.** For two AR(1) series with coefficients φ_x and φ_y, the effective
+    number of pairs for a correlation is about n·(1 − φ_xφ_y)/(1 + φ_xφ_y) (Bartlett's
+    approximation).
+  - **With φ = 0.5 on both series:** this is 0.60·n.
+  - **With φ = 0.7 on both series:** it is 0.34·n.
+  - **The result.** At n = 14 the test then behaves as if about 8 or 5 pairs were available.
+    Nominal p is too small, and q is too small with it.
+- **Consequence.** The reportable flag is anti-conservative, by an amount that is not known.
+- **Remediation.** See §3.3. Remove the inferential label, rather than repair it with a more complex
+  model. Phase 3 and 3.1 showed that a repaired inferential method did not qualify (D-050, D-051,
+  D-054).
+
+**AN-2 [F] Repeated testing on every visit is not controlled.**
+- **Evidence.**
+  - **Unlimited looks.** The analysis is recomputed on every visit from 14 pairs onwards, with no
+    spending rule (`hooks.ts:129`, `analytics.ts:129–249`).
+  - **Size of the inflation.** This repository's own idealised calculation, in Track A revision 1
+    §9 and `docs/validation/v3-criteria-calcs/` (commit `5dc17f8`), gives a probability of **0.364**
+    that one null association is ever "significant" at the two-sided 0.05 level under daily
+    re-testing from day 14 to day 365. It assumes i.i.d. Gaussian increments and a known variance.
+- **What the 0.364 figure is not.** It is not a measured property of the app. Production also uses
+  q < 0.10 rather than p < 0.05, so the true figure is not directly comparable. It is a lower-bound
+  illustration of the mechanism, not an estimate.
+- **Consequence.**
+  - **Findings come and go.** A user who checks often will see patterns appear and disappear.
+  - **What the label implies.** The flag implies one look at a controlled rate; this is not true.
+
+**AN-3 [F] BH controls only the false discovery rate of a single look. It does not cover the
+family across repeated looks, or the 44 tests under dependence.**
+- **Evidence.**
+  - **Dependence between tests.** BH (`analytics.ts:239`) is valid under independence or positive
+    regression dependence. The 44 tests share outcomes (4 domain series) and exposures (10
+    variables), and the dependence structure has not been verified.
+  - **An earlier result.** Phase 3.1, under different estimators and not production, found BH FDR
+    0.145 [0.103, 0.200] in scenario S5 against a 0.10 target (D-051). This shows that the
+    mechanism can fail on data shaped like this.
+- **Consequence.** "q < 0.10" is presented as error control that has not been demonstrated for this
+  pipeline.
+
+**AN-4 [F] The "Clear pattern" label tells the user more than n allows.**
+- **Evidence.**
+  - **How the tag is chosen.** It depends on |ρ| alone (`analytics.ts:113–115`; `en.ts:427`).
+  - **Width at the minimum n [D].** At n = 14, a Fisher-z 95 % interval for ρ = 0.5 is roughly
+    [−0.04, 0.81], and for ρ = 0.3 it is [−0.27, 0.72]. Both assume independence; under
+    autocorrelation, AN-1, they are wider still.
+- **Consequence.** At the minimum sample, a "Clear pattern" is compatible with no association.
+
+**AN-5 [R] "No clear pattern" is read as an absence of an effect.**
+- **Evidence.** A tested but non-reportable pair shows "We checked this pair and found no clear
+  pattern." (`en.ts:368`). At n = 14 to about 30, non-detection mostly reflects low power. It is
+  not evidence of no association.
+- **Remediation.** Replace the wording with "Not enough evidence either way yet" (copy only).
+
+**AN-6 [F] The same-day pairing mixes the time order** (DQ-4).
+- **Evidence and consequence.** As DQ-4. It affects every row with a whole-day variable.
+
+**AN-7 [F] The composite's scale caption is too large, and the composite is the headline that
+displaces the four domains.**
+- **Evidence [D].**
+  - **How the composite is formed.** It is 10 × the mean of up to 4 z values.
+  - **Its typical swing.** If each domain z has a day-to-day SD of about 1 and the average
+    correlation between domains is ρ̄, the SD of the mean is √((1 + 3ρ̄)/4). That is 0.50, 0.63 and
+    0.79 for ρ̄ = 0, 0.2 and 0.5.
+  - **Why the caption is too large.** A typical swing is therefore about 5–8 points, not "about
+    10", unless the domains are almost perfectly correlated. MindIndex has not measured ρ̄.
+  - **The bands differ too.** The Today band uses zMean ≥ 1 or ≤ −1 (`today.tsx:129`), so "Above
+    / below your usual" is rarer on the composite than on a single domain, and the composite is
+    therefore not on the scale of the domain bands.
+  - **The make-up varies.** On days with only 3 usable domains, the composite averages a different
+    set of domains (`scores.ts:104–115`).
+- **Consequence.**
+  - The headline figure and its caption are not calibrated.
+  - The figure leads the screen while the four domains are secondary. This conflicts with the
+    instruction to preserve the four domains, and the composite is labelled EXPERIMENTAL in code
+    (`scores.ts:82–86`) but not on screen.
+  - Its reliability has not been measured. It may be higher or lower than a domain's.
+- **Remediation [C].** Keep the composite available but secondary: remove it from the large figure,
+  and lead with the four domains. Correct or remove the "10 points" caption. Label it experimental
+  in the UI. Do not compute a new composite.
+- **Version change.** The display only changes; no scoring change. Correcting the caption is copy
+  only.
+
+**AN-8 [R] The experiment comparison is honest in its wording, but a before/during design has
+alternative explanations that persist, and its precision is not shown.**
+- **Evidence.**
+  - **Per period.** At least 5 days (`analytics.ts:260`).
+  - **What is shown.** The median difference with an overlap sentence. No interval and no
+    adherence-adjusted view (correctly so).
+  - **Practice.** Practice effects run in the same direction as the period order. During typical
+    early use, an experiment's "during" period always comes after its reference period.
+- **Consequence.** A positive difference is expected on average from practice alone, early in use.
+  The method text names this, but the headline number does not show it.
+- **Remediation.** See §5 (randomized within-person experiments).
+
+### 3.3 Proposed honest descriptive alternative (not implemented) [C]
+
+**Principles.**
+- Keep all four domains visible and primary.
+- Describe; do not test.
+- Every displayed number must be reproducible by the scoring engine, and has a stated window.
+
+1. **Remove the inferential layer from Insights.**
+   - Drop the reportable flag, q, the strength tags and "found no clear pattern".
+   - Replace them with a **side-by-side descriptive comparison** for a pair the user chooses or
+     pins, at a fixed variable split:
+     - for example, "nights with < 6 h sleep" against "≥ 7 h";
+     - or the user's own lower and upper thirds.
+2. **For each pair, show:**
+   - the number of days in each group;
+   - the median domain z in each group, as index points;
+   - the range or IQR in each group;
+   - the time window, with the lag stated ("sleep the night before the session"; "screen time the
+     day before").
+3. **Show it only with enough days.**
+   - The comparison appears only when each group has ≥ 7 days.
+   - The fixed sentence is: "This compares your own days. It does not test whether the difference
+     is real or what caused it."
+4. **Show no ranking of findings across the 44 pairs.**
+   - A ranked list recreates the multiplicity problem by selection.
+   - Show pairs the user picked, or a fixed small set chosen before the data were seen.
+5. **Fix the update schedule.** Recompute the descriptive display weekly (for example, alongside
+   the weekly review), not on every visit. That reduces how often short-run noise is presented as
+   change.
+6. **Composite.** As AN-7: make it secondary, correct its caption, and label it experimental.
+7. **Experiments.** Keep the descriptive output. Add the number of adherent days per period. Point
+   to the randomized design in §5 if the user wants a test.
+
+**What this does not do.**
+- It does not reinterpret any earlier negative qualification decision.
+- It does not implement a new estimator.
+- It does not change any score.
+
+**Version change.** Removing the inferential flags and changing the pairing changes the meaning of
+the analysis output. Record it in SCORING_SPEC §9 as an analysis-method version change. Scores and
+SCORING_VERSION are unaffected.
+
+---
 
 ## 4. Repository and architecture
 
@@ -297,3 +735,17 @@ exists.
 - `docs/SCORING_SPEC.md` §5–6 and "Evidence still needed", `docs/SCIENCE.md`, `docs/KNOWN_ISSUES.md`,
   `docs/release/DEVICE_TIMING_PROTOCOL.md`, `docs/TESTING.md`;
 - calculations: `docs/validation/phase4-calcs/psychometrics.py` and `.out`.
+
+**Stage 2** (on `origin/main` @ `49d6ddf`):
+- `src/core/lifestyle/{durationLimits,eligibility}.ts`; `src/types/lifestyle.ts`;
+- `src/features/rhythm/{logControls,logGroups}.ts`; `src/features/backup/parseExport.ts:112–228`;
+- `src/services/database/migrations.ts:61–66` (lifestyle_logs);
+- `src/core/scoring-engine/{analytics,observations,scores,baseline}.ts` (associations, experiments,
+  composite, firstSessionPerDay); `src/core/statistics/distributions.ts:209–214`;
+- `src/core/experiments/index.ts:140–170`; `src/features/experiments/buildExperimentView.ts`;
+- `src/features/analytics/{associations,buildAnalytics}.ts`, `AssociationResults.tsx`,
+  `FindingDetails.tsx`; `src/features/research/{questions.ts,QuestionSection.tsx}`;
+- `src/app/(tabs)/{insights,today}.tsx`, `src/app/experiments/[id].tsx`; `src/i18n/en.ts` (insights,
+  research, experiments, today, notification strings);
+- `docs/SCORING_SPEC.md` §9.1–9.3, `docs/KNOWN_ISSUES.md`; Track A revision 1 §9 (commit `5dc17f8`);
+- official platform documentation listed in §2.2 (retrieved 2026-12-20).

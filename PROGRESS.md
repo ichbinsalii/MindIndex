@@ -12,7 +12,8 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 **Stages.**
 - 0 setup: done.
 - 1 psychometrics: done. Findings PSY-1 to PSY-10, in audit §1.
-- 2 data quality, capture and analytics.
+- 2 data quality, capture and analytics: done. Findings DQ-1 to DQ-5, AN-1 to AN-8, the passive
+  capture check (§2.2, official docs) and the descriptive alternative (§3.3), in audit §2–3.
 - 3 repository and architecture.
 - 4 future research.
 - 5 remediation plan and executive summary.
@@ -24,10 +25,10 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 4. Commit and push a docs checkpoint after each stage.
 
 **Next up**
-- Stage 2: data quality and capture (decimal slips, unusual-value confirmation, missingness,
-  alignment, firstSessionPerDay, passive capture APIs from official docs), and the production
-  association pipeline (independence p-values, repeated testing, multiplicity, same-day ambiguity,
-  composite on Today).
+- Stage 3: repository and architecture audit on `main` (database, SQLCipher and write queue;
+  migration, backup, restore and deletion; async error handling; dependencies; platform
+  compatibility; test quality; security and privacy; dead code; technical debt), then the PR stack
+  #14–16 separately. Exact file and line references; [F] separate from [R].
 
 ## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
 
