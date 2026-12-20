@@ -155,6 +155,12 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Remediation:** validate `outcome` and `flags` against the type unions, timestamps with an ISO-8601 check, `localHour` 0–23, `utcOffsetMin` −840…840, `device`/`timing` field by field; optionally recompute metrics from trials on restore and reject mismatches.
 - **Verification:** remove `.failing` from the F-06 tests.
 - **Status (Phase 5 S3, P0-4):** partly resolved. Import now consistency-checks every session before any write: trial outcomes and flags, timing shape, finite metrics, metric key sets and the stored status / quality / metrics must follow from the trials, or the file is rejected (`invalid_records` / `inconsistent_records`); imported metrics no longer drive scores unchecked. The `.failing` markers for outcomes, flags and timing shape are removed. Still open, still `.failing`: device-object shape, local-hour range and ISO-8601 timestamps.
+- **Open release risk (review round 2, I4; not fixed here, scope unchanged).** Consistency does not cover `startedAtUtc`, `endedAtUtc`, `localHour`, `utcOffsetMin` or `device`. Downstream consequences, from the code and pinned by characterisation tests (`tests/security/import-validation.test.ts`, "F-06 open gaps"):
+  - **Timestamps.** A non-ISO `startedAtUtc` passes import as `consistent`, then `parseUtc` drops the session from every baseline: it is never scored **and is not listed as "Kept, not scored"** (silent unavailability). A valid but false ISO instant can choose which of several genuine same-day sessions counts as the day's first, and on which side of a recalibration instant a session falls. That can change scores, but only by selecting among genuine, consistency-checked records.
+  - **`localHour`.** Reaches only the time-of-day context (`timeOfDayContext` filters history hours to 0–23, but today's hour is not filtered), so an "unusual hour" note can be wrong. No score effect.
+  - **`device`.** A malformed object changes device-change markers and the `deviceChanged` flag (context only). No score effect, no crash.
+  - **`utcOffsetMin`.** Unbounded; stored and exported, not used in scoring.
+  Fixing these needs the F-06 validation listed under Remediation. That is a change to the import contract and stays outside the current authorisation.
 
 #### F-08 · Low · Delete-all keeps the database key, contrary to PRIVACY.md
 - **Where:** `src/services/database/db.ts:62-79`; `docs/PRIVACY.md:77` ("Also removes the local key").

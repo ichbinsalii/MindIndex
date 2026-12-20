@@ -203,3 +203,38 @@ describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixe
     expect(verdict(withSession({ device: { installId: { nested: true } } }))).toBe('invalid_records');
   });
 });
+
+/**
+ * Downstream consequences of the open F-06 gaps (review round 2, I4). These pin current behaviour,
+ * so a future fix shows up as a deliberate test change. Consistency does not cover these fields.
+ */
+describe('F-06 open gaps: downstream consequences (characterisation, not endorsement)', () => {
+  const restoredOne = (patch: Record<string, unknown>) => {
+    const r = parseExport(withSession({ mode: 'daily', ...patch }));
+    if (!r.ok) throw new Error(r.error);
+    return r.data.sessions[0]!;
+  };
+
+  it('a non-ISO timestamp passes as consistent, is never scored, and is not listed as excluded', () => {
+    const s = restoredOne({ startedAtUtc: 'yesterday-ish' });
+    expect(s.consistency).toBe('consistent');
+    const a = buildAnalytics([s], s.localDate);
+    expect(a.tasks[s.assessmentId].points).toEqual([]);
+    expect(a.unverified).toEqual([]);
+  });
+
+  it('an out-of-range local hour reaches the time-of-day context only, never a score', () => {
+    const good = restoredOne({});
+    const odd = restoredOne({ localHour: 1e9 });
+    const strip = (a: ReturnType<typeof buildAnalytics>) => a.tasks[good.assessmentId].points;
+    expect(strip(buildAnalytics([odd], odd.localDate))).toEqual(strip(buildAnalytics([good], good.localDate)));
+  });
+
+  it('a malformed device object changes no score and does not throw', () => {
+    const good = restoredOne({});
+    const odd = restoredOne({ device: { installId: { nested: true } } });
+    const pts = (a: ReturnType<typeof buildAnalytics>) => a.tasks[good.assessmentId].points.map((p) => p.value);
+    expect(() => buildAnalytics([odd], odd.localDate)).not.toThrow();
+    expect(pts(buildAnalytics([odd], odd.localDate))).toEqual(pts(buildAnalytics([good], good.localDate)));
+  });
+});
