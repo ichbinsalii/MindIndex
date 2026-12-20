@@ -190,7 +190,7 @@ describe('practice session isolation', () => {
     const expected = buildAnalytics(historical, lastDay);
     const actual = buildAnalytics(stored, lastDay);
 
-    expect(SCORING_VERSION).toBe('score-1.6.0');
+    expect(SCORING_VERSION).toBe('score-1.7.0');
 
     // Ensure the fixture has progressed beyond calibration.
     expect(expected.overallBaselineStatus).not.toBe('calibrating');

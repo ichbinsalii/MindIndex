@@ -207,6 +207,25 @@ Historical baselines, progress and displayed scores may therefore change.
 Nothing is deleted, and stored session metrics, trials and original scoring
 versions are preserved.
 
+**Consistency eligibility (since `score-1.7.0`, P0-4).** A personal session qualifies for
+calibration and scoring only when its consistency state is `consistent`
+(`isQualifiedForCalibration`), whatever its provenance (`local`, `restored`, `unknown`). The
+state comes from `checkConsistency` (`src/core/scoring-engine/consistency.ts`): the stored
+status, quality, invalid reasons and metrics are recomputed from the stored trials with the
+current session scorer and must match under the equality rule of
+`docs/PHASE5_P0-4_PROVENANCE.md` §3.2, and the stored scoring and assessment versions must be in
+the equivalence table (`MATCHING_SCORING_VERSIONS`, `MATCHING_ASSESSMENT_VERSIONS`). Records that
+are `not_verifiable` (unknown version, or a structurally malformed record) or `inconsistent` are
+dropped before first-session-per-day selection, exactly like practice runs: they cannot occupy
+a day, advance familiarisation or calibration, enter a reference or rolling window, or
+contribute to any relative score, composite, chart marker, weekly summary, comparison or report
+value. They stay in History and on Trends ("Kept, not scored") with their raw primary metric and
+the reason, never with a baseline-relative score, and are never called verified. Demo sessions
+are exempt and stay isolated (`isDemo`). The labels are written at save (`local`), at restore
+(`restored`, file labels ignored) and once by the schema-8 migration for pre-existing rows
+(`unknown`). Imports reject `inconsistent` and malformed records; nothing stored is deleted or
+rewritten, apart from the three label columns that the migration fills.
+
 **Config** (`DEFAULT_BASELINE_CONFIG`, all engineering assumptions requiring validation):
 
 | Key | Default | Meaning |
@@ -570,7 +589,7 @@ Weekly snapshots are outside this version of the comparison.
 
 ### 9.8 Reliability thresholds
 
-**Status:** Engineering assumptions under `score-1.6.0`. These rules determine
+**Status:** Engineering assumptions under `score-1.6.0`, unchanged in `score-1.7.0`. These rules determine
 data sufficiency and comparability. Their presence does not establish measurement
 reliability. This section documents existing behaviour without changing scores.
 
@@ -713,10 +732,22 @@ performance scores are unchanged, and `SCORING_VERSION` is part of the baseline 
 (`baselineFingerprint`), so a bump would mix stored versions before the P0-4 provenance and
 migration work defines how versions are compared. This departs from the `score-1.6.0`
 precedent (a lifestyle-analysis-only bump) and is recorded as D-057 for independent review.
+The later `score-1.7.0` bump (P0-4, §10) changes which sessions enter a baseline; this display
+method and `compare-1.0.0` are unchanged by it.
 Any change to the window, bands, minimum, quantile type or fixed sets requires a new
 `DAY_COMPARISON_VERSION`, tests and an entry here.
 
 ## 10. Versioning policy
+
+`score-1.7.0` (P0-4, D-058) changes session eligibility only: a personal session enters
+calibration and scoring only if it is consistency-checked (§6, "Consistency eligibility"). The
+session scorer (`computeSessionMetrics`), the saveRun status and quality derivation, task
+formulas, metrics, floors, baseline configuration and the composite are unchanged, so
+`score-1.7.0` is in the equivalence table next to `score-1.0.0`–`score-1.6.0`
+(`docs/PHASE5_P0-4_PROVENANCE.md` §2). Sessions recorded before this version keep their stored
+version and metrics. Displayed baselines and scores can change on the next analytics load where a
+stored session is excluded; the measured effect on fixtures and demo data is reported in
+`docs/PHASE5_P0-4_PROVENANCE.md` §5. No recalibration is requested.
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
 session eligibility, calibration, baseline selection and performance scoring remain

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Backups are now checked when you restore them. Each session's stored result is recalculated
+  from its recorded trials; a file with any session that does not match, or with an incomplete
+  session, is refused as a whole, and nothing on the device changes. Sessions recorded under a
+  version this app cannot check are restored but not scored.
+- Only sessions whose stored result matches their recorded trials count towards your baseline
+  and scores (scoring version `score-1.7.0`). Sessions that could not be checked stay in your
+  history as recorded and are listed on Trends under "Kept, not scored" with the reason; they get
+  no score. The date of this check appears among the chart markers. Sessions saved on this
+  device are checked when they are saved. Nothing is deleted.
+- "Delete all data on this device" now also deletes the dated record of database upgrades.
+
 - The privacy texts now say that "Delete all data on this device" deletes the app's records but
   is not a guarantee that every copy is erased: files you exported and device backups are not
   affected. MindIndex keeps no server copy. The planned AI wording feature is described as not

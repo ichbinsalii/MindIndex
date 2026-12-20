@@ -700,3 +700,42 @@ between two groups of days can still be read as meaningful; the fixed disclaimer
 text ("no significance test, no confidence interval, no strength label and no ranking") and the
 visible group sizes are the mitigation. Same-day pairing keeps the temporal-order limitation
 (stated on screen).
+
+## D-058 P0-4 provenance and metric consistency: implementation, schema 8, `score-1.7.0` (2026-12-20, implementation decision within D-056; for independent review)
+
+**Context.** D-056 approves the provenance policy with separate metric consistency states and
+requires the scoring-version equivalence table, measured migration effects, pre-defined
+material-impact criteria and that historical measurements are never silently deleted or
+rewritten. The protocol is `docs/PHASE5_P0-4_PROVENANCE.md` (sections 1–4 frozen at revision 1,
+reviewed; `score-1.7.0` approved there).
+
+**Decision.**
+- Two separate labels per personal session: provenance (`local`, `restored`, `unknown`) and
+  consistency (`consistent`, `not_verifiable` with reason `version` or `malformed`,
+  `inconsistent` with reason `mismatch`). Schema 8 adds three nullable, CHECK-constrained columns
+  to `sessions` and a `migration_events` table. Demo rows keep null labels.
+- Consistency is computed in pure core code (`checkConsistency`): structural checks, version
+  lookup in the equivalence table, then recomputation from stored trials with the current scorer
+  and the saveRun derivation. The only historical allowance is the `score-1.0.0` reason order
+  (`timing_poor` first), established by the historical scorer goldens.
+- Labels are written in three places only: `sessionsRepo.save` (`local`, computed, caller labels
+  ignored), restore (`restored`, computed from the file's content, file labels ignored) and the
+  one-time schema-8 migration (`unknown`, computed). The migration updates only the new columns,
+  inside the migration transaction, and records one dated event with the counts.
+- Import rejects the whole file when any record is `inconsistent` (`inconsistent_records`) or
+  malformed (`invalid_records`); nothing is written and the existing database is unchanged.
+  `not_verifiable` records with an unknown version are accepted and counted in the preview.
+- Only `consistent` personal records (and isolated demo records) enter calibration and scoring
+  (`isQualifiedForCalibration`, `score-1.7.0`). Excluded records stay in History and on Trends
+  ("Kept, not scored") with raw values and reasons; no score, never called verified. The
+  migration date is a chart-context marker.
+- Delete-all also clears `migration_events`; a test asserts that every table created by any
+  migration is wiped. Exports include `migrationEvents`; imports never read them.
+
+**Why.** Restored or pre-existing records whose stored outcome cannot be reproduced from their
+trials must not move a personal baseline, but must not disappear either. Keeping provenance and
+consistency apart lets a restored record that reproduces exactly count like a local one.
+
+**Consequences.** A user restoring an old backup sees the unverifiable part kept but unscored;
+the measured effect on D1–D6 is reported in the protocol §5 against C1–C9. Device-shape,
+`localHour` and ISO-timestamp validation of imports remain open (SECURITY_AUDIT F-06).

@@ -235,6 +235,31 @@ describe('personal report', () => {
       expect(r).toContain(`<td class="strong">${t('compare.ratingDifference', { sign: '+', n: '3' })}</td>`);
     });
 
+    it('a ready task-outcome row pins points, middle half, signed difference and counts (review: owed regression)', () => {
+      // Demo task scores with sleep logged on the 36 days before today, alternating 5 h and 8 h.
+      const demo = generateDemo(today);
+      const logs = Array.from({ length: 36 }, (_, k) => ({ ...emptyLog(addDays(today, -(k + 1)) as string, generatedAtUtc), sleepHours: k % 2 ? 8 : 5 }));
+      const html = buildReportHtml({ analytics: buildAnalytics(demo.sessions, today, []), logs, today, generatedAtUtc });
+      const title = t('compare.pairTitle', { variable: t('lifestyle.short.sleepHours'), outcome: t('domains.working_memory') });
+      const start = html.indexOf(`<tr><td>${title}`);
+      expect(start).toBeGreaterThan(-1);
+      const r = html.slice(start, html.indexOf('</tr>', start));
+      const M = '\u2212';
+      const unit = (sign: string, n: number) => t('compare.pointsUnit', { sign, n: String(n) });
+      const bare = (sign: string, n: number) => t('compare.points', { sign, n: String(n) });
+      // Low group (under 6 h): 13 days, median z 1.73, quartiles 1.31 and 2.45.
+      expect(r).toContain(`${t('compare.band.sleepHours.low')} · ${t('report.compareDays', { n: 13 })}`);
+      expect(r).toContain(t('compare.median', { value: unit('+', 17) }));
+      expect(r).toContain(t('compare.spread', { lo: bare('+', 13), hi: unit('+', 25) }));
+      // High group (7 h or more): 14 days, median z 1.12, quartiles −0.0875 and 2.79.
+      expect(r).toContain(`${t('compare.band.sleepHours.high')} · ${t('report.compareDays', { n: 14 })}`);
+      expect(r).toContain(t('compare.median', { value: unit('+', 11) }));
+      expect(r).toContain(t('compare.spread', { lo: bare(M, 1), hi: unit('+', 28) }));
+      // Difference of the unrounded medians, high minus low: −0.61 z → −6 points.
+      expect(r).toContain(`<td class="strong">${unit(M, 6)}</td>`);
+      expect(r).toContain(t('report.compareCounts', { outcome: 37, exposure: 36, paired: 27, middle: 0, excluded: 0 }));
+    });
+
     it('an insufficient row keeps its group counts and completeness but shows no median or difference', () => {
       const html = fixture();
       const r = row(html, 'shortVideoMin', 'focus');

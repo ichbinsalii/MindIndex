@@ -22,7 +22,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const REVISIONS = [
   { commit: '1a8f858', scoringVersions: ['score-1.0.0'] },
   { commit: 'a91f12c', scoringVersions: ['score-1.0.1', 'score-1.1.0', 'score-1.2.0', 'score-1.3.0', 'score-1.4.0', 'score-1.5.0'] },
-  { commit: 'd22257d', scoringVersions: ['score-1.6.0'] },
+  // score-1.7.0 (P0-4) changed calibration eligibility only: since d22257d the scoring path has
+  // received additive, unused statistics exports and no change to session-metrics.ts.
+  { commit: 'd22257d', scoringVersions: ['score-1.6.0', 'score-1.7.0'] },
 ];
 const STATS = ['correlation', 'descriptive', 'distributions', 'index', 'inference', 'rng'];
 

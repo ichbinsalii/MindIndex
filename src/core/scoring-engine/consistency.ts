@@ -42,6 +42,8 @@ export const MATCHING_SCORING_VERSIONS: readonly string[] = Object.freeze([
   'score-1.4.0',
   'score-1.5.0',
   'score-1.6.0',
+  // Same session scoring path as 1.6.0; 1.7.0 changed only which records enter a baseline (P0-4).
+  'score-1.7.0',
 ]);
 /** Task-module versions for which the current task modules are unchanged (protocol §2.1). */
 export const MATCHING_ASSESSMENT_VERSIONS: readonly string[] = Object.freeze(['1.0.0']);
