@@ -951,3 +951,40 @@ willingness to pay.
 4. *Burden versus value.* The daily task burden is a product hypothesis to test explicitly. A pilot
    without a value proposition visible before the baseline completes will mostly measure that
    delay.
+
+## D-062 Migration impact disclosure accepted with minor corrections; risk-proportionate validation (2026-12-20, independent review of checkpoint 50d9fa1, owner decision)
+
+**Verdict.** Stages A–F of D-060: ACCEPT WITH MINOR CORRECTIONS. No further full review round
+unless a material defect or scope change is found.
+
+**Decisions.**
+1. The schema-8 scoping of the historical P0-4 evaluation harnesses is accepted. Both pinned
+   outputs stay as they are; the schema-9 lifecycle and transaction tests stay separate.
+2. The security-test error-category changes, and `unsupported_records` for every relevant closed
+   set, are accepted. Records rejected before stay rejected.
+3. `newer_version` is reworded (EN and TR): the file uses a format this version cannot read; a
+   newer MindIndex is offered only as a possibility.
+4. The displayed-value definition is accepted: baseline-relative task points and the composite
+   index. Raw task measurements are not part of that count.
+
+**Corrections made at this checkpoint.**
+- R1: the dataset fingerprint is documented as a non-cryptographic, collision-possible identity
+  check, not a proof of equality (`integrity.ts`, spec R1.7). No new dependency.
+- R2: `otherwiseEligible` counted every excluded completed daily/full record, ignoring the task's
+  daily variant and the first-session-of-the-day rule, so it could overstate. It now counts an
+  excluded record only when it is a selected daily point in the analytics without the filter,
+  which is its stated definition. A targeted test covers a later same-day run, another variant, a
+  single run and an earlier same-day run; the earlier implementation fails it.
+- R3: the `newer_version` wording, with EN and TR regression tests.
+
+**Risk-proportionate validation (applies from now on).**
+- Rigorous verification for scoring, scientific claims, data integrity and security.
+- Focused regression tests for ordinary functionality.
+- Lightweight validation for low-risk presentation and wording changes.
+- Avoid unnecessary review cycles and speculative pre-release complexity.
+
+**Next.** S4 as already authorised: the device-validation matrix first, with reproducible Android
+and iOS instructions covering visual appearance, accessibility, disclosure computation cost and
+native database behaviour. No physical-device evidence is fabricated; unavailable checks stay
+pending; all release blockers stay. Phase 5.5 stays recorded only (D-061); no recruitment without
+authorisation. No merge, no scoring change, no simulations, Phase 3 stays closed.

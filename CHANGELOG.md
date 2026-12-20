@@ -18,7 +18,10 @@
 - A backup with values this version cannot read (for example an unknown task or trial outcome)
   is refused with its own message: "This version of MindIndex cannot read some records in this
   file". Nothing on the device changes. The message does not claim the file came from a newer
-  version. Files with wrongly shaped records keep the existing "not valid" message.
+  version. Files with wrongly shaped records keep the existing "not valid" message. A file with
+  an unknown backup format version no longer says it was made by a newer version of MindIndex;
+  it says this version cannot read the format, and that updating may help if it came from a
+  newer version.
 
 - Backups are now checked when you restore them. Each session's stored result is recalculated
   from its recorded trials; a file with any session that does not match, or with an incomplete

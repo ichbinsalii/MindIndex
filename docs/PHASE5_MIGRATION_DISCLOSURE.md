@@ -271,6 +271,17 @@ Departures from, or additions to, revision 1, for the reviewer:
    (the dates reached analytics, but the report never printed them). The report now prints a
    context line with both the consistency-check and restore dates.
 8. **Not done here:** a browser or device run of the banner and the screen (S4).
+9. **Fingerprint (review R1, D-062).** The dataset fingerprint is two 32-bit non-cryptographic
+   hashes plus row counts. It is an identity check that can collide, not a proof of equality, and
+   it does not protect against deliberate tampering. A collision would describe a changed dataset
+   as unchanged.
+10. **`otherwiseEligible` (review R2, D-062).** Excluded records that, with the filter removed and
+    every other rule unchanged (daily or full mode, completed, not invalid, the daily variant,
+    first session of the day), would be their task's counted measurement for their day. Computed
+    from the selected points of the analytics without the filter. The first implementation
+    ignored the variant and the daily selection and could overstate.
+11. **`newer_version` (review R3, D-062)** no longer states that the file came from a newer
+    MindIndex; it says the format cannot be read, and that updating may help if it did.
 
 # Revision 0 (superseded; preserved unchanged)
 

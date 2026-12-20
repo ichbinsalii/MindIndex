@@ -29,7 +29,13 @@ export interface EventCounts {
   mismatch: number;
 }
 
-/** Two independent 32-bit string hashes (FNV-1a and a multiplicative mix). Identity, not security. */
+/**
+ * Two 32-bit string hashes (FNV-1a and a multiplicative mix), 64 bits in all. A non-cryptographic
+ * identity check: different inputs can collide, so equal hashes are strong evidence of the same
+ * dataset, not a proof of equality, and the hash offers no protection against deliberate
+ * tampering (D-060 review R1). A collision would describe a changed dataset as unchanged; the
+ * row counts in the fingerprint make an accidental one rarer still.
+ */
 export function hashText(text: string): string {
   let a = 0x811c9dc5;
   let b = 0x9747b28c;
@@ -44,8 +50,9 @@ export function hashText(text: string): string {
 
 /**
  * Identity of the personal data the analytics read: every personal session row, every personal
- * lifestyle-log row and every baseline event, serialised in a fixed order. Equal fingerprints
- * mean the same dataset generation (spec R1.1); trials are not analytics inputs.
+ * lifestyle-log row and every baseline event, serialised in a fixed order. Equal fingerprints are
+ * taken to mean the same dataset generation (spec R1.1; collision-possible, see `hashText`);
+ * trials are not analytics inputs.
  */
 export async function datasetFingerprint(db: Db): Promise<string> {
   const sessions = await db.getAllAsync('SELECT * FROM assessment_sessions WHERE is_demo = 0 ORDER BY id');

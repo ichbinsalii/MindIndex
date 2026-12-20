@@ -248,3 +248,18 @@ it.each(['en', 'tr'] as const)('%s: a file with values this version cannot read 
   // Not proof of a newer authentic version, and not "damaged".
   expect(t('restore.errors.unsupportedRecords')).not.toMatch(/newer|update|damag|corrupt|daha yeni|güncelle|bozuk|hasar/i);
 });
+
+it.each(['en', 'tr'] as const)('%s: an unknown format version is refused without claiming it came from a newer MindIndex (D-060 review R3)', async (lang) => {
+  setLanguage(lang);
+  const file = JSON.parse(exportText()) as Record<string, unknown>;
+  file.formatVersion = 3;
+  await openAndPick(JSON.stringify(file));
+  const message = t('restore.errors.newerVersion');
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(currentDataSummary).not.toHaveBeenCalled();
+  expectNoWrite();
+  // A newer version is offered only as a possibility, never stated as fact.
+  expect(message).not.toMatch(/This file was made by a newer|daha yeni bir sürümüyle oluşturulmuş\./i);
+  expect(message).toMatch(lang === 'en' ? /\bIf it was made by a newer version\b/ : /oluşturulduysa/);
+  expect(message).toMatch(lang === 'en' ? /Nothing was changed\./ : /Hiçbir şey değişmedi\./);
+});

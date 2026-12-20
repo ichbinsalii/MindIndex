@@ -1,10 +1,10 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { isEligibleForTrend, isQualifiedForCalibration } from '@/core/scoring-engine';
+import { isQualifiedForCalibration } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
 import type { LifestyleLog } from '@/types/lifestyle';
 
-import { buildAnalytics, toPoint, type Analytics } from './buildAnalytics';
+import { buildAnalytics, type Analytics } from './buildAnalytics';
 import { COMPARISON_DOMAINS, COMPARISON_VARIABLES, comparisonSource, domainComparison, zToPoints } from './dayComparisons';
 
 /**
@@ -49,7 +49,12 @@ export type ImpactSummary =
       /** `full`: computed on the event's own dataset. `no_excluded_at_event`: nothing was excluded at the event, so the filter had no effect then. */
       basis: 'full' | 'no_excluded_at_event';
       eventDate: string;
-      /** Counts at the event; `otherwiseEligible` (excluded records that would otherwise count) is known only for `full`. */
+      /**
+       * Counts at the event. `otherwiseEligible`: excluded records that, with the consistency
+       * filter removed and every other rule unchanged (daily or full mode, completed, not invalid,
+       * the task's daily variant, first session of the day), would be the counted measurement of
+       * their task for their day. Exact for `full`; 0 for `no_excluded_at_event` (nothing excluded).
+       */
       event: RecordCounts & { otherwiseEligible: number | null };
     } & ImpactDiff)
   | {
@@ -126,8 +131,14 @@ export function diffAnalytics(
   return { referenceChanged, task, composite, comparisons };
 }
 
-export function recordCounts(sessions: readonly StoredSession[]): RecordCounts & { otherwiseEligible: number } {
+/**
+ * Record counts of the personal data. `otherwiseEligible` needs the analytics without the filter
+ * (D-060 review R2): an excluded record counts only if it is a selected daily point there, so the
+ * daily variant and the first-session-of-the-day rule apply exactly as in scoring.
+ */
+export function recordCounts(sessions: readonly StoredSession[], without?: Analytics): RecordCounts & { otherwiseEligible: number } {
   const personal = sessions.filter((s) => !s.isDemo);
+  const selected = new Set(without ? BATTERY_ORDER.flatMap((id) => without.tasks[id].points.map((p) => p.sessionId)) : []);
   const counts = { total: personal.length, qualified: 0, excluded: 0, version: 0, malformed: 0, mismatch: 0, otherwiseEligible: 0 };
   for (const s of personal) {
     if (isQualifiedForCalibration(s)) {
@@ -136,7 +147,7 @@ export function recordCounts(sessions: readonly StoredSession[]): RecordCounts &
     }
     counts.excluded += 1;
     if (s.consistencyReason) counts[s.consistencyReason] += 1;
-    if (isEligibleForTrend(s) && toPoint(s) !== null) counts.otherwiseEligible += 1;
+    if (selected.has(s.id)) counts.otherwiseEligible += 1;
   }
   return counts;
 }
@@ -152,7 +163,7 @@ export function measureConsistencyImpact(input: {
   const logs = input.logs.filter((l) => !l.isDemo);
   const counted = buildAnalytics(personal, input.eventDate, input.recalibrations);
   const without = buildAnalytics(withoutConsistencyFilter(personal), input.eventDate, input.recalibrations);
-  return { v: 1, status: 'determined', basis: 'full', eventDate: input.eventDate, event: recordCounts(personal), ...diffAnalytics(counted, without, logs) };
+  return { v: 1, status: 'determined', basis: 'full', eventDate: input.eventDate, event: recordCounts(personal, without), ...diffAnalytics(counted, without, logs) };
 }
 
 /** Banner rule (spec R1.4): uncertainty, an exclusion or any visible or availability change. */

@@ -87,9 +87,14 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   (1,678 passed, 5 skipped). CI not run. **Waiting for independent review of the disclosure
   before S4.**
 
-**Next up:** independent review of the disclosure (stages B–E). After acceptance: S4 (write the
-device matrix first; no results without a device), then the security and dependency hardening
-plan. Production release stays blocked (D-059, D-060).
+- **Disclosure accepted (D-062):** ACCEPT WITH MINOR CORRECTIONS; R1 (fingerprint documented),
+  R2 (`otherwiseEligible` aligned with scoring selection), R3 (`newer_version` wording) done.
+  Risk-proportionate validation from here on.
+
+**Next up:** S4. Write `docs/release/DEVICE_VALIDATION_MATRIX.md` first (Android and iOS steps:
+visual appearance, accessibility, disclosure computation cost, native database behaviour); every
+device check stays pending until run on a physical device. Then the security and dependency
+hardening plan. Production release stays blocked (D-059, D-060).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

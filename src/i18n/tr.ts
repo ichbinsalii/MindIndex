@@ -986,7 +986,7 @@ export const tr: Dictionary = {
       tooLarge: 'Bu dosya bir MindIndex dışa aktarma dosyası olamayacak kadar büyük.',
       notJson: 'Bu dosya JSON olarak okunamadı.',
       wrongFormat: 'Bu bir MindIndex dışa aktarma dosyası değil.',
-      newerVersion: 'Bu dosya MindIndex’in daha yeni bir sürümüyle oluşturulmuş. Uygulamayı güncelleyip tekrar dene.',
+      newerVersion: 'Bu dosya, MindIndex’in bu sürümünün okuyamadığı bir yedek biçimi kullanıyor; geri yüklenmedi. Dosya MindIndex’in daha yeni bir sürümüyle oluşturulduysa uygulamayı güncellemek işe yarayabilir. Hiçbir şey değişmedi.',
       demoRecords: 'Bu dosyada örnek kayıtlar var, yani dışa aktarmayla oluşturulmamış. Hiçbir şey değişmedi.',
       invalidRecords: 'Bu dosyadaki bazı kayıtlar geçerli değil. Hiçbir şey değişmedi.',
       unsupportedRecords: 'MindIndex’in bu sürümü bu dosyadaki bazı kayıtları okuyamıyor; dosya geri yüklenmedi. Hiçbir şey değişmedi.',

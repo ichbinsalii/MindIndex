@@ -511,3 +511,17 @@ goldens, strict eligibility, scoring algorithms and tolerances, `SCORING_VERSION
 
 **Checks.** `npm run check` after stage E: 83 suites passed (3 skipped); 1,683 tests
 (1,678 passed, 5 skipped). CI not run (no PR). No browser or device run of the new screens.
+
+## Disclosure review decision and corrections (D-062)
+
+Independent review of `50d9fa1`: ACCEPT WITH MINOR CORRECTIONS. Harness scoping, security-test
+categories, `unsupported_records` scope and the displayed-value definition accepted.
+
+| Correction | Change | Test |
+|---|---|---|
+| R1 | Fingerprint documented as a non-cryptographic, collision-possible identity check | Documentation only |
+| R2 | `otherwiseEligible` counts only excluded records that are selected daily points without the filter (variant and first-session rule applied) | `consistency-impact.test.ts`, "otherwiseEligible follows the scoring selection exactly"; the earlier rule fails it |
+| R3 | `newer_version` no longer claims a newer MindIndex (EN, TR) | `restore.test.tsx`, review R3 cases |
+
+Risk-proportionate validation applies from here on (D-062).
+

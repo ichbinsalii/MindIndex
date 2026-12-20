@@ -985,7 +985,7 @@ export const en = {
       tooLarge: 'This file is too large to be a MindIndex export.',
       notJson: 'This file could not be read as JSON.',
       wrongFormat: 'This is not a MindIndex export file.',
-      newerVersion: 'This file was made by a newer version of MindIndex. Update the app and try again.',
+      newerVersion: 'This file uses a backup format this version of MindIndex cannot read, so it was not restored. If it was made by a newer version of MindIndex, updating the app may help. Nothing was changed.',
       demoRecords: 'This file contains demo records, so it was not made by the export. Nothing was changed.',
       invalidRecords: 'Some records in this file are not valid. Nothing was changed.',
       unsupportedRecords: 'This version of MindIndex cannot read some records in this file, so it was not restored. Nothing was changed.',

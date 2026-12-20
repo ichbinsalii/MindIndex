@@ -141,3 +141,25 @@ describe('summary parsing and materiality', () => {
     expect(parseImpactSummary('x')).toBeNull();
   });
 });
+
+describe('otherwiseEligible follows the scoring selection exactly (review R2)', () => {
+  it('counts an excluded record only where it would be the counted measurement of its day', () => {
+    const base = personal();
+    const k = FIXTURE_DAYS - 3;
+    const original = base.find((s) => s.id === dailyId(k, 'reaction_time'))!;
+    const shift = (min: number) => new Date(Date.parse(original.startedAtUtc) + min * 60_000).toISOString();
+    const excluded = { consistency: 'inconsistent' as const, consistencyReason: 'mismatch' as const };
+    const extra: StoredSession[] = [
+      // Later than the day's consistent session: never the day's first, so never counted.
+      { ...original, ...excluded, id: 'later-same-day', startedAtUtc: shift(30), batteryId: null },
+      // Another variant of the task: not the daily variant, so never counted.
+      { ...original, ...excluded, id: 'other-variant', variant: 'not-the-daily-variant', startedAtUtc: shift(-30), batteryId: null },
+      // A single-task run: outside the trend, never counted.
+      { ...original, ...excluded, id: 'single-run', mode: 'single', startedAtUtc: shift(-40), batteryId: null },
+      // Earlier than the day's consistent session: it would be the day's first, so it counts.
+      { ...original, ...excluded, id: 'earlier-same-day', startedAtUtc: shift(-20), batteryId: null },
+    ];
+    const s = determined(measure([...base, ...extra]));
+    expect(s.event).toMatchObject({ excluded: 4, mismatch: 4, otherwiseEligible: 1 });
+  });
+});
