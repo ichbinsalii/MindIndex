@@ -15,6 +15,16 @@ export {
   VALIDITY_RULES,
 } from './session-metrics';
 export type { SessionMetricsInput } from './session-metrics';
+export {
+  checkConsistency,
+  metricValuesEqual,
+  reconstructedOutcome,
+  structuralProblem,
+  MATCHING_ASSESSMENT_VERSIONS,
+  MATCHING_SCORING_VERSIONS,
+  METRIC_RELATIVE_TOLERANCE,
+} from './consistency';
+export type { ConsistencyInput, ConsistencyReason, ConsistencyResult, ConsistencyState } from './consistency';
 
 export {
   computeBaseline,
