@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { TASK_SCORING } from '@/core/scoring-engine';
-import { Section, Text, space } from '@/design-system';
+import { Row, Section, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { formatDate, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
@@ -24,7 +24,7 @@ function rawValue(s: StoredSession): string {
  * Personal sessions kept in history but excluded from calibration and scoring because they are
  * not consistency-checked. Renders nothing when there are none.
  */
-export function ExcludedHistory({ sessions }: { sessions: readonly StoredSession[] }) {
+export function ExcludedHistory({ sessions, onExplain }: { sessions: readonly StoredSession[]; onExplain?: () => void }) {
   if (!sessions.length) return null;
   return (
     <Section title={t('trends.excludedTitle')}>
@@ -40,6 +40,7 @@ export function ExcludedHistory({ sessions }: { sessions: readonly StoredSession
           </Text>
         </View>
       ))}
+      {onExplain ? <Row label={t('integrity.seeAll')} onPress={onExplain} /> : null}
     </Section>
   );
 }

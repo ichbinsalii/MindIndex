@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { measureConsistencyImpact, parseImpactSummary } from '@/features/analytics/consistencyImpact';
 import { parseExport, type RestoreData } from '@/features/backup/parseExport';
-import { computePendingNotices } from '@/features/data/integrityNotices';
+import { computePendingNotices, loadIntegrityNotices } from '@/features/data/integrityNotices';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { getDb, WIPE_ALL_SQL } from '@/services/database/db';
 import { MIGRATIONS, migrate } from '@/services/database/migrations';
@@ -197,3 +197,19 @@ describe('no side effects (A14)', () => {
     expect(summaryOf(rows()[0]!)).toEqual(expected);
   });
 });
+
+describe('loading notices for display', () => {
+  it('A12: demo mode reads and computes nothing; personal mode computes pending summaries first', async () => {
+    await fresh();
+    await restoreFromExport(restoreData(withUnknownVersion('d')), NOW);
+    const before = dumpAllTables(sql);
+    expect(await loadIntegrityNotices(true, LATER)).toEqual([]);
+    expect(dumpAllTables(sql)).toEqual(before);
+    expect(rows()[0]).toMatchObject({ summary_json: null, attempts: 0 });
+
+    const shown = await loadIntegrityNotices(false, LATER);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ kind: 'restore', computedAtUtc: LATER, summary: { status: 'determined', basis: 'full' } });
+  });
+});
+

@@ -5,6 +5,7 @@ import Restore from '@/app/restore';
 import { pickExportFile } from '@/features/backup/pickExportFile';
 import { formatDate, setLanguage, t } from '@/i18n';
 import { currentDataSummary, restoreFromExport } from '@/services/database/restore';
+import { computePendingNotices } from '@/features/data/integrityNotices';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { RATING_SCALES, emptyLegacyRatings, emptyLog } from '@/types/lifestyle';
 
@@ -40,6 +41,9 @@ jest.mock('@/services/database/restore', () => ({
 }));
 jest.mock('@/services/database/exportFile', () => ({
   shareExport: jest.fn(),
+}));
+jest.mock('@/features/data/integrityNotices', () => ({
+  computePendingNotices: jest.fn(async () => undefined),
 }));
 jest.mock('@/services/notifications/reviewActivity', () => ({
   reviewActivityChanged: jest.fn(),
@@ -92,6 +96,7 @@ async function openAndPick(text: string) {
 
 function expectNoWrite() {
   expect(restoreFromExport).not.toHaveBeenCalled();
+  expect(computePendingNotices).not.toHaveBeenCalled();
   expect(reviewActivityChanged).not.toHaveBeenCalled();
   expect(mockSetDemoMode).not.toHaveBeenCalled();
 }
@@ -149,6 +154,19 @@ it('previews a valid export and waits for replacement confirmation before writin
   }));
   expect(reviewActivityChanged).toHaveBeenCalledTimes(1);
   expect(mockSetDemoMode).toHaveBeenCalledWith(false);
+  // D-060: the restore notice is summarised right after the restore, on the restored dataset.
+  expect(computePendingNotices).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(restoreFromExport).mock.invocationCallOrder[0]!)
+    .toBeLessThan(jest.mocked(computePendingNotices).mock.invocationCallOrder[0]!);
+});
+
+it('reports a successful restore even when the notice summary cannot be computed yet', async () => {
+  jest.mocked(computePendingNotices).mockRejectedValueOnce(new Error('busy'));
+  await openAndPick(exportText());
+  await fireEvent.press(await screen.findByLabelText(t('restore.restore')));
+  await fireEvent.press(await screen.findByLabelText(t('restore.confirm')));
+  expect(await screen.findByText(t('restore.done', { n: 0, d: 1 }))).toBeTruthy();
+  expect(computePendingNotices).toHaveBeenCalledTimes(1);
 });
 
 it('previews and restores both v2 rating sets only after confirmation', async () => {

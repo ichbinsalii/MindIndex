@@ -70,6 +70,8 @@ export interface Analytics {
   recalibrationDates: string[];
   /** Local dates of the provenance migration on this device (P0-4 §4). */
   consistencyCheckDates: string[];
+  /** Local dates of the current backup restore (integrity notices, D-060); chart context only. */
+  restoreDates: string[];
   /**
    * Every personal session that is not consistency-checked (P0-4 §1.1), whatever its mode,
    * status or date: kept and shown, never calibrated or scored. Oldest first.
@@ -103,6 +105,7 @@ export function buildAnalytics(
   today: string,
   recalibrations: readonly string[] = [],
   consistencyCheckDates: readonly string[] = [],
+  restoreDates: readonly string[] = [],
 ): Analytics {
   const recalibratedAfterUtc = recalibrations.length ? [...recalibrations].sort().at(-1) : undefined;
   const cfg: BaselineConfig = { ...DEFAULT_BASELINE_CONFIG, ...(recalibratedAfterUtc ? { recalibratedAfterUtc } : {}) };
@@ -224,6 +227,7 @@ export function buildAnalytics(
     versionChangeDates,
     recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
     consistencyCheckDates: [...new Set(consistencyCheckDates)].sort(),
+    restoreDates: [...new Set(restoreDates)].sort(),
     unverified: sessions
       .filter((s) => !s.isDemo && !isQualifiedForCalibration(s))
       .sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)),

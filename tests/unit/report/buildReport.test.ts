@@ -1,7 +1,7 @@
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { buildReportHtml, escapeHtml } from '@/features/report/buildReport';
-import { formatNumber, setLanguage, t } from '@/i18n';
+import { formatDate, formatNumber, setLanguage, t } from '@/i18n';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
@@ -35,6 +35,21 @@ describe('personal report', () => {
       expect(logRows[i]!.match(/<td>—<\/td>/g)).toHaveLength(4);
     }
     expect(taskRows[0]!.match(/<td>—<\/td>/g) ?? []).toHaveLength(0);
+  });
+
+  it('names the consistency-check and backup-restore dates as context, in date order, in both languages (D-060 R1.4)', () => {
+    const { sessions, logs } = generateDemo(today);
+    const plain = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });
+    expect(plain).not.toContain(t('report.context', { items: '' }).trim());
+    for (const lang of ['en', 'tr'] as const) {
+      setLanguage(lang);
+      const analytics = buildAnalytics(sessions, today, [], ['2026-12-05'], ['2026-12-01', '2026-12-01']);
+      expect(analytics.restoreDates).toEqual(['2026-12-01']);
+      const html = buildReportHtml({ analytics, logs, today, generatedAtUtc });
+      const day = (d: string) => formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
+      const items = `${day('2026-12-01')} ${t('report.contextRestore')}; ${day('2026-12-05')} ${t('report.contextConsistency')}`;
+      expect(html).toContain(escapeHtml(t('report.context', { items })));
+    }
   });
 
   it('never prints NaN, undefined, Infinity or a raw key', () => {

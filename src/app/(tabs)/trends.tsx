@@ -64,7 +64,7 @@ export default function Trends() {
 
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
-  const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates];
+  const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates, ...a.restoreDates];
   const compositeSeries = buildDailySeries(
     a.composites
       .filter((c) => c.composite.status === 'ok')
@@ -187,6 +187,9 @@ export default function Trends() {
                   {a.consistencyCheckDates.map((d) => (
                     <Text key={`con${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerConsistency')}`}</Text>
                   ))}
+                  {a.restoreDates.map((d) => (
+                    <Text key={`res${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRestore')}`}</Text>
+                  ))}
                 </Section>
               ) : null}
             </>
@@ -216,7 +219,7 @@ export default function Trends() {
 
         </>
       )}
-      <ExcludedHistory sessions={a.unverified} />
+      <ExcludedHistory sessions={a.unverified} onExplain={() => router.push('/data-checks')} />
       <View style={{ marginTop: space.lg }}>
         <DayHistory analytics={a} />
       </View>

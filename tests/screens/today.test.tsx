@@ -40,6 +40,8 @@ jest.mock('@/features/data/hooks', () => ({
   }),
   useExperiments: () => ({ data: [] }),
   useExperimentDays: () => ({ data: [] }),
+  useIntegrityNotices: () => ({ data: [] }),
+  useAcknowledgeNotice: () => jest.fn(),
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean; setDemoMode: typeof mockLeaveDemo }) => unknown) =>

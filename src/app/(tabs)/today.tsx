@@ -24,6 +24,7 @@ import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
 import { TaskMark } from '@/features/dashboard/TaskMark';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
+import { IntegrityBanner } from '@/features/data/IntegrityNotice';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
 import { logFor } from '@/features/rhythm/checkin';
@@ -92,6 +93,7 @@ export default function Today() {
       bottomInset={false}
     >
       {isError ? <StaleNotice onRetry={refetch} /> : null}
+      {!demo ? <IntegrityBanner /> : null}
       {demo ? (
         <Text variant="caption" tone="secondary" style={{ marginBottom: space.md }}>
           {t('common.demoNote')}

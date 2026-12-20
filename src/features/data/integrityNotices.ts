@@ -1,7 +1,7 @@
-import { measureConsistencyImpact, type ImpactSummary, type RecordCounts } from '@/features/analytics/consistencyImpact';
+import { measureConsistencyImpact, parseImpactSummary, type ImpactSummary, type RecordCounts } from '@/features/analytics/consistencyImpact';
 import { getDb } from '@/services/database/db';
 import { datasetFingerprint, MAX_SUMMARY_ATTEMPTS, writeNoticeSummary } from '@/services/database/integrity';
-import { baselineEventsRepo, lifestyleRepo, sessionsRepo } from '@/services/database/repositories';
+import { baselineEventsRepo, integrityNoticesRepo, lifestyleRepo, sessionsRepo, type IntegrityNotice } from '@/services/database/repositories';
 import { serializeWrite } from '@/services/database/writeQueue';
 import { toLocalDate } from '@/utils/time';
 
@@ -65,4 +65,16 @@ export async function computePendingNotices(
       }
     }
   });
+}
+
+export type DisplayNotice = Omit<IntegrityNotice, 'summary'> & { summary: ImpactSummary | null };
+
+/**
+ * Notices for display, newest first, after computing pending summaries. Demo mode reads and
+ * computes nothing: notices concern personal data only (D-060 A12).
+ */
+export async function loadIntegrityNotices(demo: boolean, nowUtc = new Date().toISOString()): Promise<DisplayNotice[]> {
+  if (demo) return [];
+  await computePendingNotices(nowUtc);
+  return (await integrityNoticesRepo.list()).map((n) => ({ ...n, summary: parseImpactSummary(n.summary) }));
 }

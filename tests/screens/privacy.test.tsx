@@ -52,6 +52,8 @@ jest.mock('@/features/data/hooks', () => ({
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
   useExperiments: () => ({ data: mockExperiments }),
   useExperimentDays: () => ({ data: [] }),
+  useIntegrityNotices: () => ({ data: [] }),
+  useAcknowledgeNotice: () => jest.fn(),
 
 }));
 jest.mock('@/stores/preferences', () => ({

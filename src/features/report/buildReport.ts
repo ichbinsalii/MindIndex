@@ -256,6 +256,16 @@ export function buildReportHtml(input: ReportInput): string {
     : `<p class="muted">${h(t('report.noFindings'))}</p>`;
 
   const generated = formatDate(input.generatedAtUtc.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' });
+  // Chart context (P0-4 §4, D-060 R1.4): when counting rules or the dataset itself changed.
+  const contextItems = [
+    ...a.consistencyCheckDates.map((d) => [d, t('report.contextConsistency')] as const),
+    ...a.restoreDates.map((d) => [d, t('report.contextRestore')] as const),
+  ]
+    .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+    .map(([d, label]) => `${formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' })} ${label}`);
+  const contextBlock = contextItems.length
+    ? `<p class="note">${h(t('report.context', { items: contextItems.join('; ') }))}</p>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="${h(t('report.lang'))}">
@@ -310,6 +320,7 @@ export function buildReportHtml(input: ReportInput): string {
 <h2>${h(t('report.tasksTitle'))}</h2>
 <table><thead><tr><th>${h(t('report.date'))}</th><th>MindIndex</th>${taskHead}</tr></thead><tbody>${taskRows}</tbody></table>
 <p class="note">${h(t('report.tasksNote'))}</p>
+${contextBlock}
 
 <h2 class="page-break">${h(t('report.logTitle'))}</h2>
 <p class="note">${h(t('report.logNote'))}</p>

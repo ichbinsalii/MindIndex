@@ -7,6 +7,7 @@ import { CloseAction } from '@/components/CloseAction';
 import { Button, ConfirmSheet, Screen, Section, Text, space } from '@/design-system';
 import { parseExport, type ParseError, type RestoreData, type RestoreSummary } from '@/features/backup/parseExport';
 import { FileTooLargeError, pickExportFile } from '@/features/backup/pickExportFile';
+import { computePendingNotices } from '@/features/data/integrityNotices';
 import { formatDate, t } from '@/i18n';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { shareExport } from '@/services/database/exportFile';
@@ -63,6 +64,9 @@ export default function Restore() {
       reviewActivityChanged();
       // Restored data is personal; leave the sample so the person sees it.
       setDemoMode(false);
+      // Summarise the restore notice now, while the dataset is still the restored one (D-060 M1).
+      // Best effort: the restore has succeeded either way, and the notice is retried when read.
+      await computePendingNotices().catch(() => undefined);
       await qc.invalidateQueries();
       setState({ step: 'done', summary });
     } catch (e) {

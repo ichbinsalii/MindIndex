@@ -4,9 +4,11 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
+import { restoreDatesOf } from '@/features/data/restoreDates';
 import {
   baselineEventsRepo,
   consistencyCheckDates,
+  integrityNoticesRepo,
   lifestyleRepo,
   migrationEventsRepo,
   sessionsRepo,
@@ -22,11 +24,12 @@ export class NothingToReportError extends Error {}
 
 /** Personal data only: the report never includes demo sessions or logs. */
 async function personalReportHtml(): Promise<string> {
-  const [sessions, events, logs, migrations] = await Promise.all([
+  const [sessions, events, logs, migrations, notices] = await Promise.all([
     sessionsRepo.list({ isDemo: false }),
     baselineEventsRepo.list(),
     lifestyleRepo.list({ isDemo: false }),
     migrationEventsRepo.list(),
+    integrityNoticesRepo.list(),
   ]);
   if (sessions.length === 0 && logs.length === 0) throw new NothingToReportError();
   const today = todayLocal();
@@ -35,6 +38,7 @@ async function personalReportHtml(): Promise<string> {
     today,
     events.map((e) => e.atUtc),
     consistencyCheckDates(migrations),
+    restoreDatesOf(notices),
   );
   return buildReportHtml({ analytics, logs, today, generatedAtUtc: new Date().toISOString() });
 }

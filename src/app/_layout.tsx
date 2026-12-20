@@ -78,6 +78,7 @@ function Navigator() {
           <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="restore" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="data-checks" options={{ presentation: 'modal', animation: slide }} />
         </Stack>
       </StorageGate>
       <LaunchReveal skip={storageFailed} />
