@@ -559,3 +559,29 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
       W-like cost.
 - **Relation to earlier records.** D-050, D-051 and D-052 are unchanged. Round 2 is the last review
   under D-052. If it finds a defect that needs another cycle, P5 is recommended.
+
+## D-054 Phase 3 passive confirmatory inference route closed (P5) (2026-12-20, owner decision)
+
+- **Decision.** The owner selects P5. This closes the current Phase 3 route of passive confirmatory
+  inference.
+- **Not started, and not to be started under this route:**
+  - another revision cycle;
+  - Track B;
+  - a qualification pilot;
+  - a confirmation run.
+- **Protocol v3 is not approved.**
+  - The Track A criteria draft (revision 2, `6ba2223`) never completed its final review. No round 2
+    review result is recorded.
+  - The draft qualifies no method.
+  - It is preserved unchanged, apart from a status banner, for possible future research after the
+    Phase 4 technical and psychometric audit.
+  - Its review record is in `docs/validation/v3-reviews/`.
+- **Historical results are unchanged.** That covers the negative results and decision records of
+  Phases 1 to 3.2: D-049, D-050, D-051, D-052 and D-053, the validation reports and the pilot rows.
+- **Production is unchanged.** No statistical prototype is wired, and the production association
+  analysis stays exploratory (SCORING_SPEC §9.2).
+- **Not merged.** PRs #14–17 stay open and unmerged.
+- **Carried into the Phase 4 audit:**
+  - entry-time confirmation (P4);
+  - the production analysis's repeated-look limitation (KNOWN_ISSUES).
+- **Next.** Phase 4 starts only with owner approval.

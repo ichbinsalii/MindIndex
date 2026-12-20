@@ -1,6 +1,41 @@
 # PROGRESS
 
-## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft, revision 2 (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; paused for review round 2 and owner approval)
+## Current status: Phase 3 closed (P5); waiting for owner approval to start Phase 4 (2026-12-20)
+
+**Owner decision D-054.** P5 closes the current Phase 3 route of passive confirmatory inference.
+- **Not started, and not to be started under this route:** another revision cycle, Track B, a
+  qualification pilot or a confirmation run.
+- **Protocol v3 is not approved.** The Track A draft (revision 2, `6ba2223`) is preserved, with a
+  status banner, for possible future research after the Phase 4 technical and psychometric audit.
+
+**Preserved.** These are unchanged, with no history rewritten:
+- every Phase 1–3.2 artefact, validation result and negative finding, and the decision records
+  D-049 to D-054;
+- review records:
+  - `docs/validation/v3-reviews/`: the round 1 request and review, and the round 2 request; no
+    round 2 result is recorded;
+  - `docs/validation/phase3-2-reviews/`.
+
+**Branches and PRs.**
+- Every local branch is in sync with its remote, apart from local `main`, which is behind
+  `origin/main` and has no local commits.
+- **PRs #14–17 stay open and unmerged.** They are stacked:
+  - #14 → main;
+  - #15 → #14;
+  - #16 → #15;
+  - #17 → #16 (Phase 3.2 report, Track A and these closure records).
+- No statistical prototype is wired, and production is unchanged.
+
+**Carried into Phase 4 (technical and psychometric audit):**
+- entry-time confirmation (P4);
+- the production association analysis's repeated-look limitation (KNOWN_ISSUES);
+- the descriptive-only wording for short histories.
+
+**Next up**
+- **Wait for owner approval before starting Phase 4.** Do not merge, delete branches, rewrite
+  history or change production code without explicit approval.
+
+## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft, revision 2 (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; not approved; route closed under P5, D-054)
 
 This is the owner's decision D-052. It authorises Option A only: one criteria draft, no Track B, no
 estimator, no simulation, no pilot, no protocol-v2 change, no production change and no merge.
@@ -36,8 +71,8 @@ estimator, no simulation, no pilot, no protocol-v2 change, no production change 
   figure).
 
 **Next up**
-- Independent review round 2 (the final round), then an owner decision. If round 2 finds a defect
-  that needs another cycle, recommend P5.
+- Superseded by D-054: the owner selected P5 before any round 2 review result. See "Current
+  status" above.
 - **Do not start Track B, implement, simulate, run a pilot or change protocol v2 without explicit
   owner approval.** Phase 3.1 remains final and negative.
 

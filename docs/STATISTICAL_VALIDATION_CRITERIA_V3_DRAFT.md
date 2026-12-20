@@ -1,5 +1,13 @@
 # Statistical engine, Phase 3 Track A: protocol-v3 validation criteria (draft, revision 2)
 
+> **Disposition (2026-12-20, D-054).** The owner selected P5, which closes the Phase 3 route of
+> passive confirmatory inference.
+> - **This draft was not approved.** Its final (round 2) review did not take place, and it
+>   qualifies no method.
+> - **Kept unchanged below**, as revision 2 at commit `6ba2223`, for possible future research after
+>   the Phase 4 technical and psychometric audit.
+> - **Review record:** `docs/validation/v3-reviews/`.
+
 **Status.** Revision 2, after independent review round 1, which returned a major revision. This is
 desk work only.
 - **No estimator** was implemented.

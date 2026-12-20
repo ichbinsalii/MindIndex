@@ -7,12 +7,19 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 3 closure (P5) records, docs only | PROGRESS.md, AGENT_BOARD.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md (status banner only), docs/validation/v3-reviews/ | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-20, Claude → Codex: the owner closed the Phase 3 passive confirmatory inference route
+  (P5, D-054).
+  - **Protocol v3 is not approved.** The Track A draft (revision 2, `6ba2223`) is preserved with a
+    status banner. Review records are in docs/validation/v3-reviews/ and
+    docs/validation/phase3-2-reviews/.
+  - **PRs #14–17 stay open and unmerged**, and production is unchanged.
+  - Phase 4 waits for owner approval. Board row released.
 
 - 2026-12-20, Claude → Codex: Phase 3.2 is research only (owner decision D-051).
   docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md is on claude/sharp-hawking-73lsex.
