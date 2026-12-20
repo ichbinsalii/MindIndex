@@ -8,6 +8,8 @@ import {
   baselineEventsRepo,
   experimentsRepo,
   lifestyleRepo,
+  consistencyCheckDates,
+  migrationEventsRepo,
   sessionsRepo,
 } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
@@ -60,6 +62,7 @@ export const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
   baselineEvents: (demo: boolean) => ['baselineEvents', demo] as const,
+  migrationEvents: (demo: boolean) => ['migrationEvents', demo] as const,
   experiments: (demo: boolean) => ['experiments', demo] as const,
   experimentDays: (id: string, demo: boolean) => ['experimentDays', demo, id] as const,
 };
@@ -88,6 +91,15 @@ export function useLifestyleLogs() {
   return useQuery({ queryKey: qk.lifestyle(demo), queryFn: () => lifestyleRepo.list({ isDemo: demo }) });
 }
 
+/** Local dates of the provenance migration on this device (P0-4 §4). Never shown in demo mode. */
+export function useConsistencyCheckDates() {
+  const demo = usePreferences((s) => s.demoMode);
+  return useQuery({
+    queryKey: qk.migrationEvents(demo),
+    queryFn: async () => (demo ? [] : consistencyCheckDates(await migrationEventsRepo.list())),
+  });
+}
+
 export function useBaselineEvents() {
   const demo = usePreferences((s) => s.demoMode);
   return useQuery({
@@ -103,20 +115,22 @@ export function useBaselineEvents() {
 export function useAnalytics() {
   const sessions = useSessions();
   const events = useBaselineEvents();
+  const checks = useConsistencyCheckDates();
   const demo = usePreferences((s) => s.demoMode);
   const today = useLocalToday();
   const data = useMemo(() => {
-    if (!sessions.data || !events.data) return undefined;
+    if (!sessions.data || !events.data || !checks.data) return undefined;
     const recal = demo ? [] : events.data.map((e) => e.atUtc);
-    return buildAnalytics(sessions.data, today, recal);
-  }, [sessions.data, events.data, today, demo]);
+    return buildAnalytics(sessions.data, today, recal, demo ? [] : checks.data);
+  }, [sessions.data, events.data, checks.data, today, demo]);
   return {
     data,
-    isLoading: sessions.isLoading || events.isLoading,
-    isError: sessions.isError || events.isError,
+    isLoading: sessions.isLoading || events.isLoading || checks.isLoading,
+    isError: sessions.isError || events.isError || checks.isError,
     refetch: () => {
       void sessions.refetch();
       void events.refetch();
+      void checks.refetch();
     },
   };
 }

@@ -209,6 +209,9 @@ function DayDetail({ date, index, analytics, demo }: {
                 </View>
                 {!point && <Text variant="bodySm" tone="secondary">{reasons(s)}</Text>}
                 {point?.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
+                {!s.isDemo && s.consistency !== 'consistent' && (
+                  <Text variant="caption" tone="secondary">{t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}</Text>
+                )}
               </View>
             );
           })}

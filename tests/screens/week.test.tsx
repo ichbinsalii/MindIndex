@@ -100,7 +100,7 @@ it('shows logged days without a score in a logs-only week', async () => {
 it('shows baseline progress without a score after one personal check-in', async () => {
   mockSessions = demo.sessions.slice(-4).map((s) => ({
     ...s,
-    isDemo: false,
+    isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
     batteryId: 'personal-first',
     localDate: mockToday,
   }));
@@ -152,7 +152,7 @@ it('uses Sunday calibration for a dated week that was still calibrating', async 
   mockParams = { start: '2026-12-09' };
   mockSessions = demo.sessions.slice(-4).map((s) => ({
     ...s,
-    isDemo: false,
+    isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
     batteryId: 'personal-earlier',
     localDate: '2026-12-09',
   }));

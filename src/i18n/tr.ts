@@ -308,6 +308,11 @@ export const tr: Dictionary = {
     noLog: 'Bu tarih için alışkanlık kaydı yok.',
     retired: 'Artık kaydedilmiyor',
     repeat: 'Tekrar',
+    excluded: {
+      version: 'Tutarlılık denetimi yapılamadı: bu uygulamanın denetleyemediği bir sürümle kaydedildi. Kaydedildiği gibi gösterilir; puanlanmaz ve referans düzeyinde kullanılmaz.',
+      malformed: 'Tutarlılık denetimi yapılamadı: kayıt eksik. Kaydedildiği gibi gösterilir; puanlanmaz ve referans düzeyinde kullanılmaz.',
+      mismatch: 'Kayıtlı sonucu, kayıtlı denemeleriyle örtüşmüyor. Kaydedildiği gibi gösterilir; puanlanmaz ve referans düzeyinde kullanılmaz.',
+    },
     mode: { daily: 'Günlük ölçüm', full: 'Tam değerlendirme', single: 'Tekli görev' },
   },
   trends: {
@@ -332,6 +337,11 @@ export const tr: Dictionary = {
     markerDevice: 'Cihaz değişti',
     markerVersion: 'Görev sürümü değişti',
     markerRecalibration: 'Referans düzeyi yenilendi',
+    markerConsistency: 'Tutarlılık denetimi başladı',
+    excludedTitle: 'Saklanan, puanlanmayan',
+    excludedNote: 'Bu oturumlar güncel puanlamaya göre tutarlılık denetiminden geçirilemedi ya da kayıtlı denemeleriyle örtüşmedi. Geçmişinde kaydedildiği gibi kalır. Puanlanmaz ve referans düzeyine sayılmaz.',
+    excludedRestored: 'Yedekten',
+    excludedEarlier: 'Denetimden önce kaydedildi',
     lifestyleHistory: 'Gün kaydı',
     premiumNote: 'Daha uzun geçmiş Premium’a dahildir. Verilerin her durumda saklanır.',
     inspectEmpty: 'Oturum yok',

@@ -4,7 +4,7 @@
  * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
-export { isEligibleForTrend } from './eligibility';
+export { isEligibleForTrend, isQualifiedForCalibration } from './eligibility';
 export { nbackTally } from './nbackTally';
 export type { NBackTally } from './nbackTally';
 

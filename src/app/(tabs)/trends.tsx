@@ -20,6 +20,7 @@ import {
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
 import { Comparison } from '@/features/analytics/Comparison';
 import { DayHistory } from '@/features/history/DayHistory';
+import { ExcludedHistory } from '@/features/history/ExcludedHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
 import { formatDate, formatNumber, t, tPlural } from '@/i18n';
@@ -63,7 +64,7 @@ export default function Trends() {
 
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
-  const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates];
+  const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates];
   const compositeSeries = buildDailySeries(
     a.composites
       .filter((c) => c.composite.status === 'ok')
@@ -183,6 +184,9 @@ export default function Trends() {
                   {a.recalibrationDates.map((d) => (
                     <Text key={`rec${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRecalibration')}`}</Text>
                   ))}
+                  {a.consistencyCheckDates.map((d) => (
+                    <Text key={`con${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerConsistency')}`}</Text>
+                  ))}
                 </Section>
               ) : null}
             </>
@@ -212,6 +216,7 @@ export default function Trends() {
 
         </>
       )}
+      <ExcludedHistory sessions={a.unverified} />
       <View style={{ marginTop: space.lg }}>
         <DayHistory analytics={a} />
       </View>

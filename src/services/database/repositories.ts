@@ -19,8 +19,11 @@ import {
   type UserProfile,
 } from '@/types/lifestyle';
 
+import { toLocalDate } from '@/utils/time';
+
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
+import { PROVENANCE_MIGRATION_KIND } from './provenance';
 import { serializeWrite } from './writeQueue';
 
 type SessionQuality = 'usable' | 'limited' | 'invalid';
@@ -712,6 +715,40 @@ export const consentRepo = {
     });
   },
 };
+
+export interface MigrationEvent {
+  kind: string;
+  schemaVersion: number;
+  scoringVersion: string;
+  occurredAtUtc: string;
+  counts: Record<string, number>;
+}
+
+/** Dated schema migrations on this device (P0-4 §4); read-only for the app. */
+export const migrationEventsRepo = {
+  async list(): Promise<MigrationEvent[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ kind: string; schema_version: number; scoring_version: string; occurred_at_utc: string; counts_json: string }>(
+      'SELECT * FROM migration_events ORDER BY occurred_at_utc',
+    );
+    return rows.map((r) => ({
+      kind: r.kind,
+      schemaVersion: r.schema_version,
+      scoringVersion: r.scoring_version,
+      occurredAtUtc: r.occurred_at_utc,
+      counts: parse<Record<string, number>>(r.counts_json, {}),
+    }));
+  },
+};
+
+/** Local dates of the provenance migration (P0-4 §4), for the Trends and report markers. */
+export function consistencyCheckDates(events: readonly Pick<MigrationEvent, 'kind' | 'occurredAtUtc'>[]): string[] {
+  return events
+    .filter((e) => e.kind === PROVENANCE_MIGRATION_KIND)
+    .map((e) => new Date(e.occurredAtUtc))
+    .filter((d) => Number.isFinite(d.getTime()))
+    .map(toLocalDate);
+}
 
 /** Full user export (GDPR-style portability). Includes raw trials. */
 export async function exportAll(): Promise<Record<string, unknown>> {

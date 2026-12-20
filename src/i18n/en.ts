@@ -307,6 +307,11 @@ export const en = {
     noLog: 'No daily log.',
     retired: 'No longer collected',
     repeat: 'Repeat',
+    excluded: {
+      version: 'Could not be consistency-checked: recorded under a version this app cannot check. Shown as recorded, not scored and not used for your baseline.',
+      malformed: 'Could not be consistency-checked: the record is incomplete. Shown as recorded, not scored and not used for your baseline.',
+      mismatch: 'Its stored result does not match its recorded trials. Shown as recorded, not scored and not used for your baseline.',
+    },
     mode: { daily: 'Daily check-in', full: 'Full assessment', single: 'Single task' },
   },
   trends: {
@@ -331,6 +336,11 @@ export const en = {
     markerDevice: 'Device changed',
     markerVersion: 'Task version changed',
     markerRecalibration: 'Baseline recalibrated',
+    markerConsistency: 'Consistency check introduced',
+    excludedTitle: 'Kept, not scored',
+    excludedNote: 'These sessions could not be consistency-checked against the current scoring, or did not match their recorded trials. They stay in your history as recorded. They are not scored and do not count towards your baseline.',
+    excludedRestored: 'From a backup',
+    excludedEarlier: 'Recorded before the check',
     lifestyleHistory: 'Lifestyle log',
     premiumNote: 'Longer history is part of Premium. Your data is kept either way.',
     inspectEmpty: 'No session',

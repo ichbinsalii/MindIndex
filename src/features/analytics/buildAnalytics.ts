@@ -7,6 +7,7 @@ import {
   dataState,
   firstSessionPerDay,
   isEligibleForTrend,
+  isQualifiedForCalibration,
   relativeScore,
   timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
@@ -67,6 +68,13 @@ export interface Analytics {
   deviceChangeDates: string[];
   versionChangeDates: string[];
   recalibrationDates: string[];
+  /** Local dates of the provenance migration on this device (P0-4 §4). */
+  consistencyCheckDates: string[];
+  /**
+   * Personal sessions that would be eligible by mode but are not consistency-checked (P0-4 §1.1):
+   * kept and shown, never calibrated or scored. Oldest first.
+   */
+  unverified: StoredSession[];
 }
 
 const STATUS_RANK: Record<BaselineResult['status'], number> = { calibrating: 0, provisional: 1, established: 2 };
@@ -94,6 +102,7 @@ export function buildAnalytics(
   sessions: readonly StoredSession[],
   today: string,
   recalibrations: readonly string[] = [],
+  consistencyCheckDates: readonly string[] = [],
 ): Analytics {
   const recalibratedAfterUtc = recalibrations.length ? [...recalibrations].sort().at(-1) : undefined;
   const cfg: BaselineConfig = { ...DEFAULT_BASELINE_CONFIG, ...(recalibratedAfterUtc ? { recalibratedAfterUtc } : {}) };
@@ -101,7 +110,9 @@ export function buildAnalytics(
 
   // Exclude practice before daily selection, baseline construction,
   // today's fallback session and chart context are derived.
-  const eligibleSessions = sessions.filter(isEligibleForTrend);
+  // P0-4 (§1.1): only consistency-checked personal records enter calibration and scores; the
+  // others stay visible as unverified history and never get a baseline-relative score.
+  const eligibleSessions = sessions.filter((s) => isEligibleForTrend(s) && isQualifiedForCalibration(s));
   for (const id of BATTERY_ORDER) {
     const variant = TASKS[id].variantFor('daily');
     const own = eligibleSessions.filter((s) => s.assessmentId === id && s.variant === variant);
@@ -212,5 +223,9 @@ export function buildAnalytics(
     deviceChangeDates,
     versionChangeDates,
     recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
+    consistencyCheckDates: [...new Set(consistencyCheckDates)].sort(),
+    unverified: sessions
+      .filter((s) => !s.isDemo && isEligibleForTrend(s) && !isQualifiedForCalibration(s))
+      .sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)),
   };
 }

@@ -60,7 +60,7 @@ function completedBattery(mode: 'daily' | 'full'): StoredSession[] {
       id: `personal-${id}`,
       batteryId: 'personal-battery',
       mode,
-      isDemo: false,
+      isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
       localDate: today,
       startedAtUtc: new Date(start).toISOString(),
       endedAtUtc: new Date(start + 60000).toISOString(),
