@@ -66,14 +66,14 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   still reported as exceeded. Authorised next: migration impact disclosure (spec first), forward
   backup compatibility messages, S4 device validation, a separate security and dependency
   hardening package.
-- Migration impact disclosure: specification `docs/PHASE5_MIGRATION_DISCLOSURE.md` revision 0
-  written; **waiting for the owner on §7 (additive schema 9 table `integrity_notices`)** before
-  any implementation.
+- Migration impact disclosure: spec revision 0 (05ca9fd) reviewed MINOR REVISION (M1–M6).
+  **D-060 (owner): schema 9 and the disclosure authorised; no further approval needed inside the
+  scope.** Spec revision 1 in `docs/PHASE5_MIGRATION_DISCLOSURE.md` (acceptance A1–A26).
+  Stages: A spec (this commit), B schema 9 + lifecycle, C impact computation, D UI + EN/TR,
+  E `unsupported_records` (separate commit), F review checkpoint.
 
-**Next up:** owner answer on the disclosure spec §7 (schema 9). If yes: implement the disclosure
-(spec §1–6, §9 tests) and the forward-compatibility error split (spec §8) as separate commits,
-`npm run check`, then the disclosure checkpoint for independent review. Then S4 (device matrix
-first), then the security hardening plan. Production release stays blocked (D-059). Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
+**Next up:** stage B of the disclosure (spec R1.1–R1.2). Then C, D, E, F; then S4 (device matrix
+first), then the security hardening plan. Production release stays blocked (D-059, D-060).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

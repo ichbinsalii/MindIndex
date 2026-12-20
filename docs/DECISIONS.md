@@ -834,3 +834,66 @@ PRs #14–17 and their evidence are preserved.
 5. S4.
 6. The security plan.
 7. Isolated security checkpoints.
+
+## D-060 Schema 9 and the migration impact disclosure authorised for implementation (2026-12-20, owner decision)
+
+**Context.** The independent review of the disclosure specification (revision 0, `05ca9fd`)
+returned MINOR REVISION with six required corrections, M1–M6. Specification §7 had asked the
+owner to authorise an additive schema 9.
+
+**Decision.** The owner explicitly approves:
+- the additive schema 9 with the `integrity_notices` table. Minimal extra columns or constraints
+  inside that table are allowed where M1–M6 need them;
+- the implementation of the disclosure;
+- the corrections M1–M6:
+  - **M1:** event identity, snapshot consistency, concurrency;
+  - **M2:** historical migration attribution;
+  - **M3:** the counterfactual means "the existing analytics rules without the additional
+    consistency-eligibility filter". It measures a mechanical effect, not a valid alternative
+    estimate;
+  - **M4:** separate engine-value and displayed-value counts;
+  - **M5:** accurate wording for retention, restore, replacement and exclusion, in English and
+    Turkish;
+  - **M6:** forward backup compatibility (`unsupported_records`) in a separate commit;
+- replacement of active notices after a successful restore. The technical migration history
+  (`migration_events`) is kept separately and is never presented as an assessment of unrelated
+  restored data;
+- the additional deterministic acceptance tests.
+
+No further owner approval is needed inside this scope. A newly found material architectural
+change outside it goes back to the owner with evidence and alternatives.
+
+**Notices.** They are:
+- encrypted at rest (the existing database);
+- device-local;
+- never exported or imported;
+- wiped by delete-all;
+- isolated from demo data.
+
+**Must not change:**
+- the frozen P0-4 protocol, the D1–D6 sets, the C1–C9 thresholds and the r0/r1 evidence;
+- the historical goldens;
+- strict consistency eligibility;
+- the scoring algorithms, rounding and tolerances;
+- the Phase 3 conclusions.
+
+C6, C7 and C9 stay recorded as exceeded and conditionally accepted.
+
+**Not authorised:**
+- new simulations or datasets;
+- dependency upgrades;
+- unrelated refactoring;
+- merges;
+- GitHub settings changes;
+- Phase 6 or 7.
+
+**Stages.**
+- A: specification revision 1, `docs/PHASE5_MIGRATION_DISCLOSURE.md`.
+- B: persistence and lifecycle.
+- C: impact computation.
+- D: the user-facing disclosure.
+- E: forward compatibility.
+- F: the independent review checkpoint.
+
+Production release stays blocked pending implementation review, device validation, security
+remediation and final owner approval.

@@ -457,3 +457,20 @@ evaluation ACCEPT; round 2 closed). The owner decision is recorded as D-059.
 - **Release:** production release stays blocked until the disclosure, device verification, the
   relevant security remediation and final approval are complete.
 
+
+## Migration impact disclosure: authorisation and specification revision 1 (D-060)
+
+The review of specification revision 0 returned MINOR REVISION with corrections M1–M6. The owner
+then authorised schema 9 and the disclosure (D-060), and revision 1 was written before any code.
+Revision 0 is preserved unchanged below it.
+
+| Correction | Revision 1 change |
+|---|---|
+| M1 | Event identity via `AUTOINCREMENT` ids and a fixed migration key; an event-time dataset fingerprint and counts; computation as one queued write task; bounded retries; `UPDATE`-only, id-keyed writes |
+| M2 | A migration attributed to the current data only when schema 7 → 8 → 9 runs in one transaction; otherwise `undetermined` |
+| M3 | The comparison runs the existing rules without the consistency filter: a mechanical effect, not a measurement |
+| M4 | Separate engine-value and displayed-value counts, lost and gained scores and comparisons, changed references |
+| M5 | Distinct wording for migration retention, restore replacement and exclusion; uncertainty stated |
+| M6 | `unsupported_records`, in a separate commit |
+
+Acceptance conditions A1–A26 are listed in spec R1.6.

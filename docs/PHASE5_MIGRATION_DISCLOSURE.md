@@ -1,5 +1,256 @@
 # Migration impact disclosure: implementation specification
 
+**Current revision: 1** (2026-12-20), authorised by D-060.
+
+| Revision | Date | Status | Reference |
+|---|---|---|---|
+| 0 | 2026-12-20 | Superseded, preserved below unchanged | `05ca9fd` |
+| 1 | 2026-12-20 | Current | This section |
+
+**Review history.** The independent review of revision 0 returned MINOR REVISION with corrections
+M1–M6. Revision 1 incorporates them. Under D-060 the owner authorised schema 9, the corrections,
+separate engine-value and displayed-value counts, the replacement of active notices on restore,
+the `unsupported_records` classification and the extra tests.
+
+**Unchanged by this feature:**
+- scoring, rounding and tolerances;
+- strict consistency eligibility;
+- the frozen P0-4 protocol, D1–D6, C1–C9 and the r0/r1 evidence;
+- the historical goldens.
+
+# Revision 1
+
+## R1.1 Events, identity and attribution (M1, M2)
+
+An **event** is an integrity migration (schema 8) or a successful backup restore. Each event has
+exactly one row in `integrity_notices` (schema 9, additive):
+
+```sql
+CREATE TABLE integrity_notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,      -- never reused, even after delete-all
+  event_key TEXT UNIQUE,                     -- 'migration-v8' for the migration; NULL for restores
+  kind TEXT NOT NULL CHECK (kind IN ('migration','restore')),
+  occurred_at_utc TEXT NOT NULL,             -- event time
+  scoring_version TEXT NOT NULL,
+  attribution TEXT NOT NULL CHECK (attribution IN ('established','unknown')),
+  event_fingerprint TEXT,                    -- dataset identity at the event
+  event_counts_json TEXT,                    -- record counts at the event (no measurements)
+  summary_json TEXT,                         -- impact summary; NULL until computed
+  computed_at_utc TEXT,                      -- computation time (distinct from event time)
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  acknowledged_at_utc TEXT,
+  CHECK ((attribution = 'established') = (event_fingerprint IS NOT NULL AND event_counts_json IS NOT NULL))
+);
+```
+
+- **Identity.**
+  - Restores get a fresh `AUTOINCREMENT` id, so two restores with the same timestamp are distinct.
+  - The migration has the fixed `event_key` `migration-v8`. It is inserted with
+    `INSERT OR IGNORE`, so repeated starts and re-runs are idempotent.
+  - Ids are never reused after delete-all. SQLite keeps the `AUTOINCREMENT` high-water mark in
+    `sqlite_sequence`; it is an integer, not user data.
+- **Dataset fingerprint.** Computed in the same transaction as the event. It covers the
+  analytics inputs of the personal data:
+  - every personal session row (all columns, ordered by id);
+  - every personal lifestyle-log row;
+  - every baseline event.
+
+  It is serialised canonically and hashed with two independent 32-bit FNV-1a passes, prefixed
+  with the row counts. It identifies a dataset generation and is not a security control.
+- **Event counts.** Stored at the event: total personal sessions, consistent, and excluded by
+  reason (`version`, `malformed`, `mismatch`), plus the excluded records that would otherwise
+  count toward scores.
+- **Attribution (M2):**
+
+| Situation | Attribution |
+|---|---|
+| Schema 7 (or older) → 8 → 9 in one `migrate` call. The migration is one transaction, so the dataset at step 9 is exactly the step-8 dataset | `established`. Fingerprint and counts are taken in step 9 |
+| An existing schema-8 installation upgraded to 9. Data may have been added, restored or deleted since the step-8 event | `unknown`. No fingerprint, no counts |
+| A schema-8 history wiped by delete-all before the upgrade | The step-8 event row was wiped, so no notice is created |
+| A schema-8 history replaced by a restore before the upgrade | `unknown`, as above. The restored data is never attributed to the migration |
+| No labelled record at the migration (`unknown` count 0) | No notice |
+| Successful restore | `established`. Old notices are deleted and the new one inserted inside the restore transaction, with fingerprint and counts taken after the inserts. `migration_events` (technical history) is untouched |
+| Rejected or interrupted restore | Nothing written. Notices (including acknowledgements) and every table are unchanged |
+| Delete-all | Notices are deleted in the wipe transaction |
+
+## R1.2 Computation lifecycle and concurrency (M1)
+
+`computePendingNotices(nowUtc)` runs as **one queued write task** (`serializeWrite`). Every
+session, log, restore and wipe write goes through the same FIFO queue, so no write can interleave
+with the computation's reads. Its snapshot is coherent and a mixed-generation summary is
+impossible.
+
+For each notice with a NULL summary, in id order:
+1. If `attempts >= 3`, write the `undetermined` summary with reason `failed`. This bounds retries.
+2. Otherwise increment `attempts`, then compute:
+
+| Condition | Summary |
+|---|---|
+| `attribution = unknown` | `undetermined`, reason `attribution`. No current-data figures are presented as the event's impact |
+| Current fingerprint equals `event_fingerprint` | `determined`. Full impact (R1.3), computed with `today` = the event's local date, so a later computation gives the same result as an immediate one |
+| Fingerprint differs and `event_counts.excluded = 0` | `determined` with zero impact, basis `no_excluded_at_event`. The consistency filter had nothing to remove at the event, so its absence of effect is established independently of later data |
+| Fingerprint differs and `event_counts.excluded > 0` | `undetermined`, reason `changed_since_event`. The exact counts at the event are still shown |
+
+3. Write the summary and `computed_at_utc` with
+   `UPDATE … WHERE id = ? AND summary_json IS NULL`.
+
+**Why stale writes cannot land:**
+- The update is keyed by id, and ids are never reused, so a stale computation can never update a
+  newer notice.
+- Every summary or acknowledgement write is an `UPDATE`, never an insert. A notice removed by
+  delete-all or a restore cannot be resurrected.
+- An exception leaves the summary NULL with `attempts` already incremented. The next start retries
+  at most three times in total, then gives up with `failed`.
+
+**When it runs:**
+- at the first data load after the database opens;
+- right after a successful restore.
+
+Acknowledgement is `UPDATE … SET acknowledged_at_utc = ? WHERE id = ? AND acknowledged_at_utc IS NULL`,
+also queued.
+
+## R1.3 Mechanical comparison (M3, M4)
+
+**Definition.** The comparison applies the existing analytics rules
+(`buildAnalytics`, `comparisonSource`, `domainComparison`) twice to the event's personal data:
+- **as counted:** the production `score-1.7.0` rule;
+- **without the additional consistency-eligibility filter:** every personal record is treated as
+  qualified. All ordinary eligibility rules stay in force: daily mode, valid status, usable
+  metrics, practice excluded, first session per day, calibration minimum.
+
+The relabelling happens in memory and is never stored.
+
+**What it means.**
+- It measures the mechanical effect of the consistency filter, and nothing more. It is not an
+  alternative estimate of performance, and the second version is not a validated measurement.
+- Numbers from unknown-version records are not necessarily comparable in meaning. A successful
+  computation does not establish scientific validity.
+- When unknown-version records exist, the summary carries their count, and the user text says that
+  their numbers may not be comparable.
+- The app never claims to know what an older or unsupported app version displayed.
+
+**Counts (M4).**
+
+| Item | Engine value | Displayed value (production formatting) |
+|---|---|---|
+| Task score change | Task z at the engine's 2-decimal precision | Points, `zToPoints` (`dayComparisons.ts`: round(10·z)) |
+| Composite change | `zMean` (2 decimals) | Composite index (integer) |
+
+Also counted:
+- task days and composite days that lost or gained a score;
+- domain comparisons (`COMPARISON_VARIABLES` × `COMPARISON_DOMAINS`) that lost or gained `ok`;
+- tasks whose reference changed (baseline status, reference session ids, median or scale).
+
+User-facing statements about visible score differences use only the displayed counts. Engine
+counts are shown as technical detail.
+
+**Summary JSON, version 1:**
+
+```json
+{
+  "v": 1,
+  "status": "determined",
+  "basis": "full | no_excluded_at_event",
+  "eventDate": "...",
+  "event": { "total": 0, "qualified": 0, "version": 0, "malformed": 0, "mismatch": 0, "otherwiseEligible": 0 },
+  "referenceChanged": [],
+  "task": { "engineChanged": 0, "displayedChanged": 0, "lost": 0, "gained": 0 },
+  "composite": { "engineChanged": 0, "displayedChanged": 0, "lost": 0, "gained": 0 },
+  "comparisons": { "lost": 0, "gained": 0 }
+}
+```
+
+An undetermined summary has the form
+`{ "v": 1, "status": "undetermined", "reason": "attribution | changed_since_event | failed", "eventDate"? }`.
+It never contains a measurement, a score or a session id.
+
+## R1.4 User-facing communication (M5)
+
+**Materiality.** The banner shows for the newest unacknowledged notice whose summary is either:
+- `undetermined`; or
+- `determined` with at least one excluded record, a changed reference, or a displayed change, lost
+  or gained score, or lost or gained comparison.
+
+It never shows in demo mode, or while the summary is still being computed.
+
+**Wording rules.**
+- **Migration:** "measurements kept". The migration deletes nothing.
+- **Restore:** "measurements restored from the backup", plus an explicit line that the data
+  previously on this device was replaced (sample data excepted). No "nothing is deleted" for
+  restores.
+- **Exclusion:** "could not be checked for consistency, or did not match their own trial data".
+  This covers both unverifiable and inconsistent records. The screen also shows how many would
+  otherwise count toward scores.
+- **Undetermined:** says explicitly that the exact effect could not be determined, with the reason,
+  even when no excluded record is known. The only exception is the independently established case
+  (basis `no_excluded_at_event`).
+- **Always stated:** the differences come from how the software counts records, not from a change
+  in performance, and the comparison is not a measurement.
+- **Not used:** database terms, medical or psychometric claims, warning colours.
+- **Languages:** English and Turkish.
+
+**Entry points:**
+- the Today banner, with "See what changed" and "Dismiss";
+- the explanation screen `/data-checks`;
+- the Trends "Kept, not scored" section;
+- Profile → data;
+- a distinct "Backup restored" chart marker on Trends and in the report, besides the existing
+  consistency-check marker.
+
+## R1.5 Forward backup compatibility (M6), separate commit
+
+| Code | When | Message |
+|---|---|---|
+| `newer_version` | `formatVersion` > 2 | Unchanged |
+| `unsupported_records` | A value of the expected type outside a closed set (unknown task id, mode, status, quality, trial outcome, flag, timing quality) | Says this version cannot read some records. It does **not** claim they come from a newer authentic MindIndex version, and does not say "damaged". Nothing changed |
+| `invalid_records` | Wrong types, missing fields, non-finite numbers, broken structure | Unchanged |
+| `not_verifiable` / `version` | Structurally compatible records with unsupported scoring or assessment versions | Restored and excluded, unchanged |
+
+Rejection always happens before anything is replaced. Not built: partial restore, coercion,
+speculative scorers, conversion.
+
+## R1.6 Acceptance conditions (exact)
+
+Each condition is a deterministic test; "unchanged" means a field-by-field table dump comparison.
+
+| # | Condition | Pass if |
+|---|---|---|
+| A1 | No excluded records, no change | Summary `determined`, all counts 0; no banner |
+| A2 | Excluded records, no reference change | Exclusion counts > 0, `referenceChanged` empty; banner shown |
+| A3 | Reference change with score changes | `referenceChanged` names the task; displayed and engine changes > 0 |
+| A4 | Lost score availability | `task.lost` > 0 |
+| A5 | Lost comparison readiness | `comparisons.lost` > 0 |
+| A6 | Unknown-version records | `event.version` > 0; screen shows the comparability note |
+| A7 | Inconsistent historical records | `event.mismatch` > 0 via the migration path |
+| A8 | Successful restore | Restore notice replaces earlier notices; `established`; summary computed |
+| A9 | Rejected restore, incl. after acknowledgement; interrupted restore | Every table unchanged, acknowledgement kept |
+| A10 | Dismissal and access after restart | Acknowledgement survives a reopen; screen still lists the notice; no banner |
+| A11 | Delete-all, incl. during pending computation | Table empty; a stale summary write afterwards changes nothing |
+| A12 | Demo isolation | Demo rows never counted; no banner or screen content in demo mode |
+| A13 | EN and TR | Banner and screen strings exist and render in both locales |
+| A14 | No side effects | Sessions, trials, logs and analytics are identical before and after computing and dismissing; goldens and r0/r1 pass unchanged |
+| A15 | Delayed summary after new sessions | `changed_since_event` (or `no_excluded_at_event` when nothing was excluded) |
+| A16 | Delayed summary after log changes | Same as A15 |
+| A17 | Overlapping computations during consecutive restores | Each summary bound to its own notice; the stale one writes nothing |
+| A18 | Consecutive restores with identical timestamps | Distinct ids; only the latest notice remains |
+| A19 | Schema-8 history replaced before schema 9 | Migration notice `unknown`, summary `attribution` |
+| A20 | Direct 7 → 8 → 9 | `established` with counts; repeated `migrate` adds nothing |
+| A21 | Engine change without displayed change | `engineChanged` > `displayedChanged` in a constructed case |
+| A22 | Score losses and gains together | Both `lost` and `gained` > 0 in a constructed case |
+| A23 | Undetermined without known excluded record | Banner and screen say "could not be determined" |
+| A24 | Migration retention versus restore replacement | Different strings per kind; the restore text names the replacement |
+| A25 | Bounded retries | After three failed attempts the summary is `failed`; no further attempts |
+| A26 | Forward compatibility | Unknown task id or outcome gives `unsupported_records`; wrong type gives `invalid_records`; database unchanged |
+
+Where feasible, the concurrency and transaction tests (A11, A17, A18, A25) are shown to be
+sensitive by a controlled mutation, which is then reverted.
+
+---
+
+# Revision 0 (superseded; preserved unchanged)
+
+# Migration impact disclosure: implementation specification
+
 **Status:** revision 0 (2026-12-20), written before any implementation.
 **Authority:** owner decision D-059 §3–4.
 **Scope:** a minimal transparency feature. It is not a redesign and adds no scoring change.
