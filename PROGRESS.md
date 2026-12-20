@@ -50,11 +50,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
     comparisons lose readiness). Release of P0-4 stops until the owner decides.
   - `npm run check`: 77 suites passed (3 skipped); 1,579 tests (1,574 passed, 5 skipped). CI not
     run (no PR).
+  - Review round 2 (implementation and evaluation MINOR REVISION): I1 c31d235, I2 59ed1ef,
+    I3 6f44e3e, I4 16ad260, E1–E5 + frozen-section pin 4da7d07; protocol §5.6. r0 evaluation
+    preserved; r1 results identical; the "before" emulation matches the actual 49d6ddf analytics.
+    Still no blocking defect; C6, C7, C9 still exceeded. Migration-impact disclosure not built
+    (needs owner authorisation).
+  - `npm run check` after round 2: 79 suites passed (3 skipped); 1,598 tests (1,593 passed,
+    5 skipped). CI not run (no PR).
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** owner decision on the P0-4 thresholds exceeded in D5/D6 (C6, C7, C9; §5.5 of the protocol). Do not release or merge P0-4 before it. Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
+**Next up:** independent review of the round-2 corrections, then the owner decision on the P0-4 thresholds exceeded in D5/D6 (C6, C7, C9; protocol §5.5–5.6) and on the proposed migration-impact disclosure. Do not release or merge P0-4 before them and before S4 device validation. Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

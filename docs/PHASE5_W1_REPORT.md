@@ -418,3 +418,24 @@ not run, because no pull request is open.
 4. Excluded records cannot be re-scored in the app, by design. Visible inclusion was not built
    (not authorised).
 5. D2 is synthetic. Real histories can differ in how often a record is excluded.
+
+### Review round 2 corrections (checkpoint `43b3b62` reviewed: implementation and evaluation MINOR REVISION)
+
+Full record: protocol §5.6. The r0 evaluation and its JSON are preserved and still pinned.
+
+| | Commit | Result |
+|---|---|---|
+| I1 demo exemption via direct restore | `c31d235` | Confirmed defect, fixed: restore refuses any record with `isDemo` not `false`; the regression test fails without the fix |
+| I2 unknown metric keys | `59ed1ef` | Own deviation from §3.2, fixed: `inconsistent` under a matching scorer, `not_verifiable` under an unsupported version; F-06 closed sets unchanged |
+| I3 every excluded record accessible | `6f44e3e` | Own defect, fixed: practice, invalid and future-dated unverified records are listed with provenance and reason; none carries a baseline-relative score |
+| I4 F-06 remainder | `16ad260` | Documented as unresolved release risk with downstream effects (SECURITY_AUDIT F-06, KNOWN_ISSUES); characterisation tests; behaviour unchanged |
+| E1–E5, frozen-section check | `4da7d07` | r1 evaluation beside r0: engine-precision criteria with one tolerance in points; populated tables for C1/C8; per-record expected state and reason; the "before" emulation equals the actual `49d6ddf` analytics on every dataset; C7 and C9 split readings; SHA-256 pin of sections 1–4 |
+
+**Measured results unchanged** (C6 4/6, C7 and C9 as before, max shift 15.7 points). The engine
+already rounds z to 2 decimals and the composite to whole points, so E1 had nothing finer to
+measure. No blocking defect; C6, C7 and C9 stay exceeded in D5 and D6. The release stays stopped
+pending independent review, the owner's decision and S4 device validation. The migration-impact
+disclosure the review proposes is not built: it needs the owner's explicit authorisation.
+
+Validation: `npm run check` exits 0, 79 suites passed (3 skipped); 1,598 tests (1,593 passed, 5
+skipped). CI not run (no pull request).

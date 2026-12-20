@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 5 S3 review round 2 corrections (I1–I4, E1–E5) | docs/PHASE5_P0-4_PROVENANCE.md (§5 only), docs/validation/, src/services/database/, src/features/backup/, src/features/history/, src/core/scoring-engine/ (consistency only), src/i18n/, tests/, scripts/provenance/, docs/{KNOWN_ISSUES,SECURITY_AUDIT,PHASE5_W1_REPORT}.md, PROGRESS.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 

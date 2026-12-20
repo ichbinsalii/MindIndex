@@ -431,3 +431,75 @@ altered session left the reference). No calibration reset occurred.
 
 The owner decides before release. Nothing has been tuned, and sections 1–4 are unchanged. The
 code is on the branch, unreleased and not merged.
+
+### 5.6 Independent review round 2 corrections (appended; sections 1–4 and 5.1–5.5 unchanged)
+
+The review of checkpoint `43b3b62` asked for four implementation corrections (I1–I4) and five
+evaluation corrections (E1–E5). The original evaluation is preserved: `tests/evaluation/p0-4-evaluation.test.ts`
+and `docs/validation/p0-4-evaluation.json` (r0) are unchanged and still pinned by `npm run check`.
+The corrected evaluation runs beside it: `tests/evaluation/p0-4-evaluation-r1.test.ts`, pinned in
+`docs/validation/p0-4-evaluation-r1.json` (r1). No criterion or threshold of §3 was changed.
+
+**Implementation corrections.**
+
+| | Commit | Correction | Evidence |
+|---|---|---|---|
+| I1 | `c31d235` | A direct `restoreFromExport` call refuses any record whose `isDemo` is not `false` (sessions, logs, experiments, run checks), before its transaction. Before this, a caller could write a demo-flagged record and so obtain the demo exemption from the calibration gate (confirmed defect: the new test fails without the fix). | `tests/unit/backup/import-consistency.test.ts` "a direct restore call cannot write a demo record…" (6 cases, every table unchanged) |
+| I2 | `59ed1ef` | An unknown metric key is no longer a structural problem. It follows §3.2: under a matching scorer the key sets differ (`inconsistent`/`mismatch`); under an unsupported version nothing is recomputed (`not_verifiable`/`version`). The S3 implementation had rejected it as `malformed`, which deviated from §3.2 and narrowed the pre-P0-4 import contract (own defect). Non-finite values stay structural; the F-06 closed sets are unchanged. | `tests/unit/scoring/consistency.test.ts` "unknown metric keys…", `import-consistency.test.ts` "unknown metric keys…" |
+| I3 | `6f44e3e` | Every personal record that is not consistency-checked is listed under "Kept, not scored", whatever its mode, status or date, with provenance, practice marker and reason; day history shows provenance and reason. The S3 implementation listed only trend-eligible records, so an excluded practice or future-dated record was shown nowhere (own defect). | `tests/unit/analytics/consistency-gate.test.ts` (listing; no unverified record carries a baseline-relative score), `tests/screens/history.test.tsx` |
+| I4 | `16ad260` | The F-06 remainder (timestamp shapes, `localHour`, device fields, `utcOffsetMin`) is documented as an unresolved release risk with its downstream effects; behaviour unchanged (an import-contract change is outside the authorisation). | `docs/SECURITY_AUDIT.md` F-06, `docs/KNOWN_ISSUES.md`, `tests/security/import-validation.test.ts` "F-06 open gaps…" (characterisation) |
+
+**Evaluation corrections (r1, `4da7d07`).**
+
+- **E1, precision and units.** Criteria are decided on the values the scoring engine produces,
+  before any report rounding; a single tolerance, 1e-9 points, applies to task shifts (10·z) and
+  composite shifts (index points). Finding: the engine itself rounds the task z to 2 decimals
+  (`src/core/scoring-engine/scores.ts:55`) and the composite index to a whole number (line 117).
+  These are the app's stored and displayed score values; no finer value exists in the product.
+  The word "unrounded" in §5.3 therefore means "the engine's value, before display rounding to
+  whole points"; the resolution is 0.1 task points and 1 composite point. r0 already used these
+  values, so E1 changes no result.
+- **E2, populated tables.** Before the migration (C1) and before the rejected import (C8), every
+  personal table holds rows: 36 lifestyle logs (personal and demo), one experiment with two
+  experiment days, one baseline event, one run check, profile, research question and consent,
+  plus a demo session. C1 compares every historical row and field; C8 compares every row and field
+  of every table after the rejected parse and after the direct restore, and fails if any table
+  was empty before.
+- **E3, per-record classification.** Each declared record must have exactly its expected state
+  and reason (D5: `not_verifiable`/`version`; D6: `inconsistent`/`mismatch`), and each undeclared
+  record must be `consistent` with no reason. D6 as an import is checked record by record with
+  `checkConsistency`.
+- **E4, the "before" emulation.** `scripts/provenance/pre-1.7.0-analytics.sh` runs the
+  `buildAnalytics` of production revision `49d6ddf` (score-1.6.0) on the exact evaluation inputs
+  in a temporary worktree and pins its projected output (baselines, reference ids, medians,
+  scales, scored points, daily z, composites) in `tests/fixtures/p0-4-pre-1.7.0-analytics.json`.
+  The emulated "before" equals it exactly for D1, D2, D3 (local), D4, D5 and D6 (database).
+- **E5, separate readings.** C7 is reported availability-inclusive and numeric-only, each with its
+  own exceed flag; C9 is split into task-score days, composite days and comparison-ready states.
+  Each criterion is decided on the stricter reading.
+- **Frozen sections.** `tests/evaluation/p0-4-protocol-frozen.test.ts` requires the bytes before
+  the §5 heading to have the SHA-256 of `git show 56bbd1d:docs/PHASE5_P0-4_PROVENANCE.md`.
+
+Sensitivity of the new checks (each mutation applied, run, then reverted): the emulation without
+qualifying every record fails E4 for D5 and D6; a wrong expected reason fails C4 for D5; a write
+after the rejected restore fails C8.
+
+**Measured results, r0 versus r1: unchanged.** Every count, share and shift in §5.4–5.5 is
+identical in r1 (C6: 4 and 6; C7 availability-inclusive and numeric-only as in §5.5; C9: 5 and 3;
+largest shift 15.7 points). The C9 split: D5 = 2 task-score days (reaction, working memory),
+0 composite days, 3 comparison-ready states; D6 = 1 task-score day (reaction), 0 composite days,
+2 comparison-ready states. C1 (now with populated tables), C4 (per record) and C8 (every table,
+none empty) pass; E4 matches on every dataset. **Blocking defects: none. Owner-review thresholds
+exceeded: C6, C7 and C9, in D5 and D6**, as in §5.5.
+
+**Interpretation (conservative).** The exceedances measure software-induced score changes, not
+changes in performance. They depend on choices that bound their generality:
+- the declared D5/D6 records sit early in the reference period, close to the worst case for
+  propagation through a frozen reference; records excluded later move fewer scores;
+- the 5-point C6 threshold is provisional (§3.3) and rests on the product-scale convention that
+  10 points is about one typical session-to-session variation, which has not been validated
+  (audit AN-7);
+- D2 is one synthetic history; real exclusion rates are unknown.
+
+The release of P0-4 stays stopped pending independent review, the owner's decision and S4
+device validation.
