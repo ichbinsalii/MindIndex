@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Phase 3 closure (P5) records, docs only | PROGRESS.md, AGENT_BOARD.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md (status banner only), docs/validation/v3-reviews/ | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
