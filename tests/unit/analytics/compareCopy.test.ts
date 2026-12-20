@@ -1,6 +1,6 @@
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { LIFESTYLE_PAIRS } from '@/core/scoring-engine';
-import { bandLabels, formatDifference } from '@/features/analytics/compareFormat';
+import { bandLabels, formatDifference, formatPoints } from '@/features/analytics/compareFormat';
 import { COMPARISON_VARIABLES } from '@/features/analytics/dayComparisons';
 import { setLanguage, t } from '@/i18n';
 import { en } from '@/i18n/en';
@@ -71,4 +71,25 @@ it('keeps the fixed disclaimer word for word in English', () => {
   expect(en.compare.fixed).toBe(
     'This compares your own days. It does not test whether the difference is real, whether it will continue, or what caused it.',
   );
+});
+
+describe('rounding of medians and differences (review round 1, correction 2)', () => {
+  // Medians of 0.14 and 0.36 SD round to +1 and +4 points, but their difference (0.22 SD) rounds
+  // to +2, not +3. The statistic is not changed to make the rounded values agree; the copy says so.
+  const task = { kind: 'task', label: 'Attention' } as const;
+
+  it('keeps the difference computed before rounding', () => {
+    expect(formatPoints(0.14)).toBe('+1');
+    expect(formatPoints(0.36)).toBe('+4');
+    expect(formatDifference(task, 0.36 - 0.14)).toBe('+2 points');
+  });
+
+  it.each(['en', 'tr'] as const)('states that differences are calculated before rounding (%s)', (lang) => {
+    setLanguage(lang);
+    const how = t('compare.differenceHow', { high: 'A', low: 'B' });
+    expect(how).toMatch(lang === 'en' ? /before rounding/ : /yuvarlamadan önce/);
+    expect(t('compare.rounding')).toMatch(lang === 'en' ? /unrounded medians/ : /yuvarlanmamış medyanlardan/);
+    expect(t('compare.rounding')).not.toMatch(CAUSAL);
+    expect(t('compare.rounding')).not.toMatch(INFERENTIAL);
+  });
 });

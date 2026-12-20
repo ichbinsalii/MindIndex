@@ -227,7 +227,7 @@ export function buildReportHtml(input: ReportInput): string {
         end: formatDate(firstComparison.windowEnd, { day: 'numeric', month: 'short', year: 'numeric' }),
         n: firstComparison.windowDays,
         min: firstComparison.minPerGroup,
-      }))} ${h(t('compare.pointsNote'))}</p><table class="compare"><thead><tr><th></th><th>${h(t('report.compareLow'))}</th><th>${h(t('report.compareHigh'))}</th><th>${h(t('report.compareDifference'))}</th></tr></thead><tbody>${compareRows
+      }))} ${h(t('compare.pointsNote'))} ${h(t('compare.rounding'))}</p><table class="compare"><thead><tr><th></th><th>${h(t('report.compareLow'))}</th><th>${h(t('report.compareHigh'))}</th><th>${h(t('report.compareDifference'))}</th></tr></thead><tbody>${compareRows
         .map(({ title, comparison: c, variable, outcome }) => {
           if (!c) return '';
           const labels = bandLabels(variable);

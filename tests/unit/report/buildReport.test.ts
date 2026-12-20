@@ -184,6 +184,8 @@ describe('personal report', () => {
     expect(html).toContain(`<h2>${t('report.findingsTitle')}</h2>`);
     expect(html).toContain('<table class="compare">');
     expect(html).toContain(t('compare.fixed'));
+    // Correction 2: rounded medians and differences are explained, not forced to agree.
+    expect(html).toContain(t('compare.rounding'));
     const body = html.slice(html.indexOf('<table class="compare">'), html.indexOf('</table>', html.indexOf('<table class="compare">')));
     const titles = [...body.matchAll(/<tr><td>([^<]+)<\/td>/g)].map((m) => m[1]);
     expect(titles).toEqual([
