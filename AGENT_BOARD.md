@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude Code | Phase 4 audit (read-only; docs only) | docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md, PROGRESS.md, AGENT_BOARD.md, docs/DECISIONS.md | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 

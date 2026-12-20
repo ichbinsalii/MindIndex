@@ -585,3 +585,30 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   - entry-time confirmation (P4);
   - the production analysis's repeated-look limitation (KNOWN_ISSUES).
 - **Next.** Phase 4 starts only with owner approval.
+
+## D-055 Strategic pivot: Phase 4 comprehensive technical and psychometric audit (2026-12-20, owner decision)
+
+- **Strategic decision.** The owner closed the Phase 3 route of passive linear-slope qualification
+  (P5, D-054).
+  - The decision followed independent research reports from GPT 6.3 Astra, Claude, Gemini,
+    DeepSeek and Grok, as stated by the owner.
+  - It is a strategic pivot. It does not abandon scientific rigour or future observational
+    inference.
+- **Checkpoint.** `604b87f` on `claude/sharp-hawking-73lsex` is the Phase 3 closure checkpoint.
+- **Preserved.** D-054 and every historical record are preserved: negative results, source code,
+  protocols, decision records and validation artefacts. Earlier negative qualification decisions
+  are not reinterpreted.
+- **Authorised: Phase 4 as a read-only audit.** Only documentation changes are allowed: the audit
+  report (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`) and coordination records.
+  - **Baselines.** `main` is the production baseline. The stacked PR branches (#14–17) are
+    inspected separately.
+- **Not authorised:**
+  - changing production code, the scoring engine, SCORING_VERSION or assessment configurations;
+  - implementing new statistical methods;
+  - running simulations;
+  - using confirmation seeds;
+  - merging PRs, which stay open during the audit;
+  - changing repository visibility or GitHub settings without separate owner approval.
+- **Mandatory product constraint.** Daily user burden must be minimised.
+- **Next.** The final audit needs independent review and explicit owner approval before any
+  implementation.

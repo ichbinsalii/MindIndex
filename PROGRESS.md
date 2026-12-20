@@ -1,6 +1,33 @@
 # PROGRESS
 
-## Current status: Phase 3 closed (P5); waiting for owner approval to start Phase 4 (2026-12-20)
+## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; in progress)
+
+This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054).
+- **Production baseline:** `origin/main` at `49d6ddf`. The PR stack #14–17 stays open and unmerged,
+  and is inspected separately.
+- **Not allowed:** production code changes, scoring or configuration changes, simulations, new
+  statistical methods, confirmation seeds, merges, and GitHub settings or visibility changes.
+- **Deliverable:** `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
+
+**Stages.**
+- 0 setup: done.
+- 1 psychometrics: next.
+- 2 data quality, capture and analytics.
+- 3 repository and architecture.
+- 4 future research.
+- 5 remediation plan and executive summary.
+
+**Resume instruction**
+1. Read the stage table in the audit document, and the inspected-files appendix.
+2. Inspect `origin/main` as a detached worktree: `git worktree add --detach <dir> origin/main`.
+3. Continue with the next pending stage.
+4. Commit and push a docs checkpoint after each stage.
+
+**Next up**
+- Stage 1: the psychometric audit of reaction time, sustained attention, working memory and
+  processing speed.
+
+## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
 
 **Owner decision D-054.** P5 closes the current Phase 3 route of passive confirmatory inference.
 - **Not started, and not to be started under this route:** another revision cycle, Track B, a
@@ -32,8 +59,7 @@
 - the descriptive-only wording for short histories.
 
 **Next up**
-- **Wait for owner approval before starting Phase 4.** Do not merge, delete branches, rewrite
-  history or change production code without explicit approval.
+- Superseded: the owner approved Phase 4 (D-055). See the Phase 4 section above.
 
 ## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft, revision 2 (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; not approved; route closed under P5, D-054)
 
