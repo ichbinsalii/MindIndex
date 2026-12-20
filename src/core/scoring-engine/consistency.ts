@@ -79,13 +79,6 @@ const QUALITIES: ReadonlySet<string> = new Set(['usable', 'limited', 'invalid'])
 const TIMING_QUALITIES: ReadonlySet<string> = new Set(['good', 'fair', 'poor']);
 const OUTCOMES: ReadonlySet<string> = new Set(['hit', 'miss', 'correct_rejection', 'false_alarm', 'false_start', 'correct', 'incorrect']);
 const FLAGS: ReadonlySet<string> = new Set(['interrupted', 'timing_unstable', 'anticipation']);
-const METRIC_KEYS: ReadonlySet<string> = new Set<MetricKey>([
-  'rt_median_ms', 'rt_mad_ms', 'false_start_count', 'lapse_count',
-  'go_rt_median_ms', 'go_rt_cv', 'omission_rate', 'commission_rate', 'dprime',
-  'nback_hit_rate', 'nback_false_alarm_rate', 'nback_accuracy', 'nback_dprime', 'nback_rt_median_ms',
-  'correct_per_min', 'error_rate', 'choice_rt_median_ms',
-  'valid_trial_count', 'scored_trial_count',
-]);
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const finiteOrNull = (v: unknown): boolean => v === null || finite(v);
@@ -124,8 +117,11 @@ export function structuralProblem(s: ConsistencyInput): string | null {
     return 'timing';
   }
   if (!s.metrics || typeof s.metrics !== 'object' || Array.isArray(s.metrics)) return 'metrics';
+  // Every value must be a finite number (protocol §3.2). An unknown key is not a structural
+  // problem: under a matching scorer the key sets are compared and differ (inconsistent); under an
+  // unsupported version nothing is recomputed (not_verifiable). This keeps the pre-P0-4 import
+  // contract, which accepted any finite metric (review round 2, I2).
   for (const [k, v] of Object.entries(s.metrics)) {
-    if (!METRIC_KEYS.has(k)) return `metric ${k}: unknown`;
     if (!finite(v)) return `metric ${k}: not a finite number`;
   }
   if (s.trials !== null && s.trials !== undefined && !Array.isArray(s.trials)) return 'trials';

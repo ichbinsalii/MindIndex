@@ -140,6 +140,21 @@ describe('import consistency (P0-4 §1, §4)', () => {
     });
   });
 
+  it('unknown metric keys: rejected under a matching version, restored as not verifiable under an unsupported one (review I2)', () => {
+    const list = clone(sessions());
+    const known = list.map((s, i) => (i === 1 ? { ...s, metrics: { ...s.metrics, future_metric: 3 } } : s));
+    expect(parseExport(fileWith(known))).toMatchObject({ ok: false, error: 'inconsistent_records', detail: expect.stringMatching(/^sessions\[1\]/) });
+    const future = list.map((s, i) => (i === 1 ? { ...s, scoringVersion: 'score-2.0.0', metrics: { ...s.metrics, future_metric: 3 } } : s));
+    const r = parseExport(fileWith(future));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.summary.notVerifiable).toBe(1);
+    expect(r.data.sessions[1]).toMatchObject({ provenance: 'restored', consistency: 'not_verifiable', consistencyReason: 'version' });
+    expect(r.data.sessions[1]!.metrics).toMatchObject({ future_metric: 3 });
+    const nonFinite = list.map((s, i) => (i === 1 ? { ...s, scoringVersion: 'score-2.0.0', metrics: { ...s.metrics, future_metric: 'x' } } : s));
+    expect(parseExport(fileWith(nonFinite))).toMatchObject({ ok: false, error: 'invalid_records' });
+  });
+
   it('a direct restore call cannot write a demo record or obtain the demo exemption (review I1)', async () => {
     await seedExisting();
     const before = dumpAllTables(sql);

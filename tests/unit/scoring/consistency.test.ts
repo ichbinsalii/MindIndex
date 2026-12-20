@@ -112,13 +112,31 @@ describe('metric consistency (P0-4)', () => {
     });
   });
 
+  describe('unknown metric keys (review round 2, I2: protocol §3.2, pre-P0-4 import contract)', () => {
+    const withKey = (x: ConsistencyInput) => ({ ...x, metrics: { ...x.metrics, future_metric: 1 } as never });
+    it('under a matching scorer the key sets differ: inconsistent', () => {
+      expect(checkConsistency(withKey(stored(named('att-usable'))))).toMatchObject({ state: 'inconsistent', reason: 'mismatch' });
+    });
+    it('under an unsupported version nothing is recomputed: not verifiable', () => {
+      expect(checkConsistency({ ...withKey(stored(named('att-usable'))), scoringVersion: 'score-2.0.0' })).toMatchObject({ state: 'not_verifiable', reason: 'version' });
+      expect(checkConsistency({ ...withKey(stored(named('att-usable'))), assessmentVersion: '2.0.0' })).toMatchObject({ state: 'not_verifiable', reason: 'version' });
+    });
+    it('a non-finite value under an unknown key is still structurally invalid', () => {
+      expect(checkConsistency({ ...stored(named('att-usable')), scoringVersion: 'score-2.0.0', metrics: { future_metric: Number.NaN } as never })).toMatchObject({ state: 'not_verifiable', reason: 'malformed' });
+    });
+    it('a missing metric under a matching scorer is inconsistent', () => {
+      const x = stored(named('att-usable'));
+      const { dprime: _d, ...rest } = x.metrics;
+      expect(checkConsistency({ ...x, metrics: rest })).toMatchObject({ state: 'inconsistent', reason: 'mismatch' });
+    });
+  });
+
   describe('structurally invalid (malformed)', () => {
     const s = () => stored(named('att-usable'));
     const cases: [string, (x: ConsistencyInput) => ConsistencyInput][] = [
       ['a NaN metric', (x) => ({ ...x, metrics: { ...x.metrics, dprime: Number.NaN } })],
       ['an infinite metric', (x) => ({ ...x, metrics: { ...x.metrics, dprime: Number.POSITIVE_INFINITY } })],
       ['a null metric', (x) => ({ ...x, metrics: { ...x.metrics, dprime: null as unknown as number } })],
-      ['an unknown metric key', (x) => ({ ...x, metrics: { ...x.metrics, bogus: 1 } as never })],
       ['no trials on a completed run', (x) => ({ ...x, trials: [] })],
       ['missing trials on a completed run', (x) => ({ ...x, trials: undefined })],
       ['an unknown flag', (x) => ({ ...x, trials: x.trials!.map((t, i) => (i === 3 ? { ...t, flags: ['hacked' as never] } : t)) })],
