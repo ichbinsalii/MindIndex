@@ -1,5 +1,41 @@
 # PROGRESS
 
+## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; paused for review and owner approval)
+
+This is the owner's decision D-052. It authorises Option A only: one criteria draft, no Track B, no
+estimator, no simulation, no pilot, no protocol-v2 change, no production change and no merge.
+
+**Done**
+- `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. It covers:
+  - common estimands (τ★);
+  - δ_min 0.20 and δ_design 0.30;
+  - trajectory units;
+  - pass, fail and inconclusive per endpoint (intersection–union passes, Bonferroni fails);
+  - joint gates G1–G11 and per-cell vetoes;
+  - Bernoulli-ized exact FDR;
+  - exact power tables;
+  - repeated-look analysis with spending boundaries;
+  - minimum-window forecasts;
+  - sealed generators;
+  - a compute estimate;
+  - assumptions and limitations.
+- D-052.
+
+**Key results** (exact arithmetic or numerical integration; no simulation)
+- **Compute.** The proposed design has 23 cells and 4,650 trajectories, with looks at 90, 180 and
+  365 days. It needs about 38.5 CPU-hours (central) to 48.0 (pessimistic) for a W-like candidate.
+- **Repeated looks.** Daily re-testing from 14 to 365 days gives P(ever falsely significant) =
+  0.36. Three fixed looks give 0.11. Spending is required.
+- **Minimum windows.** About 180 days (complete data) to 365 days (MCAR) at δ 0.30. Windows of
+  30–60 days are not defensible for inference.
+- **Limits.** Per-cell detection is gross-only outside the 3 critical cells. A method exactly at
+  nominal qualifies with probability of only about 0.4–0.5 (conservative).
+
+**Next up**
+- Independent review round 1 of the criteria draft, then an owner decision.
+- **Do not start Track B, implement, simulate, run a pilot or change protocol v2 without explicit
+  owner approval.** Phase 3.1 remains final and negative.
+
 ## Statistical engine, Phase 3.2 (2026-12-20, branch claude/sharp-hawking-73lsex, PR #17, research only; review accepted, ready for owner decision)
 
 This is the owner's decision after PR #16 (D-051).

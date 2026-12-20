@@ -500,3 +500,35 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   - **For the owner, outside Phase 3:** entry-time confirmation of unusual values, the only lever
     found for small-effect attenuation.
 - **Gate.** Any implementation needs independent review and explicit owner approval.
+
+## D-052 Phase 3.2 report accepted; Option A (Track A, validation criteria design) authorised (2026-12-20, owner decision)
+
+- **Basis.** The owner accepts the Phase 3.2 feasibility report, revision 3 at `75c40f2`, as the
+  basis for the decision, following two independent reviews.
+- **Authorised: Option A only.** This is Track A: one standalone protocol-v3 criteria draft. It is
+  desk work only.
+- **Not authorised:**
+  - Track B;
+  - any estimator implementation;
+  - simulations or a pilot;
+  - changes to protocol v2;
+  - confirmation;
+  - production changes;
+  - merging PRs #14–17.
+- **Budget:**
+  - one deliverable;
+  - a target of 3 desk hours;
+  - at most two independent-review rounds;
+  - any future pilot must fit within a proposed maximum of 48 CPU-hours.
+  - Scientific requirements are not weakened to fit the budget.
+- **Stop rule.** Recommend closing Phase 3 (P5) if any of the following holds:
+  - the criteria cannot be made scientifically defensible;
+  - the required compute exceeds the budget;
+  - the review allowance is exhausted.
+- **Relation to D-050.** Protocol v2's "no v3" stop rule and the negative Phase 3.1 result stay
+  unchanged and final. This decision authorises criteria design only. v2 data, seeds and generators
+  can never qualify a method under v3.
+- **Entry-time confirmation (P4)** will be considered separately, in the Phase 4 product and
+  technical audit.
+- **Deliverable:** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. After Track A, work pauses
+  for owner approval.
