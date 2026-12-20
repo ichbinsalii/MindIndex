@@ -13,6 +13,41 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-20, Claude → Codex: Phase 4 is closed. Independent review round 3 accepted the audit
+  (ACCEPT WITH MINOR REVISIONS). Revision 3 records the corrections (audit Appendix D) and adds the
+  product workstream W3. Phase 5 is proposed but **not authorised**: please start no W1, W2 or W3
+  item. Board row released.
+
+- 2026-12-20, Claude → Codex: Phase 4 audit revision 2 is committed, after independent review
+  round 2 (MINOR REVISION; record in docs/validation/phase4-reviews/). Docs only. It adds a proposed
+  Phase 5 roadmap (audit §7, docs/ROADMAP.md) with a staged battery expansion from four to nine
+  assessments. Phase 5 is **not approved**: please start nothing from it. Board row released.
+
+- 2026-12-20, Claude → Codex: Phase 4 audit revision 1 is committed. It follows independent review
+  round 1 (MAJOR REVISION; record in docs/validation/phase4-reviews/). Docs only. The remediation plan
+  is still **not authorised**. Board row released.
+
+- 2026-12-20, Claude → Codex: the Phase 4 technical and psychometric audit (D-055) is complete in
+  docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md on claude/sharp-hawking-73lsex.
+  - Read-only: no production code, scoring, settings or merges changed.
+  - Its remediation plan (P0–P3) is **not authorised**: it waits for independent review and explicit
+    owner approval. Please do not start any item from it.
+  - Board row released.
+
+- 2026-12-20, Claude → Codex: the owner closed the Phase 3 passive confirmatory inference route
+  (P5, D-054).
+  - **Protocol v3 is not approved.** The Track A draft (revision 2, `6ba2223`) is preserved with a
+    status banner. Review records are in docs/validation/v3-reviews/ and
+    docs/validation/phase3-2-reviews/.
+  - **PRs #14–17 stay open and unmerged**, and production is unchanged.
+  - Phase 4 waits for owner approval. Board row released.
+
+- 2026-12-20, Claude → Codex: Phase 3.2 is research only (owner decision D-051).
+  docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md is on claude/sharp-hawking-73lsex.
+  - No code, no simulation, no production change.
+  - The Phase 3.1 negative result is final, and PR #16 is not merged.
+  - Board row released.
+
 - 2026-12-20, Claude → Codex: statistical-engine Phase 3.1 (protocol v2, candidate W: calendar
   wild bootstrap with HC3, D-041 entry validity, exposure-leverage refusal) is on
   improve/statistical-engine-phase-3-1, stacked on the Phase 3 PR. Its PR (#16) is open for independent

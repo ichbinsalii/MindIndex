@@ -1,0 +1,179 @@
+==============================================================================
+1. Fixed accepted counts m* (conditional endpoints) = assessability pass thresholds
+==============================================================================
+Tier P R=240: floor 0.90 -> pass if accepted >= 224; floor 0.50 -> >= 134
+Tier R critical R=400: floor 0.70 -> >= 296; other R=150: floor 0.70 -> >= 115
+  P none: P(assessability PASS) at true a = 0.95: 0.904, 0.98: 1.000, 1.0: 1.000
+  P MCAR: P(assessability PASS) at true a = 0.6: 0.916, 0.7: 1.000, 1.0: 1.000
+  R crit: P(assessability PASS) at true a = 0.8: 0.999, 0.9: 1.000, 1.0: 1.000
+  R other: P(assessability PASS) at true a = 0.8: 0.868, 0.9: 1.000, 1.0: 1.000
+Pooled conditional N: Tier P = 5*224 + 4*134 = 1656; Tier R = 3*296 + 7*115 = 1693
+
+==============================================================================
+2. Pass-test power at the revised denominators (alpha_pass = 0.05)
+==============================================================================
+G1 cond. null rejection: N=1656, limit 0.065: power true 0.05: 0.809, true 0.055: 0.481
+G2 uncond. false alarm H1: N=2160, limit 0.065: power true 0.05: 0.907, true 0.055: 0.606
+G3 cond. non-coverage: N=1656, limit 0.07: power true 0.05: 0.959, true 0.055: 0.790
+G4 traj. complete-null FWER (limit 0.10 kept): N=960, limit 0.1: power true 0.075: 0.851, true 0.06: 0.998
+G4' alt: limit 0.13, q 0.10: N=960, limit 0.13: power true 0.1: 0.891
+G5 traj. mixed FDR, Bernoulli-ized (limit 0.10): N=1200, limit 0.1: power true 0.075: 0.913, true 0.0375: 1.000
+G7 power floor 0.80 (miss rate <= 0.20): N=1200, limit 0.2: power true 0.15: 0.998, true 0.1: 1.000
+G11 H1_traj per null domain: N=2160, limit 0.065: power true 0.04: 1.000, true 0.05: 0.907
+G12 wrong-sign display: N=1200, limit 0.01: power true 0.001: 1.000, true 0.003: 0.927
+G8a Tier R pooled cond. rejection: N=1693, limit 0.1: power true 0.05: 1.000, true 0.07: 0.997
+G8b Tier R pooled cond. non-coverage: N=1693, limit 0.15: power true 0.05: 1.000, true 0.08: 1.000
+G9 critical cell cond. rejection (per cell): N=296, limit 0.1: power true 0.05: 0.930, true 0.07: 0.493
+G9 critical cell cond. non-coverage: N=296, limit 0.15: power true 0.05: 1.000, true 0.08: 0.986, true 0.1: 0.830
+G10 contamination pooled spurious display: N=850, limit 0.1: power true 0.03: 1.000, true 0.05: 1.000
+G10 contamination pooled H2: N=850, limit 0.15: power true 0.08: 1.000, true 0.1: 0.998
+G10 contamination pooled H3 (looks >= 180): N=850, limit 0.1: power true 0.04: 1.000, true 0.06: 0.996
+G13 distributed contamination spurious (cell): N=400, limit 0.1: power true 0.03: 1.000, true 0.05: 0.981
+G13 distributed contamination H2 (cell): N=400, limit 0.15: power true 0.08: 0.997, true 0.1: 0.892
+
+==============================================================================
+3. Exact count of fail and veto tests, and Bonferroni level
+==============================================================================
+  per look: Tier P pooled (G1, G2, G3): 3
+  per look: Tier P per-cell vetoes (9 cells x cond. rejection, cond. non-coverage, H2): 27
+  per look: Tier R pooled (rejection, non-coverage): 2
+  per look: Tier R per-cell vetoes (10 cells x cond. rejection, cond. non-coverage, H2): 30
+  per look: Contamination pooled (spurious, H2, H3): 3
+  per look: Contamination per-cell vetoes (4 cells x spurious, H2): 8
+  per look total 73; x 2 looks (180, 365) = 146
+  per display plan: pooled display (G4 FWER, G5 FDR, G11 H1_traj, G12 wrong sign): 4
+  per display plan: per-cell display vetoes: Tier P complete-null FWER (4 cells): 4
+  per display plan: per-cell display vetoes: Tier P mixed FDR (5 cells): 5
+  per display plan: per-cell display vetoes: Tier R family FWER (10 cells): 10
+  per plan total 23; x 2 plans (P365, P180) = 46
+K_fail = 192; alpha_fail = 0.05/192 = 2.604e-04
+
+==============================================================================
+4. Fail thresholds and vetoes at alpha_fail
+==============================================================================
+G1 pooled cond. rejection: N=1656, limit 0.065: FAIL if X >= 145 (rate 0.088); P(FAIL | at limit) = 2.2e-04; power 0.08: 0.14, 0.09: 0.65, 0.1: 0.96
+G3 pooled cond. non-coverage: N=1656, limit 0.07: FAIL if X >= 154 (rate 0.093); P(FAIL | at limit) = 2.6e-04; power 0.09: 0.35, 0.1: 0.84, 0.12: 1.00
+G4 traj. FWER pooled: N=960, limit 0.1: FAIL if X >= 131 (rate 0.136); P(FAIL | at limit) = 1.9e-04; power 0.15: 0.89, 0.18: 1.00
+G8a Tier R pooled rejection: N=1693, limit 0.1: FAIL if X >= 215 (rate 0.127); P(FAIL | at limit) = 2.0e-04; power 0.13: 0.65, 0.15: 1.00
+veto: Tier P cell cond. rejection (m*=134): N=134, limit 0.1: FAIL if X >= 28 (rate 0.209); P(FAIL | at limit) = 1.3e-04; power 0.2: 0.43, 0.25: 0.89
+veto: Tier P cell cond. rejection (m*=224): N=224, limit 0.1: FAIL if X >= 40 (rate 0.179); P(FAIL | at limit) = 2.3e-04; power 0.2: 0.81, 0.25: 1.00
+veto: critical cell cond. rejection: N=296, limit 0.1: FAIL if X >= 50 (rate 0.169); P(FAIL | at limit) = 1.7e-04; power 0.16: 0.36, 0.2: 0.92
+veto: other Tier R cell cond. rejection: N=115, limit 0.1: FAIL if X >= 25 (rate 0.217); P(FAIL | at limit) = 1.5e-04; power 0.2: 0.36, 0.25: 0.82
+veto: other Tier R cell non-coverage: N=115, limit 0.15: FAIL if X >= 33 (rate 0.287); P(FAIL | at limit) = 1.3e-04; power 0.3: 0.65, 0.35: 0.94
+veto: contamination cell spurious (R=150): N=150, limit 0.1: FAIL if X >= 30 (rate 0.200); P(FAIL | at limit) = 1.8e-04; power 0.2: 0.53, 0.25: 0.94
+veto: distributed contamination H2 (R=400): N=400, limit 0.15: FAIL if X >= 87 (rate 0.217); P(FAIL | at limit) = 2.0e-04; power 0.25: 0.94, 0.3: 1.00, 0.57: 1.00
+veto: Tier P complete-null cell FWER (R=240): N=240, limit 0.1: FAIL if X >= 42 (rate 0.175); P(FAIL | at limit) = 2.5e-04; power 0.2: 0.85, 0.25: 1.00
+veto: Tier R cell family FWER (R=150): N=150, limit 0.1: FAIL if X >= 30 (rate 0.200); P(FAIL | at limit) = 1.8e-04; power 0.2: 0.53, 0.25: 0.94
+
+==============================================================================
+5. Display plans: alpha spending across looks, Bonferroni-combined with BH
+==============================================================================
+q=0.075 OBF    P365: per-look BH level 365d 0.0750; per-domain any-look display bound (Brownian) 0.0750; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [1.00-1.00 1.00-1.00 0.95-0.97 0.99-1.00] mean 0.985-0.992
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [0.91-0.95 0.98-0.99 0.62-0.72 0.80-0.87] mean 0.827-0.880
+q=0.075 OBF    P180: per-look BH level 180d 0.0112, 365d 0.0638; per-domain any-look display bound (Brownian) 0.0686; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.82-0.87 0.94-0.96 0.42-0.51 0.64-0.72] mean 0.708-0.767; 365d [1.00-1.00 1.00-1.00 0.94-0.97 0.99-1.00] mean 0.983-0.991
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.35-0.43 0.52-0.61 0.13-0.18 0.23-0.30] mean 0.308-0.381; 365d [0.90-0.94 0.97-0.99 0.60-0.69 0.78-0.85] mean 0.813-0.868
+q=0.075 OBF    P90: per-look BH level 90d 0.0003, 180d 0.0109, 365d 0.0638; per-domain any-look display bound (Brownian) 0.0685; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.12-0.16 0.24-0.30 0.03-0.04 0.06-0.08] mean 0.112-0.144; 180d [0.82-0.87 0.94-0.96 0.42-0.51 0.64-0.72] mean 0.705-0.764; 365d [1.00-1.00 1.00-1.00 0.94-0.97 0.99-1.00] mean 0.983-0.991
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.02-0.03 0.04-0.05 0.00-0.01 0.01-0.01] mean 0.017-0.026; 180d [0.35-0.43 0.52-0.61 0.13-0.18 0.22-0.29] mean 0.305-0.378; 365d [0.90-0.94 0.97-0.99 0.60-0.69 0.78-0.85] mean 0.813-0.868
+q=0.075 Pocock P365: per-look BH level 365d 0.0750; per-domain any-look display bound (Brownian) 0.0750; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [1.00-1.00 1.00-1.00 0.95-0.97 0.99-1.00] mean 0.985-0.992
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [0.91-0.95 0.98-0.99 0.62-0.72 0.80-0.87] mean 0.827-0.880
+q=0.075 Pocock P180: per-look BH level 180d 0.0460, 365d 0.0290; per-domain any-look display bound (Brownian) 0.0638; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.92-0.95 0.98-0.99 0.61-0.70 0.80-0.86] mean 0.824-0.874; 365d [1.00-1.00 1.00-1.00 0.90-0.94 0.98-0.99] mean 0.970-0.982
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.53-0.63 0.70-0.78 0.25-0.34 0.39-0.49] mean 0.467-0.559; 365d [0.85-0.90 0.95-0.97 0.49-0.58 0.69-0.77] mean 0.744-0.805
+q=0.075 Pocock P90: per-look BH level 90d 0.0265, 180d 0.0195, 365d 0.0290; per-domain any-look display bound (Brownian) 0.0604; complete-null traj FWER <= 0.075
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.52-0.61 0.70-0.78 0.23-0.31 0.37-0.46] mean 0.453-0.539; 180d [0.86-0.91 0.96-0.98 0.49-0.58 0.71-0.78] mean 0.755-0.812; 365d [1.00-1.00 1.00-1.00 0.90-0.94 0.98-0.99] mean 0.970-0.982
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.19-0.26 0.29-0.37 0.08-0.12 0.13-0.19] mean 0.172-0.236; 180d [0.42-0.51 0.59-0.68 0.17-0.24 0.28-0.36] mean 0.366-0.447; 365d [0.85-0.90 0.95-0.97 0.49-0.58 0.69-0.77] mean 0.744-0.805
+q=0.1 OBF    P365: per-look BH level 365d 0.1000; per-domain any-look display bound (Brownian) 0.1000; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [1.00-1.00 1.00-1.00 0.96-0.98 0.99-1.00] mean 0.988-0.994
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [0.93-0.96 0.98-0.99 0.66-0.76 0.83-0.89] mean 0.850-0.899
+q=0.1 OBF    P180: per-look BH level 180d 0.0192, 365d 0.0808; per-domain any-look display bound (Brownian) 0.0890; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.86-0.91 0.96-0.98 0.49-0.58 0.70-0.78] mean 0.754-0.810; 365d [1.00-1.00 1.00-1.00 0.95-0.97 0.99-1.00] mean 0.986-0.992
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.41-0.51 0.59-0.68 0.17-0.23 0.28-0.36] mean 0.363-0.444; 365d [0.92-0.95 0.98-0.99 0.63-0.73 0.81-0.87] mean 0.833-0.885
+q=0.1 OBF    P90: per-look BH level 90d 0.0009, 180d 0.0182, 365d 0.0808; per-domain any-look display bound (Brownian) 0.0889; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.18-0.23 0.33-0.39 0.04-0.06 0.10-0.13] mean 0.161-0.204; 180d [0.86-0.90 0.96-0.98 0.48-0.57 0.70-0.77] mean 0.749-0.806; 365d [1.00-1.00 1.00-1.00 0.95-0.97 0.99-1.00] mean 0.986-0.992
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.03-0.05 0.06-0.09 0.01-0.01 0.02-0.03] mean 0.031-0.045; 180d [0.41-0.50 0.58-0.67 0.17-0.23 0.27-0.36] mean 0.358-0.438; 365d [0.92-0.95 0.98-0.99 0.63-0.73 0.81-0.87] mean 0.833-0.885
+q=0.1 Pocock P365: per-look BH level 365d 0.1000; per-domain any-look display bound (Brownian) 0.1000; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [1.00-1.00 1.00-1.00 0.96-0.98 0.99-1.00] mean 0.988-0.994
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 365d [0.93-0.96 0.98-0.99 0.66-0.76 0.83-0.89] mean 0.850-0.899
+q=0.1 Pocock P180: per-look BH level 180d 0.0614, 365d 0.0386; per-domain any-look display bound (Brownian) 0.0841; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.93-0.96 0.98-0.99 0.64-0.74 0.82-0.88] mean 0.846-0.893; 365d [1.00-1.00 1.00-1.00 0.92-0.95 0.99-0.99] mean 0.976-0.985
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 180d [0.57-0.67 0.73-0.81 0.29-0.38 0.43-0.53] mean 0.505-0.599; 365d [0.87-0.91 0.96-0.98 0.53-0.62 0.72-0.80] mean 0.770-0.829
+q=0.1 Pocock P90: per-look BH level 90d 0.0353, 180d 0.0261, 365d 0.0386; per-domain any-look display bound (Brownian) 0.0791; complete-null traj FWER <= 0.100
+    delta 0.3 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.56-0.65 0.73-0.81 0.26-0.35 0.40-0.50] mean 0.488-0.576; 180d [0.88-0.92 0.97-0.98 0.53-0.62 0.74-0.81] mean 0.779-0.834; 365d [1.00-1.00 1.00-1.00 0.92-0.95 0.99-0.99] mean 0.976-0.985
+    delta 0.2 display power (none.3 none.6 MCAR.3 MCAR.6): 90d [0.22-0.30 0.32-0.41 0.10-0.15 0.15-0.21] mean 0.197-0.268; 180d [0.45-0.55 0.63-0.71 0.20-0.27 0.31-0.40] mean 0.398-0.483; 365d [0.87-0.91 0.96-0.98 0.53-0.62 0.72-0.80] mean 0.770-0.829
+
+Repeated confidence intervals (per domain, alpha 0.05 spent over looks 180 and 365):
+  OBF: cumulative spend [0.0053, 0.05]; two-sided z [2.791, 1.978]; per-look interval level [0.9947, 0.9521]
+  Pocock: cumulative spend [0.0307, 0.05]; two-sided z [2.161, 2.199]; per-look interval level [0.9693, 0.9721]
+  Simultaneous non-coverage of two plain 95% intervals at 180 and 365 (Brownian): 0.0833
+
+Single-look reference (fixed alpha 0.05, no BH), equal-weight mean of 4 conditions at 180 d:
+  per condition [0.974, 0.996, 0.798, 0.918] mean 0.922
+  with OBF 3-look boundary 2.793: per condition [0.868, 0.963, 0.501, 0.713] mean 0.761
+
+==============================================================================
+6. Monte Carlo p-value resolution at the per-look BH thresholds
+==============================================================================
+q=0.075 OBF P180 look 180: smallest BH threshold q_l/4 = 0.00281; B+1 >= 357 to resolve it at all; B+1 >= 3562 for 10 exceedances
+q=0.075 OBF P180 look 365: smallest BH threshold q_l/4 = 0.01594; B+1 >= 63 to resolve it at all; B+1 >= 628 for 10 exceedances
+q=0.075 OBF P90 look 90: smallest BH threshold q_l/4 = 0.00008; B+1 >= 11893 to resolve it at all; B+1 >= 118928 for 10 exceedances
+q=0.075 OBF P90 look 180: smallest BH threshold q_l/4 = 0.00272; B+1 >= 368 to resolve it at all; B+1 >= 3672 for 10 exceedances
+q=0.075 OBF P90 look 365: smallest BH threshold q_l/4 = 0.01594; B+1 >= 63 to resolve it at all; B+1 >= 628 for 10 exceedances
+q=0.075 Pocock P180 look 180: smallest BH threshold q_l/4 = 0.01151; B+1 >= 87 to resolve it at all; B+1 >= 869 for 10 exceedances
+q=0.075 Pocock P180 look 365: smallest BH threshold q_l/4 = 0.00724; B+1 >= 139 to resolve it at all; B+1 >= 1381 for 10 exceedances
+q=0.075 Pocock P90 look 90: smallest BH threshold q_l/4 = 0.00662; B+1 >= 151 to resolve it at all; B+1 >= 1510 for 10 exceedances
+q=0.075 Pocock P90 look 180: smallest BH threshold q_l/4 = 0.00488; B+1 >= 205 to resolve it at all; B+1 >= 2048 for 10 exceedances
+q=0.075 Pocock P90 look 365: smallest BH threshold q_l/4 = 0.00724; B+1 >= 139 to resolve it at all; B+1 >= 1381 for 10 exceedances
+
+==============================================================================
+6b. G7 adequacy pass at 180 d (P180, N = 1,200 mixed units), and data-quality strata option
+==============================================================================
+  pooled G7 at true power 0.8: P(PASS) = 0.044
+  pooled G7 at true power 0.82: P(PASS) = 0.518
+  pooled G7 at true power 0.85: P(PASS) = 0.998
+  pooled G7 at true power 0.87: P(PASS) = 1.000
+  pooled G7 at true power 0.9: P(PASS) = 1.000
+  complete-data stratum (3 mixed cells), N=720, alpha 0.05: true 0.85: 0.971, true 0.9: 1.000, true 0.95: 1.000
+  complete-data stratum (3 mixed cells), N=720, alpha 0.025: true 0.85: 0.933, true 0.9: 1.000, true 0.95: 1.000
+  MCAR stratum (2 mixed cells), N=480, alpha 0.05: true 0.85: 0.886, true 0.9: 1.000, true 0.95: 1.000
+  MCAR stratum (2 mixed cells), N=480, alpha 0.025: true 0.85: 0.798, true 0.9: 1.000, true 0.95: 1.000
+
+==============================================================================
+6c. Indicative product of main pass probabilities, plan P365, W-like acceptance (a ~ 1)
+==============================================================================
+  G1 (true 0.05): 0.809
+  G2 (true 0.05): 0.907
+  G3 (true non-coverage 0.05): 0.959
+  G4 (true FWER 0.075): 0.851
+  G5 (true FDR 0.0375): 1.000
+  G9 x3 cells (true rejection 0.05): 0.805
+  product (independence; other gates ~1 at these truths): 0.482
+  without G2 (G2 nearly implied by G1 when a ~ 1): 0.531
+
+==============================================================================
+7. Compute
+==============================================================================
+  Tier P: 9 x 240 = 2160
+  Tier R critical: 3 x 400 = 1200
+  Tier R other: 7 x 150 = 1050
+  Contamination (3 cells): 3 x 150 = 450
+  Distributed contamination: 1 x 400 = 400
+  total trajectories 5260
+  P365+P180 (looks 180, 365): median 20.99 s, central (+10%) 23.1 s, pessimistic (p90 ratio) 29.1 s per trajectory; central 33.7 CPU-h, pessimistic 42.5 CPU-h
+  P365+P180+P90 (looks 90, 180, 365): median 26.29 s, central (+10%) 28.9 s, pessimistic (p90 ratio) 36.4 s per trajectory; central 42.3 CPU-h, pessimistic 53.2 CPU-h
+
+==============================================================================
+8. Accepted trajectories per cell to veto true rejection 0.16 against 0.10 (alpha_fail)
+==============================================================================
+  N=540: FAIL if X >= 81; power at 0.16 = 0.754
+  N=550: FAIL if X >= 82; power at 0.16 = 0.773
+  N=560: FAIL if X >= 83; power at 0.16 = 0.792
+  N=570: FAIL if X >= 84; power at 0.16 = 0.810
+  N=580: FAIL if X >= 85; power at 0.16 = 0.826
+  N=590: FAIL if X >= 87; power at 0.16 = 0.812
+  N=600: FAIL if X >= 88; power at 0.16 = 0.828
+  N=610: FAIL if X >= 89; power at 0.16 = 0.843
+  N=620: FAIL if X >= 90; power at 0.16 = 0.856

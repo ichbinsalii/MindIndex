@@ -482,3 +482,133 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   - The post-hoc observation that a calibrated method fails a complete-null S5 family with
     probability about 0.03 per family is reported for the reviewer. It does not change the result.
   - Nothing is wired and production is unchanged. No `SCORING_VERSION` bump.
+
+## D-051 Phase 3.1 negative result accepted as final; Phase 3.2 is a research-only feasibility study (2026-12-20, owner decision)
+
+- **Accepted as final.** The owner accepts the negative Phase 3.1 result (D-050) as final under
+  protocol v2. Protocol v2, its pilot, seeds and reports stay unchanged, and PR #16 is not merged.
+- **Phase 3.2 is authorised as research only:**
+  - a literature review and a desk analysis;
+  - no new engine, no simulation, no confirmation and no production change.
+- **Report:** `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`. Its claims are labelled established
+  [E], MindIndex evidence [M], derived [D] or conjecture [C], and its DOIs were resolved in
+  Crossref.
+- **Recommendation (for review, not adopted):**
+  - **Track A:** repair the validation criteria first: equivalence margins, multiplicity across
+    cells, unconditional harm metrics, held-out generators and powered Monte Carlo sizes.
+  - **Track B:** a desk comparison of an MM pipeline against a Mallows-weighted pipeline.
+  - **For the owner, outside Phase 3:** entry-time confirmation of unusual values, the only lever
+    found for small-effect attenuation.
+- **Gate.** Any implementation needs independent review and explicit owner approval.
+
+## D-052 Phase 3.2 report accepted; Option A (Track A, validation criteria design) authorised (2026-12-20, owner decision)
+
+- **Basis.** The owner accepts the Phase 3.2 feasibility report, revision 3 at `75c40f2`, as the
+  basis for the decision, following two independent reviews.
+- **Authorised: Option A only.** This is Track A: one standalone protocol-v3 criteria draft. It is
+  desk work only.
+- **Not authorised:**
+  - Track B;
+  - any estimator implementation;
+  - simulations or a pilot;
+  - changes to protocol v2;
+  - confirmation;
+  - production changes;
+  - merging PRs #14–17.
+- **Budget:**
+  - one deliverable;
+  - a target of 3 desk hours;
+  - at most two independent-review rounds;
+  - any future pilot must fit within a proposed maximum of 48 CPU-hours.
+  - Scientific requirements are not weakened to fit the budget.
+- **Stop rule.** Recommend closing Phase 3 (P5) if any of the following holds:
+  - the criteria cannot be made scientifically defensible;
+  - the required compute exceeds the budget;
+  - the review allowance is exhausted.
+- **Relation to D-050.** Protocol v2's "no v3" stop rule and the negative Phase 3.1 result stay
+  unchanged and final. This decision authorises criteria design only. v2 data, seeds and generators
+  can never qualify a method under v3.
+- **Entry-time confirmation (P4)** will be considered separately, in the Phase 4 product and
+  technical audit.
+- **Deliverable:** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. After Track A, work pauses
+  for owner approval.
+
+## D-053 Track A criteria draft, revision 2 after independent review round 1 (2026-12-20, proposal for review; no owner decision on the criteria yet)
+
+- **Review round 1.** The reviewer returned a major revision and did not recommend P5 yet. They
+  reproduced revision 1's exact-power, veto and repeated-look arithmetic.
+- **Revision 2 proposes the following design changes.** They are proposals, not decisions.
+  - **Decision logic.**
+    - Safety and adequacy are separated, and adequacy has no FAIL state.
+    - Two display plans, P365 then P180, are tested by fixed-sequence testing.
+    - Exactly one frozen candidate is evaluated.
+    - K_fail = 192 is enumerated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed design-weighted
+    target.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments with total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR and FWER limit of 0.10 is kept.** 0.13 is now only an option that needs owner
+    approval.
+  - **New gates:** G6R (Tier R assessability), G12 (wrong-sign display) and G13 (a
+    distributed-contamination cell).
+  - **Looks.** The 90-day look is dropped for budget reasons.
+  - **Sealing and compute.**
+    - The cost projection runs on development generators only.
+    - The run has a hard 48 CPU-hour cap.
+    - All overheads are budgeted: about 36.1 CPU-hours central and 44.9 pessimistic, conditional on
+      W-like cost.
+- **Relation to earlier records.** D-050, D-051 and D-052 are unchanged. Round 2 is the last review
+  under D-052. If it finds a defect that needs another cycle, P5 is recommended.
+
+## D-054 Phase 3 passive confirmatory inference route closed (P5) (2026-12-20, owner decision)
+
+- **Decision.** The owner selects P5. This closes the current Phase 3 route of passive confirmatory
+  inference.
+- **Not started, and not to be started under this route:**
+  - another revision cycle;
+  - Track B;
+  - a qualification pilot;
+  - a confirmation run.
+- **Protocol v3 is not approved.**
+  - The Track A criteria draft (revision 2, `6ba2223`) never completed its final review. No round 2
+    review result is recorded.
+  - The draft qualifies no method.
+  - It is preserved unchanged, apart from a status banner, for possible future research after the
+    Phase 4 technical and psychometric audit.
+  - Its review record is in `docs/validation/v3-reviews/`.
+- **Historical results are unchanged.** That covers the negative results and decision records of
+  Phases 1 to 3.2: D-049, D-050, D-051, D-052 and D-053, the validation reports and the pilot rows.
+- **Production is unchanged.** No statistical prototype is wired, and the production association
+  analysis stays exploratory (SCORING_SPEC §9.2).
+- **Not merged.** PRs #14–17 stay open and unmerged.
+- **Carried into the Phase 4 audit:**
+  - entry-time confirmation (P4);
+  - the production analysis's repeated-look limitation (KNOWN_ISSUES).
+- **Next.** Phase 4 starts only with owner approval.
+
+## D-055 Strategic pivot: Phase 4 comprehensive technical and psychometric audit (2026-12-20, owner decision)
+
+- **Strategic decision.** The owner closed the Phase 3 route of passive linear-slope qualification
+  (P5, D-054).
+  - The decision followed independent research reports from GPT 6.3 Astra, Claude, Gemini,
+    DeepSeek and Grok, as stated by the owner.
+  - It is a strategic pivot. It does not abandon scientific rigour or future observational
+    inference.
+- **Checkpoint.** `604b87f` on `claude/sharp-hawking-73lsex` is the Phase 3 closure checkpoint.
+- **Preserved.** D-054 and every historical record are preserved: negative results, source code,
+  protocols, decision records and validation artefacts. Earlier negative qualification decisions
+  are not reinterpreted.
+- **Authorised: Phase 4 as a read-only audit.** Only documentation changes are allowed: the audit
+  report (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`) and coordination records.
+  - **Baselines.** `main` is the production baseline. The stacked PR branches (#14–17) are
+    inspected separately.
+- **Not authorised:**
+  - changing production code, the scoring engine, SCORING_VERSION or assessment configurations;
+  - implementing new statistical methods;
+  - running simulations;
+  - using confirmation seeds;
+  - merging PRs, which stay open during the audit;
+  - changing repository visibility or GitHub settings without separate owner approval.
+- **Mandatory product constraint.** Daily user burden must be minimised.
+- **Next.** The final audit needs independent review and explicit owner approval before any
+  implementation.

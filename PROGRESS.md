@@ -1,5 +1,217 @@
 # PROGRESS
 
+## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
+
+This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054).
+- **Production baseline:** `origin/main` at `49d6ddf`. The PR stack #14–17 stays open and unmerged,
+  and is inspected separately.
+- **Not allowed:** production code changes, scoring or configuration changes, simulations, new
+  statistical methods, confirmation seeds, merges, and GitHub settings or visibility changes.
+- **Deliverable:** `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
+
+**Stages.**
+- 0 setup: done.
+- 1 psychometrics: done. Findings PSY-1 to PSY-10, in audit §1.
+- 2 data quality, capture and analytics: done. Findings DQ-1 to DQ-5, AN-1 to AN-8, the passive
+  capture check (§2.2, official docs) and the descriptive alternative (§3.3), in audit §2–3.
+- 3 repository and architecture: done. Findings ARC-1 to ARC-10 and the PR stack review (§4.3),
+  in audit §4.
+- 4 future research: done. Sensitivity bounds (5.A) and randomized within-person design and
+  exact feasibility (5.B), in audit §5; calculations in `docs/validation/phase4-calcs/feasibility.*`.
+- 5 remediation plan and executive summary: done (audit §6 and the executive summary).
+- R1 revision 1: done. Independent review round 1 returned MAJOR REVISION (recorded verbatim in
+  `docs/validation/phase4-reviews/`). Targeted corrections in every section; the point-by-point
+  response is in audit Appendix B. New exact arithmetic is in `docs/validation/phase4-calcs/revision1.*`.
+  New findings: PSY-11 and ARC-11. The binomial validity gate (PSY-3) is withdrawn. Backup integrity
+  is promoted to P0-4. Scoring is split into Version A (before the study) and Version B (after the
+  study), §6.1.
+- R2 revision 2: done. Independent review round 2 returned MINOR REVISION (recorded verbatim in
+  `docs/validation/phase4-reviews/round2-review.md`). Four limitations recorded: missingness (§5.B),
+  independent entry errors by default (§5.A), unverified backup history kept separate (ARC-1,
+  P0-4), independent validation of selected scoring (new P1-V, §6.1). Added the proposed Phase 5
+  roadmap (audit §7; summary in `docs/ROADMAP.md`): W1 = the §6 plan, W2 = staged battery expansion
+  from four to nine assessments (stages E0–E3, three waves). Response in audit Appendix C. Exact
+  arithmetic in `docs/validation/phase4-calcs/revision2.*`.
+- R3 revision 3 (closure): done. Independent review round 3 returned ACCEPT WITH MINOR REVISIONS:
+  Phase 4 accepted, ready for the owner's Phase 5 decision, no round 4 required (record in
+  `docs/validation/phase4-reviews/round3-review.md`, request in `round3-request.md`). The eleven
+  corrections are recorded as implementation and qualification requirements (audit Appendix D),
+  including:
+  - three-state provenance (unknown provenance for pre-existing records), separate from metric
+    consistency;
+  - the P1-V pre-registration requirements;
+  - the E3 hard gate on core P1-V;
+  - cross-task transfer markers;
+  - the distinctness gate as an interval within (−τ, +τ);
+  - a pending schedule state;
+  - the product workstream W3 (audit §7.11).
+
+**Resume instruction**
+1. Read the stage table in the audit document, and the inspected-files appendix.
+2. Inspect `origin/main` as a detached worktree: `git worktree add --detach <dir> origin/main`.
+3. Continue with the next pending stage.
+4. Commit and push a docs checkpoint after each stage.
+
+**Next up**
+- **Phase 4 is closed (accepted). Paused: wait for explicit owner authorisation before starting W1
+  implementation.** No production implementation, scoring change, simulation, research data
+  collection or merge is authorised.
+- **Owner decisions before W1 step 1** (audit Appendix D):
+  - a limited Phase 5 implementation scope;
+  - descriptive Insights without inferential labels or ranking;
+  - correcting the privacy statement now, with destructive key changes deferred to a separately
+    reviewed design;
+  - the three-state provenance policy and its migration and versioning implications;
+  - confirmation that PRs #14–17 stay preserved and unmerged, and that implementation starts from
+    the verified `main` baseline.
+- **Separately:** the dependency-graph setting. **Later:** one or two SCORING_VERSION bumps,
+  visible inclusion of unverified history, F-13, DQ-5, the W2 wave order, and research or telemetry
+  consent.
+- **When W1 is authorised,** start it from `origin/main` (`49d6ddf`) on a new branch, not on top of
+  PRs #14–17.
+- PRs #14–17 stay open and unmerged.
+
+## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
+
+**Owner decision D-054.** P5 closes the current Phase 3 route of passive confirmatory inference.
+- **Not started, and not to be started under this route:** another revision cycle, Track B, a
+  qualification pilot or a confirmation run.
+- **Protocol v3 is not approved.** The Track A draft (revision 2, `6ba2223`) is preserved, with a
+  status banner, for possible future research after the Phase 4 technical and psychometric audit.
+
+**Preserved.** These are unchanged, with no history rewritten:
+- every Phase 1–3.2 artefact, validation result and negative finding, and the decision records
+  D-049 to D-054;
+- review records:
+  - `docs/validation/v3-reviews/`: the round 1 request and review, and the round 2 request; no
+    round 2 result is recorded;
+  - `docs/validation/phase3-2-reviews/`.
+
+**Branches and PRs.**
+- Every local branch is in sync with its remote, apart from local `main`, which is behind
+  `origin/main` and has no local commits.
+- **PRs #14–17 stay open and unmerged.** They are stacked:
+  - #14 → main;
+  - #15 → #14;
+  - #16 → #15;
+  - #17 → #16 (Phase 3.2 report, Track A and these closure records).
+- No statistical prototype is wired, and production is unchanged.
+
+**Carried into Phase 4 (technical and psychometric audit):**
+- entry-time confirmation (P4);
+- the production association analysis's repeated-look limitation (KNOWN_ISSUES);
+- the descriptive-only wording for short histories.
+
+**Next up**
+- Superseded: the owner approved Phase 4 (D-055). See the Phase 4 section above.
+
+## Statistical engine, Phase 3 Track A: protocol-v3 criteria draft, revision 2 (2026-12-20, branch claude/sharp-hawking-73lsex, desk work only; not approved; route closed under P5, D-054)
+
+This is the owner's decision D-052. It authorises Option A only: one criteria draft, no Track B, no
+estimator, no simulation, no pilot, no protocol-v2 change, no production change and no merge.
+
+**Done**
+- **Revision 1** (`5dc17f8`). Independent review round 1 returned a major revision. The reviewer
+  reproduced revision 1's arithmetic.
+- **Revision 2.** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md` is rewritten. It answers every
+  review item in Appendix B. The changes are:
+  - **Decision logic.** Safety and adequacy are separated. Two display plans (P365, then P180) are
+    tested by fixed-sequence testing. One frozen candidate is evaluated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed target.
+  - **Allocation.** An allocation table gives the actual denominators.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments, total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR limit of 0.10 is kept**, with 0.13 only an option that needs owner approval.
+  - **New gates:** G6R, G12 and G13.
+  - **Looks.** The 90-day look is dropped.
+  - **Sealing and compute.** The cost projection runs on development generators only. The run has a
+    hard cap, and all overheads are budgeted.
+- `docs/validation/v3-criteria-calcs/rev2.py` and its output `rev2.out`.
+- D-053.
+
+**Key results** (exact arithmetic or numerical integration; no simulation)
+- **Design.** 23 cells and 5,260 trajectories, with looks at 180 and 365 days. K_fail = 192, so
+  α_fail = 2.6e-4.
+- **Compute.** About 36.1 CPU-hours (central) to 44.9 (pessimistic) with all overheads. This is
+  conditional on W-like cost at B = 499.
+- **Windows.** For W-like precision, display power at 180 days is about 0.82–0.87 (Pocock-type
+  spending), before bootstrap and refusal losses. P180 is marginal, and P365 is the likely outcome.
+  The reviewer's 0.761 under revision 1's boundary is reproduced.
+- **Indicative pass product** for a method exactly at nominal: about 0.48 for P365 (a partial
+  figure).
+
+**Next up**
+- Superseded by D-054: the owner selected P5 before any round 2 review result. See "Current
+  status" above.
+- **Do not start Track B, implement, simulate, run a pilot or change protocol v2 without explicit
+  owner approval.** Phase 3.1 remains final and negative.
+
+## Statistical engine, Phase 3.2 (2026-12-20, branch claude/sharp-hawking-73lsex, PR #17, research only; review accepted, ready for owner decision)
+
+This is the owner's decision after PR #16 (D-051).
+- **Phase 3.1 is final.** Its negative result is accepted as final under protocol v2, and its
+  evidence is preserved.
+- **Phase 3.2 is a feasibility study only:** no engine, no simulation, no confirmation, no merge of
+  PR #16, no production change.
+
+**Done**
+- `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`: the literature review (DOIs resolved in
+  Crossref) and the mathematical comparison of robust estimators. It covers:
+  - Huber, GM, S, MM, τ, rank-based and cellwise estimators;
+  - inference under autocorrelation plus heteroskedasticity;
+  - FDR under dependence;
+  - multiplicity-aware validation criteria;
+  - a joint refusal-aware evaluation;
+  - suitability for 30–365-day windows;
+  - costs (forecasts);
+  - a recommended direction, and what would change it.
+- D-051.
+
+**Key findings** (details and evidence labels in the report)
+- **Distributed slips (F3).** The v2 leverage bound misses distributed slips through masking. A
+  simplified population calculation gives the same −84% as the pilot. That is a consistency
+  check, not a reproduction of the pilot estimator.
+- **Identification limit [conjecture].** Without identifying assumptions or auxiliary information,
+  uniform correction of slip attenuation for small effects is not guaranteed.
+- **The S5 rule [derived].** Consider a complete-null cell whose true family error equals q.
+  - The rule fails it with probability 0.027 at R = 200, and 0.023–0.038 for R = 150–5,000.
+  - Fail and pass probabilities both tend to about 0.025 as R grows.
+  - Under exact binomial power, a per-cell pass at the v1/v2 tolerances needs about 1,500–2,100
+    replications.
+- **Robust estimators.** S, LTS, MM and τ have high breakdown but unbounded influence in x. Only
+  x-weights (GM) bound it, and only under the stated weight conditions. MM is chosen for its
+  efficiency, not because it is unique.
+- **Recommendation:**
+  - fix the common estimand first;
+  - Track A, validation criteria with joint gates;
+  - Track B, a desk comparison of MM (or τ), GM and x-weighted LS against the common target;
+  - a research budget with stopping criteria, and P5 (close Phase 3) as a legitimate outcome;
+  - entry-time confirmation of unusual values, for the owner as a separate product decision.
+
+- **Pre-review revisions (owner request).** The report now has:
+  - the BH assumptions;
+  - the S5 false-fail derivation and the Monte Carlo sample-size formula;
+  - conditional coverage versus unconditional non-coverage under refusal (§6.5);
+  - MM no longer described as uniquely handling bad leverage;
+  - a claim register with evidence labels.
+  Opened as a documentation-only PR with base improve/statistical-engine-phase-3-1 (PR #16's
+  head). Not merged.
+- **Independent review.**
+  - The first review asked for major revision. That was addressed in revision 2: BH conditions,
+    S5 behaviour over R and in the limit, exact power, FDP, joint gates, the influence-function
+    classification, whitening, the common estimand, the narrowed identification claim, labels,
+    and budget and stopping criteria.
+  - The second review accepted the report with minor revisions, addressed in revision 3:
+    - the power-stability claim limited to the checked range;
+    - FDP intervals stated to be approximate;
+    - the GM weight conditions;
+    - the Sarkar (1998) DOI confirmed.
+
+**Next up**
+- Owner decision on the feasibility report (PR #17).
+- **Do not start Track A or Track B, implement, simulate, change protocol v2 or start confirmation
+  without explicit owner approval.** Phase 3.1 remains final and negative.
+
 ## Statistical engine, Phase 3.1 (2026-12-20, branch improve/statistical-engine-phase-3-1, stacked on PR #15; pilot complete, negative result, paused for independent review)
 
 This is the owner's Phase 3.1 instruction after the independent review of PR #15. It is one
