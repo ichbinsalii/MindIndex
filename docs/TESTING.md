@@ -35,9 +35,13 @@
 
 ## Device validation (S4)
 
-Plan and checks: `docs/release/DEVICE_VALIDATION_MATRIX.md`. No device run has been recorded yet;
-every check there is Pending. Record each run here (slot, device, OS, build commit, date, matrix
-IDs with status and evidence names). Simulator, emulator, web and Node results do not belong here.
+Plan and checks: `docs/release/DEVICE_VALIDATION_MATRIX.md`. Record each run here (slot, device,
+OS, build commit, date, matrix IDs with status and evidence names). Simulator, emulator, web and
+Node results do not belong here.
+
+| Date | Slot, device | Build | Matrix IDs | Observation | Evidence | Status |
+|---|---|---|---|---|---|---|
+| 2026-12-20 | AND-1, Samsung Galaxy S23 FE (OS version not reported) | EAS `preview` APK; commit not reported (expected `827096c`, app code = `a09daa7`) | T1, T3 | Reaction Time rejected with "The device couldn't keep stable timing." twice: once in the daily four-task run, once in a practice run. Sustained attention, working memory and symbol match completed | Owner report only; no export or screenshots yet | **Unresolved finding F-S4A-1** (`docs/release/S4A_FINDING_RT_TIMING.md`). Not a pass |
 
 ## Manual / exploratory (web preview)
 

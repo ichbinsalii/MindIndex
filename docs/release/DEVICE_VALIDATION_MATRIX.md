@@ -16,7 +16,7 @@ Related protocols, not repeated here: `DEVICE_TIMING_PROTOCOL.md` (timing criter
 |---|---|---|---|
 | iOS-1 | Recent iPhone, 120 Hz | Variable refresh path, current iOS | Pending; deferred by D-063 (no Xcode access); required before an iOS release |
 | iOS-2 | Older iPhone, 60 Hz | Slower CPU, baseline iOS | Pending; deferred by D-063 |
-| AND-1 | Mid-range Android, 60/90 Hz | Most common Android class | Samsung Galaxy S23 FE (owner), 120 Hz, upper mid-range; S4-A, `S4A_ANDROID_S23FE.md`; Pending |
+| AND-1 | Mid-range Android, 60/90 Hz | Most common Android class | Samsung Galaxy S23 FE (owner), 120 Hz, upper mid-range; S4-A, `S4A_ANDROID_S23FE.md`; in progress. Open finding F-S4A-1 (reaction time rejected for timing, `S4A_FINDING_RT_TIMING.md`) |
 | AND-2 | Low-end Android | Worst case for timing and computation cost | Pending |
 
 P0-1 requires at least one iPhone and one low-end Android. S4-A (D-063) covers AND-1 only. The
@@ -63,9 +63,9 @@ outside the repository unless they contain synthetic data only.
 
 | ID | Check | Steps | Pass | Evidence | Status |
 |---|---|---|---|---|---|
-| T1 | Frame timing, normal | `DEVICE_TIMING_PROTOCOL.md`, procedure 1–2 | Its table: median interval ≈ refresh; `longFrameRatio` ≤ 0.05 in ≥ 4 of 5 runs; `timing_unstable` ≤ 5 % | Export JSON (Profile → export); read the fields listed in the timing protocol. The `/dev/timing` screen exists only in development builds, which are not valid for timing | Pending |
+| T1 | Frame timing, normal | `DEVICE_TIMING_PROTOCOL.md`, procedure 1–2 | Its table: median interval ≈ refresh; `longFrameRatio` ≤ 0.05 in ≥ 4 of 5 runs; `timing_unstable` ≤ 5 % | Export JSON (Profile → export); read the fields listed in the timing protocol. The `/dev/timing` screen exists only in development builds, which are not valid for timing | **Not passed.** AND-1: unresolved finding F-S4A-1 (owner report 2026-12-20: reaction time rejected twice, `timing_poor`). Pass criteria under review: the monitor measures a JS timer loop, not displayed frames (`S4A_FINDING_RT_TIMING.md` §6). Other slots Pending |
 | T2 | Degraded conditions detected | Same protocol, step 3 (Low Power, download) | Quality drops and the result screen says so | Screenshots + export | Pending |
-| T3 | Within-device RT spread | 5 normal runs, one rested person | Reaction median spread ≤ 40 ms | Export | Pending |
+| T3 | Within-device RT spread | 5 normal runs, one rested person | Reaction median spread ≤ 40 ms | Export | **Not passed.** AND-1: blocked by F-S4A-1 (rejected runs give no median). Other slots Pending |
 | T4 | Interruption mid-trial | Start a task; switch app for 5 s; return | Run marked interrupted, not scored, no penalty copy | Screen recording | Pending |
 | T5 | Haptics and AppState | Run a battery with haptics on; lock the phone mid-task | Haptic on response; lock → interrupted | Notes | Pending |
 

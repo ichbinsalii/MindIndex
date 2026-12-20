@@ -104,8 +104,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   reachable in the app as used; Dependabot PRs #1–#9 assessed (none to merge as is); Dependabot
   alerts disabled (owner setting); plan SEC-1, SEC-2, DEP-1–3, SET-1 awaits approval.
 
-**Next up:** owner builds the APK (`eas build -p android --profile preview` at the branch head; app code = `a09daa7`) and runs
-S4-A; results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
+- **S4-A finding F-S4A-1 (open, unresolved):** on the S23 FE, Reaction Time was rejected twice with
+  `timing_poor` (owner report; no export read yet). Code analysis (`docs/release/S4A_FINDING_RT_TIMING.md`):
+  in RN 0.88 `requestAnimationFrame` is a zero-delay timer, so the frame monitor measures a JS timer
+  loop, not displayed frames. The long-frame rule assumes one fixed refresh rate, and the adaptive
+  60/120 Hz panel likely meets it at the threshold (inference). Only reaction time's validity
+  depends on timing. Clock mixing was ruled out on Android. No threshold or code changed. T1 and T3
+  are not passed. Recorded in the matrix, TESTING, KNOWN_ISSUES and the S4-A instructions.
+
+**Next up:** owner runs the phone-only diagnostic (finding §4: Motion smoothness Adaptive vs
+Standard, refresh-rate overlay, optional export values) and continues the other S4-A checks.
+Owner decides whether to authorise a remedy from finding §5 (native frame timing first); no
+threshold relaxation. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)

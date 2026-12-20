@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | S4-A finding F-S4A-1 (reaction-time timing rejection), docs only | docs/release/S4A_FINDING_RT_TIMING.md, docs/release/DEVICE_VALIDATION_MATRIX.md, docs/release/S4A_ANDROID_S23FE.md, docs/TESTING.md, docs/KNOWN_ISSUES.md, PROGRESS.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 
