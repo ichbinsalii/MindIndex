@@ -392,7 +392,7 @@ export const tr: Dictionary = {
     rounding: 'Medyanlar ve farklar yalnızca gösterim için yuvarlanır. Her fark yuvarlanmamış medyanlardan hesaplanır; bu yüzden gösterilen yuvarlanmış medyanların farkından biraz ayrılabilir.',
     insufficient: 'İki grupta da henüz yeterli gün yok',
     insufficientCounts: '{low}: {nLow} gün · {high}: {nHigh} gün',
-    insufficientHint: 'Her grupta en az {min} gün gerekir.',
+    insufficientHint: 'Her grupta en az {min} gün gerekir. Bu yalnızca kaydettiğin günleri betimler: bir grubu doldurmak için alışkanlığını değiştirmen gerekmez.',
     days: {
       title: 'Bu karşılaştırmanın arkasındaki günler',
       window: 'Penceredeki günler · {n}',
@@ -860,7 +860,8 @@ export const tr: Dictionary = {
     compareWindow: '{start} – {end} (dünden geriye {n} gün). Her grupta en az {min} gün gerekir.',
     compareLow: 'Daha az / düşük günler',
     compareHigh: 'Daha çok / yüksek günler',
-    compareDifference: 'Medyan farkı',
+    compareDifference: 'Medyan farkı (daha çok / yüksek eksi daha az / düşük)',
+    compareCounts: 'Sonucu olan günler: {outcome} · alışkanlığı kayıtlı: {exposure} · ikisi birden: {paired}. Karşılaştırılmayan: gruplar arasında {middle}, izin verilen aralığın dışında {excluded}.',
     compareNotEnough: 'İki grupta da henüz yeterli gün yok',
     methodTitle: 'Nasıl okunmalı',
     method1: 'MindIndex her günü kendi referans düzeyinle karşılaştırır: 100 olağan düzeyindir, yaklaşık 10 puan tipik bir günlük dalgalanmadır. Başka insanlarla karşılaştırma yapılmaz.',

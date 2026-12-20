@@ -391,7 +391,7 @@ export const en = {
     rounding: 'Medians and differences are rounded only for display. Each difference is calculated from the unrounded medians, so it can differ slightly from subtracting the rounded medians shown.',
     insufficient: 'Not enough days in both groups yet',
     insufficientCounts: '{low}: {nLow} days · {high}: {nHigh} days',
-    insufficientHint: 'Each group needs at least {min} days.',
+    insufficientHint: 'Each group needs at least {min} days. This only describes the days you log: there is no need to change a habit to fill a group.',
     days: {
       title: 'Days behind this comparison',
       window: 'Days in the window · {n}',
@@ -859,7 +859,8 @@ export const en = {
     compareWindow: '{start} to {end} ({n} days up to yesterday). Each group needs at least {min} days.',
     compareLow: 'Fewer / lower days',
     compareHigh: 'More / higher days',
-    compareDifference: 'Difference in medians',
+    compareDifference: 'Difference in medians (more / higher minus fewer / lower)',
+    compareCounts: 'Days with the result: {outcome} · with the habit: {exposure} · with both: {paired}. Not compared: {middle} between the groups, {excluded} outside the allowed range.',
     compareNotEnough: 'Not enough days in both groups yet',
     methodTitle: 'How to read this',
     method1: 'MindIndex compares each day with your own baseline: 100 is your usual level and about 10 points is one typical day-to-day swing. No comparison with other people is made.',

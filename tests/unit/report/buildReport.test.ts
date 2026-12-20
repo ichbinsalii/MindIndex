@@ -187,7 +187,7 @@ describe('personal report', () => {
     // Correction 2: rounded medians and differences are explained, not forced to agree.
     expect(html).toContain(t('compare.rounding'));
     const body = html.slice(html.indexOf('<table class="compare">'), html.indexOf('</table>', html.indexOf('<table class="compare">')));
-    const titles = [...body.matchAll(/<tr><td>([^<]+)<\/td>/g)].map((m) => m[1]);
+    const titles = [...body.matchAll(/<tr><td>([^<]+)</g)].map((m) => m[1]);
     expect(titles).toEqual([
       t('compare.pairTitle', { variable: t('lifestyle.short.shortVideoMin'), outcome: t('domains.attention') }),
       t('compare.pairTitle', { variable: t('lifestyle.short.sleepHours'), outcome: t('domains.working_memory') }),
@@ -199,6 +199,71 @@ describe('personal report', () => {
     ]);
     expect(html).not.toMatch(/ρ|\bq =|p-value|significan|Weak pattern|Moderate pattern|Clear pattern/);
     expect(html).not.toMatch(/caused by|because of|damaged/i);
+  });
+
+  describe('day comparison rows carry the same detail as Insights (review round 1, correction 1)', () => {
+    // 10 short-sleep days (focus 4), 10 long-sleep days (focus 7), one day between the groups,
+    // and short-video minutes on only three days, so that pair stays insufficient.
+    function fixture(): string {
+      const logs = Array.from({ length: 21 }, (_, k) => {
+        const i = k + 1;
+        const log = emptyLog(addDays(today, -i) as string, generatedAtUtc);
+        log.sleepHours = i <= 10 ? 5 : i <= 20 ? 8 : 6.5;
+        log.focus = i <= 10 ? 4 : i <= 20 ? 7 : 5;
+        if (i <= 3) log.shortVideoMin = 10;
+        return log;
+      });
+      return buildReportHtml({ analytics: buildAnalytics([], today, []), logs, today, generatedAtUtc });
+    }
+    function row(html: string, variable: 'sleepHours' | 'shortVideoMin', outcome: 'focus'): string {
+      const title = t('compare.pairTitle', { variable: t(`lifestyle.short.${variable}`), outcome: t(`lifestyle.short.${outcome}`) });
+      const start = html.indexOf(`<tr><td>${title}`);
+      expect(start).toBeGreaterThan(-1);
+      return html.slice(start, html.indexOf('</tr>', start));
+    }
+
+    it('a ready row shows n, median, middle half, completeness counts and the signed difference in units', () => {
+      const html = fixture();
+      const r = row(html, 'sleepHours', 'focus');
+      expect(r).toContain(`${t('compare.band.sleepHours.low')} · ${t('report.compareDays', { n: 10 })}`);
+      expect(r).toContain(`${t('compare.band.sleepHours.high')} · ${t('report.compareDays', { n: 10 })}`);
+      expect(r).toContain(t('compare.median', { value: t('rhythm.week.rating', { n: '4' }) }));
+      expect(r).toContain(t('compare.median', { value: t('rhythm.week.rating', { n: '7' }) }));
+      expect(r).toContain(t('compare.spread', { lo: t('rhythm.week.rating', { n: '4' }), hi: t('rhythm.week.rating', { n: '4' }) }));
+      expect(r).toContain(t('compare.spread', { lo: t('rhythm.week.rating', { n: '7' }), hi: t('rhythm.week.rating', { n: '7' }) }));
+      expect(r).toContain(t('report.compareCounts', { outcome: 21, exposure: 21, paired: 21, middle: 1, excluded: 0 }));
+      expect(r).toContain(`<td class="strong">${t('compare.ratingDifference', { sign: '+', n: '3' })}</td>`);
+    });
+
+    it('an insufficient row keeps its group counts and completeness but shows no median or difference', () => {
+      const html = fixture();
+      const r = row(html, 'shortVideoMin', 'focus');
+      expect(r).toContain(`${t('compare.band.shortVideoMin.low')} · ${t('report.compareDays', { n: 3 })}`);
+      expect(r).toContain(`${t('compare.band.shortVideoMin.high')} · ${t('report.compareDays', { n: 0 })}`);
+      expect(r).toContain(t('report.compareCounts', { outcome: 21, exposure: 3, paired: 3, middle: 0, excluded: 0 }));
+      expect(r).toContain(`<td class="muted">${t('report.compareNotEnough')}</td>`);
+      expect(r).not.toContain(t('compare.median', { value: '' }).trim());
+      expect(r).not.toContain('class="strong"');
+    });
+
+    it('keeps the fixed order, the window, the disclaimer, the rounding note and the method version', () => {
+      const html = fixture();
+      expect(html).toContain(t('compare.fixed'));
+      expect(html).toContain(t('compare.rounding'));
+      expect(html).toContain(t('insights.methodVersion', { version: 'compare-1.0.0' }));
+      expect(html).toContain(t('report.compareDifference'));
+      const body = html.slice(html.indexOf('<table class="compare">'), html.indexOf('</table>', html.indexOf('<table class="compare">')));
+      expect([...body.matchAll(/<tr><td>([^<]+)</g)]).toHaveLength(7);
+      expect(html).not.toMatch(/NaN|undefined|Infinity|null/);
+    });
+
+    it('is complete and non-inferential in Turkish too', () => {
+      setLanguage('tr');
+      const html = fixture();
+      expect(row(html, 'sleepHours', 'focus')).toContain(t('report.compareCounts', { outcome: 21, exposure: 21, paired: 21, middle: 1, excluded: 0 }));
+      expect(html).toContain(t('compare.rounding'));
+      expect(html).not.toMatch(/report\.|compare\.|\{\w+\}/);
+    });
   });
 
   it('shows ratings as entered and escapes HTML', () => {

@@ -1,10 +1,10 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { SCORING_VERSION, weekOverWeek, type DayComparison } from '@/core/scoring-engine';
+import { DAY_COMPARISON_VERSION, SCORING_VERSION, weekOverWeek, type DayComparison } from '@/core/scoring-engine';
 import { median } from '@/core/statistics';
 import { lightColors } from '@/design-system/tokens/color';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
-import { bandLabels, formatDifference, valueFormatter, type ComparisonOutcome } from '@/features/analytics/compareFormat';
+import { bandLabels, formatDifference, formatPoints, valueFormatter, type ComparisonOutcome } from '@/features/analytics/compareFormat';
 import { comparisonSource, domainComparison, logPairComparisons } from '@/features/analytics/dayComparisons';
 import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
 import { questions } from '@/features/research/questions';
@@ -215,9 +215,25 @@ export function buildReportHtml(input: ReportInput): string {
       outcome: { kind: 'log', label: t(`lifestyle.short.${p.outcome}`), variable: p.outcome } as const,
     })),
   ];
-  const group = (g: DayComparison['low'], label: string, format: (v: number) => string) =>
-    g.median === null ? `${h(label)} · ${h(t('report.compareDays', { n: g.n }))}`
-      : `${h(label)} · ${h(t('report.compareDays', { n: g.n }))}<span class="note">${h(t('compare.median', { value: format(g.median) }))}</span>`;
+  // Each group cell: its days, then (when the group is large enough to describe) the median and the
+  // middle half in the outcome's own unit. Task points carry the word "points" explicitly.
+  const group = (g: DayComparison['low'], label: string, outcome: ComparisonOutcome) => {
+    const head = `${h(label)} · ${h(t('report.compareDays', { n: g.n }))}`;
+    if (g.median === null || g.q1 === null || g.q3 === null) return head;
+    const median = outcome.kind === 'task' ? formatPoints(g.median, true) : valueFormatter(outcome)(g.median);
+    const lo = outcome.kind === 'task' ? formatPoints(g.q1) : valueFormatter(outcome)(g.q1);
+    const hi = outcome.kind === 'task' ? formatPoints(g.q3, true) : valueFormatter(outcome)(g.q3);
+    return `${head}<span class="note">${h(t('compare.median', { value: median }))}</span><span class="note">${h(t('compare.spread', { lo, hi }))}</span>`;
+  };
+  // Completeness of one comparison, the same counts the Insights disclosure lists.
+  const counts = (c: DayComparison) =>
+    `<span class="note">${h(t('report.compareCounts', {
+      outcome: c.daysWithOutcome,
+      exposure: c.daysWithExposure,
+      paired: c.daysPaired,
+      middle: c.daysInMiddle,
+      excluded: c.daysExcludedByRule,
+    }))}</span>`;
   const firstComparison = compareRows.find((r) => r.comparison)?.comparison ?? null;
   // With no paired day anywhere there is nothing to describe; otherwise every fixed row is shown.
   const anyPaired = compareRows.some((r) => (r.comparison?.daysPaired ?? 0) > 0);
@@ -227,15 +243,14 @@ export function buildReportHtml(input: ReportInput): string {
         end: formatDate(firstComparison.windowEnd, { day: 'numeric', month: 'short', year: 'numeric' }),
         n: firstComparison.windowDays,
         min: firstComparison.minPerGroup,
-      }))} ${h(t('compare.pointsNote'))} ${h(t('compare.rounding'))}</p><table class="compare"><thead><tr><th></th><th>${h(t('report.compareLow'))}</th><th>${h(t('report.compareHigh'))}</th><th>${h(t('report.compareDifference'))}</th></tr></thead><tbody>${compareRows
+      }))} ${h(t('compare.pointsNote'))} ${h(t('compare.rounding'))} ${h(t('insights.methodVersion', { version: DAY_COMPARISON_VERSION }))}</p><table class="compare"><thead><tr><th></th><th>${h(t('report.compareLow'))}</th><th>${h(t('report.compareHigh'))}</th><th>${h(t('report.compareDifference'))}</th></tr></thead><tbody>${compareRows
         .map(({ title, comparison: c, variable, outcome }) => {
           if (!c) return '';
           const labels = bandLabels(variable);
-          const format = valueFormatter(outcome);
           const diff = c.status === 'ok' && c.difference !== null
             ? `<td class="strong">${h(formatDifference(outcome, c.difference))}</td>`
             : `<td class="muted">${h(t('report.compareNotEnough'))}</td>`;
-          return `<tr><td>${h(title)}</td><td>${group(c.low, labels.low, format)}</td><td>${group(c.high, labels.high, format)}</td>${diff}</tr>`;
+          return `<tr><td>${h(title)}${counts(c)}</td><td>${group(c.low, labels.low, outcome)}</td><td>${group(c.high, labels.high, outcome)}</td>${diff}</tr>`;
         })
         .join('')}</tbody></table>`
     : `<p class="muted">${h(t('report.noFindings'))}</p>`;
