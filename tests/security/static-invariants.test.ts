@@ -191,4 +191,28 @@ describe('privacy statements match delete-all', () => {
   it.each(docs.map((d) => [d.rel, d.text] as const))('%s says that the key is kept', (_, text) => {
     expect(text).toMatch(/key is not removed|keeps the encrypted database file and the database key|anahtar silinmez/i);
   });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s makes no unqualified irrecoverability claim', (_, text) => {
+    // Review round 1, correction 3: deleting the active records is not irreversible erasure.
+    expect(text).not.toMatch(/cannot be recovered|can(no|')t be restored|geri getirilemez|kurtarılamaz/i);
+    expect(text).not.toMatch(/uninstall\w* (the app )?removes (all|every|everything)|kaldırmak (tüm|her) /i);
+  });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s names the copies that deletion does not reach', (_, text) => {
+    expect(text).toMatch(/not a guarantee|garantisi değildir/i);
+    expect(text).toMatch(/export|dışa aktar/i);
+    expect(text).toMatch(/backup|yedek/i);
+    expect(text).toMatch(/no server copy|sunucuda bir kopyasını tutmuyoruz/i);
+  });
+});
+
+describe('planned AI processing (PRIVACY.md section 7)', () => {
+  const text = fs.readFileSync(path.join(ROOT, 'docs/PRIVACY.md'), 'utf8');
+  const section = text.slice(text.indexOf('## 7. AI processing'), text.indexOf('## 8.'));
+  it('is stated as not authorised and not implemented', () => {
+    expect(section.length).toBeGreaterThan(0);
+    expect(section).toMatch(/not authorised and not implemented/);
+    expect(text).toMatch(/\| AI insight input \|[^\n]*\| not authorised \|/);
+  });
+  it('carries no inferential statistics from the removed association engine', () => {
+    expect(text).not.toMatch(/\brho\b|FDR|q-value|adjusted q/i);
+  });
 });

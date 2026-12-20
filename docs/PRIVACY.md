@@ -34,7 +34,7 @@ Implementation status labels used below: **design** = decided in the directive o
 | Sync metadata | sync event ids, timestamps | Cloud | Idempotent sync | Until account deletion | planned |
 | Subscription entitlements | plan, status, platform receipt id | Cloud, plus the payment provider | Access to paid features | Until account deletion, subject to financial record law (legal question) | planned |
 | Deletion requests | request id, timestamp, status | Cloud | Show that deletion happened and completed | Short, legally advised period (to decide) | planned |
-| AI insight input | aggregated, de-identified statistics only (see 7) | Sent server-side to an AI provider via an Edge Function. Not stored by the app beyond cache. | Generate wording of insights | Cache of generated insight stored with the user data | planned |
+| AI insight input | none: no AI-processing feature is authorised or implemented (see 7) | Nothing is sent to any AI provider. | — | — | not authorised |
 | Analytics events | screen views and feature usage, no health values (see 8) | PostHog (planned) | Product improvement | To decide, proposed 12 months or less | planned |
 | Crash and error reports | stack traces, app and OS version, scrubbed | Sentry (planned) | Fix bugs | To decide, proposed 90 days or less | planned |
 | Raw audio | not collected in v1. Optional future verbal fluency only. | Not stored by default | n/a | If ever added: processed locally when feasible, otherwise deleted immediately after authorised processing | design |
@@ -74,9 +74,13 @@ Not collected: contacts, location, advertising identifier, precise screen-conten
 - Export is free. It is generated on the device. The app warns before sharing an unencrypted JSON file of personal records, even in demo mode. The user controls saved copies.
 
 ### Deletion
-- Local: delete all data on the device, with a confirmation step. In one transaction it deletes every row of the ten user tables (sessions, trials, lifestyle logs, baseline events, experiments and their days, run checks, consent records, the research question and the profile), then compacts the database (`VACUUM`), and the app resets its preferences (`src/services/database/db.ts` `wipeAllUserData`; `src/app/(tabs)/profile.tsx`).
-- What it does **not** do: it keeps the encrypted database file and the database key in the iOS Keychain / Android Keystore (this device only, available when unlocked), so the app keeps working afterwards. The key is not removed or rotated, and the file and its write-ahead log are not deleted. Anything that remains in them stays encrypted with that key. Removing or rotating the key is a separate, reviewed design (Phase 4 audit P1-7, ARC-10); until then this document must not claim it (corrected in Phase 5, P0-3 (a), audit finding F-08).
-- Uninstalling the app removes its files, including the database. On iOS the key may stay in the Keychain after the app is removed; without the database file it opens nothing.
+- Local: delete all data on the device, with a confirmation step. It deletes the **active local records**: in one transaction every row of the ten user tables (sessions, trials, lifestyle logs, baseline events, experiments and their days, run checks, consent records, the research question and the profile), then it compacts the database (`VACUUM`), and the app resets its preferences (`src/services/database/db.ts` `wipeAllUserData`; `src/app/(tabs)/profile.tsx`).
+- This is deletion of the app's active records, **not a guarantee of irreversible erasure** of every copy:
+  - it keeps the encrypted database file and the database key in the iOS Keychain / Android Keystore (this device only, available when unlocked), so the app keeps working afterwards. The key is not removed or rotated, and the file and its write-ahead log are not deleted. Whether encrypted residue of deleted rows remains in them has not been measured; anything that remains stays encrypted with that key;
+  - copies outside the app are not affected: files the person exported, and operating-system or device backups (iCloud, Google) if those include app data;
+  - MindIndex holds no server copy, so there is nothing on our side to restore from.
+- Removing or rotating the key, and deleting the file and its log, is a separate reviewed design (Phase 4 audit P1-7, ARC-10); until then this document must not claim it (corrected in Phase 5, P0-3 (a), audit finding F-08).
+- Uninstalling the app removes the app's own files, including the database, from the device. It does not remove exported files or OS backups, and on iOS the key may stay in the Keychain after the app is removed (without the database file it opens nothing). Uninstalling is not a guarantee that no recoverable copy exists anywhere.
 - Cloud: account deletion creates a `deletion_requests` record. The server deletes all user-owned rows, including backups within a documented period, and revokes sessions. Third parties (analytics, error monitoring, payment provider) must also be covered. The status is shown to the user.
 - Failure handling: if any step fails, the request stays open and is retried and alerted on. Tests must prove that no user-owned row remains (SECURITY.md, T10).
 - Deletion must not be blocked by a paywall.
@@ -90,8 +94,10 @@ Not collected: contacts, location, advertising identifier, precise screen-conten
 
 ## 7. AI processing
 
-- AI wording is generated only on the server, in an Edge Function. The mobile app never holds AI provider keys.
-- Input is limited to aggregated, de-identified statistics (for example: "association between sleep hours and domain score, rank correlation rho, n days, FDR-adjusted q"). No user id, email, device id, raw trials, free text, dates that identify, or raw audio.
+**Status: not authorised and not implemented.** No AI-processing feature exists in the app, and no user data is sent to any AI provider. The points below are design constraints for a possible future feature; building it needs a separate owner decision.
+
+- AI wording would be generated only on the server, in an Edge Function. The mobile app never holds AI provider keys.
+- Input would be limited to aggregated, de-identified descriptive values of the kind Insights shows (for example: "sleep under 6 h vs 7 h or more, attention: n days per group, median and middle half per group, difference of medians"; SCORING_SPEC §9.10). No inferential statistics are produced or displayed. No user id, email, device id, raw trials, free text, dates that identify, or raw audio.
 - Output is validated against a schema. Any number in the text must match a number supplied by the deterministic analytics engine, otherwise the output is rejected (SECURITY.md, T7).
 - AI never creates or changes scores.
 - The AI provider contract must prohibit training on the data and set a retention limit. Not yet agreed. Open item.
