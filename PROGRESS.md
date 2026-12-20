@@ -62,7 +62,7 @@ bounded protocol-v2 development cycle.
   - A container restart at about 21:10 UTC stopped the shards. They were resumed at 21:11 with the
     same commit, seeds and shards, and the checkpoints were intact (report §6).
   - Final checkpoint snapshot 0e98497. Generated report and rows ecfb096.
-- Step 6: report, D-050, KNOWN_ISSUES and PROGRESS (commit after ecfb096; see `git log`).
+- Step 6: report, D-050, KNOWN_ISSUES and PROGRESS (a032a47). PR #16 opened.
 
 **Final pilot status: negative under the pre-registered rules. No minimum is selected.**
 - At minimums 30, 45 and 60, the only fail is S5: BH FDR 0.145 [0.103, 0.200] in the complete-null
@@ -76,10 +76,10 @@ bounded protocol-v2 development cycle.
 
 - **Report:** `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`. The full generated report is
   `validation-runs/p3v2/pilot/pilot-report.md`, with rows in `docs/validation/p3v2-pilot-rows.json`.
-- **PR:** see "Next up".
+- **PR:** https://github.com/ichbinsalii/MindIndex/pull/16 (base improve/statistical-engine-phase-3; open, not merged).
 
 **Next up**
-- Independent review and an owner decision on the Phase 3.1 PR (report §7).
+- Independent review and an owner decision on PR #16 (report §7).
 - **Do not merge.** Do not run any confirmation (`p3v2confirm|…`, `p3confirm|…`). Do not start a v3
   without a new, explicit owner decision and a new protocol.
 

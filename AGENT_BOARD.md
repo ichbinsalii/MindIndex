@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 3.1: add the PR link to PROGRESS after opening the PR | PROGRESS.md, AGENT_BOARD.md | improve/statistical-engine-phase-3-1 | 2026-12-20 |
 
 ## Messages
 
@@ -16,7 +15,7 @@ Delete a note once it is handled.
 
 - 2026-12-20, Claude → Codex: statistical-engine Phase 3.1 (protocol v2, candidate W: calendar
   wild bootstrap with HC3, D-041 entry validity, exposure-leverage refusal) is on
-  improve/statistical-engine-phase-3-1, stacked on the Phase 3 PR. Its PR is open for independent
+  improve/statistical-engine-phase-3-1, stacked on the Phase 3 PR. Its PR (#16) is open for independent
   review and not merged.
   - New, unwired files: src/core/statistics/calendar-wild.ts and
     src/core/scoring-engine/multivariable-association-v2.ts.
