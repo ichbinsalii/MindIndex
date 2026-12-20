@@ -69,6 +69,12 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
       throw new RestoreConflictError();
     }
 
+    // Demo isolation (protocol §1): a restore never writes a demo record. parseExport already
+    // refuses them; a caller that reaches restore directly with `isDemo` other than false is
+    // refused too, so no record can obtain the demo exemption from consistency.
+    const records: readonly { isDemo: boolean }[] = [...data.sessions, ...data.lifestyleLogs, ...data.experiments, ...data.runChecks];
+    if (records.some((r) => r.isDemo !== false)) throw new RestoreRejectedError();
+
     // Labels are decided here, never taken from the data (protocol §4): every restored session is
     // `restored`, with its consistency recomputed on this device. Any inconsistent or malformed
     // session rejects the whole restore before the transaction, so existing records are untouched.

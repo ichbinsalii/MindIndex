@@ -140,6 +140,29 @@ describe('import consistency (P0-4 §1, §4)', () => {
     });
   });
 
+  it('a direct restore call cannot write a demo record or obtain the demo exemption (review I1)', async () => {
+    await seedExisting();
+    const before = dumpAllTables(sql);
+    const exported = await exportAll();
+    const good = parseExport(JSON.stringify(exported));
+    if (!good.ok) throw new Error(good.error);
+    // An inconsistent session marked demo would otherwise be written with the exemption.
+    const tampered = { ...good.data.sessions[0]!, metrics: { ...good.data.sessions[0]!.metrics, rt_median_ms: 1 } };
+    const cases: RestoreData[] = [
+      { ...good.data, sessions: [{ ...tampered, isDemo: true }] },
+      { ...good.data, sessions: good.data.sessions.map((s, i) => (i === 0 ? { ...s, isDemo: true } : s)) },
+      { ...good.data, lifestyleLogs: good.data.lifestyleLogs.map((l, i) => (i === 0 ? { ...l, isDemo: true } : l)) },
+      { ...good.data, experiments: good.data.experiments.map((e) => ({ ...e, isDemo: true })) },
+      { ...good.data, runChecks: good.data.runChecks.map((c) => ({ ...c, isDemo: true })) },
+      { ...good.data, sessions: good.data.sessions.map((s, i) => (i === 0 ? { ...s, isDemo: undefined as unknown as boolean } : s)) },
+    ];
+    for (const data of cases) {
+      await expect(restoreFromExport(data)).rejects.toBeInstanceOf(RestoreRejectedError);
+      expect(dumpAllTables(sql)).toEqual(before);
+    }
+    expect(good.data.experiments.length + good.data.runChecks.length + good.data.lifestyleLogs.length).toBeGreaterThan(2);
+  });
+
   it('exports carry the labels; a new export round-trips through import', async () => {
     await seedExisting();
     const exported = await exportAll();
