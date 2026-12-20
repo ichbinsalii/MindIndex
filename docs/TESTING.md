@@ -33,6 +33,12 @@
 - On both native platforms, check cold starts, lock/unlock, sharing cancellation and retry.
   Use disposable test data only. Do not clear a user's key or database.
 
+## Device validation (S4)
+
+Plan and checks: `docs/release/DEVICE_VALIDATION_MATRIX.md`. No device run has been recorded yet;
+every check there is Pending. Record each run here (slot, device, OS, build commit, date, matrix
+IDs with status and evidence names). Simulator, emulator, web and Node results do not belong here.
+
 ## Manual / exploratory (web preview)
 
 `npx expo start --web`, mobile viewport. A browser-console bot (pointer events) was used to drive a

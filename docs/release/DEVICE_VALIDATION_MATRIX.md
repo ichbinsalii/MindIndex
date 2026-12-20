@@ -1,0 +1,151 @@
+# S4 device-validation matrix (P0-1; D-056, D-059, D-062)
+
+This matrix is the plan for the physical-device pass. **Every check is Pending until someone runs
+it on a physical phone and records the evidence.**
+- Results from the web preview, an iOS simulator, an Android emulator or Node/V8 are **never**
+  device evidence. They may appear only in §6, labelled as references.
+- A check that cannot be run stays **Pending**, with the reason. No result is written without a run.
+- Release blockers stay in force until the matching checks pass (KNOWN_ISSUES, D-059, D-060).
+
+Related protocols, not repeated here: `DEVICE_TIMING_PROTOCOL.md` (timing criteria) and
+`ACCESSIBILITY_AUDIT.md` § "Device checks still required".
+
+## 1. Devices
+
+| Slot | Class | Why | Device, OS (fill in) |
+|---|---|---|---|
+| iOS-1 | Recent iPhone, 120 Hz | Variable refresh path, current iOS | Pending |
+| iOS-2 | Older iPhone, 60 Hz | Slower CPU, baseline iOS | Pending (optional if unavailable) |
+| AND-1 | Mid-range Android, 60/90 Hz | Most common Android class | Pending |
+| AND-2 | Low-end Android | Worst case for timing and computation cost | Pending |
+
+P0-1 requires at least one iPhone and one low-end Android.
+
+## 2. Builds (reproducible)
+
+Record the commit SHA of every build in the results.
+
+**Android (physical device).**
+1. `eas build -p android --profile preview` gives an APK with bundled JavaScript (`docs/release/BUILD.md`).
+2. Install it from the download link, or with `adb install <file>.apk`.
+3. Release-mode JavaScript is required: never use Metro debug builds for timing or cost checks.
+
+**iOS (physical device).** The `preview` profile builds for the **simulator only**
+(`eas.json`: `"ios": { "simulator": true }`), so it cannot be installed on an iPhone. Options:
+- (a) A local Release build from Xcode on a Mac, onto a connected iPhone signed with the owner's
+  Apple ID: `npx expo run:ios --device --configuration Release`. Check the flags with
+  `npx expo run:ios --help` first. Personal-team signing has Apple's own limits (the app expires
+  after a few days).
+- (b) A TestFlight build (`production` profile; paid Apple Developer membership; `BUILD.md`).
+
+Which option to use is the owner's choice. Until one is available, every iOS row stays Pending.
+
+**Test data.** Use disposable data only.
+- Never clear a real user's key or database.
+- The S4 kit (`docs/release/s4-kit/`) is synthetic. It is generated and checked by `tests/release/s4-kit.test.ts`:
+  - `disclosure-small.json`: 140 sessions over 40 days. Four reaction-time sessions carry a scoring version this app cannot check, so restoring it produces a disclosure with a recalculated reference.
+  - `no-exclusion.json`: the same data, nothing excluded. Restoring it must produce no Today note.
+  - `disclosure-large.json`: 1,260 sessions over 360 days. It is not committed; generate it with `WRITE_S4_KIT=1 npx jest tests/release/s4-kit.test.ts`.
+- Move the files to the phone with AirDrop, the Files app, or `adb push <file> /sdcard/Download/`.
+
+**Older build for the upgrade path (D2).** Build `49d6ddf` (schema 7, before the consistency check) as described above.
+
+## 3. Matrix
+
+Status values: **Pending**, **Pass**, **Fail**, **Not applicable** (with reason). Evidence means
+screenshots, screen recordings or exported JSON, named `<slot>-<id>-<yyyymmdd>.<ext>` and kept
+outside the repository unless they contain synthetic data only.
+
+### T: timing and interruption (PSY-4)
+
+| ID | Check | Steps | Pass | Evidence | Status |
+|---|---|---|---|---|---|
+| T1 | Frame timing, normal | `DEVICE_TIMING_PROTOCOL.md`, procedure 1–2 | Its table: median interval ≈ refresh; `longFrameRatio` ≤ 0.05 in ≥ 4 of 5 runs; `timing_unstable` ≤ 5 % | Export JSON (Profile → export); read the fields listed in the timing protocol. The `/dev/timing` screen exists only in development builds, which are not valid for timing | Pending |
+| T2 | Degraded conditions detected | Same protocol, step 3 (Low Power, download) | Quality drops and the result screen says so | Screenshots + export | Pending |
+| T3 | Within-device RT spread | 5 normal runs, one rested person | Reaction median spread ≤ 40 ms | Export | Pending |
+| T4 | Interruption mid-trial | Start a task; switch app for 5 s; return | Run marked interrupted, not scored, no penalty copy | Screen recording | Pending |
+| T5 | Haptics and AppState | Run a battery with haptics on; lock the phone mid-task | Haptic on response; lock → interrupted | Notes | Pending |
+
+### D: native database and backup (ARC-2, ARC-4, ARC-11, P1-5, F-13)
+
+| ID | Check | Steps | Pass | Evidence | Status |
+|---|---|---|---|---|---|
+| D1 | Encrypted database opens | Fresh install; onboarding; one battery; force-quit; reopen | Data present after cold start; no storage error | Notes | Pending |
+| D2 | Upgrade 7 → 9 with the attributed notice | Install the `49d6ddf` build; restore `disclosure-small.json` there (expected to be accepted, since the old import did not check consistency; not verified against that build; if it refuses, record the message and stop); install the current build over it; open Today | Today note appears; Data checks shows "Check after an app update", 4 not counted (version), reaction time recalculated; nothing deleted | Screenshots | Pending |
+| D3 | Restore notice | Current build: restore `disclosure-small.json` | Restore succeeds; Today note; Data checks shows "Backup restored", the replacement line, 4 not counted, version note | Screenshots | Pending |
+| D4 | No note without exclusions | Restore `no-exclusion.json` | No Today note; Data checks lists the restore with 0 not counted | Screenshot | Pending |
+| D5 | Rejected file leaves data unchanged | Edit a copy of the small kit: one `"outcome":"hit"` → `"outcome":"partial"`; restore it | "This version of MindIndex cannot read some records…"; data and notes unchanged | Screenshots before/after | Pending |
+| D6 | Interrupted restore | Restore the large kit; force-quit during "Restoring" | On reopen: either the old data or the complete backup, never a mix; the app opens | Notes + screenshots | Pending |
+| D7 | Reads during restore (ARC-11) | During a large restore, watch Today/Trends if reachable | No crash; after completion all screens show the restored data | Screen recording | Pending |
+| D8 | Delete-all | Profile → delete all data | Sessions, logs and Data checks entries gone; app usable | Screenshots | Pending |
+| D9 | Export and share timing (ARC-4) | Export JSON and PDF; share to Files, then cancel a second share | The receiving app has a complete file; cancel leaves no error | Notes | Pending |
+| D10 | Dismissal survives restart (A10) | Dismiss the note; force-quit; reopen | No note; Data checks still lists the entry | Screenshots | Pending |
+| D11 | Android backup flag (P1-5) | `apkanalyzer manifest print <apk>` or `aapt dump xmltree <apk> AndroidManifest.xml` | `allowBackup` value recorded for the owner's device-transfer decision | Command output | Pending |
+
+### C: disclosure computation cost
+
+The summary runs on the JavaScript thread: two full analytics builds. In Node/V8 the cost grows
+faster than linearly with history length (§6). Hermes on a phone is expected to be slower. These
+rows measure it.
+
+| ID | Check | Steps | Pass (provisional; the owner may change it) | Evidence | Status |
+|---|---|---|---|---|---|
+| C1 | Restore to "done", small kit | Screen-record; tap Confirm on `disclosure-small.json` | Time from the tap to the done screen recorded; no system "not responding" dialog | Recording; frame count | Pending |
+| C2 | Restore to "done", large kit | Same with `disclosure-large.json` | Time recorded; no "not responding" dialog (Android shows one after about 5 s of blocked input) | Recording | Pending |
+| C3 | First Today after the large restore | Close the restore sheet; time until Today is interactive | Time recorded; scrolling works | Recording | Pending |
+| C4 | Trends with a year of data | Open Trends after the large restore; switch to "All" | Time recorded; scrolling and scrubbing work | Recording | Pending |
+| C5 | Steady state | Force-quit, reopen with the large dataset, open Today | Time to interactive recorded | Recording | Pending |
+
+### V: visual appearance
+
+| ID | Check | Steps | Pass | Evidence | Status |
+|---|---|---|---|---|---|
+| V1 | Today note | After D3, light and dark appearance | Quiet styling, no warning colour, buttons ≥ 44 pt, nothing clipped | Screenshots | Pending |
+| V2 | Data checks screen, EN and TR | Open from the note, Profile and Trends | All lines readable; title, close action and dismiss visible | Screenshots | Pending |
+| V3 | Trends markers | After D3 | "Backup restored" and "Consistency check introduced" markers listed | Screenshot | Pending |
+| V4 | PDF report | Export the PDF after D3 | Context line with the restore date | PDF | Pending |
+| V5 | Compact phone, largest text | Largest Dynamic Type / Android font and display size | No overlap or unreachable action on Today, Data checks, Restore | Screenshots | Pending |
+| V6 | Launch and safe area | Cold launch, light and dark, Reduce Motion on and off | Matches `TESTING.md` launch checks | Recording | Pending |
+
+### A: accessibility
+
+| ID | Check | Steps | Pass | Evidence | Status |
+|---|---|---|---|---|---|
+| A1 | Screen reader, note | VoiceOver / TalkBack on Today after D3 | Note text read once, both buttons named, order text → buttons | Notes | Pending |
+| A2 | Screen reader, Data checks | Swipe through the screen | Each entry's lines read in order; dismiss named; close reachable | Notes | Pending |
+| A3 | Rest of the app | `ACCESSIBILITY_AUDIT.md` device checks | As listed there | Notes | Pending |
+| A4 | Reduce Motion | Enable before launch | No animated transitions that ignore it | Notes | Pending |
+
+## 4. Recording results
+
+- Write results into `docs/TESTING.md`, section "Device validation (S4)". For each run, give:
+  - the slot, device model and OS version;
+  - the build commit and date;
+  - each matrix ID with its status and the names of the evidence files.
+- Update this file's Status column only from such a record.
+- A failure goes to KNOWN_ISSUES with its ID. A timing failure follows "If a check fails" in
+  `DEVICE_TIMING_PROTOCOL.md`.
+
+## 5. Out of scope for S4
+
+Scoring changes, new assessments, simulations, research data collection and merges are out of scope.
+Performance optimisation of analytics also stays out until the owner decides (§6).
+
+## 6. Reference measurements (not device evidence)
+
+Node 22 (V8, JIT) inside Jest, on the 4-core development container, 2026-12-20. These
+numbers only show how the cost scales; a phone running Hermes will differ.
+
+| Data | Sessions | `buildAnalytics` | Disclosure summary (2 builds + diff) | `parseExport` |
+|---|---|---|---|---|
+| 90 days | 315 | 159 ms | — | — |
+| 180 days | 630 | 524 ms | — | — |
+| 360 days | 1,260 | 1,178 ms | 2,791 ms (median of 5) | 176 ms |
+| Small kit, 40 days | 140 | — | 149 ms | 22 ms |
+
+**Finding (pre-existing, recorded for the owner).**
+- *What was measured.* Doubling the history roughly triples `buildAnalytics`.
+- *Inference from the code, not measured on a device:* for each scored day it rebuilds the baseline from all earlier days, which is quadratic per task.
+- *Exposure.* This runs on the JavaScript thread whenever analytics are recomputed, for every user with a long history. It is not caused by the disclosure; the disclosure runs it twice, once per event.
+- *What remains open.* C2–C5 will show whether it matters on a phone.
+- *Possible fix.* An incremental baseline would not change any score. It would still touch the scoring path, so it needs owner authorisation and equivalence tests (goldens, r0/r1) before any change.

@@ -525,3 +525,19 @@ categories, `unsupported_records` scope and the displayed-value definition accep
 
 Risk-proportionate validation applies from here on (D-062).
 
+## S4: P0-1 device validation, preparation
+
+- **Matrix:** `docs/release/DEVICE_VALIDATION_MATRIX.md`, written before any device run. It covers:
+  - timing and interruption (T1–T5);
+  - native database and backup (D1–D11);
+  - disclosure computation cost (C1–C5);
+  - visual appearance (V1–V6);
+  - accessibility (A1–A4).
+- **Every check is Pending.** No physical device is available to this session, and no device result is reported.
+- **Builds.** Android uses the existing preview APK. The iOS `preview` profile is simulator-only, so a physical iPhone needs either a local Xcode Release build or TestFlight. The choice is the owner's.
+- **S4 kit.** Synthetic backups (`docs/release/s4-kit/`), generated and checked by `tests/release/s4-kit.test.ts`:
+  - small disclosure kit, committed;
+  - clean kit, committed;
+  - 360-day large kit, generated locally and git-ignored.
+- **Finding (Node/V8 reference, not device evidence).** `buildAnalytics` grows faster than linearly: 1.18 s for 360 days, and the disclosure summary takes 2.8 s. This is pre-existing and on the JavaScript thread, and is measured on devices by C1–C5. Any optimisation needs owner authorisation (KNOWN_ISSUES "Performance").
+

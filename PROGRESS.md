@@ -91,10 +91,15 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   R2 (`otherwiseEligible` aligned with scoring selection), R3 (`newer_version` wording) done.
   Risk-proportionate validation from here on.
 
-**Next up:** S4. Write `docs/release/DEVICE_VALIDATION_MATRIX.md` first (Android and iOS steps:
-visual appearance, accessibility, disclosure computation cost, native database behaviour); every
-device check stays pending until run on a physical device. Then the security and dependency
-hardening plan. Production release stays blocked (D-059, D-060).
+- **S4 prepared:** `docs/release/DEVICE_VALIDATION_MATRIX.md` (T, D, C, V, A rows, all Pending),
+  synthetic S4 kit (`docs/release/s4-kit/`, `tests/release/s4-kit.test.ts`), `docs/TESTING.md`
+  "Device validation (S4)" for results. Finding: `buildAnalytics` cost grows faster than linearly
+  (V8 reference only; KNOWN_ISSUES "Performance").
+
+**Next up:** the owner (or anyone with the phones) runs the S4 matrix on physical devices and
+records results in `docs/TESTING.md`; iOS needs a build route decision (local Xcode Release or
+TestFlight). Meanwhile, without devices: the security and dependency hardening plan (D-059).
+Production release stays blocked (D-059, D-060).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
