@@ -1,0 +1,32 @@
+== 1. Symbol match: P(session classified invalid | true accuracy p, n responses) ==
+rule            n   crit  p=0.50  p=0.60  p=0.70  p=0.80  p=0.90  p=0.95
+current >0.5err  10   -    0.377   0.166   0.047   0.006   0.000   0.000
+binom a=0.05   10    9   0.989   0.954   0.851   0.624   0.264   0.086
+binom a=0.01   10   10   0.999   0.994   0.972   0.893   0.651   0.401
+current >0.5err  15   -    0.500   0.213   0.050   0.004   0.000   0.000
+binom a=0.05   15   12   0.982   0.909   0.703   0.352   0.056   0.005
+binom a=0.01   15   13   0.996   0.973   0.873   0.602   0.184   0.036
+current >0.5err  20   -    0.412   0.128   0.017   0.001   0.000   0.000
+binom a=0.05   20   15   0.979   0.874   0.584   0.196   0.011   0.000
+binom a=0.01   20   16   0.994   0.949   0.762   0.370   0.043   0.003
+current >0.5err  30   -    0.428   0.097   0.006   0.000   0.000   0.000
+binom a=0.05   30   20   0.951   0.709   0.270   0.026   0.000   0.000
+binom a=0.01   30   22   0.992   0.906   0.568   0.129   0.002   0.000
+current >0.5err  45   -    0.500   0.086   0.002   0.000   0.000   0.000
+binom a=0.05   45   29   0.964   0.673   0.164   0.004   0.000   0.000
+binom a=0.01   45   31   0.992   0.857   0.365   0.025   0.000   0.000
+current >0.5err  60   -    0.449   0.044   0.000   0.000   0.000   0.000
+binom a=0.05   60   37   0.954   0.549   0.063   0.000   0.000   0.000
+binom a=0.01   60   40   0.993   0.821   0.238   0.005   0.000   0.000
+p = 0.50 column = probability that pure chance responding is (correctly) invalid.
+
+== 2. N-back initial positions ==
+scored daily sequence: 26 positions, 8 targets placed at indices >= 2; 18 non-targets,
+of which 2 are the initial positions (indices 0 and 1) that cannot be targets.
+P(an initial position repeats the practice letter 2 back) = 1/8 = 0.125 each
+P(at least one of the two) = 0.234; expected count = 0.250
+
+== 3. Median SE ==
+Asymptotically SE(median) = 1 / (2 f(m) sqrt(n)), f(m) = density at the median.
+The constant 1.2533 (= sqrt(pi/2)) relates this to sigma ONLY for a Gaussian.
+Distribution-free ratio SE(n=15)/SE(n=30) = sqrt(2) = 1.414 (asymptotic).

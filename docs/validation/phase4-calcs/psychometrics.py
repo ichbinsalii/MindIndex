@@ -82,10 +82,12 @@ for tap_ms in (250, 350, 500):
           f"~{n45 / 2:.0f} correct -> correct_per_min ~{n45 / 2 / 0.75:.0f}")
 
 print()
-print("4. Reaction time: relative sampling error of the session median (asymptotic, any symmetric-core RT)")
+print("4. Reaction time: sampling error of the session median (asymptotic)")
+print("  SE(median) ~= 1 / (2 f(m) sqrt(n)); f(m) = RT density at the median (revision 1 correction).")
+print("  The Gaussian special case 1.2533 * sigma / sqrt(n) does NOT apply to skewed RT distributions.")
 for n in (15, 20, 30):
-    print(f"  n = {n}: SE(median) ~= 1.2533 * sigma_w / sqrt(n) = {1.2533 / math.sqrt(n):.3f} * sigma_w")
-print("  sigma_w (within-session RT spread) must be measured in MindIndex; no external value is imported.")
+    print(f"  n = {n}: SE relative to n = 30 is sqrt(30/{n}) = {math.sqrt(30 / n):.3f} (distribution-free, asymptotic)")
+print("  f(m) and sigma_w must be measured in MindIndex; no external value is imported.")
 
 print()
 print("5. Expected daily battery duration from the task configuration (illustrative response time 450 ms)")

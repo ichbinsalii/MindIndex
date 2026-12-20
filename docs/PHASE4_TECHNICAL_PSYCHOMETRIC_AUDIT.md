@@ -1,7 +1,9 @@
 # MindIndex Phase 4: comprehensive technical and psychometric audit
 
-**Status.** Complete; awaiting independent review and explicit owner approval before any
-implementation (D-055). This is a read-only audit; only documentation changes.
+**Status.** Revision 1, 2026-12-20. Independent review round 1 returned MAJOR REVISION against
+`f1b05e6`. This revision makes the targeted corrections it requested, with a point-by-point response
+in Appendix B. Implementation requires a separate, explicit owner decision (D-055). This is a
+read-only audit; only documentation changes.
 - No production code, scoring engine, SCORING_VERSION or assessment configuration was changed.
 - No simulation was run, and no new statistical method was implemented.
 - No PR was merged.
@@ -32,78 +34,79 @@ implementation (D-055). This is a read-only audit; only documentation changes.
 | 3 | Repository and architecture | done (checkpoint) |
 | 4 | Future research feasibility | done (checkpoint) |
 | 5 | Prioritized remediation plan; executive summary | done |
+| R1 | Revision 1 after independent review round 1 (MAJOR REVISION) | done; Appendix B |
 
 ---
 
 ## Executive summary (for the owner)
 
+*Revised in revision 1, after independent review round 1, which returned MAJOR REVISION.*
+
 **What was done.** A read-only review of the production app (`main` at `49d6ddf`) and, separately,
 of the open PRs #14–#17.
+- **What it is not.** It is a documentary and targeted source-code review, not a device or security
+  certification.
 - **Nothing was changed.** No code, score, setting or merge was touched.
-- **How the calculations were made.** All of them are exact arithmetic with stated assumptions.
-  Nothing was simulated.
+- **How the calculations were made.** All of them are exact arithmetic with stated, illustrative
+  assumptions. Nothing was simulated.
 - **What was not imported.** No reliability figure from other apps or studies was used as if it
   described MindIndex.
 
 **The main points, in plain language.**
 
-1. **The four tasks are built carefully, but nobody yet knows how precise they are for one person
-   from day to day.**
-   - MindIndex has never measured its own day-to-day measurement error.
-   - Until it does, no one can say how large a change has to be before it means something.
-   - A small study using the existing daily tasks would answer this (P1-2).
-2. **Three scoring issues can move a score for reasons that have nothing to do with the person.**
-   - **Full sessions** are scored on a different scale from Daily sessions, but both feed the same
-     baseline (PSY-1).
-   - **A single slip** in the attention or memory task can push a very consistent user to the lowest
-     band (PSY-2).
-   - **The processing-speed task** cannot tell fast guessing from real performance (PSY-3).
-   - All three are fixable together, in one scoring revision (P1-S).
-3. **Timing on real phones has never been tested** (PSY-4). The reaction task depends on it, so this
-   blocks release (P0-1).
-4. **The Insights screen presents its statistics as more certain than they are.**
-   - **It tests 44 pairs again on every visit.** Each test assumes days are independent, and they are
-     not (AN-1 to AN-3).
-   - **The labels overstate.** A "Clear pattern" at 14 days is compatible with no pattern at all
-     (AN-4).
-   - **The proposal** is to show plain side-by-side comparisons of your own days instead, with no
-     "finding" labels and weekly updates (§3.3, P0-2).
-5. **Some comparisons run in the wrong time order.**
-   - Screen time and stress are logged for the whole day, but are paired with a session that
-     usually happened earlier that day (DQ-4).
-   - Pairing whole-day habits with the **next** day's session fixes this (P1-3).
-6. **The large number on Today is a blend of the four domains, and its caption overstates how much
-   it normally moves** (AN-7).
-   - The proposal is to lead with the four domains and keep the blend secondary, labelled
-     experimental (P1-1).
-7. **Manual logging is protected against typing slips**, because sliders allow no free text. Two
-   gaps remain:
-   - nothing asks you to confirm an unusual value;
-   - restored backups can carry values the app itself would refuse (DQ-1, DQ-2).
-8. **Automatic tracking cannot measure short-form video.**
-   - Apple's and Google's official interfaces report time per app (or per category or website),
-     not per feature inside an app (§2.2).
-   - Automatic sleep duration is available on both platforms.
-9. **Privacy and security are sound by design, with gaps the repository's own tests already flag.**
-   - The privacy notice says "delete all" removes the key, but it does not (P0-3).
-   - Restored backups can carry scores that no recorded trial supports (P1-4).
-   - A phone restored onto new hardware can lock you out of your data (P1-5).
-10. **The statistical code in PRs #14–#16 is not used by any screen.** Merging it would add about
-    2,800 lines of unqualified research code to the app. The recommendation is to keep it out of
-    the app (ARC-6, §4.3).
-11. **Future options:**
-    - **Robustness bounds** describe how much your recorded history could change before a
-      comparison flips. They are cheap and honest, but optional (§5.A).
-    - **Randomized personal experiments** are possible, but a weekly-block design needs about
-      **12 weeks** to detect even a large effect, and cannot reach a conventional test result at all
-      within 4–6 weeks (§5.B).
-    - **No reliable result should be promised within 30–90 days.**
+1. **Nobody yet knows how precise the four tasks are for one person.**
+   - **The gap.** MindIndex has never measured its own measurement error.
+   - **Why the daily series cannot answer it.** One session a day cannot tell measurement error
+     apart from real day-to-day change.
+   - **The proposal.** A pre-registered study in which consenting volunteers sometimes take a second
+     session on the same day. Everyone else keeps the normal low-burden routine (§6.2).
+2. **Scoring issues that can move a score for reasons unrelated to the person:**
+   - Full sessions are scored on a different scale from Daily sessions, but share one baseline
+     (PSY-1).
+   - A single slip can push a very consistent user to the lowest band (PSY-2).
+   - Fast guessing is not detected in the speed task (PSY-3).
+   - In the memory task, the first two letters can be real repeats scored as errors (PSY-11, new).
+3. **Fixes come in two steps.**
+   - **Before the study:** fixes that change what is shown or recorded, or need no tuning.
+   - **After the study:** fixes that need measured evidence, such as the scale floor and the speed
+     metric (§6.1).
+   - **A proposal was withdrawn.** The first version proposed rejecting sessions that are not
+     clearly above chance. It is withdrawn: that rule would exclude many genuine low-performance
+     sessions (for example 27 % at 70 % accuracy over 30 responses).
+4. **Timing on real phones has never been tested** (PSY-4). It is checked in the device pass (P0-1).
+5. **Insights presents its statistics as more certain than they are.**
+   - **How it tests.** It tests up to 44 pairs again each time new data arrive. Its p-value formula
+     was designed for a different statistic and for independent days (AN-1 to AN-4).
+   - **The fix (P0-2).** Replace the "finding" labels with a plainly specified side-by-side
+     comparison of your own days. It keeps all four domains, with fixed groups, minimum sizes and
+     dates (§3.3).
+6. **Some comparisons run in the wrong time order** (DQ-4). The fix pairs on exact calendar dates,
+   with explicit rules for sleep, midnight sessions, time-zone changes, edited logs and missing
+   days.
+7. **The large number on Today** is a blend of the four domains. Its caption ("10 points is about
+   one typical swing") has never been checked. It should not lead the screen (AN-7).
+8. **Manual logging.** Sliders prevent typing slips, but not wrong estimates. Restored backups can
+   carry values the app would refuse (DQ-1, DQ-2).
+9. **Automatic tracking cannot measure short-form video.** The official interfaces report time per
+   app, not per feature (§2.2). Device-measured and self-reported values must stay separate.
+10. **Release-blocking technical items:**
+    - an incorrect privacy statement about deletion (P0-3);
+    - restored backups whose scores are not checked against their trials (P0-4, promoted). Older
+      backups must not be rejected just because the scoring later changed.
+11. **Further technical items (P1):**
+    - deletion, the encryption key and recovery need one joint design;
+    - the screen can briefly show half-restored data;
+    - unused research statistics are reachable from the app's code. Whether they actually ship in
+      the built app is not yet verified.
+12. **Future options are optional and long.**
+    - **Robustness bounds** are descriptive, with proofs (§5.A).
+    - **Randomized personal experiments** cannot reach a test result at all in 4–6 weeks with weekly
+      blocks. About 12 weeks is a planning horizon for large effects, **not a promise** (§5.B).
 
 **What happens next.**
-- **Approval first.** This audit needs independent review and your explicit approval before any
-  item is implemented (D-055).
-- **The suggested first steps** are small and remove the most misleading claims: a descriptive
-  Insights screen and a correct privacy statement (P0-2, P0-3). Then the device test (P0-1).
+- **Approval first.** Implementation needs a separate, explicit owner decision.
+- **Suggested first steps:** descriptive Insights, the privacy statement and backup integrity, then
+  the device pass (§6.4).
 
 ---
 
@@ -128,7 +131,7 @@ and timing.
 |---|---|---|---|---|
 | Reaction (simple RT) | 15; uniform foreperiod 1–4 s; 1.5 s window | 30 | median RT of valid hits | `tasks/reactionTime.ts:14–17, :36` |
 | Attention (go/no-go) | 48 go + 12 no-go; ITI 0.5–0.9 s; 0.8 s window | 96 + 24 | d′, log-linear correction | `tasks/sustainedAttention.ts:17, :23`; `statistics/inference.ts:69–70` |
-| Working memory (2-back letters) | 26 letters, 8 targets | 50, 15 | d′, log-linear correction | `tasks/workingMemory.ts:17, :22–23` |
+| Working memory (2-back letters) | 26 scored letters after a separate 12-letter practice run: 8 targets (only at positions ≥ 2) and 18 non-targets, 2 of which are the initial positions that can never be targets (rev. 1) | 50 letters, 15 targets | d′, log-linear correction | `tasks/workingMemory.ts:17, :22–23` |
 | Processing speed (symbol–digit match, 2 buttons) | 45 s block | 90 s | correct responses per minute | `tasks/symbolMatch.ts:23`; `scoring-engine/session-metrics.ts:175` |
 
 **Expected daily task time [D, illustrative response time]:** about 4.5 minutes (reaction 53 s,
@@ -152,13 +155,18 @@ not on the same scale.**
   - Symbol match divides by a 45 s or a 90 s block, so warm-up and fatigue differ.
 - **Consequence.** A Full session on a day scored against a mostly-Daily reference, or the reverse,
   can shift a relative score and its band for reasons unrelated to performance.
-- **Remediation.** Choose one:
-  1. key the baseline by mode;
-  2. score only the daily-equivalent prefix of a Full session;
-  3. exclude Full from the longitudinal series.
-
-  Option 2 keeps one series without extra burden.
-- **Change.** SCORING_VERSION bump, and a chart marker.
+- **Remediation (revised in revision 1).** A prefix of a Full session is **not** assumed to be
+  equivalent to a Daily form. Its sequence was not generated as a balanced Daily form (target
+  placement, no-go share and foreperiods are drawn for the whole Full length), and warm-up differs.
+  - **Now, with no comparability assumption:** exclude Full sessions from the longitudinal series
+    and baseline. Show them separately and descriptively. This needs no parameter choice.
+  - **Alternative:** key the baseline by mode. This makes Full a separate series with its own
+    calibration, so the user takes on extra burden before it scores.
+  - **Only after evidence:** design Full as "one complete balanced Daily form, then an extension",
+    so that the prefix is a Daily form by construction. Then test equivalence in the reliability
+    study (§6, P1-R) before any pooling. That is a task-version change.
+- **Change.** Exclusion changes which sessions enter the baseline, so it needs a SCORING_VERSION
+  bump and a chart marker (sequenced in §6).
 
 **PSY-2 [F] The d′ scores are coarse and have a ceiling. With the scale floor, a single trial can
 flip a session from "usual" to the lowest band.**
@@ -177,8 +185,10 @@ flip a session from "usual" to the lowest band.**
   - Its variation is dominated by a handful of trials, so a "below usual" band can mean one slip.
   - **The mechanism is demonstrated; its prevalence in real users is unknown [R].**
 - **Remediation.** Evaluate on existing and future data, without changing the task first:
-  - a scale floor tied to the binomial sampling SD of the metric at the session's trial counts,
-    instead of a constant 0.15;
+  - **a candidate** scale floor tied to the binomial sampling SD of the metric at the session's
+    trial counts, instead of a constant 0.15. This is a **candidate requiring validation** in the
+    reliability study, not an established correction. It assumes independent trials and the
+    sampling model in `psychometrics.py`, and its effect on band rates has to be measured;
   - reporting d′ together with hit and false-alarm counts;
   - a different primary metric for high performers, for example inverse efficiency or the
     RT-based secondary metrics already computed (`go_rt_median_ms`, `nback_rt_median_ms`).
@@ -197,12 +207,32 @@ guessing.**
 - **Consequence.**
   - A speed–accuracy shift, or disengaged tapping, can raise the processing-speed score.
   - The metric is not protected against chance responding.
-- **Remediation.**
-  - Make the validity rule accuracy significantly above chance: an exact binomial test on the
-    session's responses.
-  - Consider a guessing-corrected rate, (correct − incorrect) per minute, as the primary metric.
+- **Remediation (revised in revision 1).**
+  - **The binomial validity rule is withdrawn as the primary proposal.** An exact one-sided test
+    of above-chance accuracy, used as a validity gate, falsely invalidates genuine low performers
+    **[D]** (`revision1.py`; independent Bernoulli responses assumed). Examples:
+    - true accuracy 0.70 with 30 responses: 27 % of sessions invalid at α = .05, 57 % at α = .01;
+    - true accuracy 0.80 with 15 responses: 35 % at α = .05.
+
+    That would exclude the days, and the users, with the lowest performance. That is a biased and
+    unacceptable cost. The current rule rejects only 0.6 % of sessions at 0.70 / 30, but passes
+    50–62 % of chance sessions.
+  - **The binomial model's own limits.** It assumes independent responses. Balanced stimulus forms
+    (PSY-5), response dependence (alternation or perseveration) and response-dependent stopping
+    (the number of responses depends on speed in a timed block) all violate that model. Under a
+    balanced form, a constant "always the same button" strategy scores exactly 50 %. That is
+    deterministic, not binomial. Any gate built on a binomial p-value is therefore approximate.
+  - **Preferred direction [C].**
+    - **The primary metric:** a guessing-corrected rate, (correct − incorrect) per minute. Chance
+      responders then score near 0 **without** being excluded, and low performers keep their data.
+    - **A descriptive flag:** "near chance" (for example accuracy ≤ 0.55), shown beside the score.
+      It does not invalidate.
+    - **Implausible speed:** response times below a physiological floor can be flagged
+      separately.
+    - **Validation:** the candidate metric's reliability and its false-flag rate are evaluated in
+      the reliability study before adoption.
   - Report accuracy beside speed.
-- **Change.** SCORING_VERSION bump.
+- **Change.** SCORING_VERSION bump, once adopted after the study (§6).
 
 **PSY-4 [F] The real-device timing protocol has never been run.**
 - **Evidence.**
@@ -275,11 +305,39 @@ guessing.**
   in SCORING_SPEC.
 
 **PSY-10 [R] Reaction median from 15 trials.**
-- **Evidence.** SE(median) ≈ 0.32·σ_w with 15 trials, against 0.23·σ_w with 30 **[D]**. σ_w is not
-  measured in MindIndex.
+- **Evidence (corrected in revision 1).**
+  - **The asymptotic formula.** The standard error of a sample median is approximately
+    1/(2·f(m)·√n), where f(m) is the density of the RT distribution at its median.
+  - **What the first version got wrong.** It wrote SE ≈ 1.2533·σ_w/√n (0.32·σ_w at n = 15). That
+    constant, √(π/2), holds only for **Gaussian** sampling. RT distributions are right-skewed, so it
+    does not apply to them, nor to arbitrary symmetric distributions.
+  - **What holds without that assumption [D].** The ratio SE(n = 15) / SE(n = 30) ≈ √2 = 1.41,
+    asymptotically, for any continuous distribution with f(m) > 0. The asymptotics are themselves
+    approximate at n = 15.
+  - **What is not measured.** Neither f(m) nor σ_w is measured in MindIndex.
 - **Consequence.** Unknown until σ_w is measured. Session-to-session noise may hide real change.
 - **Remediation.** Measure σ_w and the between-session SD in the reliability study, then decide on
   trial counts (§1.3).
+
+**PSY-11 [R] (new in revision 1) N-back: the two initial scored positions can be de facto matches
+scored as non-targets.**
+- **Evidence.**
+  - **How the scored sequence is generated.** It is generated separately from the practice
+    sequence (`tasks/workingMemory.ts:61–63`). Targets are placed only at indices ≥ n
+    (`workingMemory.ts:33`). The fillers at indices 0 and 1 are drawn from all 8 letters, because no
+    "back" letter exists inside the scored sequence (`:38–44`). Both positions are scored as
+    non-targets (`session-metrics.ts:129–134`).
+  - **Why they can match.** The runner shows practice, then a `practice_done` break, then the
+    scored run (`runner.ts:24`). A participant still holding the last practice letters may correctly
+    detect a repeat across the break.
+  - **How often [D].** With an 8-letter pool, each initial position repeats the practice letter
+    two back with probability 1/8. At least one of the two does in 23 % of sessions
+    (`revision1.py`).
+- **Consequence.** A correct "match" response there is scored as a false alarm, which moves d′ by
+  about 0.5 (PSY-2). The prevalence depends on whether users reset after the break, which is
+  unknown.
+- **Remediation.** Make the initial positions unscored, or generate them excluding the last
+  practice letters. That is a task-version change, batched with the form changes (§6).
 
 ### 1.3 Trial counts, adaptive testing and optional extra sessions (proposals [C])
 
@@ -310,12 +368,14 @@ guessing.**
 
   If offered, the extra session must be pre-declared, counted regardless of its result, and shown as
   a separate, labelled series. Not recommended before the study.
-- **Recommended order:**
-  1. balanced forms (PSY-5);
-  2. scoring fixes (PSY-1 to PSY-3);
-  3. a pre-registered within-person reliability study, measuring σ_w, the between-session SD and
-     learning curves;
-  4. then decide trial counts per task.
+- **Recommended order (revised in revision 1; see §6 for the dependency resolution):**
+  1. Task-form changes that alter raw data (balanced forms, PSY-5; the Full design, PSY-1;
+     PSY-11), as one task-version change.
+  2. The pre-registered reliability study with replicate assessments (§6, P1-R), on the frozen task
+     versions. Candidate scorings are evaluated on the same raw trials.
+  3. Scoring parameter choices (PSY-2 floor, PSY-3 metric) from the study's evidence, as one
+     SCORING_VERSION bump.
+  4. Then decide trial counts per task.
 
 ### 1.4 Suitability of the primary metrics (summary)
 
@@ -345,8 +405,8 @@ retrieved on 2026-12-20 and labelled [S]. Where a page does not state something,
 
 ### 2.1 Findings
 
-**DQ-1 [R] Manual entry protects against decimal slips, but a slider's resting position can anchor
-the answer. Nothing confirms an unusual value.**
+**DQ-1 [R] Sliders reduce decimal and unit slips, but they do not prevent wrong duration reports. A
+slider's resting position can anchor the answer, and nothing confirms an unusual value.**
 - **Evidence.**
   - **There is no free-text entry.** Every duration is entered with a bounded slider or stepper in
     fixed steps: sleep 30 min, 0–14 h; screen time 30 min, 0–20 h; short-form video 15 min, 0–12 h;
@@ -355,7 +415,9 @@ the answer. Nothing confirms an unusual value.**
     (`core/lifestyle/durationLimits.ts:17–22, 31–60`): for example, sleep plus awake activity must
     fit in 24 h, and short-form video cannot exceed screen time.
   - So a decimal slip (7.5 entered as 75) or a unit slip (hours read as minutes) cannot be made
-    through the UI.
+    through the UI. That **reduces** one error type only. Sliders do **not** prevent an incorrect
+    duration report: a misremembered night, an estimate, or the wrong day's value
+    (clarified in revision 1).
   - **Unit conversion has one owner.** Units are mixed in storage: sleep and work are in hours,
     screen time and short-form video in minutes. One function converts them
     (`logGroups.ts:24–26, 46–51`).
@@ -369,7 +431,9 @@ the answer. Nothing confirms an unusual value.**
     pulls reports towards it and shrinks their variance. Shrunken variance weakens every later
     association.
   - **Rounding to the step.** Reports are quantised to the step, which adds tied ranks to the
-    Spearman analysis.
+    Spearman analysis. The step bounds the **quantisation** error only (at most half a step if
+    users round to the nearest step). It is **not** a validated bound on total measurement error,
+    which also includes recall and estimation error of unknown size.
   - **Neither effect has been measured.**
 - **Remediation [C].**
   1. **A non-blocking confirmation.** It would appear only when a value lies outside the user's own
@@ -456,13 +520,41 @@ describe the time after it.**
     the session result the user has just seen.
   - **The order is right for sleep only.** Sleep is the one variable whose wording matches the
     natural order (sleep, then session).
-- **Remediation [C].**
-  1. **Pair by temporal role.** Pair pre-session variables (sleep last night) with the same day's
-     session. Pair whole-day variables with the **next** day's session, so a lagged pairing keeps
-     the order.
-  2. **Show the time window in each finding**: "screen time on the day before the session".
-  3. Record when each log field was last edited, relative to the session. If adopted, it is a
-     schema change.
+- **Remediation [C] (specified in revision 1).**
+  1. **Pair by temporal role, on exact calendar dates.**
+     - Pre-session variables (sleep last night) are paired with the session on the **same** local
+       date D.
+     - Whole-day variables (screen time, short-form video, work, stress, fatigue, focus, mood,
+       energy) logged for date D−1 are paired with the session on date D.
+     - The pair exists **only** if a log for exactly D−1 exists. It is **never** taken from the
+       previous available observation, and a missing calendar day is never bridged.
+  2. **Sleep timing.** "Sleep last night" belongs to the night that ends on the morning of the log's
+     date. It is paired only with a session that starts after that night. A session dated D but
+     started before the user's usual wake time (see 3) is not paired with D's sleep entry.
+  3. **Sessions after midnight.**
+     - **The rule.** For analysis only, a session started between local midnight and a fixed cutoff
+       (proposed 04:00) is assigned to the previous **analysis day**. It is not paired with sleep
+       that has not happened yet.
+     - **What it does not change.** The stored `localDate` and all scores are unchanged.
+     - **Why the cutoff is fixed.** It is fixed and stated, not personalised, so it cannot be tuned
+       to the data.
+  4. **Time-zone changes.**
+     - **What is stored.** Sessions store their UTC offset (`utcOffsetMin`). Lifestyle logs do not:
+       `LifestyleLog`, `types/lifestyle.ts:41–60`, has only `localDate` and `updatedAtUtc`.
+     - **The rule.** A session whose UTC offset differs from that of the previous day's session
+       (travel, a daylight-saving change) is excluded from lagged pairs and counted as
+       "excluded: time-zone change".
+     - **What stays.** Same-day pairs on that day stay.
+     - **An optional schema change.** Storing the offset with each log would allow the same check on
+       the log side.
+  5. **Log revisions.** A whole-day log for D−1 that was last edited **after** the session on D
+     started (`updatedAtUtc`) is still paired. It is flagged as "revised after the session",
+     because the report may then be informed by the result, and counted. Per-field edit times would
+     need a schema change. That is optional, and not required for the pairing.
+  6. **Show the time window in each finding**: "screen time on the day before the session".
+  7. **Device-measured variables.** If they are ever added (§2.2), they stay **separate** from the
+     self-reported fields: separate names, storage and analysis rows. They are never merged,
+     substituted or imputed for one another.
 - **Version change.** Pairing is an analysis change, recorded in SCORING_SPEC §9 with a method
   marker. No scoring change.
 
@@ -563,7 +655,8 @@ All pages were retrieved on 2026-12-20. Quotations are verbatim.
 3. **Passive sleep duration is documented on both platforms.**
    - The cost is a new health-data permission and its privacy disclosure, a change to the threat
      model, and a decision on wearable-derived against self-reported sleep.
-   - The two are not interchangeable, so they would be separate variables, never merged.
+   - The two are not interchangeable. They would be separate variables, never merged, and never
+     substituted for one another when one is missing (DQ-4 item 7).
 4. **Android usage access is a Settings-level grant.** It adds onboarding friction. Raw events are
    retained only "a few days", so a daily on-device summary would be needed.
 
@@ -595,8 +688,14 @@ not call. Stage 3 covers them.
 - **Across the family.** BH runs over all tested pairs. A pair is reportable if q < 0.10 and
   |ρ| ≥ 0.3, where ρ is rounded first (`analytics.ts:239–248`).
 
-**Recomputed on every visit.** `useAssociationQuery` (`features/data/hooks.ts:129`) recomputes the
-analysis from all data each time Insights is opened. There is no fixed look schedule.
+**Recomputed whenever the data change (corrected in revision 1).**
+- **What triggers it.** `useAssociationQuery` (`features/data/hooks.ts:129–137`) recomputes,
+  deterministically, from all data whenever the underlying session or log data change. Writes
+  invalidate the queries.
+- **What does not.** Revisiting Insights with unchanged data reproduces the same result. It is
+  **not** a new statistical look.
+- **Every change is a new look.** A new session or log, typically once a day, changes the input
+  and so is a new look. There is no fixed look schedule.
 
 **What is shown:**
 - **For a reportable pair:**
@@ -629,38 +728,50 @@ analysis from all data each time Insights is opened. There is no fixed look sche
 
 ### 3.2 Findings
 
-**AN-1 [F] The p-values assume independent days. Daily cognitive and lifestyle series are not
-independent, and the code's own documentation lists this.**
+**AN-1 [F] The displayed q-values rest on an uncalibrated p-value. Its approximation was derived
+for Pearson correlations of independent pairs, and it is applied to a detrended Spearman
+correlation (revised in revision 1).**
 - **Evidence.**
   - **Where the assumption sits.** `correlationPValue` (`distributions.ts:209–214`) is the
-    t-distribution p for n independent pairs. SCORING_SPEC §9.2 lists this as a limitation.
-  - **Detrending does not fix it.** The OLS step (`analytics.ts:218–221`) removes only a linear
-    trend. It does not remove autocorrelation or weekly cycles.
-- **Size [D].** These figures use illustrative AR(1) coefficients. MindIndex has **not** measured
-  autocorrelation.
-  - **The approximation used.** For two AR(1) series with coefficients φ_x and φ_y, the effective
-    number of pairs for a correlation is about n·(1 − φ_xφ_y)/(1 + φ_xφ_y) (Bartlett's
-    approximation).
-  - **With φ = 0.5 on both series:** this is 0.60·n.
-  - **With φ = 0.7 on both series:** it is 0.34·n.
-  - **The result.** At n = 14 the test then behaves as if about 8 or 5 pairs were available.
-    Nominal p is too small, and q is too small with it.
-- **Consequence.** The reportable flag is anti-conservative, by an amount that is not known.
+    t-distribution p for a **Pearson** correlation of n independent bivariate-normal pairs.
+  - **What it is applied to.** Here it is applied to Spearman's ρ of OLS residuals
+    (`analytics.ts:218–227`). For ranks of residuals, that approximation's calibration has not been
+    verified for this pipeline at n = 14–30, even under independence.
+  - **The code's own documentation.** SCORING_SPEC §9.2 lists independence as an assumption.
+  - **Detrending.** The OLS step removes only a linear trend. Any autocorrelation or weekly cycle
+    that is present remains.
+- **Illustration [D], conditional.** This is a Pearson-based approximation, not a calibrated result
+  for detrended Spearman correlations.
+  - **The approximation.** **If** both series follow AR(1) with coefficients φ_x and φ_y, Bartlett's
+    approximation gives an effective number of pairs of about n·(1 − φ_xφ_y)/(1 + φ_xφ_y).
+  - **Values.** That is 0.60·n at φ = 0.5 and 0.34·n at φ = 0.7.
+  - **Not every series is autocorrelated.** A real user's series need not be: a series with φ ≈ 0
+    loses nothing on this count. MindIndex has not measured autocorrelation in user data.
+- **Consequence.** The nominal error rate behind the reportable flag is **not demonstrated**. Under
+  positive autocorrelation it is anti-conservative, by an amount that is unknown and varies by
+  user.
 - **Remediation.** See §3.3. Remove the inferential label, rather than repair it with a more complex
   model. Phase 3 and 3.1 showed that a repaired inferential method did not qualify (D-050, D-051,
   D-054).
 
-**AN-2 [F] Repeated testing on every visit is not controlled.**
+**AN-2 [F] Repeated testing as data accumulate is not controlled (corrected in revision 1).**
 - **Evidence.**
-  - **Unlimited looks.** The analysis is recomputed on every visit from 14 pairs onwards, with no
-    spending rule (`hooks.ts:129`, `analytics.ts:129–249`).
+  - **Unlimited looks.** Every change to the data, from 14 pairs onwards, produces a new test of
+    every pair at the same threshold, with no spending rule (`hooks.ts:129–137`,
+    `analytics.ts:129–249`).
+  - **What is not a look.** Opening Insights again with unchanged data is **not** a new look (§3.1).
+    The first version said "on every visit"; that was wrong.
   - **Size of the inflation.** This repository's own idealised calculation, in Track A revision 1
     §9 and `docs/validation/v3-criteria-calcs/` (commit `5dc17f8`), gives a probability of **0.364**
     that one null association is ever "significant" at the two-sided 0.05 level under daily
     re-testing from day 14 to day 365. It assumes i.i.d. Gaussian increments and a known variance.
-- **What the 0.364 figure is not.** It is not a measured property of the app. Production also uses
-  q < 0.10 rather than p < 0.05, so the true figure is not directly comparable. It is a lower-bound
-  illustration of the mechanism, not an estimate.
+- **What the 0.364 figure is not.**
+  - **Not measured, and not a lower bound.** It is not a measured property of the app, and **not a
+    demonstrated lower bound** on the production false-display risk. The first version called it a
+    lower-bound illustration; revision 1 withdraws that.
+  - **Production differs from the model.** Production uses BH q < 0.10 across up to 44 pairs, a
+    detrended Spearman statistic, |ρ| ≥ 0.3 and gaps in the data.
+  - **What it does show.** It illustrates the repeated-look mechanism under idealised assumptions.
 - **Consequence.**
   - **Findings come and go.** A user who checks often will see patterns appear and disappear.
   - **What the label implies.** The flag implies one look at a controlled rate; this is not true.
@@ -680,9 +791,11 @@ family across repeated looks, or the 44 tests under dependence.**
 **AN-4 [F] The "Clear pattern" label tells the user more than n allows.**
 - **Evidence.**
   - **How the tag is chosen.** It depends on |ρ| alone (`analytics.ts:113–115`; `en.ts:427`).
-  - **Width at the minimum n [D].** At n = 14, a Fisher-z 95 % interval for ρ = 0.5 is roughly
-    [−0.04, 0.81], and for ρ = 0.3 it is [−0.27, 0.72]. Both assume independence; under
-    autocorrelation, AN-1, they are wider still.
+  - **Width at the minimum n [D], illustrative.** These are Fisher-z intervals, which are derived
+    for **Pearson** correlations of independent bivariate-normal pairs. For Spearman's ρ of
+    residuals they are approximate illustrations, not calibrated intervals. At n = 14, the interval
+    for ρ = 0.5 is roughly [−0.04, 0.81], and for ρ = 0.3 it is [−0.27, 0.72]. **If** the series are
+    positively autocorrelated (AN-1), they are wider still.
 - **Consequence.** At the minimum sample, a "Clear pattern" is compatible with no association.
 
 **AN-5 [R] "No clear pattern" is read as an absence of an effect.**
@@ -694,20 +807,29 @@ family across repeated looks, or the 44 tests under dependence.**
 **AN-6 [F] The same-day pairing mixes the time order** (DQ-4).
 - **Evidence and consequence.** As DQ-4. It affects every row with a whole-day variable.
 
-**AN-7 [F] The composite's scale caption is too large, and the composite is the headline that
-displaces the four domains.**
-- **Evidence [D].**
-  - **How the composite is formed.** It is 10 × the mean of up to 4 z values.
-  - **Its typical swing.** If each domain z has a day-to-day SD of about 1 and the average
-    correlation between domains is ρ̄, the SD of the mean is √((1 + 3ρ̄)/4). That is 0.50, 0.63 and
-    0.79 for ρ̄ = 0, 0.2 and 0.5.
-  - **Why the caption is too large.** A typical swing is therefore about 5–8 points, not "about
-    10", unless the domains are almost perfectly correlated. MindIndex has not measured ρ̄.
-  - **The bands differ too.** The Today band uses zMean ≥ 1 or ≤ −1 (`today.tsx:129`), so "Above
-    / below your usual" is rarer on the composite than on a single domain, and the composite is
-    therefore not on the scale of the domain bands.
-  - **The make-up varies.** On days with only 3 usable domains, the composite averages a different
-    set of domains (`scores.ts:104–115`).
+**AN-7 [F] The composite's scale caption is unverified, and the composite is the headline that
+displaces the four domains (revised in revision 1).**
+- **Evidence.**
+  - **How the composite is formed.** It is 10 × the mean of up to 4 domain z values. Each z is
+    (value − reference median) / max(scaled MAD, floor), clamped to ±4.
+  - **Domain z need not have unit variance.** A scaled MAD equals the SD only for Gaussian data
+    without the floor. Heavy tails, the scale floor (PSY-2), the clamp, and drift after the
+    reference period all make the day-to-day SD of a domain z differ from 1, in either direction.
+  - **The caption's figure is a claim about that variance.** "10 points is about one typical
+    day-to-day swing" (`en.ts:130`) is equivalent to SD(composite z) ≈ 1. That is not verified.
+- **Conditional illustration [D].** This is conditional on illustrative assumptions, not a
+  calibration.
+  - **The formula.** If each domain z had day-to-day SD s, and the average correlation between
+    domains were ρ̄, then SD(mean of 4) = s·√((1 + 3ρ̄)/4).
+  - **With s = 1:** that is 0.50·s, 0.63·s and 0.79·s for ρ̄ = 0, 0.2 and 0.5, which is about
+    5–8 points.
+  - **When the caption could hold.** Only if s is well above 1, or ρ̄ is close to 1.
+  - **What is unmeasured.** MindIndex has measured neither s nor ρ̄.
+- **The bands differ too.** The Today band uses zMean ≥ 1 or ≤ −1 (`today.tsx:129`). The relative
+  frequency of composite bands and domain bands depends on the same unmeasured s and ρ̄, so they are
+  not demonstrably on one scale.
+- **The make-up varies.** On days with only 3 usable domains, the composite averages a different set
+  of domains (`scores.ts:104–115`).
 - **Consequence.**
   - The headline figure and its caption are not calibrated.
   - The figure leads the screen while the four domains are secondary. This conflicts with the
@@ -715,8 +837,9 @@ displaces the four domains.**
     (`scores.ts:82–86`) but not on screen.
   - Its reliability has not been measured. It may be higher or lower than a domain's.
 - **Remediation [C].** Keep the composite available but secondary: remove it from the large figure,
-  and lead with the four domains. Correct or remove the "10 points" caption. Label it experimental
-  in the UI. Do not compute a new composite.
+  and lead with the four domains. Remove the "10 points" caption until the reliability study
+  (§6, P1-R) measures the composite's day-to-day variation. Label it experimental in the UI. Do not
+  compute a new composite.
 - **Version change.** The display only changes; no scoring change. Correcting the caption is copy
   only.
 
@@ -734,45 +857,52 @@ alternative explanations that persist, and its precision is not shown.**
 
 ### 3.3 Proposed honest descriptive alternative (not implemented) [C]
 
+*This section was fully specified in revision 1.*
+
 **Principles.**
 - Keep all four domains visible and primary.
-- Describe; do not test.
+- Describe; do not test. This display makes no claim of statistical error control.
 - Every displayed number must be reproducible by the scoring engine, and has a stated window.
 
-1. **Remove the inferential layer from Insights.**
-   - Drop the reportable flag, q, the strength tags and "found no clear pattern".
-   - Replace them with a **side-by-side descriptive comparison** for a pair the user chooses or
-     pins, at a fixed variable split:
-     - for example, "nights with < 6 h sleep" against "≥ 7 h";
-     - or the user's own lower and upper thirds.
-2. **For each pair, show:**
-   - the number of days in each group;
-   - the median domain z in each group, as index points;
-   - the range or IQR in each group;
-   - the time window, with the lag stated ("sleep the night before the session"; "screen time the
-     day before").
-3. **Show it only with enough days.**
-   - The comparison appears only when each group has ≥ 7 days.
-   - The fixed sentence is: "This compares your own days. It does not test whether the difference
-     is real or what caused it."
-4. **Show no ranking of findings across the 44 pairs.**
-   - A ranked list recreates the multiplicity problem by selection.
-   - Show pairs the user picked, or a fixed small set chosen before the data were seen.
-5. **Fix the update schedule.** Recompute the descriptive display weekly (for example, alongside
-   the weekly review), not on every visit. That reduces how often short-run noise is presented as
-   change.
-6. **Composite.** As AN-7: make it secondary, correct its caption, and label it experimental.
-7. **Experiments.** Keep the descriptive output. Add the number of adherent days per period. Point
-   to the randomized design in §5 if the user wants a test.
+**1. What is removed.** These go from Insights and from the pinned question:
+- the reportable flag;
+- q;
+- the strength tags ("Weak / Moderate / Clear pattern");
+- "found no clear pattern".
+
+**2. What remains: a descriptive two-group comparison** per pair, for pairs the user picks or pins,
+or for a fixed small set of pairs chosen before the data were seen. Ranking across the 44 pairs is
+not allowed: a ranked list recreates multiplicity by selection.
+
+**3. Specification.**
+
+| Element | Rule |
+|---|---|
+| Pairing | Exact calendar dates with the temporal roles in DQ-4: sleep on the same date, whole-day variables on D−1. Never the previous available observation |
+| Window | The last 90 analysis days ending **yesterday** (today is excluded, so a half-logged day never enters). Window start and end are shown as dates |
+| Eligible days | Days in the window with a usable session for the domain (`quality === 'usable'`) **and** an eligible exposure value on the exact paired date. Days flagged by DQ-2 (plausibility), DQ-4 (time-zone change) or the post-midnight cutoff rules are excluded, with their counts shown |
+| Groups, durations | A fixed, pre-stated threshold per variable, the same for every user. For example sleep: "under 6 h" against "7 h or more", with the middle excluded. Screen time and short-form video use fixed bands shown in the copy. Thresholds are set once in SCORING_SPEC §9 and never tuned to a user's data |
+| Groups, 0–10 ratings | Low = 0–3, high = 7–10, middle excluded. This is fixed |
+| Ties at a threshold | A value **equal** to a threshold belongs to the group whose rule includes it ("7 h or more" includes 7 h). Each rule is written with an explicit ≤ or ≥, so no value is ambiguous |
+| Minimum group size | ≥ 7 eligible days in **each** group. Otherwise: "Not enough days in both groups yet: {nLow} / {nHigh} of 7." No partial statistic is shown |
+| Statistics shown | Per group: the number of days, the median domain z (as index points), and the IQR. Plus the difference of medians. No p, q, interval or strength label |
+| Missingness | Shown beside every comparison: days in the window, days with a usable session, days with a log on the paired date, days excluded by rule. There is no imputation and no carry-forward |
+| Update semantics | The statistic is recomputed whenever the data change. Each display carries an "as of {date}" stamp. A weekly presentation cadence (for example in the weekly review) is a **presentation decision only**. It is **not** statistical error control, and the copy does not imply that it is |
+| Fixed copy | "This compares your own days. It does not test whether the difference is real, whether it will continue, or what caused it." |
+
+**4. Composite.** As AN-7: make it secondary, remove the caption pending measurement, and label it
+experimental.
+
+**5. Experiments.** Keep the descriptive output and add the number of adherent days per period. For
+a randomized design, see §5.B.
 
 **What this does not do.**
 - It does not reinterpret any earlier negative qualification decision.
 - It does not implement a new estimator.
 - It does not change any score.
 
-**Version change.** Removing the inferential flags and changing the pairing changes the meaning of
-the analysis output. Record it in SCORING_SPEC §9 as an analysis-method version change. Scores and
-SCORING_VERSION are unaffected.
+**Version change.** The meaning of the analysis output changes. Record it in SCORING_SPEC §9 as an
+analysis-method version change. Scores and SCORING_VERSION are unaffected.
 
 ---
 
@@ -813,8 +943,9 @@ SCORING_VERSION are unaffected.
 - **Errors are redacted** so that key material cannot leak (`db.ts:45–48`).
 - **The key is device-bound.** It is stored `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (`db.ts:12`).
 - **Production web refuses to open storage** (`db.ts:38`).
-- **One write queue.** Every write goes through one FIFO queue (`writeQueue.ts:100–109`, D-045),
-  which prevents interleaved `BEGIN`.
+- **One write queue.** Every write goes through one FIFO queue (`writeQueue.ts:18–27`, D-045; line reference corrected in revision 1),
+  which prevents interleaved `BEGIN`. Reads are **not** isolated from an open transaction. See ARC-11
+  (added in revision 1).
 - **Migrations are atomic and versioned** (`migrations.ts:166–180`). They are tested from older
   versions against real SQLite (`node:sqlite`) in `tests/unit/backup/restore.test.ts:60–137`.
 
@@ -832,9 +963,13 @@ SCORING_VERSION are unaffected.
 interrupted run is saved as interrupted and never scored (`app/assessment/[mode].tsx:148–156`).
 
 **Test suite.**
-- **Size.** 84 suites, 1,457 tests. The 5 skipped suites are environment-gated simulation or
-  report runners (`FIXED_B_GENERATE`, `TEMPORAL_SIM`, the validation runners and the demo seeds),
-  not disabled tests.
+- **Size, separated by branch (corrected in revision 1).**
+  - **On `main` at `49d6ddf`** (Jest, run in the detached worktree): 71 suites passed and 3
+    skipped; 1,335 tests passed and 5 skipped.
+  - **On the audit branch** `claude/sharp-hawking-73lsex`, which carries the PR #14–#16 code and
+    tests: 84 suites passed and 5 skipped; 1,457 tests passed and 11 skipped.
+  - **The skipped suites** are environment-gated simulation or report runners (`FIXED_B_GENERATE`,
+    `TEMPORAL_SIM`, the validation runners and the demo seeds), not disabled tests.
 - **No `.only`** is in the tree.
 - **Real SQL.** The database tests use real SQL through `node:sqlite` rather than mocks
   (`tests/unit/storage/isolation.test.ts:2`).
@@ -864,8 +999,21 @@ interrupted run is saved as interrupted and never scored (`app/assessment/[mode]
 - **Remediation.**
   - **F-08:** correct PRIVACY.md, or rotate the key on delete. Rotation is destructive, so it needs
     the owner's decision.
-  - **F-06:** validate the fields, and recompute metrics from trials on restore, rejecting any
-    mismatch. Recomputation follows the scoring engine, so this needs no version change.
+  - **F-06 (revised in revision 1; promoted to P0, §6 P0-4).**
+    - **Validate the nested fields.**
+    - **Verify imported metrics with the scorer that matches each session's stored versions.** Each
+      session stores `assessmentVersion` and `scoringVersion`.
+    - **What the code can do now.** It contains only the **current** scorer
+      (`saveSession.ts:66` stamps `SCORING_VERSION`). A session whose stored scoring version equals
+      the current one can be recomputed from its trials and compared. On a mismatch, the restore is
+      rejected with a clear message.
+    - **Older versions.** A session with an older scoring version must **not** be rejected merely
+      because the current algorithm differs. It is restored as-is and flagged "not verifiable:
+      scoring version {v}".
+    - **An owner decision is needed** on whether flagged sessions enter the baseline. Excluding
+      them would change scores, so it needs a version bump.
+    - **The full solution** is a versioned scorer registry. That is a larger change, and it is
+      optional.
   - **F-03 and F-04:** configuration only.
   - **F-13:** the owner decision already pending.
 
@@ -907,16 +1055,21 @@ have read it yet.**
   delete on the next app start instead of immediately, keeping the "no lingering copy" intent with a
   bounded delay.
 
-**ARC-5 [R] Analytics are recomputed per screen, and the work grows quadratically with history.**
+**ARC-5 [R] Analytics are recomputed per screen, and the work grows super-linearly with history
+(complexity corrected in revision 1).**
 - **Evidence.**
-  - **Quadratic work.** For every day, `buildAnalytics` filters all earlier points and rebuilds a
-    baseline (`features/analytics/buildAnalytics.ts:113–117`). That is O(n²) baseline builds per
-    task, for n days of history.
-  - **Separate recomputation.** `useAnalytics` memoises per component (`features/data/hooks.ts:103–112`),
-    so every mounted screen that calls it recomputes separately. The association query builds a
-    second snapshot (`hooks.ts:175`).
-- **Consequence.** It is negligible now. After 1–2 years of daily use, it could cause noticeable
-  delays on low-end Android when a tab is opened. This was **not measured**.
+  - **Per task.** For each of the n daily points, `buildAnalytics` filters all points to the earlier
+    ones (O(n) each, so **O(n²) aggregate filtering**) and rebuilds a baseline from them
+    (`features/analytics/buildAnalytics.ts:113–117`). That is **O(n) baseline rebuilds**.
+  - **The cost of one rebuild.** Each rebuild calls `computeBaseline`
+    (`core/scoring-engine/baseline.ts:195`), which re-sorts its input in `firstSessionPerDay`
+    (`baseline.ts:157`) and computes medians. That costs at least O(k log k) for k earlier points.
+  - **The total.** It is therefore **O(n² log n)** per task, not "O(n²) baseline builds".
+  - **Per screen.** `useAnalytics` memoises per component (`features/data/hooks.ts:103–112`), so
+    every mounted screen that calls it recomputes separately. The association query builds a second
+    snapshot (`hooks.ts:175`).
+- **Consequence.** It is negligible now. After 1–2 years of daily use it could cause noticeable delays
+  on low-end Android when a tab is opened. This was **not measured**: no benchmark was run.
 - **Remediation.**
   - Hoist the analytics into one shared query or cache, keyed by the data version.
   - Make the per-day baseline incremental. Because the reference is fixed after calibration, most
@@ -924,7 +1077,8 @@ have read it yet.**
   - Both must keep the numbers identical, verified by the existing deterministic tests. They need no
     version change.
 
-**ARC-6 [F] Unwired prototype statistics ship in the production bundle.**
+**ARC-6 [F] Unwired prototype statistics are in the production source import graph. Whether they
+are in a release bundle is not verified (revised in revision 1).**
 - **Evidence.**
   - **Exported but unused.** `src/core/scoring-engine/index.ts:85–120` re-exports
     `temporal-associations.ts` (338 lines) and `temporal-inference.ts` (302 lines). No screen,
@@ -933,14 +1087,20 @@ have read it yet.**
   - **Unused types.** `knip` reports 23 unused exported types, most of them from these modules.
   - **Other unused exports:** `DAY_MINUTES`, `rulerStepWidth`, `rulerIndexAt`, `CHECK_IN_KEYS`,
     `yesterdayOf`, and two bridge helpers.
+  - **What is and is not shown.** This shows inclusion in the **source import graph**: the
+    modules are reachable from the production index. Whether Metro includes them in a release
+    bundle, or drops unused re-exports, was **not** verified. No release bundle was built or
+    inspected in this audit.
 - **Consequence.**
-  - The bundle is larger.
+  - **The bundle size.** Possibly a larger bundle. This is **unverified**, and no bundle-size claim
+    or reduction is asserted until a release bundle (`npx expo export`) has been inspected.
   - Reviewers must keep in mind which statistics are live.
   - It is easy to wire a non-qualified method by accident. Phases 3 and 3.1 ended negative, and
     D-054 closed that route.
 - **Remediation.** Move research-only modules out of the app's import graph, for example into
   `research/` or `tests/`, or stop re-exporting them from the production index. Keep the files and
-  their history. No version change.
+  their history. Verify the effect by inspecting a release bundle before and after. No version
+  change.
 
 **ARC-7 [R] Dependency hygiene.**
 - **Evidence.**
@@ -977,17 +1137,53 @@ have read it yet.**
 - **Remediation.** Run one structured device pass covering timing, interruption, sharing (ARC-4),
   backup restore (ARC-2) and accessibility, on at least one low-end Android and one iPhone.
 
-**ARC-10 [R] Restored data and the WAL file.**
+**ARC-10 [R] Delete-all, the key lifecycle, WAL cleanup and recovery must be designed together
+(broadened in revision 1).**
 - **Evidence.**
-  - **WAL with no `secure_delete`.** `PRAGMA journal_mode = WAL` is set (`db.ts:42`), and
-    `secure_delete` is not.
-  - **What delete-all does.** It runs `VACUUM` but no explicit `wal_checkpoint(TRUNCATE)`.
-  - **Still encrypted.** SQLCipher encrypts WAL pages, so residual pages remain encrypted.
-- **Consequence.** It is low. Deleted rows may persist, encrypted, in the WAL or in free pages until
-  a checkpoint. This matters only together with F-08, where the key is kept.
-- **Remediation.** If F-08 is fixed by rotating the key, delete the `-wal` and `-shm` files too. If
-  it is not, add `PRAGMA wal_checkpoint(TRUNCATE)` after `VACUUM`. Both are small storage changes,
-  but they touch production code and need owner approval.
+  - **Delete-all** empties the tables and runs `VACUUM` (`db.ts:63–82`). It keeps the key, which is
+    F-08 (ARC-1).
+  - **No explicit WAL step.** `PRAGMA journal_mode = WAL` is set (`db.ts:42`), and
+    `secure_delete` is not. There is no explicit `wal_checkpoint(TRUNCATE)`. SQLCipher encrypts WAL
+    pages, so any residue is encrypted.
+  - **The key is created lazily, once** (`db.ts:19–28`), and never rotated.
+  - **An unreadable database is never replaced** (`db.ts:24–27`), so a lost key leaves only Retry
+    (F-13; ARC-2).
+- **Consequence.** These four behaviours interact:
+  - **Rotating the key** (one F-08 option) without deleting the database, `-wal` and `-shm` files
+    would make the old file unreadable, which is exactly the F-13 state.
+  - **Keeping the key** (the other F-08 option) leaves encrypted residue readable by anyone who
+    later holds the key.
+  - **A recovery path** ("start with empty storage") has to be safe against accidental use while
+    the key is only temporarily unavailable, for example while the device is locked.
+- **Remediation [C].** Review them as **one** design: delete-all, key rotation or retention, removal
+  of the WAL and SHM files, and the recovery flow. Owner decisions are needed on F-08 and F-13.
+  Destructive steps need explicit owner approval. Verify on devices (P0-1). These are storage
+  changes, not schema changes.
+
+**ARC-11 [R] (new in revision 1) Reads are not isolated from an open write transaction on the shared
+connection.**
+- **Evidence.**
+  - **The code documents it.** "Reads are not queued; a read during a transaction sees its
+    uncommitted rows." (`writeQueue.ts:13`)
+  - **Restore.** It deletes all personal rows, then reinserts them, inside one transaction
+    (`restore.ts:65–87`).
+  - **Delete-all.** It does the same (`db.ts:66–79`).
+  - **What can read meanwhile.** Any read issued meanwhile can observe an intermediate state, for
+    example an empty or partly restored history. That includes a React Query refetch, or the
+    weekly-reminder activity read when the app becomes active (`_layout.tsx:104–111`).
+  - **The cache keeps it.** Queries use `staleTime: Infinity` (`_layout.tsx:36`), so such a snapshot
+    stays cached until the next invalidation.
+  - **After a failed restore, nothing is invalidated** (`app/restore.tsx:66–68`). A snapshot read
+    during a transaction that was then rolled back can therefore remain on screen.
+- **Consequence.** The UI can transiently, or until the next write, show a state that never committed.
+  No stored data is corrupted. This is a display-consistency risk. It is **not demonstrated** on a
+  device.
+- **Remediation [C].**
+  - Invalidate all queries after **any** restore or delete attempt, successful or not.
+  - Optionally gate reads behind the write queue while a replace-all transaction runs, for example
+    with a "maintenance" flag that pauses queries.
+
+  Neither changes scores or the schema.
 
 ### 4.3 Stacked PRs #14–#16 (inspected separately)
 
@@ -1005,7 +1201,8 @@ have read it yet.**
 
 **Implication [C].**
 - **What merging would do.** Merging the stack as it is would add about 2,800 lines of unwired,
-  **non-qualified** statistical code to the production import graph. That makes ARC-6 worse.
+  **non-qualified** statistical code to the production **source import graph**. That makes ARC-6
+  worse. Whether it would reach a release bundle is unverified (ARC-6).
 - **What D-054 implies.** It closed this route and preserves the records. The research code can
   stay on its branches, or move to a research-only location, without entering the app bundle.
 - **No merge is recommended in this audit.** The owner's instruction keeps the PRs open and
@@ -1033,73 +1230,146 @@ output in `feasibility.out`:
 
 ### 5.A Finite-history sensitivity analysis
 
-**What it is [C].** A deterministic, worst-case statement about the **observed** history only. For
-example: "the sign of this difference would stay the same under any correction of up to k
-entries", or "under any correction of each entry by at most ε".
+*Proofs and admissibility rules were added in revision 1.*
+
+**What it is [C].** A deterministic, worst-case statement about the **observed, finite history
+only**. For example: "the sign of this difference would stay the same under any correction of up
+to k entries", or "under any correction of each entry by at most ε".
 
 **What it is not.**
-- It makes no claim about future days.
-- It is not a significance test.
+- It makes no claim about future days or about a population.
+- It is not a significance test or an interval.
 - It is not causal.
 
-**Exact conditions [D].**
-1. **Bounded outcome correction.**
-   - **The condition.** Let D be the difference between group means (or medians), for example
-      days with ≥ 7 h sleep against < 6 h. If every outcome may be off by at most ε, each group's
-     mean or median moves by at most ε. The sign of D is robust **iff |D| > 2ε**.
-   - **The proof.** Necessity: shift one group up by ε and the other down by ε. Sufficiency: a mean
-     and a median are each monotone and 1-Lipschitz under uniform bounded perturbation.
-2. **Bounded exposure misclassification.**
-   - **Which entries can switch.** An entry within one input step of the split threshold (for
-     example, ±30 min of sleep, DQ-1) may belong to either group.
-   - **The extremes.** For b such borderline entries, the extremes of D are found by enumerating
-     how many move each way, (m₁, m₂) ∈ [0, b]². For each pair, the extreme choice is the entries
-     with the largest or smallest outcomes.
-   - **The cost.** This is O(b² log b) and exact. No search over 2^b subsets is needed, because
-     with the group sizes fixed, the mean is monotone in which entries are moved.
-3. **Arbitrary change of k entries in a rank statistic.**
-   - **The bound.** Let S be the Kendall statistic (concordant minus discordant pairs). Changing k
-     of n entries can alter at most k(n−k) + k(k−1)/2 pairs, each by at most 2. So the sign of S is
-     robust if **|S| > 2[k(n−k) + k(k−1)/2]**.
-   - **Thresholds on τ = S / C(n, 2):**
+**Setting and admissibility.**
+- **The groups.** These are the two fixed groups of §3.3. H is the high-exposure group with n_H
+  eligible days and outcomes y, and L is the low-exposure group with n_L days. The statistic is
+  D = T(H) − T(L), where T is the mean or the median.
+- **An assignment is admissible only if:**
+  1. **Each group keeps at least the §3.3 minimum size** (7 days). In particular no group can become
+     empty, so D is always defined.
+  2. **Only borderline entries can move.** These are entries whose recorded exposure lies within
+     one input step of a threshold (DQ-1). Every other entry stays in its group.
+  3. **Ties move together.** Entries with the **same recorded exposure value** form a tie block and
+     must be assigned together. This is a coupled constraint: equal reports cannot fall on
+     different sides of a threshold.
+  4. **The middle band is a third option.** Where a middle band is excluded (§3.3), a borderline
+     entry may move between its group and the excluded band. The sizes then change asymmetrically.
+     The proofs below cover this by letting m_H→∅ and m_L→∅ be further counts.
 
-     | n | k = 1 | k = 2 | k = 3 | k = 5 |
-     |---|---|---|---|---|
-     | 14 | 0.29 | 0.55 | 0.79 | not reachable |
-     | 30 | 0.13 | 0.26 | 0.39 | 0.62 |
-     | 90 | 0.04 | 0.09 | 0.13 | 0.22 |
+**1. Bounded outcome correction (means and medians).**
+- **The condition.** Every outcome may be off by at most ε. The sign of D is robust **iff
+  |D| > 2ε**.
+- **Proof for the mean.**
+  - **Upper bound.** Each mean is an average of terms moving by at most ε, so it moves by at most ε.
+  - **Attained.** Adding +ε to every entry of one group and −ε to the other moves D by exactly 2ε.
+- **Proof for the median.**
+  - **Monotone.** The median is monotone: raising any entry cannot lower it.
+  - **Equivariant.** It is translation-equivariant: med(y + c) = med(y) + c.
+  - **Bounded.** So y − ε ≤ y′ ≤ y + ε entrywise implies med(y) − ε ≤ med(y′) ≤ med(y) + ε, and the
+    bound is attained by uniform shifts.
+  - **Even group sizes.** These use the average of the two middle order statistics. Each is
+    monotone and equivariant, so the same argument holds.
 
-   - **What it is.** A sufficient, worst-case condition. It is conservative, and it is not
-     inferential.
-4. **Missing days (Manski-type bounds).**
-   - **The method.** If the m days without a pair could take any outcome within the z clamp ±4, the
-     bounds on D follow from setting the missing outcomes to the extremes in each group.
-   - **What they look like.** With realistic missingness these bounds are **wide and usually
-     include zero**. Saying so honestly is the point of the analysis.
+**2. Bounded exposure misclassification (borderline reassignment).**
+- **The setting.** Fix the counts: m₁ entries moved H→L and m₂ moved L→H, chosen from the
+  borderline sets B_H ⊆ H and B_L ⊆ L, without tie blocks for now. We seek the extreme of D. The
+  minimum of D is shown; the maximum is symmetric.
+- **Mean.**
+  - **The new statistic.** Let X be the sum of the moved H entries and Y the sum of the moved L
+    entries. With a = n_H − m₁ + m₂ and b = n_L − m₂ + m₁ fixed:
+    D = (S_H − X + Y)/a − (S_L − Y + X)/b.
+  - **Its slopes.** ∂D/∂X = −(1/a + 1/b) < 0 and ∂D/∂Y = +(1/a + 1/b) > 0.
+  - **The minimum.** It **maximises X**, by taking the m₁ largest outcomes in B_H, and **minimises
+    Y**, by taking the m₂ smallest outcomes in B_L. The two choices are independent, so the greedy
+    choice is exact for those counts.
+  - **The cost.** Enumerating (m₁, m₂) over the admissible range is O(|B_H|·|B_L|) after sorting.
+- **Median** (a separate argument, because the median is not additive).
+  - **Fix the counts.** Let H′ = (H minus the moved set M₁) ∪ M₂.
+  - **Removal.** Removing the m₁ **largest** values of B_H leaves a multiset whose order statistics
+    are each ≤ those left by removing any other m₁ values from B_H. This is order-statistic
+    dominance: removing larger elements never raises any remaining order statistic.
+  - **Addition.** Adding the m₂ **smallest** values of B_L gives order statistics each ≤ those
+    obtained from any other m₂ values.
+  - **H′ is minimised.** The median is a monotone function of the order statistics, so med(H′) is
+    minimised by this choice.
+  - **L′ is maximised by the same choice.** L′ = (L minus M₂) ∪ M₁: L loses its smallest borderline
+    values and gains H's largest ones. So med(L′) is maximised by the **same** choice.
+  - **The conclusion.** D = med(H′) − med(L′) is minimised. The greedy choice is exact for the median
+    too, for fixed counts.
+- **Tie blocks (coupled constraints).**
+  - **Why the greedy choice can fail.** With tie blocks, the moved sets must be unions of whole
+    blocks. For a given number of moved entries, the greedy choice may not be attainable.
+  - **What replaces it.** For the **mean**, choosing blocks to maximise X subject to a total count
+    m₁ is a 0/1 knapsack in which an item's weight is its block size. It is solved exactly by dynamic
+    programming over counts, in O(#blocks · |B_H|), and the same applies to Y.
+  - **For the median.** The dominance argument holds only among attainable sets. It is computed
+    exactly by enumerating block subsets, which is feasible because borderline tie blocks are few,
+    or by DP over counts with the order-statistic check.
+  - **The guarantee.** In both cases the result is exact. No heuristic is used.
+- **The middle band.** Moves into or out of an excluded band change a, or b, alone. The same slope
+  argument (mean) and dominance argument (median) apply with the third destination added to the
+  enumeration.
+
+**3. Arbitrary change of k entries in a rank statistic.**
+- **The bound.** Let S be the Kendall statistic (concordant minus discordant pairs). Changing k
+  of n entries can alter at most k(n−k) + k(k−1)/2 pairs, each by at most 2. So the sign of S is
+  robust if **|S| > 2[k(n−k) + k(k−1)/2]**.
+- **What it is.** A sufficient, worst-case condition. It is conservative, and it is not
+  inferential.
+- **Thresholds on τ = S / C(n, 2)** (`feasibility.out`). Ties make S smaller, so the condition stays
+  sufficient:
+
+  | n | k = 1 | k = 2 | k = 3 | k = 5 |
+  |---|---|---|---|---|
+  | 14 | 0.29 | 0.55 | 0.79 | not reachable |
+  | 30 | 0.13 | 0.26 | 0.39 | 0.62 |
+  | 90 | 0.04 | 0.09 | 0.13 | 0.22 |
+
+**4. Missing days: unknown outcome **and** unknown exposure membership.**
+- **Types of missing day** in the window:
+  - **(i)** exposure known, outcome missing;
+  - **(ii)** outcome known, exposure missing;
+  - **(iii)** both missing.
+- **The bounds.** Outcomes lie within the z clamp [−4, 4].
+  - **(i)** The day's group is known. Its outcome is set to −4 or +4 adversarially.
+  - **(ii)** The day may belong to H, to L or to neither (the middle band, or excluded). Its known
+    outcome is placed adversarially among those three options.
+  - **(iii)** Both the membership (H, L or neither) and the outcome (±4) are chosen adversarially.
+- **Computation.**
+  - **Mean.** For fixed counts per destination, the slope argument shows the extremes take
+    outcomes at ±4, with the known outcomes of type (ii) days sorted as in item 2. It is solved
+    exactly by enumerating the counts.
+  - **Median.** The dominance argument gives the same structure.
+  - **Admissibility.** The rules above still apply: no empty group, and minimum sizes.
+- **What these bounds look like.** With realistic missingness they are **wide and usually include
+  zero**. Saying so honestly is the point of the analysis.
 
 **Feasibility.**
 - **Computation:** trivial. It is pure TypeScript and deterministic.
-- **Testing:** exact. Brute-force enumeration on small n is a unit test, not a simulation.
+- **Testing:** exact. Brute-force enumeration of all admissible assignments on small n is a unit
+  test against the closed-form or greedy results, not a simulation.
 - **Burden:** none, because it uses existing data.
 
 **Preconditions.** These come before any display:
 - the lag-correct pairing (DQ-4);
-- removing the inferential flags (§3.3);
+- the §3.3 groups and rules;
 - choosing ε.
-  - **For lifestyle inputs,** the input step gives a defensible ε for quantisation (DQ-1).
+  - **For lifestyle inputs,** the input step bounds quantisation only (DQ-1). It is **not** a
+    validated bound on total reporting error, so ε is shown as a sensitivity parameter there too.
   - **For cognitive z,** no measured σ_w exists (§1). So ε must be shown as a **user-visible
     sensitivity curve** ("the direction holds for corrections up to ε = …"), not as a fixed
     assumed error.
 
 **Risks.**
-- **"Robust" is read as "real".** The copy must say what the bound covers (corrections of entries)
-  and what it does not (chance, other causes, future days).
+- **"Robust" is read as "real".** The copy must say what the bound covers (corrections of entries
+  in the recorded history) and what it does not (chance, other causes, future days).
 - **It does not remove other problems.** The temporal-order issue (DQ-4) and the
   measurement-quality issues (PSY-1 to PSY-3) stay; a sensitivity bound on a mis-paired or
   coarse outcome is still about that outcome.
 
-**Assessment.** Feasible as a **descriptive add-on** to §3.3. It neither replaces nor depends on
-inference. Suggested priority P3 (optional), after the P0/P1 items and §3.3.
+**Assessment.** Feasible as a finite-history, **descriptive** add-on to §3.3. It neither replaces nor
+depends on inference. Priority P3 (optional).
 
 ### 5.B Randomized within-person experiments
 
@@ -1124,14 +1394,16 @@ inference. Suggested priority P3 (optional), after the P0/P1 items and §3.3.
 4. **Analysis by assignment (ITT).**
    - **The statistic** is the difference of means between assigned conditions over the non-washout
      days.
-   - **The test** is an exact randomization test over the **actual** assignment set.
+   - **The test** is a randomization test over the **actual** assignment set. It is exact only
+     under the sharp null and the conditions in "Inference assumptions" below.
    - **Adherence** is recorded with one tap, as now, and reported. It never redefines groups.
 5. **Fixed horizon.**
    - **One look:** one analysis at the pre-set end.
    - **Interim views:** these show adherence and completeness only, never the comparison. This
      avoids the repeated-look problem (AN-2).
-6. **Missing outcomes.** Use the observed days only. Report the missing count by arm, and add
-   Manski-type bounds (5.A item 4) as a sensitivity display. Do not impute.
+6. **Missing outcomes.** Report the missing count by arm. A complete-case randomization test is
+   exact only under the extended sharp null below. Otherwise add Manski-type bounds (5.A item 4)
+   as a sensitivity display. Do not impute.
 7. **Expectancy.** Blinding is impossible. The outcome is task performance rather than self-report,
    which helps but does not remove motivation effects. State this in the method text.
 
@@ -1150,13 +1422,17 @@ inference. Suggested priority P3 (optional), after the P0/P1 items and §3.3.
   | 84 | daily randomization | < 0.0001 | 0.60–0.63 |
 
 - **MDE** is the normal-approximation minimum detectable effect at α = .05 two-sided and 80 %
-  power, in SD units of the daily outcome noise.
+  power, in SD units of the daily outcome noise. These values are **planning illustrations** under
+  assumed φ, β and σ. They are **not** verified finite-sample power of the randomization test. Its
+  discreteness, the variance of a single realized assignment set, and the true outcome distribution
+  all change actual power.
 - **Daily randomization** has the smallest MDE, but it assumes **no carryover**. That is not
   plausible for sleep regularity or for habits around short-form video. Switching conditions every
   day also adds burden.
-- **Weekly blocks with washout** are the realistic design for habits. They need about **84 days**
-  to reach a detectable effect of about **0.7–1.0 SD**. The figures assume measurement noise as it
-  is now, so measurement improvements (§1) would lower them.
+- **Weekly blocks with washout** are the realistic design for habits. Under the illustrative
+  assumptions, about **84 days** are needed before effects of about **0.7–1.0 SD** reach 80 %
+  planning power. Even then, a finding is **not** guaranteed. The figures assume measurement noise
+  as it is now, so measurement improvements (§1) would lower them.
 
 **What this means [C].**
 - **Effects of this size are large.** An effect of 0.7–1.0 within-person SD in a daily cognitive
@@ -1166,8 +1442,42 @@ inference. Suggested priority P3 (optional), after the P0/P1 items and §3.3.
   MindIndex property.
 - **So, in plain terms:** within 30–90 days, a randomized personal experiment can at best detect
   **large** effects, and only with weekly blocks lasting close to 90 days. A null result in that
-  window is uninformative. **No valid finding should be promised within 30–90 days.** This follows
-  the owner's constraint.
+  window is uninformative.
+  - **No valid finding should be promised within 30–90 days, nor after 84 days.** Eighty-four days
+    is a planning horizon, not a promise. This follows the owner's constraint and the review.
+
+**Inference assumptions (added in revision 1).**
+1. **The sharp null.** An exact randomization test is a test of Fisher's sharp null hypothesis.
+   - **What it says.** On every day, the primary outcome would have been the same under either
+     condition: y_t(A) = y_t(B) for all t.
+   - **Exact for that null only.** Under it, every outcome is fixed and only the assignment is
+     random. The randomization distribution of the statistic is then known exactly, and the p-value
+     is exact for that null, whatever the outcome distribution or autocorrelation.
+2. **The sharp null is not a statement about the average effect.** Rejecting it says that the
+   condition affected the outcome on **some** days. It does not say how large the average effect
+   is. Inference on an average treatment effect (Neyman-type) needs a variance estimate and is only
+   approximate with this few blocks. The product would report the sharp-null test and a descriptive
+   difference. No confidence interval for an average effect is claimed unless it is separately
+   justified.
+3. **Missing outcomes.** A complete-case test is exact only if missingness is also unaffected by the
+   assignment. That is, the extended sharp null also fixes the missingness indicators:
+   m_t(A) = m_t(B).
+   - **Where it breaks.** If a condition changes whether the user completes the session that day
+     (for example, a demanding condition reduces adherence), complete-case analysis is **not**
+     exact. The test may then reflect missingness rather than the outcome.
+   - **What to do.** Report missingness by arm, and show the bounds from item 6. If missingness
+     differs clearly by arm, do not report a test result.
+4. **Carryover and washout, defined.**
+   - **No carryover beyond w days.** On every non-washout day of a block, the potential outcome
+     depends only on that block's assigned condition, not on earlier blocks.
+   - **The washout.** The first w days of each block are excluded because they may depend on the
+     previous block.
+   - **The sharp null needs no carryover assumption.** Under the null there is nothing to carry
+     over, so the test stays valid.
+   - **Interpretation does.** A rejection is interpreted as an effect of the current condition only
+     under the no-carryover-beyond-w assumption, which the design cannot test with this few blocks.
+5. **Pre-specification.** The statistic, the primary domain, the washout, the horizon and the
+   handling of missing days are fixed before the first block. They are stored with the seed.
 
 **Carryover.** The block length should exceed the plausible carryover, with the first day(s)
 excluded:
@@ -1197,7 +1507,7 @@ These are design assumptions. A design cannot test carryover with this few block
 
 **Dependencies.**
 - PSY-1: a single scale per domain.
-- PSY-3: a validity rule for symbol match.
+- PSY-3: a guessing-corrected speed metric (no binomial validity gate; revision 1).
 - PSY-4: device timing.
 - DQ-4: the time order.
 - The removal of inferential flags elsewhere (§3.3), so the app presents one consistent kind of
@@ -1215,6 +1525,8 @@ These are design assumptions. A design cannot test carryover with this few block
 
 ## 6. Prioritized remediation plan
 
+*This section was revised in revision 1, following the independent review of round 1.*
+
 **Classes.**
 - **P0:** release-blocking.
 - **P1:** scientific or technical integrity.
@@ -1229,84 +1541,168 @@ These are design assumptions. A design cannot test carryover with this few block
 **Version change.** "Analysis version" means a method change recorded in SCORING_SPEC §9 for the
 association or experiment output. It does not change SCORING_VERSION.
 
-**Avoiding unnecessary refactoring.**
-- No item rewrites a module that works.
-- The scoring changes are batched into **one** SCORING_VERSION bump (item P1-S below), so that the
-  history gets one chart marker, not several.
+**Authorisation.** Nothing here is authorised. Implementation requires a separate, explicit owner
+decision (D-055; independent review round 1).
 
-**Authorisation.** Nothing here is authorised yet. Implementation requires independent review of
-this audit and the owner's explicit approval (D-055).
+### 6.1 Resolving the dependency between scoring design and reliability evidence
 
-### P0: release-blocking
+**The problem.**
+- **Scoring needs the study.** Some scoring parameters (the PSY-2 floor, the PSY-3 metric, trial
+  counts) should be chosen from reliability evidence.
+- **The study needs fixed scoring inputs.** A reliability study needs fixed task forms and fixed
+  scoring inputs.
+
+**The resolution.** Separate what changes the **raw data** from what changes only the **scoring of
+raw data**:
+1. **Version A: before the study.** These are task and form changes that alter what is presented or
+   recorded, together with scoring corrections that need **no** parameter choice:
+   - balanced forms (PSY-5);
+   - unscored or regenerated n-back initial positions (PSY-11);
+   - excluding Full sessions from the longitudinal series (PSY-1);
+   - excluding future-dated sessions from the baseline (DQ-5, an owner decision).
+
+   This is one task-version change and **one SCORING_VERSION bump**. It is frozen for the study.
+2. **The study (P1-R)** runs on Version A. Raw trials are stored (they already are). Every candidate
+   scoring is **pre-registered** and computed on the **same raw trials**:
+   - the current floor against the binomial-SD floor;
+   - correct per minute against the guessing-corrected rate;
+   - d′ against an RT-based metric.
+
+   The study then reports the reliability and the minimum detectable change of each candidate. No
+   new raw data are needed per candidate.
+3. **Version B: after the study.** The scoring parameters are chosen from the study's evidence,
+   with a **second SCORING_VERSION bump**.
+
+**Why two bumps rather than one.**
+- **Waiting for one bump** would leave PSY-1 and PSY-11, which are demonstrated or structural data
+  problems, unfixed during the study. It would also make the study measure the wrong series.
+- **Each bump gets a chart marker** and a SCORING_SPEC entry.
+- **If the owner prefers a single bump**, the alternative is to run the study with PSY-1 handled by
+  **analysis-side exclusion** only. There would be no product change, and the bump would come after
+  the study. That is acceptable, but it is weaker, because users would keep seeing pooled scores
+  meanwhile.
+
+### 6.2 P1-R: pre-registered reliability study (design outline)
+
+**Why a daily series alone is not enough.** A once-daily observational series cannot, in general,
+separate measurement error from genuine day-to-day change. Both appear as day-to-day variance.
+Separating them needs **replicate assessments** close in time, where the true state is assumed
+nearly constant.
+
+**Who takes part.**
+- **A consenting research subsample** only, under `docs/RESEARCH_PROTOCOL.md` with ethics review
+  and informed consent.
+- **Ordinary users** keep the existing low-burden daily battery, unchanged.
+- **No data are collected** until the study is approved by the owner and pre-registered.
+
+**What each source of variation is, and how it is estimated:**
+
+| Component | What it is | How it is estimated (pre-registered) |
+|---|---|---|
+| Trial-sampling variation | Error from the finite number of trials within one session | Within-session split-half (odd/even trials), and the exact binomial sampling model for d′ counts, from the trials already recorded. No extra burden |
+| Within-day measurement error | Session-to-session difference on the same day, beyond trial sampling | **Scheduled replicate sessions:** on pre-set study days, a second full Daily battery a fixed interval after the first (proposed 60–120 min), with counterbalanced form order. Interval effects (fatigue, time of day) are a known partial confound, reported as such |
+| Genuine between-day variation | Variance of the true daily level | Variance of day means minus the within-day error component (standard random-effects decomposition) |
+| Practice effects | Systematic change with session count | Session index as a fixed effect; learning curves per task |
+| Form effects | Difficulty differences between forms | Form identifiers randomized under Version A forms; form as a fixed or random effect |
+| Device effects | Latency and screen differences | A crossover sub-subsample using two devices in counterbalanced order on the same days |
+| Minimum detectable change | The smallest change exceeding measurement error | MDC₉₅ = 1.96·√2·SEM, with SEM from the within-day error. Reported per task, per candidate scoring, and for the composite |
+
+**How the analysis is done.**
+- **Standard methods.** It uses standard variance-components estimation with standard intervals. It
+  needs no new statistical engine and no simulation.
+- **Planning arithmetic [D].** With k replicate pairs, the SD of within-day error is estimated with
+  a relative standard error of about 1/√(2k) under normality. That is about 10 % at k = 50 and 7 %
+  at k = 100.
+- **What is fixed in advance.** The final number of participants and study days is set in the
+  pre-registration from the precision targets. It is not fixed here.
+
+**Burden.**
+- **For participants:** one extra battery on scheduled study days only, for example 2 days a week
+  over 6 weeks, plus device crossover days for the sub-subsample.
+- **For ordinary users:** no change.
+
+**Outputs.**
+- per-task SEM and MDC₉₅;
+- the share of between-day variance;
+- practice curves and form effects;
+- device offsets;
+- the choice between candidate scorings for Version B;
+- a measured basis for the composite's caption (AN-7) and for trial counts (§1.3).
+
+### 6.3 Remediation items
+
+#### P0: release-blocking
 
 | ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
 |---|---|---|---|---|---|---|
-| P0-1 | **PSY-4, ARC-9.** The device timing protocol was never run; behaviour on real devices is unverified | One structured device pass on at least a low-end Android and an iPhone:<br>• timing protocol<br>• interruption<br>• sharing timing (ARC-4)<br>• backup restore (ARC-2)<br>• large text<br>Record results in `docs/TESTING.md` "Device timing" | Owner's devices | M | Protocol acceptance criteria in `DEVICE_TIMING_PROTOCOL.md` | None, unless timing fails. A failure would be a task change with a SCORING_VERSION bump |
-| P0-2 | **AN-1 to AN-5.** Insights shows a "reportable" flag, q, and "Clear pattern" / "no clear pattern". These imply error control that independence, repeated looks and dependence do not support | Remove the inferential layer from Insights and the pinned question. Replace it with the §3.3 descriptive comparison: fixed split, n per group, medians, IQR, stated window, weekly refresh, and no ranking across the 44 pairs | DQ-4 pairing (P1-3) for the window wording; it can ship first with same-day wording plus a caveat | M | Component tests for absent flags and fixed copy; deterministic unit tests of group medians; i18n review (EN, TR) | Analysis version. No SCORING_VERSION change |
-| P0-3 | **ARC-1, F-08.** Delete-all keeps the key, but PRIVACY.md says it removes it | Owner choice:<br>(a) correct PRIVACY.md (S); or<br>(b) rotate the key and delete the `-wal`/`-shm` files on delete-all (M, destructive path, owner approval) | Owner decision | S or M | The F-08 `it.failing` test is resolved one way or the other | None. Option (b) touches storage, not the schema |
+| P0-2 | **AN-1 to AN-5.** Inferential flags, q, and strength labels on Insights | Remove them. Replace them with the §3.3 descriptive comparison (fully specified). Keep all four domains | DQ-4 pairing (P1-3) for window wording. It can ship first with same-day wording plus a caveat | M | Component tests (no flags, fixed copy); deterministic tests of groups, ties, minimum sizes and windows; i18n review (EN, TR) | Analysis version |
+| P0-3 | **ARC-1, F-08.** The privacy statement does not match delete-all | (a) correct PRIVACY.md now (S); key rotation only as part of P1-7 (ARC-10) | None for (a) | S | The F-08 test is resolved | None |
+| P0-4 | **ARC-1, F-06 (promoted).** Backup integrity: imported metrics drive scores unverified | Validate the nested fields. Recompute and compare metrics where the stored scoring version equals the current one; reject on mismatch. Do not reject older-version sessions: restore them and flag them "not verifiable". The owner decides their baseline use | None | M | The F-06 tests are resolved; restore round-trips with current-version and older-version sessions | None. A baseline exclusion of flagged sessions would be a SCORING_VERSION change |
+| P0-1 | **PSY-4, ARC-9.** Physical-device verification | One structured device pass covering timing, interruption, sharing timing (ARC-4), backup restore (ARC-2), read-isolation behaviour during restore (ARC-11) and large text, on at least a low-end Android and an iPhone | Owner's devices | M | `DEVICE_TIMING_PROTOCOL.md` criteria; results in `docs/TESTING.md` | None, unless timing fails |
 
-### P1: scientific or technical integrity
-
-| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
-|---|---|---|---|---|---|---|
-| P1-S | **One batched scoring revision:**<br>• **PSY-1:** Daily and Full are pooled.<br>• **PSY-2:** the d′ floor and ceiling.<br>• **PSY-3:** symbol match chance responding. | • **PSY-1:** score the daily-equivalent prefix of Full, or exclude Full from the series.<br>• **PSY-2:** a scale floor tied to the binomial sampling SD at the session's trial counts; show counts beside d′.<br>• **PSY-3:** a validity rule of an exact binomial test above chance; a guessing-corrected rate as the candidate primary metric. | Owner approval; the device pass (P0-1) first, so that timing changes and scoring changes are not confounded | M–L | Exact unit tests:<br>• perfect daily and full sessions on one scale;<br>• one-slip sessions no longer reach z = −4 from the floor alone;<br>• random responding is invalid at a stated rate, by exact enumeration.<br>Plus regression tests on the demo data | **SCORING_VERSION bump**, one chart marker, SCORING_SPEC update |
-| P1-1 | **AN-7.** The composite's caption is wrong, and the composite is the headline over the four domains | Lead Today with the four domains. Keep the composite secondary and labelled experimental. Correct or remove "10 points is about one typical day-to-day swing" | None | S–M | Screen tests (`today.test.tsx`); copy review | None (display only) |
-| P1-2 | **Reliability study** (no measured σ_w, between-session SD, practice curve or minimum detectable change for any domain; PSY-6, PSY-10, §1.3) | A pre-registered within-person study:<br>• it measures σ_w, the between-session SD, learning curves, abandonment (PSY-8), and Daily against Full;<br>• no new statistical engine; descriptive estimands with exact or standard intervals;<br>• its burden stays at the existing daily battery | P1-S (so it measures the revised metrics); ethics and consent under RESEARCH_PROTOCOL.md | L | A pre-registration document reviewed before data collection | None (study) |
-| P1-3 | **DQ-4, AN-6.** Same-date pairing mixes the time order | Pair by temporal role: pre-session variables with the same day, whole-day variables with the **next** day's session. State the window in every row | P0-2 | S–M | Unit tests of the pairing on hand-built calendars, including sessions after midnight | Analysis version |
-| P1-4 | **ARC-1, F-06.** Imported metrics drive scores without being checked against trials | Validate the nested fields. Recompute metrics from trials on restore and reject mismatches | None | M | Resolve the F-06 `it.failing` tests; a restore round-trip test | None (the scoring engine is unchanged) |
-| P1-5 | **ARC-2, F-13.** A restore on a new device brings back the database without its key | Decide the device-transfer policy:<br>• exclude the database from OS backups and rely on the export; or<br>• offer "start with empty storage" after confirmation.<br>Verify Android `allowBackup` by introspection | Owner decision | S–M | Device pass (P0-1); introspected manifest | None |
-| P1-6 | **ARC-1, F-03 and F-04.** Unused Android permissions; an unused Face ID string | `blockedPermissions` in `app.json`; `faceIDPermission: false` | None | S | Resolve the `it.failing` tests; `expo config --type introspect` | None |
-
-### P2: important
+#### P1: scientific or technical integrity
 
 | ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
 |---|---|---|---|---|---|---|
-| P2-1 | **PSY-5.** Alternate forms are unbalanced | Balanced forms: a shuffled fixed set of foreperiods, an exact 50 % match share, controlled lures | It should coincide with P1-S, to share the bump | S–M | Exact tests of form properties | Task version and SCORING_VERSION (batch with P1-S) |
-| P2-2 | **DQ-1.** No confirmation of an unusual value; a possible anchoring risk | A non-blocking confirmation outside the user's own range or near a ceiling. A descriptive check of values recorded at the resting position | None | S–M | Component tests; a descriptive count of values at the resting position | None (an optional marker would be a schema change) |
-| P2-3 | **DQ-2.** Restored or legacy values bypass D-041 | A read-only plausibility flag at analysis time. Exclude flagged days, and show the excluded count | P0-2 | S | Unit tests with restored implausible combinations | Analysis version |
-| P2-4 | **DQ-3.** Missingness is not shown | A completeness display: days with a session, with a log, and with both | P0-2 | S | Component test | None |
-| P2-5 | **DQ-5, KNOWN_ISSUES.** Future-dated sessions still enter the baseline | Owner decision: exclude them from the baseline | Owner decision | S | Unit tests with a skewed clock | SCORING_VERSION (batch with P1-S) |
-| P2-6 | **PSY-8.** Selective abandonment | Store and show abandonment counts. Flag days whose scored session followed an abandoned one | None (counts derive from stored sessions) | S | Unit tests | None |
-| P2-7 | **PSY-9.** Device change | Offer recalibration after a confirmed device change (owner decision already listed) | Owner decision | S | Screen test | None (uses the existing recalibration event) |
-| P2-8 | **PSY-7.** The label implies sustained vigilance | Copy: "attention (go/no-go)" or similar | None | S | i18n review | None |
-| P2-9 | **AN-8.** Experiment results | Show adherent days per period. Name practice-effect direction in the headline caveat | None | S | Component test | None |
-| P2-10 | **ARC-3.** Reminders fail silently | A technical-issue state on the reminder setting. Re-check permission when the app becomes active | None | S | Unit test with a rejected scheduler | None |
-| P2-11 | **ARC-6.** Unwired prototypes in the bundle | Stop re-exporting research modules from the production index, or move them out of `src/` | None. Do **not** merge PRs #14–#16 into the app graph | S | `knip`; the typecheck; the bundle no longer contains them | None |
-| P2-12 | **ARC-8.** The dependency-review CI job fails | Enable the dependency graph (a settings change, **needs separate owner approval**), or change the job's condition | Owner approval | S | A green CI run | None |
-| P2-13 | **ARC-1, F-05 and F-09.** Free-text question on import; no app-switcher cover | Accept only preset question ids. Add a neutral cover when the app is inactive | None | S | Resolve the `it.failing` tests; manual device check | None |
-| P2-14 | **ARC-4.** Sharing deletes the file when the call returns | Verify in P0-1. If needed, defer deletion to the next app start | P0-1 | S | Device pass | None |
+| P1-3 | **DQ-4, AN-6.** Temporal alignment | Exact-date lag pairing with the DQ-4 rules: sleep timing, post-midnight cutoff, time-zone exclusion, revision flags, no bridging of missing days | P0-2 | S–M | Unit tests on hand-built calendars, covering midnight, DST, travel, revisions and gaps | Analysis version |
+| P1-1 | **AN-7.** Composite headline and caption | Lead with the four domains. Keep the composite secondary and labelled experimental. Remove the caption until P1-R measures its variation | None | S–M | Screen tests; copy review | None |
+| P1-A | **Version A** (§6.1): PSY-5 forms, PSY-11 n-back initial positions, PSY-1 Full exclusion, DQ-5 future dates | One task-version change and one SCORING_VERSION bump, frozen for P1-R | P0-1 (do not confound timing with form changes); owner decision on DQ-5 | M | Exact tests of form properties; Full excluded from the baseline; regression tests on demo data | **SCORING_VERSION bump** (A) and task version |
+| P1-R | **The reliability study** (§6.2) | Pre-registered, with replicate assessments in a consenting subsample | P1-A; ethics and consent; owner approval | L | Pre-registration reviewed before any data collection | None (study) |
+| P1-B | **Version B:** PSY-2 floor candidate, PSY-3 metric (guessing-corrected rate and near-chance flag; **no** binomial validity gate), trial counts | Chosen from P1-R evidence among pre-registered candidates | P1-R | M | P1-R report; exact unit tests of the chosen scoring | **SCORING_VERSION bump** (B) |
+| P1-5 | **ARC-2, F-13.** Restore onto a new device without the key | Device-transfer policy (owner decision). Verify Android `allowBackup` by introspection | Owner decision; P0-1 | S–M | Device pass; introspected manifest | None |
+| P1-6 | **ARC-1, F-03 and F-04.** Unused permissions and the Face ID string | `blockedPermissions`; `faceIDPermission: false` | None | S | Resolve the `it.failing` tests; introspection | None |
+| P1-7 | **ARC-10.** Delete-all, the key lifecycle, WAL and recovery as one design | One reviewed design: delete-all, key rotation or retention, WAL and SHM removal, safe recovery flow | P0-3; owner decisions on F-08 and F-13 | M | Storage tests; device pass | None (storage, not schema) |
+| P1-8 | **ARC-11.** Reads during replace-all transactions | Invalidate queries after any restore or delete attempt. Optionally pause reads during replace-all | None | S | Unit test: a failed restore invalidates the queries | None |
 
-### P3: optional
+#### P2: important
 
 | ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
 |---|---|---|---|---|---|---|
-| P3-1 | **§5.A.** Sensitivity bounds | A descriptive "direction holds for corrections up to …" display | P0-2, P1-3 | M | Brute-force enumeration tests on small n | Analysis version |
-| P3-2 | **§5.B.** Randomized within-person experiments | A pilot first, measuring adherence, drop-out, σ and φ. Then the block design with a fixed horizon and an exact randomization test, around 84 days. **No promise of findings in 30–90 days** | P1-S, P1-2, P1-3 | L | Exact randomization-set tests; pilot report | Analysis version; the experiment record gains a seed and schedule (schema change) |
-| P3-3 | **ARC-5.** Quadratic per-screen recomputation | One shared analytics cache; an incremental per-day baseline | None | M | Identical output on the existing deterministic tests | None |
-| P3-4 | **ARC-7.** Dependency hygiene | Move `eslint-config-expo` to dev dependencies; upstream updates through `npx expo install` | Board claim on `package.json` | S | `npm run check`; `audit:prod` | None |
-| P3-5 | **ARC-10.** WAL residue after delete | `wal_checkpoint(TRUNCATE)` after `VACUUM`, if P0-3 option (a) is chosen | P0-3 | S | Storage test | None |
-| P3-6 | **§1.3.** Re-balance trial types at constant duration (more no-go trials and targets) | Only after P1-2 shows where precision is lacking | P1-2 | M | Exact d′ resolution tables; reliability study | Task version and SCORING_VERSION |
+| P2-2 | **DQ-1.** Unusual values; anchoring | A non-blocking confirmation. A descriptive check of values at the resting position | None | S–M | Component tests | None (optional marker = schema) |
+| P2-3 | **DQ-2.** Values outside D-041 | A read-only plausibility flag at analysis time; excluded count shown | P0-2 | S | Unit tests | Analysis version |
+| P2-4 | **DQ-3.** Missingness | A completeness display (part of the §3.3 specification) | P0-2 | S | Component test | None |
+| P2-6 | **PSY-8.** Selective abandonment | Abandonment counts and flags. Also measured in P1-R | None | S | Unit tests | None |
+| P2-7 | **PSY-9.** Device change | Offer recalibration after a confirmed change (owner decision) | Owner decision | S | Screen test | None |
+| P2-8 | **PSY-7.** Label | "attention (go/no-go)" or similar | None | S | i18n review | None |
+| P2-9 | **AN-8.** Experiment results | Adherent days per period; a practice-direction caveat | None | S | Component test | None |
+| P2-10 | **ARC-3.** Reminders fail silently | A technical-issue state; re-check permission when the app becomes active | None | S | Unit test | None |
+| P2-11 | **ARC-6.** Prototypes in the source import graph | Stop re-exporting research modules, or move them out of `src/`. Inspect a release bundle before and after. Do not merge #14–#16 into the app graph | None | S | `knip`; the typecheck; inspection of the release bundle | None |
+| P2-12 | **ARC-8.** The dependency-review job | A settings change (**separate owner approval**) or a workflow condition change | Owner approval | S | A green CI run | None |
+| P2-13 | **F-05, F-09.** Free-text question; switcher cover | Preset ids only; a cover when the app is inactive | None | S | `it.failing` tests; device check | None |
+| P2-14 | **ARC-4.** Share timing | Verify in P0-1; defer deletion if needed | P0-1 | S | Device pass | None |
 
-### Suggested order (roadmap)
+#### P3: optional
 
-1. **P0-2 and P0-3.** Insights becomes descriptive, and the privacy statement is corrected or the
-   key rotated. Both are small, and they remove the main misleading claims.
-2. **P0-1 device pass.** It brings P2-14, and the verification part of P1-5, along with it.
-3. **P1-1, P1-3, P1-4, P1-6.** Display, pairing and import fixes, with no score change.
-4. **P1-S with P2-1 and P2-5.** One batched SCORING_VERSION revision.
-5. **P1-2.** Pre-register the reliability study, and run it on the revised metrics.
-6. **P2 items** in any order.
-7. **P3** only on evidence from step 5.
+| ID | Finding | Remediation | Depends on | Effort | Validation | Version change |
+|---|---|---|---|---|---|---|
+| P3-1 | **§5.A.** Sensitivity bounds | A descriptive, finite-history display with the admissibility rules of §5.A | P0-2, P1-3 | M | Brute-force enumeration tests against the greedy and DP results | Analysis version |
+| P3-2 | **§5.B.** Randomized experiments | A pilot, then a block design with a sharp-null randomization test and the §5.B assumptions. **No promised finding**, at 30–90 days or at 84 days | P1-A, P1-R, P1-3 | L | Exact randomization-set tests; pilot report | Analysis version; the experiment record gains a seed and schedule (schema) |
+| P3-3 | **ARC-5.** O(n² log n) per task, per screen | A shared analytics cache; an incremental baseline | None | M | Identical output on the deterministic tests | None |
+| P3-4 | **ARC-7.** Dependency hygiene | `eslint-config-expo` moved to dev dependencies; upstream updates | Board claim | S | `npm run check`; `audit:prod` | None |
+| P3-6 | **§1.3.** Re-balance trial types at constant duration | Only on P1-R evidence; part of a later task version | P1-R | M | Exact d′ resolution tables; P1-R | Task version and SCORING_VERSION |
+
+### 6.4 Order (revised, following the reviewer's recommendation)
+
+1. **P0-2, P0-3 (a) and P0-4.** Descriptive Insights, an accurate privacy statement, backup
+   integrity.
+2. **P0-1.** Physical-device verification, including the verification parts of P1-5, P2-14 and P1-8.
+3. **Temporal alignment, completeness and data quality.** P1-3, P2-2, P2-3, P2-4, and P1-1 (no
+   score change).
+4. **Reviewed, versioned task-form and scoring changes, Version A (P1-A).** The versioning and
+   study-design dependency is resolved by §6.1 **before** this is approved.
+5. **The pre-registered reliability study (P1-R).** Then **Version B (P1-B)** from its evidence.
+6. **The remaining technical improvements:** P1-5 to P1-8, then P2.
+7. **Optional research:** P3-1, P3-2, and the rest of P3.
 
 **What stays out of scope until step 5 reports:**
 - inferential claims about individual associations;
 - adaptive testing;
-- optional extra sessions;
-- any 30–90-day promise.
+- optional extra sessions for ordinary users;
+- any promise of findings within any horizon.
 
 ---
 
-## Appendix: inspected files and commits per stage
+## Appendix A: inspected files and commits per stage
 
 **Stage 1** (on `origin/main` @ `49d6ddf`):
 - `src/core/assessment-engine/{registry,runner,types}.ts` and `tasks/*.ts`;
@@ -1354,3 +1750,123 @@ this audit and the owner's explicit approval (D-055).
 
 **Stage 5:** synthesis of stages 1–4; no new code inspected.
 
+**Revision 1** (on `origin/main` @ `49d6ddf`):
+- `src/core/assessment-engine/tasks/workingMemory.ts` (sequence generation, initial positions);
+  `src/core/assessment-engine/runner.ts:24` (phases);
+- `src/core/scoring-engine/{session-metrics.ts:127–144, scores.ts:18–25, baseline.ts:146–166, 195}`;
+- `src/features/data/hooks.ts:100–137`, `src/app/restore.tsx:58–69`, `src/app/_layout.tsx:36`;
+- `src/services/database/{writeQueue.ts, migrations.ts:29}`; `src/features/assessments/saveSession.ts:66`;
+- Jest on the `main` worktree (test counts);
+- calculations: `docs/validation/phase4-calcs/revision1.py` and `.out`; `psychometrics.py` median-SE
+  section corrected, and `.out` regenerated.
+
+
+## Appendix B: point-by-point response to independent review, round 1
+
+**The review.** It is recorded verbatim in `docs/validation/phase4-reviews/round1-review.md`, and
+returned MAJOR REVISION against commit `f1b05e6`.
+
+**How to read the responses.** **Accepted** means the change was made where shown. **Accepted,
+with a finding** means the change was made, and the check behind it found something new. No item
+was disputed.
+
+**Scope of revision 1.**
+- **Unchanged:** no production code, no scoring version, no simulation, no research data, no merge.
+  Phase 3 is not reopened.
+- **Preserved:** D-054 and D-055.
+- **No literature added:** no broad literature review and no new statistical architecture were
+  added.
+- **New arithmetic:** the only new calculations are exact, in `docs/validation/phase4-calcs/revision1.py`.
+  `psychometrics.py` was corrected in its median-SE section only, and its output regenerated.
+
+### 1. Psychometrics
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 1.1 | PSY-1 to PSY-3 materially supported | Noted | §1.2 |
+| 1.2 | Daily–Full comparability without assuming prefix equivalence | **Accepted.** Prefix equivalence is no longer assumed. Now: exclude Full from the series (no parameter choice). Alternative: keying by mode. Only after evidence: a Full design that **contains** a complete balanced Daily form, with its equivalence tested in P1-R | PSY-1; §6.1 Version A |
+| 1.3 | The sampling-error floor is a candidate | **Accepted.** Relabelled as a candidate requiring validation, evaluated in P1-R and adopted only in Version B | PSY-2; §6.1 |
+| 1.4 | False rejection of an above-chance binomial rule | **Accepted, with a finding.** The exact computation (`revision1.py`) shows heavy false invalidation of genuine low performers: 27 % at accuracy 0.70 with 30 responses, α = .05; 57 % at α = .01. The binomial **gate is withdrawn**. Replaced by a guessing-corrected rate plus a non-invalidating near-chance flag, validated in P1-R | PSY-3; P1-B |
+| 1.5 | Balanced forms, response dependence, response-dependent stopping | **Accepted.** All three are stated as violations of the independent-Bernoulli model. Under a balanced form a constant strategy scores exactly 50 %, deterministically. Any binomial gate is approximate | PSY-3 |
+| 1.6 | Median SE constant 1.2533 is Gaussian-only | **Accepted.** Corrected to SE ≈ 1/(2 f(m) √n). Only the distribution-free ratio √2 (n = 15 against 30) is kept. `psychometrics.py` was corrected and regenerated | PSY-10; `psychometrics.out` §4 |
+| 1.7 | N-back: the 26 letters and the actual counts | **Accepted, with a finding.** Verified: 26 scored positions after a separate 12-letter practice run; 8 targets at positions ≥ 2; 18 non-targets, including the 2 initial positions, which can never be targets but are scored. The calculations used 8 and 18, which is consistent. New PSY-11: the initial positions repeat the practice letter 2 back with probability 1/8 each (23 % of sessions have at least one), so a correct "match" would be scored as a false alarm | §1.1 table; PSY-11 |
+| 1.8 | No imported reliability coefficients | Kept. None is imported | Throughout |
+
+### 2. Reliability study
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 2.1 | Daily series cannot separate error from real change | **Accepted** | §6.2 |
+| 2.2 | Pre-registered study with replicates in a consenting subsample; ordinary users unchanged | **Accepted.** Design outline: scheduled same-day replicate batteries at a fixed interval, counterbalanced forms, a device crossover sub-subsample. Ordinary users unchanged. No data collection without owner approval, ethics review and pre-registration | §6.2 |
+| 2.3 | Distinguish the six components | **Accepted.** A table of each component with its estimation method; MDC₉₅ = 1.96·√2·SEM | §6.2 |
+| 2.4 | Scoring–evidence dependency | **Accepted.** Resolved by separating raw-data changes (Version A, before the study) from scoring-parameter choices (Version B, after the study, from candidates computed on the same raw trials). The trade-off of two bumps against one is stated | §6.1 |
+
+### 3. Data quality
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 3.1 | Sliders do not eliminate wrong reports | **Accepted.** The title and evidence were reworded | DQ-1 |
+| 3.2 | Quantisation is not a total-error bound | **Accepted.** Stated in DQ-1 and in §5.A's ε guidance | DQ-1; §5.A |
+| 3.3 | Exact calendar dates, never the previous available observation | **Accepted** | DQ-4 item 1 |
+| 3.4 | Sleep timing, midnight, time zone, revisions, missing days | **Accepted.** Explicit rules for each. The offsets that are stored and not stored were verified: logs have no UTC offset | DQ-4 items 2–5 |
+| 3.5 | App-level usage is not short-form video | Kept and reinforced | §2.2 |
+| 3.6 | Separate self-reported and device variables | **Accepted** | DQ-4 item 7; §2.2 item 3 |
+
+### 4. Production analytics
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 4.1 | P0-2 release-blocking; remove flags, q and labels; keep the four domains | Accepted | §3.3; P0-2 |
+| 4.2 | Specify thresholds, ties, minimum sizes, windows, missingness, updates | **Accepted.** A full specification table | §3.3 |
+| 4.3 | Weekly refresh is presentation only | **Accepted.** The earlier claim that it "reduces" noise as control was removed | §3.3 |
+| 4.4 | AN-2: unchanged-data revisits are not looks | **Accepted.** Corrected in §3.1 and AN-2. The query recomputes on data change only (`hooks.ts:129–137`) | §3.1; AN-2 |
+| 4.5 | 36.4 % is an illustration, not a lower bound | **Accepted.** The "lower-bound" wording was withdrawn | AN-2 |
+| 4.6 | AN-1, AN-4: Pearson-based illustrations against calibrated Spearman inference | **Accepted.** Both were reworded. The p formula is Pearson-derived and uncalibrated for detrended Spearman; the Fisher-z intervals are illustrative | AN-1; AN-4 |
+| 4.7 | Do not assume all series are autocorrelated | **Accepted.** Conditional wording ("if"), with φ ≈ 0 users noted | AN-1 |
+| 4.8 | AN-7: scaled-MAD z need not have unit variance | **Accepted.** The composite SD is s·√((1 + 3ρ̄)/4), conditional on the unmeasured s and ρ̄. The caption is "unverified", not "wrong"; remove it until it is measured | AN-7 |
+
+### 5. Security and architecture
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 5.1 | Promote backup validation to P0 | **Accepted.** It is now P0-4 | §6.3 |
+| 5.2 | Verify with the appropriate versions; do not reject historical backups | **Accepted.** Verified: only the current scorer exists in the code. Sessions at the current version are recomputed and compared. Older-version sessions are restored and flagged "not verifiable", with an owner decision on their baseline use. A versioned scorer registry is optional | ARC-1; P0-4 |
+| 5.3 | Read isolation | **Accepted, with a finding.** New ARC-11. Reads during a replace-all transaction can see intermediate state. Queries use `staleTime: Infinity`, and a **failed** restore does not invalidate them (`restore.tsx:66–68`) | ARC-11; P1-8 |
+| 5.4 | Delete-all, key lifecycle, WAL, recovery together | **Accepted.** ARC-10 broadened into one joint design item | ARC-10; P1-7 |
+| 5.5 | Source import graph against release bundle | **Accepted.** ARC-6 and §4.3 now claim only the source graph. The bundle is unverified | ARC-6; §4.3 |
+| 5.6 | Verify bundle contents before size claims | **Accepted.** No size claim is made. Bundle inspection is added to P2-11's validation | ARC-6; P2-11 |
+| 5.7 | Complexity | **Accepted.** O(n) rebuilds, O(n²) aggregate filtering, and a re-sort in each rebuild: **O(n² log n)** per task | ARC-5 |
+| 5.8 | Test counts on main against the branch | **Accepted.** Main: 71 suites, 1,335 tests (Jest). Branch: 84 suites, 1,457 tests | §4.1 |
+| 5.9 | Preserve PRs #14–17 unmerged | Kept | §4.3 |
+
+**Also corrected while revising.** Two `writeQueue.ts` line references in the first version had been
+read from a concatenated listing. They are corrected to `writeQueue.ts:18–27` and `:13`.
+
+### 6. Future research
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 6.1 | Separate proofs for means and medians | **Accepted.** Mean: the slope argument (∂D/∂X < 0, ∂D/∂Y > 0). Median: order-statistic dominance plus monotonicity. Both show the greedy choice is exact for fixed counts | §5.A item 2 |
+| 6.2 | Admissible assignments, ties, empty groups, coupled constraints | **Accepted.** Minimum sizes (no empty group), borderline-only moves, tie blocks moving together (exact DP or enumeration), a middle band as a third destination | §5.A setting; item 2 |
+| 6.3 | Missing days with unknown exposure membership | **Accepted.** Three missing-day types, with adversarial membership among H, L and neither, and outcomes at ±4 | §5.A item 4 |
+| 6.4 | Finite-history and descriptive only | Accepted and stated | §5.A |
+| 6.5 | Sharp null | **Accepted** | §5.B "Inference assumptions" 1 |
+| 6.6 | Sharp null against average treatment effect | **Accepted.** No average-effect interval is claimed without separate justification | §5.B assumptions 2 |
+| 6.7 | Complete-case exactness under assignment-dependent missingness | **Accepted.** An extended sharp null over missingness indicators; otherwise bounds, and no test result if missingness differs by arm | §5.B assumptions 3; item 6 |
+| 6.8 | Carryover and washout | **Accepted.** Defined: no carryover beyond w days. Validity under the sharp null is separated from interpretation | §5.B assumptions 4 |
+| 6.9 | MDE values are planning illustrations | **Accepted** | §5.B |
+| 6.10 | No promise after 84 days | **Accepted** | §5.B; §6.3 P3-2; executive summary |
+
+### 7. Revised priorities
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| 7.1 | The recommended seven-step order | **Accepted** as the order of §6.4. Step 4 is limited to Version A (raw-data and no-parameter changes). Parameter-dependent scoring (Version B) follows the study in step 5, which resolves the stated dependency | §6.1; §6.4 |
+| 7.2 | Resolve versioning and study-design dependencies before scoring approval | **Accepted** | §6.1 |
+
+**What is still open for the owner:**
+- the choice between one and two SCORING_VERSION bumps (§6.1);
+- F-08 and F-13 policy (P0-3, P1-7);
+- baseline use of not-verifiable restored sessions (P0-4);
+- DQ-5 (future-dated sessions);
+- the dependency-graph setting (ARC-8).

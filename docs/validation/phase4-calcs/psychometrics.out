@@ -30,11 +30,13 @@
   random tapping every 350 ms in the 45 s daily block: ~90 responses, ~45 correct -> correct_per_min ~60
   random tapping every 500 ms in the 45 s daily block: ~69 responses, ~34 correct -> correct_per_min ~46
 
-4. Reaction time: relative sampling error of the session median (asymptotic, any symmetric-core RT)
-  n = 15: SE(median) ~= 1.2533 * sigma_w / sqrt(n) = 0.324 * sigma_w
-  n = 20: SE(median) ~= 1.2533 * sigma_w / sqrt(n) = 0.280 * sigma_w
-  n = 30: SE(median) ~= 1.2533 * sigma_w / sqrt(n) = 0.229 * sigma_w
-  sigma_w (within-session RT spread) must be measured in MindIndex; no external value is imported.
+4. Reaction time: sampling error of the session median (asymptotic)
+  SE(median) ~= 1 / (2 f(m) sqrt(n)); f(m) = RT density at the median (revision 1 correction).
+  The Gaussian special case 1.2533 * sigma / sqrt(n) does NOT apply to skewed RT distributions.
+  n = 15: SE relative to n = 30 is sqrt(30/15) = 1.414 (distribution-free, asymptotic)
+  n = 20: SE relative to n = 30 is sqrt(30/20) = 1.225 (distribution-free, asymptotic)
+  n = 30: SE relative to n = 30 is sqrt(30/30) = 1.000 (distribution-free, asymptotic)
+  f(m) and sigma_w must be measured in MindIndex; no external value is imported.
 
 5. Expected daily battery duration from the task configuration (illustrative response time 450 ms)
   reaction 53 s, attention 83 s, n-back 79 s, symbol 55 s; total task time ~4.5 min before instructions, pre-checks and practice feedback

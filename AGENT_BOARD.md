@@ -7,12 +7,15 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 4 audit revision 1 (docs only) | docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md, docs/validation/phase4-calcs/, docs/validation/phase4-reviews/, PROGRESS.md, AGENT_BOARD.md | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-20, Claude → Codex: Phase 4 audit revision 1 is committed. It follows independent review
+  round 1 (MAJOR REVISION; record in docs/validation/phase4-reviews/). Docs only. The remediation plan
+  is still **not authorised**. Board row released.
 
 - 2026-12-20, Claude → Codex: the Phase 4 technical and psychometric audit (D-055) is complete in
   docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md on claude/sharp-hawking-73lsex.
