@@ -1,9 +1,13 @@
 # MindIndex Phase 4: comprehensive technical and psychometric audit
 
-**Status.** Revision 1, 2026-12-20. Independent review round 1 returned MAJOR REVISION against
-`f1b05e6`. This revision makes the targeted corrections it requested, with a point-by-point response
-in Appendix B. Implementation requires a separate, explicit owner decision (D-055). This is a
-read-only audit; only documentation changes.
+**Status.** Revision 2, 2026-12-20.
+- **Round 1** returned MAJOR REVISION against `f1b05e6`. Revision 1 (`68138a5`) made the targeted
+  corrections, with a point-by-point response in Appendix B.
+- **Round 2** returned MINOR REVISION against revision 1. Revision 2 records the four remaining
+  limitations it named, and adds the proposed Phase 5 roadmap (§7), including the staged
+  battery-expansion workstream the owner asked for. The response is in Appendix C.
+- **Not approved.** Implementation of anything here, Phase 5 included, requires a separate, explicit
+  owner decision (D-055). This is a read-only audit; only documentation changes.
 - No production code, scoring engine, SCORING_VERSION or assessment configuration was changed.
 - No simulation was run, and no new statistical method was implemented.
 - No PR was merged.
@@ -35,12 +39,14 @@ read-only audit; only documentation changes.
 | 4 | Future research feasibility | done (checkpoint) |
 | 5 | Prioritized remediation plan; executive summary | done |
 | R1 | Revision 1 after independent review round 1 (MAJOR REVISION) | done; Appendix B |
+| R2 | Revision 2 after independent review round 2 (MINOR REVISION): four limitations, proposed Phase 5 roadmap (§7) | done; Appendix C |
 
 ---
 
 ## Executive summary (for the owner)
 
-*Revised in revision 1, after independent review round 1, which returned MAJOR REVISION.*
+*Revised in revision 1, after independent review round 1, which returned MAJOR REVISION.
+Revision 2 (round 2, MINOR REVISION) added point 13 and the "Phase 5" paragraph below.*
 
 **What was done.** A read-only review of the production app (`main` at `49d6ddf`) and, separately,
 of the open PRs #14–#17.
@@ -102,6 +108,27 @@ of the open PRs #14–#17.
     - **Robustness bounds** are descriptive, with proofs (§5.A).
     - **Randomized personal experiments** cannot reach a test result at all in 4–6 weeks with weekly
       blocks. About 12 weeks is a planning horizon for large effects, **not a promise** (§5.B).
+13. **Four limitations stay on record** (revision 2):
+    - **Missing sessions in an experiment.** Similar missing rates in the two conditions do not show
+      that the condition left missingness unaffected. Bounds are always shown with any test (§5.B).
+    - **Robustness bounds.** They let each entry be wrong on its own. Linked corrections are only a
+      labelled variant that needs a stated reason (§5.A).
+    - **Old backups.** Restored records whose scores cannot be checked are kept, but in a separate,
+      marked history. They are never mixed silently with checked scores (ARC-1, P0-4).
+    - **Scoring chosen from the study.** It must pass a check on independent data before it reaches
+      users (§6.1, P1-V).
+
+**Phase 5 (proposed, not approved; §7).**
+- **Two workstreams.** W1 is this remediation plan. W2 is a staged expansion from four to nine
+  assessments: Stroop, Task Switching, Response Inhibition (only if shown to be distinct from the
+  go/no-go task), Verbal Memory and Prospective Memory.
+- **The original four come first.** They stay the daily core, and are fixed and checked before any
+  new task is qualified.
+- **New tasks stay experimental** until each one passes its own specification, reliability study,
+  independent validation and an owner decision.
+- **Low burden.** Nobody does nine tasks a day: the core four plus at most one rotating task. Days a
+  task was not scheduled are never counted as missing.
+- **Nine tasks are not nine abilities.** No new composite, and no automatic new statistical tests.
 
 **What happens next.**
 - **Approval first.** Implementation needs a separate, explicit owner decision.
@@ -1010,8 +1037,25 @@ interrupted run is saved as interrupted and never scored (`app/assessment/[mode]
     - **Older versions.** A session with an older scoring version must **not** be rejected merely
       because the current algorithm differs. It is restored as-is and flagged "not verifiable:
       scoring version {v}".
-    - **An owner decision is needed** on whether flagged sessions enter the baseline. Excluding
-      them would change scores, so it needs a version bump.
+    - **Kept, but never silently mixed (revised in revision 2).** Not-verifiable records are
+      preserved in full: trials, metrics and both stored versions. By default they form a
+      separate, marked **"unverified history"**:
+      - **Excluded by default** from the verified baseline, the z-scores, the bands, the composite,
+        the descriptive comparison (§3.3) and the reports.
+      - **Still visible.** They are shown in their own marked series or section, so no data are
+        hidden, and in exports with their verification state.
+      - **Inclusion is never silent.** If a user or the owner policy includes them in a baseline,
+        every affected chart, score and export carries a visible marker that the baseline uses
+        unverified records.
+    - **What it costs.** Excluding them changes the scores of affected users compared with today. It
+      therefore needs a SCORING_VERSION bump and a chart marker. The owner decision is now whether
+      to allow the visible-inclusion option, not whether to mix by default.
+    - **Schema.** Each session needs a stored verification state (verified, not verifiable,
+      created on this device). Today no such state exists: `assessment_sessions` has no provenance
+      column (`migrations.ts:18–40`), and restore replaces all personal rows in one transaction
+      (`restore.ts:42–45`). So rows restored **before** the
+      state exists cannot be identified afterwards. That limitation is stated in the release notes;
+      it is not guessed around.
     - **The full solution** is a versioned scorer registry. That is a larger change, and it is
       optional.
   - **F-03 and F-04:** configuration only.
@@ -1230,7 +1274,8 @@ output in `feasibility.out`:
 
 ### 5.A Finite-history sensitivity analysis
 
-*Proofs and admissibility rules were added in revision 1.*
+*Proofs and admissibility rules were added in revision 1. Revision 2 (round 2) made independent
+entry errors the default: tie-block coupling is now only a justified, labelled variant.*
 
 **What it is [C].** A deterministic, worst-case statement about the **observed, finite history
 only**. For example: "the sign of this difference would stay the same under any correction of up
@@ -1248,11 +1293,24 @@ to k entries", or "under any correction of each entry by at most ε".
 - **An assignment is admissible only if:**
   1. **Each group keeps at least the §3.3 minimum size** (7 days). In particular no group can become
      empty, so D is always defined.
-  2. **Only borderline entries can move.** These are entries whose recorded exposure lies within
-     one input step of a threshold (DQ-1). Every other entry stays in its group.
-  3. **Ties move together.** Entries with the **same recorded exposure value** form a tie block and
-     must be assigned together. This is a coupled constraint: equal reports cannot fall on
-     different sides of a threshold.
+  2. **Only borderline entries can move.** These are entries whose recorded exposure lies within a
+     band δ of a threshold. The default is δ = one input step (DQ-1). Every other entry stays in its
+     group. δ is a sensitivity parameter, like ε: a wider δ can be shown, never a narrower one by
+     default.
+  3. **Entry errors are independent (default; revised in revision 2).** Each borderline entry may
+     move on its own, **including entries that share the same recorded value**.
+     - **Why.** Two days with the same report can have different true values, because each report
+       carries its own error. Forcing them to move together would assume a common error that has
+       not been shown.
+     - **The coupled variant is not the default.** It requires equal reports to move together as a
+       tie block. It is allowed only when a coupled correction is **explicitly justified** and the
+       justification is recorded, for example one known systematic error shared by those entries,
+       such as a single misconfigured source or a documented rounding rule. It is then labelled
+       "coupled corrections" and shown **beside** the primary bound, never in its place.
+     - **The independent bound is the primary, conservative result.** Every coupled assignment is
+       also an independent one, so the coupled admissible set is a subset of the independent set.
+       Its extreme of D can therefore never be wider than the independent extreme. Reporting only
+       the coupled bound could overstate robustness.
   4. **The middle band is a third option.** Where a middle band is excluded (§3.3), a borderline
      entry may move between its group and the excluded band. The sizes then change asymmetrically.
      The proofs below cover this by letting m_H→∅ and m_L→∅ be further counts.
@@ -1273,8 +1331,10 @@ to k entries", or "under any correction of each entry by at most ε".
 
 **2. Bounded exposure misclassification (borderline reassignment).**
 - **The setting.** Fix the counts: m₁ entries moved H→L and m₂ moved L→H, chosen from the
-  borderline sets B_H ⊆ H and B_L ⊆ L, without tie blocks for now. We seek the extreme of D. The
-  minimum of D is shown; the maximum is symmetric.
+  borderline sets B_H ⊆ H and B_L ⊆ L. Entries move independently (rule 3, the default). We seek
+  the extreme of D. The minimum of D is shown; the maximum is symmetric.
+- **Ties in the outcome or the exposure need no special treatment here.** Under independent errors,
+  equal values are simply equal elements of a multiset, and any of them may be chosen.
 - **Mean.**
   - **The new statistic.** Let X be the sum of the moved H entries and Y the sum of the moved L
     entries. With a = n_H − m₁ + m₂ and b = n_L − m₂ + m₁ fixed:
@@ -1297,7 +1357,7 @@ to k entries", or "under any correction of each entry by at most ε".
     values and gains H's largest ones. So med(L′) is maximised by the **same** choice.
   - **The conclusion.** D = med(H′) − med(L′) is minimised. The greedy choice is exact for the median
     too, for fixed counts.
-- **Tie blocks (coupled constraints).**
+- **Tie blocks (the coupled variant only, if explicitly justified under rule 3).**
   - **Why the greedy choice can fail.** With tie blocks, the moved sets must be unions of whole
     blocks. For a given number of moved entries, the greedy choice may not be attainable.
   - **What replaces it.** For the **mean**, choosing blocks to maximise X subject to a total count
@@ -1307,6 +1367,8 @@ to k entries", or "under any correction of each entry by at most ε".
     exactly by enumerating block subsets, which is feasible because borderline tie blocks are few,
     or by DP over counts with the order-statistic check.
   - **The guarantee.** In both cases the result is exact. No heuristic is used.
+  - **How it is shown.** As a secondary, labelled result beside the independent bound of this item,
+    which stays primary.
 - **The middle band.** Moves into or out of an excluded band change a, or b, alone. The same slope
   argument (mean) and dominance argument (median) apply with the third destination added to the
   enumeration.
@@ -1348,7 +1410,8 @@ to k entries", or "under any correction of each entry by at most ε".
 **Feasibility.**
 - **Computation:** trivial. It is pure TypeScript and deterministic.
 - **Testing:** exact. Brute-force enumeration of all admissible assignments on small n is a unit
-  test against the closed-form or greedy results, not a simulation.
+  test against the closed-form or greedy results, not a simulation. The tests also check that the
+  coupled bound never lies outside the independent bound.
 - **Burden:** none, because it uses existing data.
 
 **Preconditions.** These come before any display:
@@ -1360,6 +1423,8 @@ to k entries", or "under any correction of each entry by at most ε".
   - **For cognitive z,** no measured σ_w exists (§1). So ε must be shown as a **user-visible
     sensitivity curve** ("the direction holds for corrections up to ε = …"), not as a fixed
     assumed error.
+- **the error model:** independent entry errors by default; any coupled variant with its recorded
+  justification (setting, rule 3).
 
 **Risks.**
 - **"Robust" is read as "real".** The copy must say what the bound covers (corrections of entries
@@ -1402,8 +1467,9 @@ depends on inference. Priority P3 (optional).
    - **Interim views:** these show adherence and completeness only, never the comparison. This
      avoids the repeated-look problem (AN-2).
 6. **Missing outcomes.** Report the missing count by arm. A complete-case randomization test is
-   exact only under the extended sharp null below. Otherwise add Manski-type bounds (5.A item 4)
-   as a sensitivity display. Do not impute.
+   exact only under the extended sharp null below, which the data cannot verify (assumption 3). So
+   whenever any outcome is missing, Manski-type bounds (5.A item 4) are **always** shown with the
+   test, never only when the rates look different. Do not impute.
 7. **Expectancy.** Blinding is impossible. The outcome is task performance rather than self-report,
    which helps but does not remove motivation effects. State this in the method text.
 
@@ -1465,8 +1531,21 @@ depends on inference. Priority P3 (optional).
    - **Where it breaks.** If a condition changes whether the user completes the session that day
      (for example, a demanding condition reduces adherence), complete-case analysis is **not**
      exact. The test may then reflect missingness rather than the outcome.
-   - **What to do.** Report missingness by arm, and show the bounds from item 6. If missingness
-     differs clearly by arm, do not report a test result.
+   - **Similar rates do not establish it (revised in revision 2).** Each day reveals the
+     missingness under its assigned condition only; the other potential indicator is never
+     observed. Equal missing rates in the two arms are therefore compatible with
+     assignment-dependent missingness: for example, one condition can cause some sessions to be
+     missed while other sessions are missed for unrelated reasons, with the counts balancing out.
+     A difference in rates is evidence **against** the assumption. A similar rate is **not**
+     evidence **for** it.
+   - **What to do.**
+     - Report the missing count by arm.
+     - Whenever any outcome is missing, show the item 6 bounds together with the test result.
+     - Label the complete-case result "valid only if the condition did not affect which sessions
+       were missed (not checkable from these data)".
+     - **Withholding rule.** If missingness differs by arm beyond a threshold fixed in the
+       pre-specification (assumption 5), do not report a test result, only the bounds. Falling
+       within that threshold does **not** remove the label or the bounds.
 4. **Carryover and washout, defined.**
    - **No carryover beyond w days.** On every non-washout day of a block, the potential outcome
      depends only on that block's assigned condition, not on earlier blocks.
@@ -1477,7 +1556,8 @@ depends on inference. Priority P3 (optional).
    - **Interpretation does.** A rejection is interpreted as an effect of the current condition only
      under the no-carryover-beyond-w assumption, which the design cannot test with this few blocks.
 5. **Pre-specification.** The statistic, the primary domain, the washout, the horizon and the
-   handling of missing days are fixed before the first block. They are stored with the seed.
+   handling of missing days (including the withholding threshold of assumption 3) are fixed before
+   the first block. They are stored with the seed.
 
 **Carryover.** The block length should exceed the plausible carryover, with the first day(s)
 excluded:
@@ -1570,8 +1650,27 @@ raw data**:
 
    The study then reports the reliability and the minimum detectable change of each candidate. No
    new raw data are needed per candidate.
-3. **Version B: after the study.** The scoring parameters are chosen from the study's evidence,
-   with a **second SCORING_VERSION bump**.
+3. **Version B: after the study, in two steps (revised in revision 2).**
+   - **Selection (P1-B).** The scoring candidate is chosen from the study's evidence among the
+     pre-registered candidates. Nothing changes in production at this step.
+   - **Independent validation (P1-V).** A candidate chosen because it looked best on the P1-R data
+     has an optimistic estimate of its own reliability on those data: the selection itself favours
+     candidates whose sampling error happened to be favourable. So its qualification figures must
+     come from data that played no part in the selection:
+     - either a **held-out partition** of P1-R, split by **participant** (not by day, since days of
+       one person are dependent), with the split fixed in the pre-registration before any data are
+       seen;
+     - or a **prospective validation sample** collected after the selection, under the same
+       pre-registered protocol.
+
+     The qualification criteria (for example the SEM and MDC₉₅ limits, and the validity-rule
+     false-rejection rate) are pre-registered with the candidates. If the selected candidate fails
+     them on the validation data, production keeps the Version A scoring for that parameter, and the
+     result is reported.
+   - **Qualification.** Only a candidate that passes P1-V reaches production, with a **second
+     SCORING_VERSION bump** and an owner decision.
+   - **The trade-off.** A held-out split costs precision in the selection step; a prospective sample
+     costs time. The pre-registration chooses one and states why.
 
 **Why two bumps rather than one.**
 - **Waiting for one bump** would leave PSY-1 and PSY-11, which are demonstrated or structural data
@@ -1626,7 +1725,8 @@ nearly constant.
 - the share of between-day variance;
 - practice curves and form effects;
 - device offsets;
-- the choice between candidate scorings for Version B;
+- the selection between candidate scorings for Version B (P1-B), which still needs independent
+  validation (P1-V) before production;
 - a measured basis for the composite's caption (AN-7) and for trial counts (§1.3).
 
 ### 6.3 Remediation items
@@ -1637,7 +1737,7 @@ nearly constant.
 |---|---|---|---|---|---|---|
 | P0-2 | **AN-1 to AN-5.** Inferential flags, q, and strength labels on Insights | Remove them. Replace them with the §3.3 descriptive comparison (fully specified). Keep all four domains | DQ-4 pairing (P1-3) for window wording. It can ship first with same-day wording plus a caveat | M | Component tests (no flags, fixed copy); deterministic tests of groups, ties, minimum sizes and windows; i18n review (EN, TR) | Analysis version |
 | P0-3 | **ARC-1, F-08.** The privacy statement does not match delete-all | (a) correct PRIVACY.md now (S); key rotation only as part of P1-7 (ARC-10) | None for (a) | S | The F-08 test is resolved | None |
-| P0-4 | **ARC-1, F-06 (promoted).** Backup integrity: imported metrics drive scores unverified | Validate the nested fields. Recompute and compare metrics where the stored scoring version equals the current one; reject on mismatch. Do not reject older-version sessions: restore them and flag them "not verifiable". The owner decides their baseline use | None | M | The F-06 tests are resolved; restore round-trips with current-version and older-version sessions | None. A baseline exclusion of flagged sessions would be a SCORING_VERSION change |
+| P0-4 | **ARC-1, F-06 (promoted).** Backup integrity: imported metrics drive scores unverified | Validate the nested fields. Recompute and compare metrics where the stored scoring version equals the current one; reject on mismatch. Do not reject older-version sessions: restore and preserve them, flagged "not verifiable", in a separate, marked **unverified history** that is excluded from verified baselines and scores by default. Any inclusion is visible and marked, never silent (revision 2). The owner decides whether visible inclusion is offered | None | M | The F-06 tests are resolved; restore round-trips with current-version and older-version sessions; tests that unverified sessions never enter a verified baseline unmarked | **SCORING_VERSION bump** (default exclusion changes affected users' scores); schema (verification state) |
 | P0-1 | **PSY-4, ARC-9.** Physical-device verification | One structured device pass covering timing, interruption, sharing timing (ARC-4), backup restore (ARC-2), read-isolation behaviour during restore (ARC-11) and large text, on at least a low-end Android and an iPhone | Owner's devices | M | `DEVICE_TIMING_PROTOCOL.md` criteria; results in `docs/TESTING.md` | None, unless timing fails |
 
 #### P1: scientific or technical integrity
@@ -1648,7 +1748,8 @@ nearly constant.
 | P1-1 | **AN-7.** Composite headline and caption | Lead with the four domains. Keep the composite secondary and labelled experimental. Remove the caption until P1-R measures its variation | None | S–M | Screen tests; copy review | None |
 | P1-A | **Version A** (§6.1): PSY-5 forms, PSY-11 n-back initial positions, PSY-1 Full exclusion, DQ-5 future dates | One task-version change and one SCORING_VERSION bump, frozen for P1-R | P0-1 (do not confound timing with form changes); owner decision on DQ-5 | M | Exact tests of form properties; Full excluded from the baseline; regression tests on demo data | **SCORING_VERSION bump** (A) and task version |
 | P1-R | **The reliability study** (§6.2) | Pre-registered, with replicate assessments in a consenting subsample | P1-A; ethics and consent; owner approval | L | Pre-registration reviewed before any data collection | None (study) |
-| P1-B | **Version B:** PSY-2 floor candidate, PSY-3 metric (guessing-corrected rate and near-chance flag; **no** binomial validity gate), trial counts | Chosen from P1-R evidence among pre-registered candidates | P1-R | M | P1-R report; exact unit tests of the chosen scoring | **SCORING_VERSION bump** (B) |
+| P1-B | **Version B selection:** PSY-2 floor candidate, PSY-3 metric (guessing-corrected rate and near-chance flag; **no** binomial validity gate), trial counts | Chosen from P1-R evidence among pre-registered candidates. **No production change at this step** (revision 2) | P1-R | M | P1-R report; exact unit tests of the chosen scoring | None (selection only) |
+| P1-V | **Independent validation of the Version B selection** (new in revision 2, round 2) | Evaluate the selected candidates against the pre-registered qualification criteria on data not used for selection: a participant-level held-out partition of P1-R, or a prospective sample (§6.1 step 3). If a candidate fails, keep the Version A scoring for that parameter. Production qualification then needs an owner decision | P1-B; the split or the sample fixed in the P1-R pre-registration | M–L | Validation report against the pre-registered criteria; exact unit tests of the qualified scoring | **SCORING_VERSION bump** (B), only after it passes |
 | P1-5 | **ARC-2, F-13.** Restore onto a new device without the key | Device-transfer policy (owner decision). Verify Android `allowBackup` by introspection | Owner decision; P0-1 | S–M | Device pass; introspected manifest | None |
 | P1-6 | **ARC-1, F-03 and F-04.** Unused permissions and the Face ID string | `blockedPermissions`; `faceIDPermission: false` | None | S | Resolve the `it.failing` tests; introspection | None |
 | P1-7 | **ARC-10.** Delete-all, the key lifecycle, WAL and recovery as one design | One reviewed design: delete-all, key rotation or retention, WAL and SHM removal, safe recovery flow | P0-3; owner decisions on F-08 and F-13 | M | Storage tests; device pass | None (storage, not schema) |
@@ -1690,15 +1791,284 @@ nearly constant.
    score change).
 4. **Reviewed, versioned task-form and scoring changes, Version A (P1-A).** The versioning and
    study-design dependency is resolved by §6.1 **before** this is approved.
-5. **The pre-registered reliability study (P1-R).** Then **Version B (P1-B)** from its evidence.
+5. **The pre-registered reliability study (P1-R).** Then the **Version B selection (P1-B)** from its
+   evidence, its **independent validation (P1-V)**, and only then production qualification.
 6. **The remaining technical improvements:** P1-5 to P1-8, then P2.
 7. **Optional research:** P3-1, P3-2, and the rest of P3.
 
-**What stays out of scope until step 5 reports:**
+**What stays out of scope until step 5 reports, including P1-V:**
 - inferential claims about individual associations;
 - adaptive testing;
 - optional extra sessions for ordinary users;
 - any promise of findings within any horizon.
+
+---
+
+## 7. Proposed Phase 5 roadmap (not approved)
+
+*New in revision 2, following independent review round 2 and the owner's stated intention to expand
+MindIndex from four to nine cognitive assessments.*
+
+**Status.** This is a **proposal only**.
+- **What waits.** Phase 5 starts only after an explicit owner approval. Until then there is no
+  production implementation, no scoring change, no simulation, no research data collection and no
+  merge.
+- **Phase 3 stays closed.** D-054 and D-055 are preserved. Nothing in Phase 5 reopens passive
+  confirmatory inference, reinterprets the negative Phase 3.1 result, or uses any Phase 3 seed or
+  engine.
+- **Evidence labels.** Everything here is a proposal [C], except the arithmetic marked [D]
+  (`docs/validation/phase4-calcs/revision2.py` and `.out`) and the code facts marked [F].
+
+**Two workstreams.**
+- **W1, the original four:** the remediation plan of §6, in the order of §6.4.
+- **W2, staged battery expansion:** five new assessments, added in stages and kept experimental until
+  each one is qualified on its own.
+  - Stroop.
+  - Task Switching.
+  - Response Inhibition, subject to demonstrated distinction from the existing go/no-go task.
+  - Verbal Memory.
+  - Prospective Memory.
+
+### 7.1 Principles
+
+1. **The original four come first.** Preserve and improve them before any new task is qualified.
+   - **They stay the daily core.** This protects the continuity of every existing user's series.
+   - **New tasks never change them.** A new task never alters the core tasks' forms, order,
+     instructions or timing. Rotating tasks run **after** the core four, so their fatigue or
+     instruction load cannot reach a core score in the same session.
+   - **Prospective-memory and delayed-recall designs follow the same rule.** They must not embed
+     cues, intentions to remember, or study lists inside the core four. Holding an intention or a
+     word list during a core task would change that task's demands, and its scores would no longer
+     be comparable with the past.
+2. **Each new assessment stands on its own.** Each gets its own task specification, validity rules,
+   versioning, calibration and validation requirements (§7.3). Nothing is inherited from the core
+   four by default.
+3. **Nine tasks are not nine constructs.** Overlap is expected, for example:
+   - Stroop, Response Inhibition and go/no-go all involve inhibiting a prepotent response;
+   - Task Switching overlaps with both;
+   - Verbal Memory and the 2-back task both load on memory;
+   - Prospective Memory draws on attention and memory.
+
+   So:
+   - tasks are named after the **task**, not after an ability ("Stroop task", not "inhibition
+     score"), as PSY-7 already recommends for go/no-go;
+   - **no new composite and no new domain** without a structural justification from MindIndex's own
+     data and an owner decision. The current composite (four domains) is not extended
+     automatically;
+   - distinctness is **measured**, not assumed (§7.5).
+4. **Nobody completes all nine daily.** The schedule is a low-burden core plus rotation (§7.6).
+5. **Not scheduled is not missing.** A day on which a task was not due is never a missing day for
+   that task (§7.7).
+6. **No automatic confirmatory testing.** New outcomes are descriptive until a separate,
+   pre-registered analysis says otherwise (§7.8).
+7. **Experimental and qualified assessments are kept apart** (§7.9).
+
+### 7.2 Stages of W2, and their gates relative to W1
+
+| Stage | Content | Earliest start (gate) | Output |
+|---|---|---|---|
+| **E0** Specification | One task specification per new task (§7.3), documentation only. Response Inhibition also gets its pre-registered distinctness criterion (§7.5) | Owner approval of Phase 5. It can run in parallel with W1 steps 1–3, because it is documentation only | Reviewed specifications |
+| **E1** Experimental implementation | The task, opt-in and labelled experimental (§7.9); the schedule record (§7.7); the experimental flag | W1 steps 1–2 done (P0 items, including the device pass P0-1); Version A frozen (P1-A, §6.1), so new runner work cannot be confounded with the core form changes; E0 specification approved | Experimental task available to users who opt in |
+| **E2** Per-task evidence | A pre-registered reliability study with replicate sessions, as in §6.2, per task; practice curve; device timing; localisation equivalence; distinctness from existing tasks; then **independent validation** of any scoring selected from that study (the P1-V rule, §6.1 step 3) | E1 for that task; ethics and consent; owner approval. It must not change the P1-R protocol for the core four: if it shares participants, that is a pre-registered amendment made before any data are collected | Per-task report against pre-registered criteria |
+| **E3** Qualification | Owner decision; SCORING_SPEC section; the task's own assessmentVersion and scoring config; a SCORING_VERSION bump when its scores enter production views | E2 passed, including independent validation; recommended: the core four's Version B already validated (P1-V), so production changes to the core and to new tasks are not confounded | A qualified production assessment |
+
+**Waves (proposed order).** Each wave enters E1 only after the previous wave has reached the E2
+analysis, so burden and the number of new outcomes grow one step at a time. The owner can change the
+order.
+- **Wave 1: Task Switching and Stroop.**
+  - **Why first.** Short trials, many trials per minute, and stimuli that need little or no
+    language (Stroop needs colour words; see §7.4).
+- **Wave 2: Response Inhibition.**
+  - **The gate.** It enters only through a distinctness study against go/no-go first (§7.5).
+  - **If distinction is not shown,** it is not added as a separate assessment. It may at most
+    become a pre-registered variant of go/no-go, or be dropped.
+- **Wave 3: Verbal Memory and Prospective Memory.**
+  - **Why last.** Both need language-equated item pools in Turkish and English, both need a delay
+    inside the session, and Prospective Memory yields very few scored events per session (§7.4).
+
+### 7.3 What every new assessment needs (task specification template)
+
+| Element | Requirement |
+|---|---|
+| Construct statement | What the task is intended to reflect, and **what it does not measure**. No diagnostic or clinical claim; no population norms (AGENTS.md guardrails). Copy for memory tasks in particular must not suggest screening for any condition |
+| Forms | Balanced, seeded forms with exact, testable properties (as PSY-5 asks for the core four): trial-type counts, position constraints, no structurally ambiguous items (the PSY-11 lesson) |
+| Trial and duration budget | A daily form of at most about 1.5 min task time [C], against about 4.5 min for the core four (`psychometrics.out`). A Full form only if separately justified, on its own scale and never pooled with the daily form (the PSY-1 lesson) |
+| Metrics | One pre-specified primary metric and named secondary metrics. If the primary is a difference score, its reliability is addressed explicitly (§7.4) |
+| Validity rules | Pre-specified, with their **false-rejection rate evaluated** before use (the lesson of the withdrawn binomial gate): genuine low performance must not be invalidated |
+| Versioning | Its own `assessmentVersion` and scoring config. While experimental, an experimental scoring version that never bumps the global SCORING_VERSION; at qualification, a SCORING_SPEC section and a SCORING_VERSION bump |
+| Calibration | Its own baseline, keyed by task and variant, and **by locale** for language-dependent tasks. Its familiarisation length, minimum sessions and windows are set from its own practice curve and cadence, not copied from the core four (§7.6) |
+| Device timing | Covered by the device timing protocol before E2 (as P0-1 for the core four) |
+| Accessibility | 44 pt targets, screen-reader instructions, Reduce Motion, Dynamic Type. Colour-dependent tasks need a non-colour alternative (§7.4) |
+| Localisation | Turkish and English forms **equated** on the pre-specified item properties, with equivalence checked in E2. A change of locale starts a new baseline for language-dependent tasks |
+| Privacy | Trials and item ids only. No free-text responses: for memory tasks, recognition formats or item-id matching rather than typed recall (compare F-05) |
+| Validation (E2) | Replicate-based SEM and MDC₉₅; practice curve; device offset; localisation equivalence; distinctness (§7.5); independent validation of any selected scoring (P1-V rule) |
+
+### 7.4 Task-specific notes
+
+**Stroop.**
+- **Language.** Colour words must be read automatically in the session's language. A user's Stroop
+  baseline is therefore per locale.
+- **Colour vision.** A colour-word Stroop cannot be completed as intended with some colour-vision
+  deficiencies. A non-colour variant (for example a spatial or a number-quantity conflict task) is
+  needed. It is a **different variant with its own baseline**, never pooled with the colour version.
+- **Response mapping.** On a touchscreen this is a colour-to-button mapping, which is learned. That
+  adds to the practice effect and needs a practice block.
+
+**Task Switching.**
+- **What the effects are.** Switch cost and mixing cost are **difference scores** (below).
+- **Trials.** Enough switch and repeat trials are needed within the duration budget. The cue
+  design is fixed in the specification.
+
+**Response Inhibition.**
+- **Gate.** Distinction from go/no-go must be shown before it becomes a separate assessment (§7.5).
+- **Design.** A stop-signal design is one candidate [C]. Its metric depends on a model of the race
+  between going and stopping, and on an adaptive stop-signal delay. That is a separate
+  specification and validation burden, which E0 must cost honestly.
+
+**Verbal Memory.**
+- **Item pools.** Turkish and English word lists equated on pre-specified lexical properties, with
+  enough parallel lists that a user does not relearn the same list.
+- **Delay.** Any delay is filled inside the rotating slot. The core four are not used as the filler
+  (§7.1, principle 1). A long delay across hours would need a second prompt, adding burden and
+  missingness; it is out of scope unless separately justified.
+- **Format.** Recognition or item selection, not typed recall (privacy; typing errors).
+
+**Prospective Memory.**
+- **Embedding.** The intention is formed and the cues appear **inside its own slot**, after the
+  core four. Never inside the core tasks (§7.1).
+- **Resolution [D].** With k cues per session, accuracy takes only k + 1 values (step 1/k):
+  1 cue gives 0 or 1; 4 cues give steps of 0.25 (`revision2.out`). So a daily score has very coarse
+  resolution and is prone to ceiling. Whether any metric is usable at the per-session level is an
+  E2 question. It must not be assumed.
+
+**Difference scores: a mathematical limit, not an imported figure [D].**
+- **The formula.** For D = X − Y (for example incongruent minus congruent RT), classical test
+  theory gives
+
+  rel_D = (s_X²·rel_X + s_Y²·rel_Y − 2·s_X·s_Y·r_XY) / (s_X² + s_Y² − 2·s_X·s_Y·r_XY).
+
+  With equal variances this is rel_D = ((rel_X + rel_Y)/2 − r_XY) / (1 − r_XY).
+- **What it implies.** The more strongly the two components correlate, the less reliable their
+  difference. With illustrative values rel_X = rel_Y = 0.8, rel_D is 0.80 at r_XY = 0, 0.50 at
+  r_XY = 0.6, and 0.33 at r_XY = 0.7 (`revision2.out`). These are **illustrations, not MindIndex
+  properties**, and no coefficient from another study is imported.
+- **What follows.** Whether the primary metric of Stroop and Task Switching is a difference score
+  or an alternative is a **pre-registered candidate choice decided by E2 evidence**, with
+  independent validation, exactly as for the core four's Version B.
+
+### 7.5 Distinctness, including the Response Inhibition gate
+
+- **Why it is measured.** Nine tasks are not assumed to be nine constructs (§7.1).
+- **What is measured.** MindIndex is within-person, so distinctness is assessed on **within-person,
+  day-level** scores, corrected for each task's measurement error from the replicate study (E2):
+  r_true = r_obs / √(rel_X·rel_Y). This is the standard correction for attenuation, given as a
+  formula only.
+- **The Response Inhibition gate.**
+  - **Pre-registered in E0, before any data:** the comparison metric for go/no-go (d′), the
+    correction, and a threshold for "distinct" on the corrected correlation, with its uncertainty
+    interval.
+  - **The gate fails** if the interval does not exclude near-identity at the pre-registered
+    threshold. Response Inhibition is then not added as a separate assessment.
+  - **Passing is not proof of a separate ability.** Passing the gate shows the scores are not
+    interchangeable in this sample. It does not establish a separate ability.
+- **Other tasks.** Their corrected correlations with the core four and with each other are
+  **reported descriptively** in E2. They inform labelling and any future composite decision, but
+  they are not confirmatory tests.
+
+### 7.6 Low-burden core and rotating schedules
+
+**The proposal [C].**
+- **Daily core:** the original four, unchanged (about 4.5 min task time).
+- **Rotation:** at most **one** new task per day, after the core four, from a **deterministic,
+  seeded schedule** generated and stored when the user opts in (§7.7). No catch-up: a missed slot
+  is not carried over, so the schedule stays independent of behaviour.
+- **Within a wave:** two tasks alternating, so each is due every 2nd day.
+- **Never all nine.** No day requires more than the core four plus one task (about 6 min of task
+  time with the proposed budget).
+
+**What a cadence costs in calendar time [D]** (`revision2.out`). The current baseline counts are used
+only as a yardstick (familiarisation 1, maximum 6; minimum 7; reference 14;
+`baseline.ts:46–53` on `main`):
+
+| Cadence | First score (8 sessions) | Full reference (15) | Full reference at familiarisation cap (20) | Rolling window of 7 spans |
+|---|---|---|---|---|
+| Daily (core four) | 8 days (10 at 80 % adherence) | 15 (19) | 20 (25) | 7 days |
+| Every 2nd day (wave of two) | 15 (19) | 29 (36) | 39 (49) | 13 days |
+| Every 4th day (four rotating) | 29 (37) | 57 (72) | 77 (97) | 25 days |
+| Every 5th day (all five rotating) | 36 (46) | 71 (90) | 96 (121) | 31 days |
+
+**What this shows.**
+- **Rotating all five at once is slow.** A first score would take about 5 weeks at full adherence,
+  and a full reference about 10 weeks. The rolling window would cover a month. That supports
+  waves of two tasks.
+- **Per-task calibration is needed.** Practice and forgetting across 2–5-day gaps differ from daily
+  practice. So familiarisation length and window sizes are set per task from its own E2 practice
+  curve, not copied from the daily core.
+- **The research study is different.** E2 participants may take a denser, pre-registered schedule
+  with replicates. That burden applies to consenting participants only, never to ordinary users.
+
+### 7.7 Scheduled non-assessment versus genuinely missing data
+
+- **The schedule is stored.** It contains the schedule version, the seed, the start date, the task
+  list and the cadence. Every opt-in, opt-out or pause creates a new schedule version from that date.
+  Any day's due tasks can then be recomputed exactly.
+- **States per task and local date:**
+  - **not scheduled:** not a gap and not missing. It is not counted in completeness and is never
+    drawn as a missing day;
+  - **scheduled and completed** (valid or invalid, with the existing quality states);
+  - **scheduled and abandoned or interrupted;**
+  - **scheduled and missing:** the only state shown as a missing day. It is drawn as a gap and
+    never interpolated (AGENTS.md);
+  - **paused by the user:** not counted as missing, and labelled as a pause.
+- **Completeness and adherence** are counted over scheduled days only.
+- **Unscheduled voluntary sessions** are recorded with an "unscheduled" flag, and kept out of the
+  scheduled series and the baseline by default (owner decision). This is consistent with the
+  existing exclusion of optional extra sessions until P1-R reports (§6.4).
+- **Dates.** The local date follows the DQ-4 rules (post-midnight cutoff; time-zone handling using
+  the session's `utcOffsetMin`).
+- **This is a schema change.** A schedule table, a per-session scheduled/unscheduled flag, and an
+  export format version bump. Import validation must also accept experimental tasks and schedules
+  (compare F-06).
+
+### 7.8 No automatic expansion of confirmatory testing
+
+- **New outcomes are descriptive only.** No new task outcome enters any association list, Insights
+  pair or experiment outcome automatically.
+- **Insights stays as P0-2 defines it.** After P0-2 it is a descriptive comparison for the four
+  domains. Adding a qualified task to it is a separate, versioned owner decision. It is never
+  automatic, and never inferential.
+- **Confirmatory analysis needs its own pre-registration.** Any confirmatory analysis of a new
+  outcome needs its own pre-registration, with its own multiplicity plan. It does not join an
+  existing family of tests.
+- **Personal experiments (P3-2)** may use a new task as the primary outcome only after that task is
+  qualified.
+- **Phase 3 is not reopened.** None of this revives passive confirmatory inference (D-054).
+
+### 7.9 Experimental versus qualified assessments
+
+| | Experimental | Qualified |
+|---|---|---|
+| Access | Opt-in in Settings; can be switched off at any time with no penalty or streak framing | Part of the battery, as the owner decides |
+| Labelling | "Experimental" on every screen, chart and export row | Normal |
+| What is shown | The session's own raw results, labelled; **no** baseline-relative score, band or z, because the task has no qualified calibration ("Establishing your baseline" rules still apply) | Baseline-relative scores under its SCORING_SPEC section |
+| Today, composite, Insights, PDF report, reminders | **Excluded** | Only by a separate decision; the composite never automatically (§7.1) |
+| Exports | Included, marked experimental, with the task's assessmentVersion and experimental scoring version | Included |
+| Versioning | Experimental scoring version; no global SCORING_VERSION bump | Its own assessmentVersion and SCORING_SPEC section; SCORING_VERSION bump at qualification |
+| Demo data | Isolated and labelled (`isDemo`), as for all demo data | Same |
+
+**Promotion** from experimental to qualified requires every E2 criterion, including independent
+validation, plus an explicit owner decision (E3). A task that fails can stay experimental, be
+revised under a new experimental version, or be retired. Its data are kept and stay labelled.
+
+### 7.10 What Phase 5 does not authorise
+
+- **No changes to existing decisions or PRs.** It does not change D-054, D-055, the Phase 3.1
+  result, or PRs #14–#17.
+- **No skipped gates.** It does not skip W1: no new task is qualified before the original four
+  have passed their own steps (§7.2).
+- **No ability claims.** It does not claim that any task measures a distinct ability, or that the
+  battery as a whole measures anything beyond task performance relative to the user's own
+  baseline.
 
 ---
 
@@ -1759,6 +2129,14 @@ nearly constant.
 - Jest on the `main` worktree (test counts);
 - calculations: `docs/validation/phase4-calcs/revision1.py` and `.out`; `psychometrics.py` median-SE
   section corrected, and `.out` regenerated.
+
+**Revision 2** (on `origin/main` @ `49d6ddf`):
+- `src/core/scoring-engine/baseline.ts:24–53` (baseline configuration, used as a yardstick in §7.6);
+- `src/services/database/migrations.ts:18–40` (no provenance column on `assessment_sessions`);
+- `src/services/database/restore.ts:42–45` (replace-all restore);
+- calculations: `docs/validation/phase4-calcs/revision2.py` and `.out` (exact, closed form: schedule
+  arithmetic, the difference-score reliability formula with illustrative values, prospective-memory
+  resolution). No simulation.
 
 
 ## Appendix B: point-by-point response to independent review, round 1
@@ -1864,9 +2242,58 @@ read from a concatenated listing. They are corrected to `writeQueue.ts:18–27` 
 | 7.1 | The recommended seven-step order | **Accepted** as the order of §6.4. Step 4 is limited to Version A (raw-data and no-parameter changes). Parameter-dependent scoring (Version B) follows the study in step 5, which resolves the stated dependency | §6.1; §6.4 |
 | 7.2 | Resolve versioning and study-design dependencies before scoring approval | **Accepted** | §6.1 |
 
-**What is still open for the owner:**
+**What was still open for the owner after revision 1** (superseded by the list at the end of
+Appendix C):
 - the choice between one and two SCORING_VERSION bumps (§6.1);
 - F-08 and F-13 policy (P0-3, P1-7);
 - baseline use of not-verifiable restored sessions (P0-4);
 - DQ-5 (future-dated sessions);
+- the dependency-graph setting (ARC-8).
+
+---
+
+## Appendix C: response to independent review, round 2
+
+**The review.** It is recorded verbatim in `docs/validation/phase4-reviews/round2-review.md`. It
+returned MINOR REVISION against revision 1 (`68138a5`), and asked for no further broad audit or
+statistical research cycle.
+
+**Scope of revision 2.**
+- **Unchanged:** no production code, no scoring or SCORING_VERSION change, no simulation, no
+  research data, no merge. Phase 3 is not reopened.
+- **Preserved:** D-054 and D-055.
+- **No literature added.** The only new arithmetic is exact and deterministic, in
+  `docs/validation/phase4-calcs/revision2.py`.
+
+### Remaining limitations
+
+| # | Review point | Response | Where |
+|---|---|---|---|
+| L1 | Similar missingness rates between randomized arms do not establish assignment-independent missingness | **Recorded.** Only one potential missingness indicator is observed per day, so equal rates are compatible with assignment-dependent missingness. Bounds are now shown **whenever** any outcome is missing, and the complete-case result carries a label that its validity cannot be checked from the data. A pre-specified difference in rates still withholds the test; falling within it removes neither the label nor the bounds | §5.B item 6; assumptions 3 and 5 |
+| L2 | Sensitivity analysis must permit independent entry errors unless coupled corrections are explicitly justified | **Recorded.** Independent entry errors are now the default (rule 3), including entries with equal recorded values. Tie-block coupling is a labelled variant that needs a recorded justification, shown beside the primary bound. The independent bound is never narrower, because the coupled admissible set is a subset of it; the tests check this | §5.A setting, rule 3; item 2; feasibility; preconditions |
+| L3 | Preserve unverifiable historical backup records, but do not silently mix them with verified longitudinal scores | **Recorded.** Not-verifiable records are kept in full, in a separate, marked unverified history. They are excluded from verified baselines and scores by default; any inclusion is visible and marked. This changes affected users' scores, so P0-4 now carries a SCORING_VERSION bump and a schema change. Rows restored before a verification state exists cannot be identified afterwards, and that is stated rather than guessed around | ARC-1 (F-06); §6.3 P0-4 |
+| L4 | Scoring candidates selected using reliability-study data require independent validation before production qualification | **Recorded.** Version B now has three steps: selection (P1-B, no production change), independent validation (new P1-V, on a participant-level held-out partition or a prospective sample fixed in the pre-registration), then qualification with an owner decision. A candidate that fails keeps the Version A scoring for that parameter. The same rule applies to every new assessment (§7.2 E2) | §6.1 step 3; §6.2 outputs; §6.3 P1-B, P1-V; §6.4 step 5 |
+
+### Battery-expansion roadmap requirement
+
+| # | Requirement | Response | Where |
+|---|---|---|---|
+| R1 | Add a staged battery-expansion workstream to the proposed Phase 5 roadmap (Stroop, Task Switching, Response Inhibition subject to distinction from go/no-go, Verbal Memory, Prospective Memory) | **Added** as workstream W2, with stages E0–E3 and three waves | §7; §7.2; `docs/ROADMAP.md` |
+| R2 | Preserve and improve the original four assessments first | **Added.** W1 (the §6 plan) gates W2. The core four stay the daily core and are never altered by a new task. Rotating tasks run after them, and no cue, intention or study list is embedded in them | §7.1 principle 1; §7.2 gates |
+| R3 | Give every new assessment its own task specification, validity rules, versioning, calibration and validation requirements | **Added** as a per-task specification template, with task-specific notes (colour vision, locale, difference scores, prospective-memory resolution) | §7.3; §7.4 |
+| R4 | Do not assume nine tasks represent nine independent cognitive constructs | **Added.** Task names rather than ability names; no new composite or domain without a structural justification and an owner decision; distinctness measured, with a pre-registered gate for Response Inhibition | §7.1 principle 3; §7.5 |
+| R5 | Do not require users to complete all nine assessments daily | **Added.** At most the core four plus one rotating task per day | §7.1 principle 4; §7.6 |
+| R6 | Design low-burden core and rotating assessment schedules | **Added.** A deterministic, seeded schedule; waves of two alternating tasks; the calendar cost of each cadence [D] | §7.6 |
+| R7 | Distinguish scheduled non-assessment from genuinely missing data | **Added.** A stored, versioned schedule and explicit per-day states. Only "scheduled and missing" is a gap; completeness is counted over scheduled days | §7.7 |
+| R8 | Do not automatically expand confirmatory statistical testing to all new outcomes | **Added.** New outcomes are descriptive. Any confirmatory analysis needs its own pre-registration and multiplicity plan; nothing joins Insights automatically | §7.8 |
+| R9 | Keep experimental assessments separate from qualified production assessments | **Added.** Opt-in, labelled, excluded from Today, the composite, Insights, reports and reminders. Promotion needs E2 evidence including independent validation, plus an owner decision | §7.9 |
+| R10 | Do not reopen Phase 3 | **Confirmed.** D-054 and D-055 are preserved, and nothing in Phase 5 revives passive confirmatory inference | §7 status; §7.8; §7.10 |
+
+**What is still open for the owner:**
+- **explicit approval of Phase 5** (W1 and W2). Nothing starts before it;
+- the choice between one and two SCORING_VERSION bumps (§6.1);
+- whether visible inclusion of unverified history is offered (P0-4);
+- F-08 and F-13 policy (P0-3, P1-7);
+- DQ-5 (future-dated sessions);
+- the wave order and the treatment of unscheduled voluntary sessions (§7.2, §7.7);
 - the dependency-graph setting (ARC-8).

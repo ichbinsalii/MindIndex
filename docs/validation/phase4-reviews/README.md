@@ -6,6 +6,7 @@ D-055.
 | Round | Request | Review | Response |
 |---|---|---|---|
 | 1 | `round1-request.md` (against `f1b05e6`) | `round1-review.md`: MAJOR REVISION | Audit revision 1, with the point-by-point response in Appendix B of the audit |
+| 2 | Revision 1 (`68138a5`); no separate request file | `round2-review.md`: MINOR REVISION, with a battery-expansion roadmap requirement | Audit revision 2, with the response in Appendix C and the proposed Phase 5 roadmap in §7 of the audit and in `docs/ROADMAP.md` |
 
 Rules for these records:
 - Records are kept verbatim and never edited after they are recorded.
