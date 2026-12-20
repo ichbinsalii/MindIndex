@@ -541,3 +541,18 @@ Risk-proportionate validation applies from here on (D-062).
   - 360-day large kit, generated locally and git-ignored.
 - **Finding (Node/V8 reference, not device evidence).** `buildAnalytics` grows faster than linearly: 1.18 s for 360 days, and the disclosure summary takes 2.8 s. This is pre-existing and on the JavaScript thread, and is measured on devices by C1–C5. Any optimisation needs owner authorisation (KNOWN_ISSUES "Performance").
 
+## S4-A (Android only) and the security and dependency assessment (D-063)
+
+- **S4-A instructions.** `docs/release/S4A_ANDROID_S23FE.md`: build, data protection, install, then
+  test phases A (real-data upgrade), B (synthetic kit) and C (own data restored), mapped to
+  matrix IDs. The build is the owner's step: the keystore is held by EAS, this session has no Expo
+  credentials, and the Expo hosts are blocked here. No device result is recorded.
+- **Assessment.** `docs/SECURITY_DEPENDENCY_ASSESSMENT.md`:
+  - the advisories are unchanged since F-11 (26 moderate, 0 high or critical; none reachable in
+    the app as used);
+  - the SDK packages are aligned with Expo 58;
+  - none of the nine Dependabot PRs should be merged as is;
+  - Dependabot alerts are disabled, which is an owner setting;
+  - proposed items SEC-1 (F-05, F-06 remainder), SEC-2 (F-03 permissions), DEP-1–3 and SET-1
+    await approval.
+

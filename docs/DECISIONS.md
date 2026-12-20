@@ -988,3 +988,31 @@ and iOS instructions covering visual appearance, accessibility, disclosure compu
 native database behaviour. No physical-device evidence is fabricated; unavailable checks stay
 pending; all release blockers stay. Phase 5.5 stays recorded only (D-061); no recruitment without
 authorisation. No merge, no scoring change, no simulations, Phase 3 stays closed.
+
+## D-063 S4-A: Android-only device validation; security and dependency assessment in parallel (2026-12-20, owner decision)
+
+**Context.** The owner has no access to Xcode.
+
+**Decision.**
+- S4-A is the Android-only physical-device pass, on the owner's Samsung Galaxy S23 FE
+  (`docs/release/S4A_ANDROID_S23FE.md`).
+- Every iOS requirement stays **Pending** and is never treated as passed. iOS validation remains a
+  prerequisite for an iOS release, but does not block unrelated work.
+- The APK is built from the latest accepted checkpoint and keeps the existing application ID
+  (`app.mindindex.client`) and the existing EAS-held Android keystore, so the update installs in
+  place over the current app and its data (migration test).
+- The security and dependency assessment runs in parallel (`docs/SECURITY_DEPENDENCY_ASSESSMENT.md`).
+- No resources go to iOS builds, signing configuration or UI polishing at this stage.
+
+**Recorded with the decision.**
+1. *The build is the owner's step.* The keystore is held by EAS under the owner's Expo account.
+   This session has no Expo credentials, and its network policy blocks the Expo hosts. Building
+   here, or locally with a new key, would produce an APK that cannot update the installed app.
+   The owner runs `eas build -p android --profile preview` from the branch head, after checking
+   that its app code is identical to the accepted `a09daa7` (only docs, tests and the S4 kit differ).
+2. *Coverage.* The S23 FE is an upper-mid-range, 120 Hz phone. It fills slot AND-1 only. The
+   low-end Android slot (AND-2) and both iOS slots stay Pending, so P0-1 is not complete after
+   S4-A.
+3. *Real data.* The in-place test runs on the owner's real data. The instructions require a JSON
+   export saved off the phone before the update and before any synthetic restore, and forbid
+   uninstalling.

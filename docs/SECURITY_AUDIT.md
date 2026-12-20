@@ -186,6 +186,7 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Evidence:** `npm audit`: css-what < 8.1.0 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) via `react-native-svg` → `css-select`; minimatch (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) via `@expo/fingerprint`; glob (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g) via Jest. npm's suggested fixes are downgrades (`expo@52`, `jest-expo@56`) and must not be applied.
 - **Reachability:** only css-what ships in the app; it parses SVG `<style>` CSS, and the app renders only its own SVG (no `SvgXml`, `SvgCss` or `SvgUri` in `src/`). The others are build/test tooling.
 - **Remediation:** wait for upstream (react-native-svg, Expo, Jest) and update with `npx expo install`; the new CI gate fails on high/critical runtime advisories; Dependabot opens update PRs.
+- **Re-checked 2026-12-20 (D-063):** unchanged, 26 moderate, 0 high or critical. Details, the open Dependabot PRs and a proposed plan: `docs/SECURITY_DEPENDENCY_ASSESSMENT.md`.
 
 #### F-12 · Low (accepted) · Export and PDF are unencrypted when shared; export carries the install id
 - **Where:** `src/services/database/exportFile.ts`, `src/features/report/shareReport.ts`; `installId` in each session's `device`.

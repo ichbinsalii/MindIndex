@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 5: D-063 S4-A Android instructions; security and dependency assessment | docs/DECISIONS.md, docs/release/, docs/SECURITY_DEPENDENCY_ASSESSMENT.md, docs/KNOWN_ISSUES.md, PROGRESS.md, docs/PHASE5_W1_REPORT.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 

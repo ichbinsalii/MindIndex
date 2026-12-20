@@ -96,10 +96,17 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   "Device validation (S4)" for results. Finding: `buildAnalytics` cost grows faster than linearly
   (V8 reference only; KNOWN_ISSUES "Performance").
 
-**Next up:** the owner (or anyone with the phones) runs the S4 matrix on physical devices and
-records results in `docs/TESTING.md`; iOS needs a build route decision (local Xcode Release or
-TestFlight). Meanwhile, without devices: the security and dependency hardening plan (D-059).
-Production release stays blocked (D-059, D-060).
+- **D-063 (owner):** S4-A is Android-only on the owner's Galaxy S23 FE; iOS stays Pending (not
+  passed); no iOS builds, signing or UI polish now. Instructions: `docs/release/S4A_ANDROID_S23FE.md`
+  (build from the branch head, app code checked identical to `a09daa7`, existing EAS keystore; export real data first; never uninstall).
+  Kit adds `unsupported-outcome.json`. Security and dependency assessment written
+  (`docs/SECURITY_DEPENDENCY_ASSESSMENT.md`): 26 moderate advisories (0 high or critical), none
+  reachable in the app as used; Dependabot PRs #1–#9 assessed (none to merge as is); Dependabot
+  alerts disabled (owner setting); plan SEC-1, SEC-2, DEP-1–3, SET-1 awaits approval.
+
+**Next up:** owner builds the APK (`eas build -p android --profile preview` at the branch head; app code = `a09daa7`) and runs
+S4-A; results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
+Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

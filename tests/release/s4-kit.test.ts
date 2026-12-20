@@ -66,9 +66,18 @@ function backup(blocks: number, uncheckable: number) {
   };
 }
 
+/** The clean kit with one trial outcome this version cannot read: must be refused, nothing changed. */
+function unsupportedOutcome() {
+  const kit = backup(1, 0);
+  const first = kit.sessions.find((s) => s.trials.length > 0)!;
+  first.trials[0] = { ...first.trials[0]!, outcome: 'partial' as never };
+  return kit;
+}
+
 const KITS = {
   'disclosure-small.json': backup(1, 4),
   'no-exclusion.json': backup(1, 0),
+  'unsupported-outcome.json': unsupportedOutcome(),
 } as const;
 const LARGE = 'disclosure-large.json';
 
@@ -106,6 +115,10 @@ describe('S4 device-validation kit', () => {
     const small = measure('disclosure-small.json');
     expect(small).toMatchObject({ status: 'determined', event: { excluded: 4, version: 4 }, referenceChanged: ['reaction_time'] });
     expect(measure('no-exclusion.json')).toMatchObject({ status: 'determined', event: { excluded: 0 }, referenceChanged: [] });
+  });
+
+  it('unsupported-outcome.json is refused as unsupported_records', () => {
+    expect(parseExport(fs.readFileSync(path.join(DIR, 'unsupported-outcome.json'), 'utf8'))).toMatchObject({ ok: false, error: 'unsupported_records' });
   });
 
   it('the large kit stays well inside the import limit', () => {

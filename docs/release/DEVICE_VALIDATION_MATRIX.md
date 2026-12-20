@@ -14,12 +14,14 @@ Related protocols, not repeated here: `DEVICE_TIMING_PROTOCOL.md` (timing criter
 
 | Slot | Class | Why | Device, OS (fill in) |
 |---|---|---|---|
-| iOS-1 | Recent iPhone, 120 Hz | Variable refresh path, current iOS | Pending |
-| iOS-2 | Older iPhone, 60 Hz | Slower CPU, baseline iOS | Pending (optional if unavailable) |
-| AND-1 | Mid-range Android, 60/90 Hz | Most common Android class | Pending |
+| iOS-1 | Recent iPhone, 120 Hz | Variable refresh path, current iOS | Pending; deferred by D-063 (no Xcode access); required before an iOS release |
+| iOS-2 | Older iPhone, 60 Hz | Slower CPU, baseline iOS | Pending; deferred by D-063 |
+| AND-1 | Mid-range Android, 60/90 Hz | Most common Android class | Samsung Galaxy S23 FE (owner), 120 Hz, upper mid-range; S4-A, `S4A_ANDROID_S23FE.md`; Pending |
 | AND-2 | Low-end Android | Worst case for timing and computation cost | Pending |
 
-P0-1 requires at least one iPhone and one low-end Android.
+P0-1 requires at least one iPhone and one low-end Android. S4-A (D-063) covers AND-1 only. The
+S23 FE is not a low-end device, so AND-2 and both iOS slots stay Pending and P0-1 is not
+complete after S4-A.
 
 ## 2. Builds (reproducible)
 
@@ -45,6 +47,7 @@ Which option to use is the owner's choice. Until one is available, every iOS row
 - The S4 kit (`docs/release/s4-kit/`) is synthetic. It is generated and checked by `tests/release/s4-kit.test.ts`:
   - `disclosure-small.json`: 140 sessions over 40 days. Four reaction-time sessions carry a scoring version this app cannot check, so restoring it produces a disclosure with a recalculated reference.
   - `no-exclusion.json`: the same data, nothing excluded. Restoring it must produce no Today note.
+  - `unsupported-outcome.json`: the clean kit with one unreadable trial outcome. It must be refused as `unsupported_records`, with nothing changed (row D5).
   - `disclosure-large.json`: 1,260 sessions over 360 days. It is not committed; generate it with `WRITE_S4_KIT=1 npx jest tests/release/s4-kit.test.ts`.
 - Move the files to the phone with AirDrop, the Files app, or `adb push <file> /sdcard/Download/`.
 
@@ -74,7 +77,7 @@ outside the repository unless they contain synthetic data only.
 | D2 | Upgrade 7 → 9 with the attributed notice | Install the `49d6ddf` build; restore `disclosure-small.json` there (expected to be accepted, since the old import did not check consistency; not verified against that build; if it refuses, record the message and stop); install the current build over it; open Today | Today note appears; Data checks shows "Check after an app update", 4 not counted (version), reaction time recalculated; nothing deleted | Screenshots | Pending |
 | D3 | Restore notice | Current build: restore `disclosure-small.json` | Restore succeeds; Today note; Data checks shows "Backup restored", the replacement line, 4 not counted, version note | Screenshots | Pending |
 | D4 | No note without exclusions | Restore `no-exclusion.json` | No Today note; Data checks lists the restore with 0 not counted | Screenshot | Pending |
-| D5 | Rejected file leaves data unchanged | Edit a copy of the small kit: one `"outcome":"hit"` → `"outcome":"partial"`; restore it | "This version of MindIndex cannot read some records…"; data and notes unchanged | Screenshots before/after | Pending |
+| D5 | Rejected file leaves data unchanged | Restore `unsupported-outcome.json` | "This version of MindIndex cannot read some records…"; data and notes unchanged | Screenshots before/after | Pending |
 | D6 | Interrupted restore | Restore the large kit; force-quit during "Restoring" | On reopen: either the old data or the complete backup, never a mix; the app opens | Notes + screenshots | Pending |
 | D7 | Reads during restore (ARC-11) | During a large restore, watch Today/Trends if reachable | No crash; after completion all screens show the restored data | Screen recording | Pending |
 | D8 | Delete-all | Profile → delete all data | Sessions, logs and Data checks entries gone; app usable | Screenshots | Pending |
