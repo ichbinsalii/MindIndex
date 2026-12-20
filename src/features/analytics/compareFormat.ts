@@ -4,7 +4,7 @@ import type { ActiveLifestyleVariable } from '@/types/lifestyle';
 import { zToPoints } from './dayComparisons';
 import { formatLifestyle } from './format';
 
-/** Text formatting for the descriptive day comparisons (SCORING_SPEC §9.9). Pure: no React. */
+/** Text formatting for the descriptive day comparisons (SCORING_SPEC §9.10). Pure: no React. */
 
 const MINUS = '\u2212';
 

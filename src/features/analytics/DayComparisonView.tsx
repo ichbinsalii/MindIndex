@@ -117,7 +117,7 @@ export function ComparisonDays({ comparison, variableLabel, outcome }: {
 }
 
 /**
- * One descriptive comparison (SCORING_SPEC §9.9): two fixed groups of the person's own days,
+ * One descriptive comparison (SCORING_SPEC §9.10): two fixed groups of the person's own days,
  * their medians and middle halves, and the difference of medians. No test, no strength label.
  */
 export function DayComparisonView({ title, comparison, variable, variableLabel, outcome }: {

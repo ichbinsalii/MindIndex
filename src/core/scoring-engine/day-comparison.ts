@@ -1,5 +1,5 @@
 /**
- * Descriptive day comparison: Insights from analysis version `compare-1.0.0` (SCORING_SPEC §9.9;
+ * Descriptive day comparison: Insights from analysis version `compare-1.0.0` (SCORING_SPEC §9.10;
  * Phase 4 audit §3.3, remediation item P0-2).
  *
  * It DESCRIBES the person's own days; it does not test anything. For one exposure variable and one
@@ -14,7 +14,7 @@ import { isFiniteNumber, quantile } from '@/core/statistics';
 import type { ActiveLifestyleVariable } from '@/types/lifestyle';
 import { addDays } from './dates';
 
-/** Analysis version of the Insights comparison (recorded in SCORING_SPEC §9.9). */
+/** Analysis version of the Insights comparison (recorded in SCORING_SPEC §9.10). */
 export const DAY_COMPARISON_VERSION = 'compare-1.0.0';
 /** The window: the last 90 calendar days ending yesterday (today is never included). */
 export const COMPARISON_WINDOW_DAYS = 90;
@@ -30,17 +30,22 @@ export interface ComparisonBands {
   high: { op: 'ge' | 'gt'; value: number };
 }
 
-const RATING_BANDS: ComparisonBands = { low: { op: 'le', value: 3 }, high: { op: 'ge', value: 7 } };
+const RATING_BANDS: ComparisonBands = frozenBands({ low: { op: 'le', value: 3 }, high: { op: 'ge', value: 7 } });
 
 /**
- * The bands, set once (SCORING_SPEC §9.9). Units are the stored units: hours for sleep and work,
+ * The bands, set once (SCORING_SPEC §9.10). Units are the stored units: hours for sleep and work,
  * minutes for screen time and short-form video, 0–10 for ratings.
  */
+/** Freezes a band definition and both of its edges, so no nested value can be changed. */
+function frozenBands(bands: ComparisonBands): ComparisonBands {
+  return Object.freeze({ low: Object.freeze({ ...bands.low }), high: Object.freeze({ ...bands.high }) });
+}
+
 export const COMPARISON_BANDS: Readonly<Record<ActiveLifestyleVariable, ComparisonBands>> = Object.freeze({
-  sleepHours: { low: { op: 'lt', value: 6 }, high: { op: 'ge', value: 7 } },
-  screenTimeMin: { low: { op: 'lt', value: 120 }, high: { op: 'ge', value: 240 } },
-  shortVideoMin: { low: { op: 'lt', value: 30 }, high: { op: 'ge', value: 60 } },
-  workHours: { low: { op: 'lt', value: 4 }, high: { op: 'ge', value: 8 } },
+  sleepHours: frozenBands({ low: { op: 'lt', value: 6 }, high: { op: 'ge', value: 7 } }),
+  screenTimeMin: frozenBands({ low: { op: 'lt', value: 120 }, high: { op: 'ge', value: 240 } }),
+  shortVideoMin: frozenBands({ low: { op: 'lt', value: 30 }, high: { op: 'ge', value: 60 } }),
+  workHours: frozenBands({ low: { op: 'lt', value: 4 }, high: { op: 'ge', value: 8 } }),
   sleepQuality: RATING_BANDS,
   stress: RATING_BANDS,
   fatigue: RATING_BANDS,

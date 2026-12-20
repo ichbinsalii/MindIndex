@@ -198,7 +198,7 @@ export function buildReportHtml(input: ReportInput): string {
         .join('')}</tbody></table><p class="note">${h(t('rhythm.week.caveat'))}</p>`
     : `<p class="muted">${h(t('report.weekNotEnough'))}</p>`;
 
-  // Descriptive day comparisons (SCORING_SPEC §9.9): a fixed set, every row shown in a fixed
+  // Descriptive day comparisons (SCORING_SPEC §9.10): a fixed set, every row shown in a fixed
   // order whatever its result. No test, interval, strength label or ranking.
   const source = comparisonSource(a, logs);
   const compareRows: { title: string; comparison: DayComparison | null; variable: ActiveLifestyleVariable; outcome: ComparisonOutcome }[] = [

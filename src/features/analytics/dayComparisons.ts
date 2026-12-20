@@ -13,7 +13,7 @@ import type { ActiveLifestyleVariable, LifestyleLog } from '@/types/lifestyle';
 import type { Analytics } from './buildAnalytics';
 
 /**
- * Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.9). Lifestyle values
+ * Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.10). Lifestyle values
  * meet task results only here, and they never change a score.
  */
 export interface ComparisonSource {

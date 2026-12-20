@@ -126,7 +126,7 @@ export function useInvalidateAll() {
   return () => qc.invalidateQueries();
 }
 
-/** Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.9). */
+/** Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.10). */
 export function useComparisonSource() {
   const { data: analytics, isError, isLoading, refetch } = useAnalytics();
   const logs = useLifestyleLogs();

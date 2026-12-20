@@ -333,7 +333,7 @@ describe('practice session isolation', () => {
       expectedAssociations,
     );
 
-    // The descriptive day comparisons shown on Insights (§9.9) ignore practice too.
+    // The descriptive day comparisons shown on Insights (§9.10) ignore practice too.
     const expectedSource = comparisonSource(expected, logs);
     const actualSource = comparisonSource(actual, logs);
     expect(actualSource).toEqual(expectedSource);

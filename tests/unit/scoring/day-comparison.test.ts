@@ -29,7 +29,7 @@ function maps(rows: [number, number | null | undefined, number | undefined][]) {
   return { outcome, exposure };
 }
 
-describe('fixed bands (SCORING_SPEC §9.9)', () => {
+describe('fixed bands (SCORING_SPEC §9.10)', () => {
   it('covers every active variable and never overlaps', () => {
     for (const key of ACTIVE_ANALYSIS_KEYS) {
       const b: ComparisonBands = COMPARISON_BANDS[key];
@@ -54,6 +54,18 @@ describe('fixed bands (SCORING_SPEC §9.9)', () => {
     expect(bandOf(0, COMPARISON_BANDS.shortVideoMin)).toBe('low');
     expect(bandOf(30, COMPARISON_BANDS.shortVideoMin)).toBe('middle');
     expect(bandOf(60, COMPARISON_BANDS.shortVideoMin)).toBe('high');
+  });
+
+  it('is frozen down to every band edge, so no nested value can be changed at run time', () => {
+    for (const bands of Object.values(COMPARISON_BANDS)) {
+      expect(Object.isFrozen(bands)).toBe(true);
+      expect(Object.isFrozen(bands.low)).toBe(true);
+      expect(Object.isFrozen(bands.high)).toBe(true);
+      const before = bands.low.value;
+      try { (bands.low as { value: number }).value = 99; } catch { /* strict mode throws */ }
+      expect(bands.low.value).toBe(before);
+    }
+    expect(COMPARISON_BANDS.stress.low.value).toBe(3);
   });
 
   it('is frozen, so a caller cannot tune it at run time', () => {
