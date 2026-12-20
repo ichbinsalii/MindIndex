@@ -5,6 +5,23 @@ implemented and no simulation was run for it. Protocol v2 is unchanged, and no c
 started. PR #16 is not merged, and production is unchanged: associations, scores,
 `SCORING_VERSION`, schema, assessment timing, demo and screens.
 
+**Revision 2 (2026-12-20).** Revised after an independent review that asked for major revision.
+Changes:
+- BH conditions are now stated as sufficient; bootstrap p-values and PRDS are qualified.
+- S5 now has its finite-R and asymptotic behaviour, and is restricted to complete nulls.
+- Monte Carlo sizes now use exact binomial power, and mixed-null FDR is treated through the FDP.
+- New criteria: harm limits with power floors, joint gates, and per-cell vetoes.
+- The influence-function classification is corrected, and Mallows GM, Schweppe GM and x-weighted LS
+  are distinguished.
+- Whitening under heteroskedasticity, propagation with an estimated φ, and the common estimand are
+  now addressed.
+- The identification claim is narrowed.
+- The labels are updated.
+- §8 now has a research budget and stopping criteria.
+
+The review does not authorise implementation. The Phase 3.1 evidence and decision records are
+unchanged.
+
 **Owner decision (2026-12-20).**
 - The negative Phase 3.1 result is accepted as final under protocol v2. Its evidence is preserved
   unchanged: `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`, D-050, `validation-runs/p3v2/` and
@@ -22,6 +39,8 @@ started. PR #16 is not merged, and production is unchanged: associations, scores
 | **[C]** | Conjecture: a methodological proposal or an extrapolation beyond the cited assumptions. It needs proof or simulation before anyone relies on it. |
 
 Every DOI below was resolved in the Crossref API on 2026-12-20. Books without a DOI are not cited.
+Resolution confirms existence and metadata, not support for a particular claim (see the note after
+the claim register).
 
 **Preserved record.** This report adds analysis only. It does not alter, reinterpret or supersede
 any Phase 3.1 result, D-050 or any earlier decision record. Where it refines a remark in the Phase
@@ -32,17 +51,30 @@ the record.
 
 | Claim | Status | Where |
 |---|---|---|
-| BH gives FDR = π₀q under independence with exactly uniform null p-values, and ≤ π₀q under PRDS | **[E]** | §5.1 |
-| In a complete null the S5 rule fails a test whose true family error equals q with probability about 0.027 per cell, whatever R is | **[D]** (exact binomial arithmetic, given the stated assumptions) | §6.2.1 |
+| BH gives FDR = π₀q under independence with exactly uniform null p-values (sufficient, not necessary, conditions), and ≤ π₀q under PRDS with super-uniform null p-values | **[E]** | §5.1 |
+| The plus-one bootstrap p-value formula alone does not make W's p-values super-uniform; positive cross-domain correlation alone does not establish PRDS for two-sided tests | **[D]**, from [E] results | §5.1 |
+| In a complete-null cell whose true family error equals q, the S5 rule fails with probability 0.027 at R = 200, between 0.023 and 0.038 for 150 ≤ R ≤ 5,000, and about 0.025 asymptotically; the pass probability tends to about 0.025 as well | **[D]** (exact binomial arithmetic and the normal limit, under the assumptions of §6.2.1) | §6.2.1 |
 | Whether MindIndex's family error actually equals q | **[M]** pooled W 0.096 [0.085, 0.108]; not established in general | §5.2 |
-| Monte Carlo sizes of about 1,500–2,100 per unit for pass at the v1/v2 tolerances | **[D]** (normal approximation) | §6.4 |
+| Monte Carlo sizes of about 1,500–2,100 per unit for pass at the v1/v2 tolerances | **[D]** (normal approximation; exact binomial: R = 1,508 smallest, R ≥ 1,625 stable, for the 0.05 vs 0.065 example) | §6.4 |
 | Unconditional non-coverage H2 = P(A)·(1 − conditional coverage) | **[D]** (an identity) | §6.5 |
-| The v2 leverage bound misses distributed slips through masking; an analytic illustration gives about −84% at n = 120, k = 3 | **[D]**, consistent with **[M]** | §2.4 |
-| No estimator can remove slip attenuation uniformly for small effects | **[C]** (heuristic argument, not a formal bound) | §2.5 |
-| High-breakdown residual-based estimators (S, LTS, MM, τ) can down-weight bad leverage points below their breakdown point | **[E]** under casewise contamination | §3 |
+| The v2 leverage bound misses distributed slips through masking; a simplified population calculation (no covariates, no whitening, no refusal) gives about −84% at n = 120, k = 3 | **[D]**; its agreement with the pilot's adjusted, whitened, selectively accepted −84% **[M]** is a consistency check, not a reproduction | §2.4 |
+| Without identifying assumptions or auxiliary information, uniform correction of slip attenuation over β is not guaranteed; a known error model or validation data may restore identification | **[C]** for the first part (heuristic, not a formal bound); **[E]** for the general measurement-error principle | §2.5 |
+| One bad exposure cell contaminates two whitened rows | **[D]** for a fixed φ; with an estimated φ the effect reaches every row, size **[C]** | §2.3 |
+| High-breakdown residual-based estimators (S, LTS, MM, τ) can down-weight bad leverage points with large residuals below their breakdown point | **[E]** under casewise contamination | §3 |
+| These estimators have unbounded influence in x; bounded influence in x needs x-weights (GM) | **[E]** | §3 |
+| A monotone GM estimator's breakdown is at most 1/(p+1) | **[E]** (an upper bound) | §3 |
+| GM or x-weighted LS keeps the bias acceptable at 2.5–5% contaminated rows | **[C]** | §3.1 |
+| BH with joint (same-day) multipliers and Romano–Wolf stepdown is valid for MindIndex's four domains | **[C]** (established only under Romano & Wolf's conditions) | §5.2 |
+| Small-sample robust inference and joint dependent-bootstrap validity for this setting | unresolved **[C]** | §4.2 |
 | An MM pipeline would remove most of the slip attenuation at β = 0.3 | **[C]** | §3.1 |
 | Validity of score or fast-robust bootstraps for MM with AR errors and gaps | **[C]** | §4.2 |
 | Every method-level recommendation in §7–§8 | **[C]** | §7–§8 |
+
+**What the [E] label does and does not verify.** Every DOI was resolved in Crossref, which confirms
+that each reference exists and that its bibliographic data are right. Resolution does not show that
+a source supports the specific claim attached to it. The attributions rest on the author's reading
+of the cited results, and the independent reviewer is asked to check the [E] claims that matter for
+the recommendation.
 
 ---
 
@@ -55,7 +87,7 @@ The pre-registered pilots isolate four separate problems **[M]**:
 | F1 | Inference under exposure-dependent noise together with AR(1) errors | v1 C2: R-hetero null rejection 0.164 [0.107, 0.242] | W gave 0.040–0.087 on three heteroskedastic generators. Not proven in general. |
 | F2 | One bad high-leverage entry produces a confident false finding | v1: DFBETAS refusal let 22–48% through, then 81–97% rejection | W's leverage and validity refusals gave 0–4% spurious findings |
 | F3 | **Distributed contamination**: several plausible-looking entry errors attenuate the accepted estimates | v2 R-error-multi: bias −84% against τ_C, coverage 0.096, m = 94 | **Open.** No verdict covered it, because m < 100. |
-| F4 | **The validation criteria themselves**: an unreachable pass, uncorrected multiplicity across cells, and refusal-heavy cells escaping the conditional rules | v2 S5 fail at BH FDR 0.145. 72% of the Tier P verdicts were inconclusive. | **Open.** This is a design defect of the protocol, not of any method. |
+| F4 | **The validation criteria themselves**: a pass that is nearly unreachable at R = 200, uncorrected multiplicity across cells, and refusal-heavy cells escaping the conditional rules | v2 S5 fail at BH FDR 0.145. 72% of the Tier P verdicts were inconclusive. | **Open.** This is a design defect of the protocol, not of any method. |
 
 **The questions for this study:**
 - Is there a method class that addresses F3 without losing F1 and F2?
@@ -72,14 +104,25 @@ The pre-registered pilots isolate four separate problems **[M]**:
 
 For one domain, with day index t and calendar gap Δ_t:
 
-y_t = x_tᵀβ + u_t,  u_t = a_t u_{t−1} + σ_t ε_t,  a_t = φ^{Δ_t}.
+y_t = x_tᵀβ + u_t,  u_t = a_t u_{t−1} + r_t σ_t ε_t,  a_t = φ^{Δ_t},  r_t = √(1 − a_t²).
 
 - The regression columns are intercept, trend, exposure (previous-day video) and the M1 covariates,
-  so p ≈ 6. The AR(1) form with gaps is the exact calendar formulation **[E]** (Jones, 1980).
+  so p ≈ 6.
+- With σ_t ≡ σ, this is the exact calendar AR(1): a daily AR(1) observed with gaps, with marginal
+  variance σ² **[E]** (Jones, 1980).
 - σ_t may depend on the exposure. This is the heteroskedasticity of F1.
 - The exposure coefficient β_X is the target.
-- **Whitening.** Calendar Prais–Winsten whitening gives ỹ_t = (y_t − a_t y_{t−1})/r_t with
-  r_t = √(1 − a_t²) for the gap-adjusted innovation scale, and likewise x̃_t.
+- **Whitening.** Calendar Prais–Winsten whitening gives ỹ_t = (y_t − a_t y_{t−1})/r_t, and likewise
+  x̃_t. This is what `src/core/statistics/calendar-gls.ts` computes.
+- **Whitening under heteroskedasticity [D/C].** With σ_t varying, the model above is a working
+  model, not the exact calendar AR(1).
+  - Over a gap of Δ days, the true innovation aggregates Δ daily innovations whose variances are
+    not observed. So r_t is the right scale only if the variance is constant within the gap.
+  - The whitened errors σ_t ε_t remain heteroskedastic. That is why W adds HC3 and a wild bootstrap
+    after whitening.
+  - Estimators of φ built on residual autocorrelation are affected by heteroskedasticity.
+  - W's calibration under these conditions is evidence for its generators only **[M]**. It is not a
+    general result.
 
 ### 2.2 Three contamination models, which call for different defences
 
@@ -97,15 +140,18 @@ y_t = x_tᵀβ + u_t,  u_t = a_t u_{t−1} + σ_t ε_t,  a_t = φ^{Δ_t}.
 ### 2.3 Whitening spreads one bad cell over two rows
 
 x̃_t = (x_t − a_t x_{t−1})/r_t, so one erroneous x_j contaminates the whitened rows j and j + 1
-(**[D]**, by construction).
-- k isolated errors therefore contaminate up to 2k whitened rows.
+(**[D]**, by construction, **for a fixed φ**).
+- k isolated errors therefore contaminate up to 2k whitened rows, again for a fixed φ.
+- **When φ is estimated from contaminated data.** The error also shifts φ̂, and through a_t = φ̂^Δ
+  it changes **every** whitened row, not only rows j and j + 1. The propagation is then global,
+  although usually small per row. How large it is depends on the φ estimator **[D/C]**.
 - A related property is known for time series: additive outliers propagate through
   autoregressive filtering. Robust ARMA estimators must therefore bound their influence through the
   filter, not only through the residual **[E]** (Martin & Yohai, 1986; Bustos & Yohai, 1986; Muler,
   Peña & Yohai, 2009).
-- **Consequence [D]:** a robust regression applied after naive whitening faces a contamination
-  fraction of about 2k/n rather than k/n. The estimate of φ is contaminated too, unless it is itself
-  robust.
+- **Consequence [D for fixed φ; C otherwise]:** a robust regression applied after naive whitening
+  faces a contamination fraction of about 2k/n rather than k/n. If φ is estimated non-robustly, all
+  rows are perturbed in addition.
 
 ### 2.4 Why the v2 leverage bound misses distributed slips: attenuation and masking [D]
 
@@ -113,8 +159,18 @@ Let the true exposure have mean μ ≈ 45 and SD s ≈ 30.8 minutes. These are t
 parameters (`tests/helpers/multivariableSim.ts`, x = max(0, 45 + 30·x̃)). A decimal slip records
 10x, so the error is d_j = 9x_j on k random days.
 
-**The slope ratio.** Ignoring the nuisance columns and whitening, the large-n least-squares slope
-ratio is:
+**Scope of this calculation.** This is a simplified population calculation:
+- simple regression of y on the recorded exposure;
+- no nuisance columns, no whitening, no φ estimation;
+- slip days a random fraction k/n;
+- large n, and no refusal.
+
+The pilot's estimates differ in every one of these respects: they are adjusted for the M1
+covariates, whitened at an estimated φ, and computed only on the datasets that W accepted. The
+agreement with the pilot's −84% below is therefore a consistency check, not a reproduction of the
+pilot estimator.
+
+**The slope ratio.** Under these simplifications, the large-n least-squares slope ratio is:
 
 b/β ≈ (Var x + Cov(d, x)) / (Var x + 2Cov(d, x) + Var d),
 
@@ -132,8 +188,10 @@ exposure.
 | 365 | 3 | 0.33 | −67% | 0.15 | no |
 
 **What the table shows:**
-- **Attenuation.** Three slips at n = 120 attenuate the slope by about 84%. That matches the pilot's
-  −84% in R-error-multi **[M]**.
+- **Attenuation.** Three slips at n = 120 attenuate the population slope by about 84% **[D]**.
+  The pilot's adjusted, whitened, selectively accepted estimates show −84% in R-error-multi **[M]**.
+  The numerical agreement supports the mechanism. It should not be read as exact, given the scope
+  above.
   - In R-error-slip (k = 1), the pilot's accepted datasets show −25% rather than −67%. The leverage
     refusal removes the larger slips, so the accepted datasets carry the milder ones (55% were
     refused) **[M]**.
@@ -151,16 +209,24 @@ minutes.
 - At β = 0.3 and x_j = 45, that is about −4σ, so the day is clearly discordant.
 - At β = 0.1 it is about −1.35σ, which is indistinguishable from noise.
 
-**The limit.**
+**The limit (narrowed).**
 - From the exposure alone, a slipped day (450 minutes) is indistinguishable from a legitimate
-  high-exposure day: D-041 allows up to 720 minutes. Only the outcome carries the information.
-- So no estimator can remove slip-induced attenuation uniformly over β. When the effect is small,
-  the slipped days cannot be detected, and the relative attenuation persists.
+  high-exposure day: D-041 allows up to 720 minutes. Within the observed data, only the outcome
+  carries the information.
+- **Claim [C].** Without identifying assumptions or auxiliary information, uniform correction of
+  slip-induced attenuation over β is not guaranteed: when the effect is small, slipped days cannot
+  be told apart from legitimate days by their residuals, and the relative attenuation persists.
+- **What could change identifiability [E for the general principle].** The measurement-error
+  literature shows that a known error model, replicate measurements or a validation subsample can
+  restore identification of the slope (Carroll et al., 2006). For MindIndex, examples are a known
+  slip mechanism (a factor of 10), a second source of the exposure (device screen-time data), or
+  user confirmation of flagged values. Whether any of these is available or acceptable is a product
+  question.
 - This is a heuristic power argument. It is not a formal minimax bound, and that is why it is
   labelled [C].
-- **Consequence.** Any robust estimator protects the estimate mainly when the effect is large. For
-  small effects, only better data can help, for example entry-time confirmation of unusual values
-  (Section 7, P4).
+- **Consequence [C].** A robust estimator using only the observed data protects the estimate mainly
+  when the effect is large. For small effects, auxiliary information is needed, for example
+  entry-time confirmation of unusual values (Section 7, P4).
 
 ---
 
@@ -169,15 +235,40 @@ minutes.
 The breakdown point is casewise. The efficiency is asymptotic relative efficiency at the Gaussian
 linear model.
 
-| Estimator | Bounded influence in residual / in x | Breakdown | Gaussian efficiency | Notes for MindIndex | Refs |
+**Influence versus breakdown [E].** These are different properties (Hampel, 1974; Maronna et al.,
+2018).
+- **Breakdown** is the largest contamination fraction an estimator tolerates before its bias can
+  become arbitrarily large.
+- **Bounded influence** means the influence function IF(x, y) is bounded over all (x, y).
+- For an M-type regression estimator with a fixed scale, IF ∝ ψ(r/σ)·M⁻¹x:
+  - A bounded or redescending ψ bounds the influence **in the residual**.
+  - The factor x is still unbounded: a point with large x and a moderate residual (|r/σ| < c) has
+    influence growing with x.
+  - S, LTS, MM and τ therefore have **high breakdown but unbounded influence in x**.
+  - A redescending ψ gives a bad leverage point with a **large** residual zero weight. That is a
+    different property from bounded influence.
+- Bounded influence in x requires x-weights, as in GM estimators.
+
+**Three different x-weighted estimators.** They are often grouped together but differ (Maronna et
+al., 2018) **[E]**. Each solves Σ_t (weighted score)·x_t = 0 with a weight w(x_t) that falls with
+the leverage of x_t:
+
+| Estimator | Score | Bounded influence | Outcome outliers |
+|---|---|---|---|
+| Mallows GM | w(x_t)·ψ(r_t/σ) | in both x and r | down-weighted by ψ |
+| Schweppe GM | w(x_t)·ψ(r_t/(σ·w(x_t))) | in both | a high-leverage point is down-weighted only if its standardised residual is large |
+| x-weighted least squares (WLS) | w(x_t)·r_t | in x only if w(x)·‖x‖ is bounded; unbounded in r | **not** protected: breakdown 1/n against outcome outliers |
+
+| Estimator | Bounded influence: residual / x | Breakdown | Gaussian efficiency | Notes for MindIndex | Refs |
 |---|---|---|---|---|---|
 | OLS / GLS (status quo W) | no / no | 1/n | 100% | F2 and F3 vulnerable without refusals | [E] |
 | **Huber M** | yes / **no** | 1/n (to bad leverage points) | about 95% (c = 1.345) | Protects against outcome outliers only. Slips are leverage points, so it does not address F3. | Huber 1964, 1973 [E] |
-| **GM (Mallows, Schweppe)** | yes / yes (x-weights) | ≤ 1/(p+1) (≈ 14% at p = 6) | tunable, below M | The weights depend on x only: outcome-independent like the v2 bound, but continuous. It also down-weights legitimate high days. | Simpson, Ruppert & Carroll 1992; Maronna et al. 2018 [E] |
-| LMS / LTS | yes / yes | 50% | low (LMS rate n^{−1/3}; LTS ≈ 7%) | Only useful as a starting point | Rousseeuw 1984; Rousseeuw & Van Driessen 2006 [E] |
-| S-estimator | yes / yes | 50% | ≈ 28.7% at 50% breakdown (bisquare) | Starting point for MM | Rousseeuw & Yohai 1984; Salibian-Barrera & Yohai 2006 [E] |
-| **MM** | yes / yes (via residual scale) | 50% | tunable, typically 85–95% | Below its breakdown point and from a high-breakdown start, it can down-weight bad leverage points and keep good ones, such as legitimate high days that follow the line. It shares this property with S, LTS, τ and one-step GM from a high-breakdown start; it differs in combining it with high efficiency. | Yohai 1987; Maronna et al. 2018 [E] |
-| τ-estimator | yes / yes | 50% | tunable, high | Similar trade-off to MM, heavier to compute | Yohai & Zamar 1988 [E] |
+| **GM (Mallows, Schweppe)** | yes / yes (x-weights) | at most 1/(p+1) for monotone GM (≈ 14% at p = 6); an upper bound, not a guarantee of protection at lower fractions | tunable, below M | The weights depend on x: continuous, unlike the v2 bound. They also down-weight legitimate high days. | Simpson, Ruppert & Carroll 1992; Maronna et al. 2018 [E] |
+| x-weighted LS (ψ = identity) | **no** / yes, if w(x)·‖x‖ is bounded | 1/n (outcome outliers) | below OLS | Convex and closed-form. Robust to exposure outliers only. This is the P2 candidate. | Maronna et al. 2018 [E for the properties] |
+| LMS / LTS | LTS: yes / **no**; LMS: IF not well defined | 50% | low (LMS rate n^{−1/3}; LTS ≈ 7%) | Only useful as a starting point | Rousseeuw 1984; Rousseeuw & Van Driessen 2006 [E] |
+| S-estimator | yes / **no** | 50% | ≈ 28.7% at 50% breakdown (bisquare) | Starting point for MM | Rousseeuw & Yohai 1984; Salibian-Barrera & Yohai 2006 [E] |
+| **MM** | yes / **no** (a redescending ψ gives zero weight to points with large residuals, whatever their x; influence still grows with x when the residual is moderate) | 50% | tunable, typically 85–95% | Below its breakdown point and from a high-breakdown start, it can down-weight bad leverage points with large residuals and keep good leverage points that follow the line. It shares this with S, LTS, τ and one-step GM from a high-breakdown start; it differs in combining it with high efficiency. | Yohai 1987; Maronna et al. 2018 [E] |
+| τ-estimator | yes / **no** | 50% | tunable, high | Similar trade-off to MM, heavier to compute | Yohai & Zamar 1988 [E] |
 | Rank-based (Jaeckel R, Theil–Sen) | yes / **no** | Theil–Sen ≈ 29% (simple regression) | high | Robust to outcome outliers but not to x-leverage. The multiple-regression forms are awkward. | Jaeckel 1972; Sen 1968 [E] |
 | Cellwise three-step (filter, GSE, S/MM) | yes / cellwise | designed for cellwise contamination | high | Assumes roughly elliptical X. MindIndex X has a trend and a binary weekend column. | Leung, Zhang & Zamar 2016; Alqallaf et al. 2009 [E] |
 | Shooting S | yes / cellwise | cellwise | moderate | Coordinate-wise; intended for many predictors | Öllerer, Alfons & Croux 2015 [E] |
@@ -187,15 +278,19 @@ linear model.
 
 - **Huber M and rank-based methods** cannot, by construction: their influence is unbounded in x
   **[E]**.
-- **GM (Mallows)** bounds the influence in x.
-  - **Mechanism.** It works without the outcome, so it treats a slip and a legitimate high day
-    alike. A slip at 10x lies far from the bulk and receives a small weight, which reduces the
+- **x-weighted estimators (GM, x-weighted LS)** bound the influence in x.
+  - **Mechanism.** The x-weight works without the outcome, so it treats a slip and a legitimate high
+    day alike. A slip at 10x lies far from the bulk and receives a small weight, which reduces the
     attenuation. A legitimate +120 to +300-minute day receives a reduced weight as well, which costs
     power in R-highexp-type data **[D/C]**.
-  - **Breakdown.** Its breakdown is at most 1/(p+1) **[E]**. That is enough for 3 slips in 120 days
-    (2.5%, or up to 5% after whitening per §2.3).
-- **High-breakdown residual-based estimators** can down-weight bad leverage points while keeping
-  good ones **[E]** (Rousseeuw 1984; Rousseeuw & Yohai 1984; Yohai 1987; Yohai & Zamar 1988). These
+  - **Breakdown.** The breakdown of monotone GM estimators is at most 1/(p+1) **[E]**. That is an
+    upper bound. It does not show that GM keeps the bias small at a lower fraction, such as 3 slips
+    in 120 days (2.5%, or up to 5% of whitened rows per §2.3). Whether it does at these fractions,
+    with the weight functions available, is **[C]** and is part of the Track B desk comparison.
+  - **x-weighted LS (P2)** has no outcome robustness at all (breakdown 1/n against outcome
+    outliers). It relies on the D-041 validity checks for those **[D]**.
+- **High-breakdown residual-based estimators** can down-weight bad leverage points with large
+  residuals while keeping good ones **[E]** (Rousseeuw 1984; Rousseeuw & Yohai 1984; Yohai 1987; Yohai & Zamar 1988). These
   are S, LTS, MM and τ, and also one-step GM estimators started from a high-breakdown fit (Simpson,
   Ruppert & Carroll, 1992).
   - **MM and τ** add high Gaussian efficiency. That is why MM is examined here. It is not uniquely
@@ -206,8 +301,11 @@ linear model.
       2006);
     - a bias that grows with the contamination even below breakdown (Maronna et al., 2018).
   - **Qualifications [D/C]:**
-    - after whitening, the effective contamination roughly doubles (§2.3);
-    - none of these results was derived for AR errors with calendar gaps.
+    - after whitening, the effective contamination roughly doubles for a fixed φ, and an estimated
+      φ spreads it further (§2.3);
+    - none of these results was derived for AR errors with calendar gaps;
+    - their influence in x is unbounded (§3): a slip whose residual stays below c keeps a weight
+      near one and its full leverage. This is exactly the small-effect case of §2.5.
   - The points below concern MM.
   - **What its weights use.** It uses the outcome residual, so its protection follows §2.5: strong
     when β·Δx/σ is large, weak when β is small **[D/C]**.
@@ -253,10 +351,14 @@ linear model.
    - **Established:** with errors independent of x, MM and least squares estimate the same slope.
      The intercept absorbs any asymmetry (Maronna et al., 2018).
    - **What could change:** when the error distribution changes with x (heteroskedastic) and is
-     asymmetric, the MM slope and the least-squares projection can differ.
-   - **Consequence [D/C]:** the τ_O targets of `docs/validation/p3v2-targets.json` are least-squares
-     targets, so validating an MM pipeline needs targets recomputed for the MM functional. The
-     difference from the least-squares targets would be reported as part of the estimand.
+     asymmetric, the MM slope and the least-squares projection can differ. The same holds for any
+     estimator with a bounded ψ, and for x-weighted estimators under a misspecified mean.
+   - **Consequence [D].** The scientific estimand must be fixed **before** estimators are compared.
+     It should be one common target for every candidate: τ_O, the least-squares projection on clean
+     data, or τ_C under contamination, as in `docs/validation/p3v2-targets.json`. A method-specific
+     functional (the MM slope, a weighted projection) must not replace it. Where a candidate's
+     functional differs from the common target, the difference counts as bias against that target.
+     It can be reported separately, but it is not a new estimand.
 7. **Casewise versus cellwise.** MM's 50% breakdown is casewise. Under cellwise contamination in a
    few columns, casewise estimators can lose robustness (Alqallaf et al., 2009). With one
    contaminated column (exposure) this is not a binding limit **[D]**, but whitening (§2.3) doubles
@@ -308,6 +410,16 @@ linear model.
 | MM + dependent-wild multipliers on unwhitened scores | **[C]**: combines Shao (2010) with score bootstraps. No result covers bounded-ψ estimators with gaps. |
 | Robust φ (Ma–Genton type) with calendar gaps | **[C]** |
 
+**Unresolved, whichever estimator is chosen [C].**
+- **Small-sample robust inference.** KS2011 improves Wald-type MM inference in small samples, but no
+  result covers n/p ≈ 5 with AR errors, gaps and heteroskedasticity together. Any robust pipeline
+  would start with this question open.
+- **Joint dependent bootstrap validity.** No result covers a bootstrap that is valid at once
+  across four domains (joint multipliers), under AR errors with gaps, after whitening at an
+  estimated φ, and for a bounded-ψ estimator.
+- Both questions are part of the reason the recommendation (§8) puts the validation framework
+  first, and keeps closing Phase 3 (P5) as a legitimate outcome.
+
 ### 4.3 Score bootstrap for an MM estimate [D for the algebra, C for validity]
 
 **The estimate.** The MM estimate solves Σ_t ψ(r̃_t/σ̂)·x̃_t = 0 with a fixed S-scale σ̂.
@@ -334,25 +446,41 @@ where v_t are Rademacher multipliers.
 ### 5.1 Established facts [E]
 
 - **Independence.** BH at level q gives FDR = (m₀/m)·q **exactly** (Benjamini & Hochberg, 1995;
-  Benjamini & Yekutieli, 2001), under all of the following assumptions:
+  Benjamini & Yekutieli, 2001) when both of the following hold:
   1. the m₀ true-null p-values are mutually independent and independent of the non-null p-values;
   2. each null p-value is exactly Uniform(0, 1), that is, continuous and exactly calibrated.
 
-  Two weakenings lead to the inequality FDR ≤ (m₀/m)·q instead of equality:
-  - super-uniform null p-values (P(p ≤ u) ≤ u), for example discrete bootstrap p-values of the form
-    (1 + #)/(1 + B);
-  - positive dependence (next item).
+  These conditions are **sufficient, not necessary**, for equality. Other joint distributions can
+  also give equality.
 
-  If the null p-values are anti-conservative (P(p ≤ u) > u, which means miscalibrated tests), the
-  FDR can exceed q.
+  Two departures lead to the inequality FDR ≤ (m₀/m)·q instead of equality:
+  - **Super-uniform null p-values** (P(p ≤ u) ≤ u for all u).
+  - **Positive dependence** (next items).
+
+  If the null p-values are anti-conservative (P(p ≤ u) > u for some u, which means miscalibrated
+  tests), the FDR can exceed q.
+- **Plus-one resampling p-values.** The form (1 + #)/(1 + B) guarantees a super-uniform p-value
+  when the resampled statistics are exchangeable with the observed one under the null, as in exact
+  permutation tests (Phipson & Smyth, 2010).
+  - A bootstrap only approximates the null distribution. So the plus-one formula **alone does not
+    establish super-uniformity** for W's bootstrap p-values.
+  - Their finite-sample calibration is an empirical property **[M]**, not a theorem **[D]**.
 - **Complete null (m₀ = m).** Every rejection is false, so FDR = FWER = P(at least one rejection).
   - BH rejects at least one hypothesis exactly when the Simes test rejects (Simes, 1986).
-  - Under the two assumptions above, that probability is exactly q.
-  - Under PRDS it is at most q.
+  - Under the two conditions above, that probability is exactly q.
+  - Under PRDS, or more specifically under the MTP2 condition for which Sarkar (1998) proved the
+    Simes inequality, it is at most q.
 - **PRDS.** Under positive regression dependence on the true nulls, FDR ≤ π₀·q (Benjamini &
   Yekutieli, 2001; Sarkar, 2002). Blanchard & Roquain (2008) give two simple sufficient conditions.
 - **Two-sided tests.** Two-sided tests of positively correlated Gaussian statistics are not PRDS in
   general. Yekutieli (2008) gives conditions under which BH still controls FDR.
+  - **Consequence [D].** Positive correlation between the domain statistics does not by itself
+    establish PRDS, or a Simes inequality, for W's two-sided bootstrap tests. Whether either holds
+    there is not known.
+- **Theoretical benchmarks retained.** These need no assumption on the dependence, and stay the
+  reference points against which any BH result is read:
+  - BY, for FDR under arbitrary dependence (next item);
+  - Holm's stepdown, for FWER under arbitrary dependence (§5.2 item 3).
 - **Arbitrary dependence.**
   - BY divides the BH thresholds by Σ_{i≤m} 1/i, which is 2.083 for m = 4.
   - Guo & Rao (2008) show that, for step-up procedures under arbitrary dependence, such a correction
@@ -366,15 +494,17 @@ where v_t are Rademacher multipliers.
 
 1. **Complete nulls.**
    - **Where the boundary is exact.** With independent domains and exactly uniform null p-values,
-     the family error of BH equals q. A calibrated method then sits on the S5 boundary: the pass
-     condition (U ≤ q) is unreachable in the limit, and the fail condition (L > q) triggers about
-     2.7% of the time per cell at any R (§6.2.1).
+     the family error of BH equals q. A calibrated method then sits on the S5 boundary. At R = 200
+     the fail condition (L > q) triggers with probability 0.027 and the pass condition (U ≤ q) with
+     0.017. For 150 ≤ R ≤ 5,000 these vary between 0.023 and 0.038 (fail) and between 0.012 and
+     0.026 (pass), and both tend to about 0.025 as R grows. A calibrated unit is inconclusive with
+     probability 0.94–0.96 for 150 ≤ R ≤ 5,000, and about 0.95 asymptotically (§6.2.1).
    - **Where it is not exact.** In the v2 generator the four domains are not independent: their
      day-level noise has a shared component, with cross-domain correlation 0.3 in P-null and 0.6 in
      P-null-c6. Real users' domains are expected to correlate too **[C]**. W's p-values are
-     discrete bootstrap p-values.
-     - Under positive dependence, and if PRDS or a Simes-type inequality holds, the family error is
-       at most q. Then the per-cell false-fail rate is below 0.027 (§6.2.1 gives it as a function of
+     discrete bootstrap p-values whose finite-sample calibration is approximate (§5.1).
+     - **If** PRDS or a Simes-type inequality holds for W's tests, **and** the null p-values are
+       super-uniform, the family error is at most q. Neither is established (§5.1). Then the per-cell false-fail rate is below 0.027 (§6.2.1 gives it as a function of
        the true rate).
      - Two-sided tests are not guaranteed to be PRDS (§5.1). So whether the true MindIndex rate is
        at, below or above q is an empirical question.
@@ -397,8 +527,11 @@ where v_t are Rademacher multipliers.
 4. **Joint multipliers.** All four domains share the same days. A joint wild or score bootstrap that
    uses **the same multipliers v_t for every domain** preserves the cross-domain dependence. That
    enables a Romano–Wolf maxT stepdown, which needs no PRDS assumption.
-   - That is established for the bootstrap framework of Romano & Wolf (2005).
-   - Its application to MM scores with AR errors is **[C]**.
+   - That is established for the bootstrap framework of Romano & Wolf (2005), under its conditions
+     for bootstrap validity.
+   - Its application to MindIndex is **[C]**. That covers W's whitened multipliers, MM scores, AR
+     errors with gaps, and n as small as 30. No joint dependent-bootstrap validity result covers
+     this setting.
 5. **BY stays the conservative benchmark.** **[M]** In the v2 pilot, BY kept FDR ≤ 0.080 in every
    W:M1 family, at a loss of about 10 points of power for the non-null domains.
 
@@ -426,7 +559,7 @@ where v_t are Rademacher multipliers.
 - At R = 200 it holds with probability 0.12, and at R = 2,000 with probability 0.81 (exact binomial
   computation).
 
-**False fails occur at a fixed rate when the truth equals the bound.**
+**False fails do not vanish with R when the truth equals the bound.**
 - The rule "fail if L > T" fails a unit whose true rate equals T with probability:
 
   | T | R | Per-cell false-fail rate |
@@ -435,21 +568,42 @@ where v_t are Rademacher multipliers.
   | 0.10 | 1,000 | 0.028 |
   | 0.065 | 200 | 0.037 |
 
-- More replications do not remove this.
-- Over K cells, with independent cells and every truth equal to the bound, the chance of at least
-  one false fail at T = 0.10 is:
+- More replications do not remove this. It tends to about 0.025 as R grows, with a finite-R
+  sawtooth (§6.2.1).
+- **Independent-cell calculation only.** Over K cells, if the cells are independent and every
+  truth equals the bound, the chance of at least one false fail at T = 0.10 is:
 
   | K | 13 | 21 | 39 | 100 |
   |---|---|---|---|---|
   | P(≥ 1 false fail) | 0.30 | 0.44 | 0.66 | 0.94 |
 
-- For S5 in complete nulls, the true rate equals the bound when the domains are independent and the
-  p-values exactly uniform (§5.1). Then S5 alone gives at least one false fail with probability
-  0.30 over 13 cells (the complete-null P-null cells of the v2 pilot; 14 with P-null-c6, giving
-  0.32). The Phase 3.1 report's figure of 0.44 uses K = 21, all W:M1 Tier P families with a verdict. Under PRDS the true rate
-  is at most the bound, and these figures become upper bounds for a calibrated method. See §6.2.1.
+  - This is a calculation under independence and equality to the bound, not a general
+    multiplicity bound. Without independence, the union bound K·P gives an upper limit, and the
+    true probability can be anywhere between max_i P_i and min(1, Σ P_i).
+- **For S5 in complete nulls.** The true rate equals the bound when the domains are independent
+  and the p-values exactly uniform (§5.1). Then S5 alone gives at least one false fail with
+  probability 0.30 over 13 cells. These are the complete-null P-null cells of the v2 pilot; with
+  P-null-c6 there are 14, giving 0.32.
+  - The Phase 3.1 report's figure of 0.44 uses K = 21, all W:M1 Tier P families with a verdict.
+  - If the true rates are below the bound, these figures are upper bounds for a calibrated method.
+    That needs PRDS or a Simes inequality plus super-uniform p-values (§5.1), and neither is
+    established for W. See §6.2.1.
+
+**Conditional verdicts needed m ≥ 100.** So when a method refused most of a cell's datasets, the
+estimates it did accept escaped judgement. This is how F3 went unjudged.
+
+**The same generators served development and evaluation.** That invites unintended tuning
+(Boulesteix et al., 2013; Pawel et al., 2024) **[E]**.
 
 #### 6.2.1 Derivation of the S5 false-fail probability [D]
+
+**Scope: complete-null cells only.**
+- In a complete null, every rejection is false. The false discovery proportion of one replicate
+  (FDP) is therefore 0 or 1, FDR = FWER = P(at least one rejection), and the count of replicates
+  with a rejection is binomial.
+- In a mixed-null cell, FDP takes values such as 0, 1/4, 1/3 or 1/2. There the FDR is E[FDP], and
+  its Monte Carlo estimate is a mean of bounded variables, not a binomial proportion (§6.4). The
+  derivation below does not apply to mixed-null cells.
 
 **Assumptions:**
 1. Each cell's R replications are independent and identically distributed. Then X, the number of
@@ -476,27 +630,41 @@ where v_t are Rademacher multipliers.
   |---|---|---|---|---|---|---|
   | P(fail) | 0.0014 | 0.0073 | **0.0271** | 0.0749 | 0.1632 | 0.2931 |
 
-- At the boundary p = T, the rule is roughly a one-sided test at level 0.025. The false-fail rate
-  does not fall as R grows; it tends to about 0.025:
+**Finite-R and asymptotic behaviour at the boundary p = T = 0.10.**
 
-  | R | 150 | 200 | 1,000 | 5,000 |
-  |---|---|---|---|---|
-  | k* | 23 | 29 | 119 | 542 |
-  | P(fail \| p = 0.10) | 0.0256 | 0.0271 | 0.0278 | 0.0262 |
+| R | 150 | 200 | 1,000 | 5,000 | 20,000 |
+|---|---|---|---|---|---|
+| k* (fail) | 23 | 29 | 119 | 542 | 2,084 |
+| P(fail \| p = 0.10) | 0.0256 | 0.0271 | 0.0278 | 0.0262 | 0.0250 |
+| largest X that passes (U ≤ 0.10) | 7 | 11 | 81 | 458 | 1,916 |
+| P(pass \| p = 0.10) | 0.0140 | 0.0168 | 0.0231 | 0.0241 | 0.0240 |
 
-- The rate is not monotone in R because X is discrete.
+- **Finite R.** Over every R from 150 to 5,000, P(fail | p = T) lies between 0.023 and 0.038
+  (largest at R = 156), and P(pass | p = T) between 0.012 and 0.026. Both rates follow a sawtooth in
+  R because X is discrete. So "0.027" describes R = 200, not every R.
+- **Asymptotically.** By the normal approximation, both rates tend to 1 − Φ(1.96) ≈ 0.025 as R
+  grows. At the boundary the rule behaves like two one-sided tests at level 0.025 each, so an
+  exactly calibrated cell is inconclusive with probability tending to about 0.95 (0.94–0.96 for
+  150 ≤ R ≤ 5,000).
+- More replications therefore neither remove false fails nor make a pass likely at the boundary.
 
-**Across cells.** With K independent cells and per-cell false-fail probabilities P_i, the chance
-of at least one false fail is 1 − ∏ᵢ (1 − P_i). For P_i = 0.0271 that gives the K table above
-(0.30 at K = 13).
+**Across cells (independent-cell calculation).** With K independent cells and per-cell false-fail
+probabilities P_i, the chance of at least one false fail is 1 − ∏ᵢ (1 − P_i). For P_i = 0.0271
+that gives the K table above (0.30 at K = 13).
+- This needs independence. Without it, the only general bounds are max_i P_i ≤ P(≥ 1) ≤ min(1, Σ
+  P_i): the Bonferroni union bound above, the largest single cell below.
+- Disjoint seed streams make the pilot's cells independent by design. A future protocol may pool
+  or share data across cells, and then the union bound applies.
 
 **What the observed S5 failure means.**
 - **[M]** The observed S5 failure was 29 of 200, Wilson [0.103, 0.200].
 - Under the assumptions above, a cell whose true rate is exactly 0.10 produces such a result with
   probability 0.027.
-- So the failure is evidence against p ≤ 0.10 in that cell at about the one-sided 2.5% level.
-- With 13 complete-null P-null cells and no correction across them, at least one such failure has
-  probability up to 0.30, even if every cell sits exactly at the boundary.
+- P(fail | p) increases with p, so for every p ≤ 0.10 the probability is at most 0.027. The failure
+  is therefore evidence against p ≤ 0.10 in that cell, at about the one-sided 2.7% level.
+- With 13 complete-null P-null cells, independent cells and no correction across them, at least
+  one such failure has probability 0.30 if every cell sits exactly at the boundary, and less if the
+  true rates are lower.
 - **This does not reverse the v2 verdict, which is final under the pre-registered rule.** The
   analysis only shows that the v2 rule does not separate "slightly above q" from "at q, with bad
   luck" at R = 200.
@@ -506,34 +674,48 @@ of at least one false fail is 1 − ∏ᵢ (1 − P_i). For P_i = 0.0271 that gi
 - At R = 200, U ≤ 0.065 needs X ≤ 6 (U(6, 200) = 0.0639). P(X ≤ 6 | p = 0.05) = 0.124.
 - At R = 2,000 it needs X ≤ 108. The probability is 0.810.
 
-**Conditional verdicts needed m ≥ 100.** So when a method refused most of a cell's datasets, the
-estimates it did accept escaped judgement. This is how F3 went unjudged.
-
-**The same generators served development and evaluation.** That invites unintended tuning
-(Boulesteix et al., 2013; Pawel et al., 2024) **[E]**.
-
 ### 6.3 Proposed criteria for any future protocol [C]
 
-1. **Equivalence margins, not bounds placed at the target.**
-   - For each measure, set a target θ₀ and a pre-specified margin δ.
-   - Declare a pass when the one-sided Monte Carlo test rejects |θ − θ₀| ≥ δ.
+1. **One-sided harm limits, with separate power floors, for false-positive rates.**
+   - For null rejection, unconditional false alarm and family error (FWER, FDR), set a
+     pre-specified upper harm limit θ_max above the nominal level. Declare a pass when a one-sided
+     Monte Carlo test rejects θ ≥ θ_max.
+   - Do not use symmetric equivalence margins for these rates. Conservativeness (a rate well below
+     nominal) is not a harm in itself. Its cost is lost power, which a separate power floor judges
+     (item 4).
+   - For coverage, set a lower limit in the same way. Excess width is again judged through power.
+   - For a complete-null family, the limit applies to FWER = P(at least one rejection). For a
+     mixed-null family, it applies to FDR = E[FDP], estimated as the replicate mean of FDP (§6.4).
    - Choose R per cell from the power needed (§6.4).
-   - For a complete-null family, state the target as FWER = q, with a tolerance on both sides.
-2. **Control false-fail claims across cells.**
+2. **Control false-fail claims across cells, and do not let pooling hide failures.**
    - Run the per-cell "gross failure" screens at a Bonferroni or Holm level across cells, for
      example a family-wise 5% false-fail rate.
-   - Make the primary qualification rest on **pooled** measures with adequate power.
-3. **Unconditional harm metrics.** They are refusal-proof and need no m ≥ 100:
-   - H1 = P(accepted ∧ a true null is rejected): the current unconditional false alarm.
-   - H2 = P(accepted ∧ the CI excludes τ): unconditional non-coverage.
-   - H3 = P(accepted ∧ |β̂ − τ| > Δ): unconditional estimation harm, with Δ pre-specified on the
-     effect scale.
+   - Pooled measures with adequate power can carry the primary calibration claim.
+   - **Pooled success must not conceal a scenario-specific failure.** Every cell keeps its own hard
+     harm screen. A cell that fails it blocks qualification, whatever the pooled result. Pooling
+     can only add evidence for calibration, never offset a cell-level harm.
+3. **Unconditional harm metrics** (all-generated-dataset denominator). They need no m ≥ 100 and
+   stay defined when most datasets are refused. They are defined as in §6.5:
+   - H1 = P(A ∧ a true null is rejected): the unconditional false alarm.
+   - H2 = P(A ∧ ¬(I ∧ C)): unconditional non-coverage. An accepted dataset whose interval
+     computation fails counts as non-covering, as in protocol v2.
+   - H3 = P(A ∧ |β̂ − τ| > Δ): unconditional estimation harm, with Δ pre-specified on the effect
+     scale.
+   - **Every one of these metrics can be improved by refusing more.** A method that refuses every
+     dataset has H1 = H2 = H3 = 0. They are not refusal-proof, and they are never sufficient alone
+     (item 4).
    - **What this would have caught.** In the v2 pilot, R-error-multi gives H2 = (94/150) × (1 −
      0.096) ≈ 0.57 **[M, computed post hoc from pilot rows; not a verdict]**. A bound on H2 would
      have caught F3. §6.5 defines H2 against conditional coverage and shows how refusal affects
      each.
-4. **Assessability and power floors** per tier, so that a method cannot qualify by refusing (Chow,
-   1970, on the reject trade-off) **[E]**.
+4. **Mandatory joint gates.** A unit qualifies only if it passes all four gates. No gate can
+   compensate for another.
+   1. **Assessability floor** per tier, so that a method cannot qualify by refusing (Chow, 1970, on
+      the reject trade-off) **[E]**.
+   2. **Conditional calibration**: conditional rejection and coverage among accepted datasets, judged
+      where m is large enough and reported with its m otherwise.
+   3. **Unconditional harm limits** (H1–H3).
+   4. **Power floor** for the non-null domains.
 5. **Selection effects stated explicitly.** Refusal rules that depend on the outcome make
    conditional inference selective (Leeb & Pötscher, 2005; Berk et al., 2013) **[E]**. Every rule
    should be classed as outcome-independent or outcome-dependent, and the outcome-dependent ones
@@ -544,14 +726,16 @@ estimates it did accept escaped judgement. This is how F3 went unjudged.
      example a different slip size, transposed digits, duplicated days, regime changes, and
      missingness that depends on the exposure.
    - Seal it before any method work (Siepe et al., 2024) **[E for the principle]**.
-7. **A lexicographic decision rule, not a weighted score.** Ordered tiers are easier to pre-register
-   and harder to game:
-   1. harm metrics;
-   2. pooled calibration;
-   3. assessability;
-   4. power.
+7. **Joint gates for qualification, then a lexicographic order for ranking, not a weighted score.**
+   - Qualification is the joint pass of item 4.
+   - Among candidates that qualify, rank in a pre-registered order, which is easier to pre-register
+     and harder to game than a weighted score:
+     1. harm metrics;
+     2. pooled calibration;
+     3. assessability;
+     4. power.
 
-### 6.4 Monte Carlo sizes for the equivalence-type rules [D]
+### 6.4 Monte Carlo sizes for one-sided harm-limit rules [D]
 
 **Formula and its assumptions.**
 - **Setting:**
@@ -568,10 +752,9 @@ estimates it did accept escaped judgement. This is how F3 went unjudged.
 - **Coverage.** For coverage, write θ = 1 − coverage. A true coverage of 0.95 against a margin of
   0.935 gives the same numbers.
 - **Caveats [D]:**
-  - The verdict in v1/v2 uses Wilson bounds, not this Wald-type test. Wilson intervals are
-    slightly wider near small θ, so the exact R that achieves the stated power can differ from the
-    table by a few percent. Before any protocol v3 is fixed, the table should be checked by exact
-    binomial calculation.
+  - The verdict in v1/v2 uses Wilson bounds, not this Wald-type test. **For future Bernoulli
+    endpoints, R should come from exact binomial power, not from this table.** The table is a
+    first approximation only.
   - These sizes are per unit. Multiplicity control across units (§6.3 item 2) lowers α_MC per
     unit and raises R.
   - For conditional measures, R means accepted datasets m, not generated datasets. When the
@@ -586,11 +769,38 @@ estimates it did accept escaped judgement. This is how F3 went unjudged.
 | Complete-null FWER ≤ 0.12 (true 0.10) | 1,548 | 2,111 |
 | Complete-null FWER ≤ 0.13 | 721 | 977 |
 
+The normal-approximation table above is numerically correct as an approximation (independent
+review). Exact binomial power differs, as follows.
+
+**Exact binomial power (worked example) [D].**
+- **The exact test.** Reject H₀: θ ≥ 0.065 when X ≤ c, where c is the largest value with
+  P(X ≤ c | θ = 0.065) ≤ 0.05. Power is P(X ≤ c | θ = 0.05).
+- **Smallest R.** The smallest R that attains power 0.80 is **1,508** (c = 82, power 0.801). That
+  agrees with the independent review. For power 0.90 it is 2,073.
+- **Power is not monotone in R** because X is discrete: R = 1,510 gives 0.797 and R = 1,550 gives
+  0.794.
+- **R that is safe from then on.** Power stays at or above 0.80 for every R ≥ 1,625 (checked up to
+  3,000), and at or above 0.90 for every R ≥ 2,188.
+- **What a protocol should specify.** The R it fixes should be one from which power stays above
+  target, or it should state the exact power at the chosen R.
+
+**Mixed-null FDR is not binomial [D].**
+- In a mixed-null family, the FDP of one replicate takes values in {0, 1/4, 1/3, 1/2, …}.
+- FDR = E[FDP] is estimated by the replicate mean of FDP. Its Monte Carlo standard error is
+  SD(FDP)/√R, and its distribution is not binomial.
+- R for an FDR limit should be planned from a pilot estimate of SD(FDP). The verdict interval
+  should be one valid for bounded means, for example a bootstrap or t-interval over replicates, or
+  a conservative bound that uses FDP ∈ [0, 1].
+- The binomial formulas above apply only to complete-null families (FWER) and to per-dataset
+  Bernoulli events (rejection, coverage, H1–H3).
+
 - **Implication.** Per-cell passes at the v1/v2 tolerances need about 1,500–2,100 replications per
-  cell, against 150–200 now.
+  cell (normal approximation; exact values similar), against 150–200 now.
 - **A feasible design [C]:**
   - Per-unit gross-failure screens at R ≈ 300–600 with wider margins, corrected for multiplicity.
   - Pooled primary criteria that reach their power through pooling over cells.
+  - The per-cell hard screens of §6.3 item 2 keep their veto, so pooling cannot hide a cell-level
+    failure.
 
 ### 6.5 Conditional coverage, unconditional non-coverage and refusal [D]
 
@@ -601,13 +811,15 @@ estimates it did accept escaped judgement. This is how F3 went unjudged.
 
 Under protocol v2, an accepted dataset whose interval computation fails counts as non-covering
 (Phase 3.1 spec §9). So "covers" means A ∧ I ∧ C. Two probabilities follow:
-- **Conditional coverage:** CC = P(I ∧ C | A). This is what v1/v2 judged. Its Monte Carlo
-  denominator is m, the number of accepted datasets.
+- **Conditional coverage:** CC = P(I ∧ C | A), defined only when P(A) > 0. This is what v1/v2
+  judged. Its Monte Carlo denominator is m, the number of accepted datasets. When m = 0, the Monte
+  Carlo estimate is undefined. It must then be reported as undefined, never as 0 or 1.
 - **Unconditional non-coverage:** H2 = P(A ∧ ¬(I ∧ C)). Its denominator is all R generated
   datasets.
 
-**The identity.** H2 = P(A) · (1 − CC). This follows from the definition of conditional
-probability; no model is involved.
+**The identity.** H2 = P(A) · (1 − CC) when P(A) > 0, and H2 = 0 when P(A) = 0. This follows from
+the definition of conditional probability; no model is involved. The same definition is used in
+§6.3 item 3.
 
 **How refusal affects each.**
 1. **Refused datasets produce no interval.** They count as neither coverage nor non-coverage. They
@@ -622,15 +834,16 @@ probability; no model is involved.
      intended effect when refusal removes datasets the method cannot handle.
    - It can also be lower.
    - In both cases CC describes only the accepted subpopulation.
-4. **Refusal can lower H2 trivially.** A method that refuses everything has H2 = 0 and CC
-   undefined. So H2 must always be read together with an assessability floor (§6.3 item 4).
-   Neither number is sufficient alone.
+4. **Refusal can lower H2 trivially, and the same holds for H1 and H3.** A method that refuses
+   everything has H1 = H2 = H3 = 0 and CC undefined. So the harm metrics must always be read
+   together with the assessability floor, conditional calibration and the power floor: the joint
+   gates of §6.3 item 4. No one number is sufficient alone.
 5. **What each quantity answers:**
    - CC answers: "when the app shows an interval, how often is it right?";
    - H2 answers: "over all users in this situation, how often does the app show a wrong interval?";
    - P(A) answers: "how often does the app show anything?".
 
-   A protocol should bound all three.
+   A protocol should bound all three, jointly (§6.3 item 4), together with power.
 
 **Pilot examples [M, computed post hoc from the Phase 3.1 report rows; not verdicts].**
 
@@ -654,17 +867,17 @@ probability; no model is involved.
 |---|---|---|---|---|
 | P0 | W (v2) as is | F1, F2 | F3 open. It failed S5 under the old criteria. | **[M]** negative under v2 (final) |
 | **P1** | Robust φ (Ma–Genton type with gaps) → gap-aware whitening → MM (S start, bisquare, nonsingular subsampling) → KS2011 sandwich → restricted score wild bootstrap with joint multipliers → Romano–Wolf stepdown or BH plus BY | F1, F2, F3 (large effects) | Whitening propagation; theory for φ estimated with gaps; protection only for large effects (§2.5); non-convexity | **[C]** |
-| P2 | Mallows-type x-weights on the partial leverage of the exposure (weighted least squares, ψ = identity; a GM variant without residual down-weighting) on whitened data + HC3 + wild bootstrap (the v2 machinery) | F2, part of F3 | Down-weights legitimate high days (power); breakdown ≤ 1/(p+1) | **[C]**, convex and deterministic |
+| P2 | x-weighted least squares: weights on the partial leverage of the exposure, ψ = identity. It is not a Mallows or Schweppe GM estimator, because it has no residual down-weighting (§3). Applied on whitened data, with HC3 and the wild bootstrap of the v2 machinery. | F2, part of F3 | Down-weights legitimate high days (power). No outcome robustness (breakdown 1/n against outcome outliers). Adequacy at 2.5–5% contaminated rows **[C]**. | **[C]**, convex and deterministic |
 | P3 | A pre-specified univariate robust screen of exposure cells. Flagged days are shown to the user and confirmed or corrected, never deleted silently. Then W. | F3, through better data | Cannot separate slips from legitimate days without user input. Product and UX scope. | **[C]** |
 | P4 | Product-side entry validation (confirmation prompt for values far above the user's own robust range) | F3 at the source, including small effects | Outside the statistical engine; needs owner and design approval | out of Phase 3 scope |
 | P5 | Close Phase 3. Keep the exploratory associations descriptive, with the known limits documented. | – | Leaves F1–F3 unresolved for inference | always available |
 
 ### 7.1 Assumptions, limitations and costs
 
-| | P1 (MM pipeline) | P2 (GM pipeline) |
+| | P1 (MM pipeline) | P2 (x-weighted LS pipeline) |
 |---|---|---|
 | Key assumptions | Errors independent of x, or symmetric, so that MM's slope equals the least-squares projection **[E]**; otherwise an MM-specific estimand is needed (§3.2 item 6). Robust φ is consistent under gaps **[C]**. The score bootstrap is valid after whitening **[C]**. | A correctly specified linear mean. Then any fixed x-weights give a consistent slope, and errors may be asymmetric and heteroskedastic **[E]**. Under misspecification, the weighted projection differs from τ_O. Validity of HC with these weights is **[E for WLS + HC; C for this weighting]**. |
-| Contamination handled | Bad leverage points below the breakdown point (up to 50% casewise in theory; in practice limited by efficiency tuning, the starting estimate and bias that grows with contamination), and cellwise in one column after whitening doubles it **[E for casewise; C for this setting]**; large effects only (§2.5). Other high-breakdown classes (S, LTS, τ, one-step GM from a high-breakdown start) share this property **[E]**; MM is chosen for its efficiency, not for uniqueness. | Exposure outliers regardless of outcome, up to about 14% |
+| Contamination handled | Bad leverage points with large residuals, below the breakdown point (up to 50% casewise in theory; in practice limited by efficiency tuning, the starting estimate and bias that grows with contamination), and cellwise in one column after whitening doubles it **[E for casewise; C for this setting]**; large effects only (§2.5). Other high-breakdown classes (S, LTS, τ, one-step GM from a high-breakdown start) share this property **[E]**; MM is chosen for its efficiency, not for uniqueness. | Exposure outliers regardless of outcome. The fraction at which the bias stays acceptable is **[C]**; the 1/(p+1) bound applies to monotone GM and is an upper bound only. No protection against outcome outliers. |
 | Legitimate high days | Kept when they follow the line | Down-weighted, so power is lost |
 | Small-n behaviour (30–60 d) | Uncertain: n/p ≈ 5–10. KS2011 needed; subsampling with a binary column. | Close to the v2 W behaviour **[M for W]** |
 | Missing data | Complete-case under MCAR. Gaps through φ^Δ. Informative missingness is not addressed by any estimator in this study (Rubin, 1976; Little & Rubin, 2019) **[E]**. | same |
@@ -689,31 +902,60 @@ in a covariate. Those are properties of the observational target, not of the est
 
 ## 8. Recommended research direction
 
-**The recommendation has two tracks, in order. Neither includes implementation without approval.**
+**The recommendation has two tracks, in order. Neither includes implementation without approval.
+All of §8 is [C].**
+
+**A precondition for both tracks: fix the common scientific estimand.** τ_O for clean data, and τ_C
+under contamination, as defined for protocol v2. Every candidate is judged against these same
+targets (§3.2 item 6). A method-specific functional may be reported, but it never replaces the
+common target.
 
 **Track A: repair the validation framework first (F4). This is methodology only, with no engine
 work.**
 - Write a protocol-v3 *criteria* draft with:
-  - equivalence margins;
-  - cross-cell multiplicity control;
+  - one-sided harm limits with separate power floors (§6.3 item 1);
+  - cross-cell multiplicity control, and per-cell hard screens that pooling cannot override;
   - the unconditional harm metrics H1–H3;
-  - assessability and power floors;
+  - mandatory joint gates: assessability, conditional calibration, unconditional harm and power;
+  - FDP-based Monte Carlo treatment of mixed-null FDR;
   - a sealed held-out generator set;
-  - a lexicographic decision rule;
-  - Monte Carlo sizes derived from §6.4, and a compute budget.
+  - qualification by joint gates, then lexicographic ranking;
+  - Monte Carlo sizes from exact binomial power (§6.4), and a compute budget.
 - **Why first.** It is a precondition for judging any method fairly. Under the v2 rules even a
   perfectly calibrated method fails S5 often (§6.2). It also costs no simulation to design.
 
 **Track B: a desk-level comparison of P1 and P2, before any code.**
 - **Deliverables:**
-  - the influence functions and maximum-bias curves of MM and GM under one-column cellwise
-    contamination with AR(1) whitening propagation (§2.3), at n ∈ {30, 60, 120, 365} and p ≈ 6;
+  - the influence functions and maximum-bias curves of MM (or τ), Mallows or Schweppe GM, and
+    x-weighted LS under one-column cellwise contamination with AR(1) whitening propagation, at
+    n ∈ {30, 60, 120, 365} and p ≈ 6;
+  - the propagation analysed both for a fixed φ and for an estimated φ (§2.3);
+  - bias measured against the common target, not each method's own functional;
   - the asymptotic efficiency at the Gaussian AR(1) model;
   - a written argument for or against dropping φ re-estimation from the bootstrap (§4.3).
 - **Where to start [C].** Among the high-breakdown, high-efficiency classes, MM (P1) is the best
   documented and is the proposed representative for F3 when effects are large. τ-estimators are a
-  credible alternative with similar properties, and could replace MM in the desk comparison. GM (P2)
-  is the safer, cheaper, convex fallback. The §2.5 limit means neither solves F3 for small effects.
+  credible alternative with similar properties, and could replace MM in the desk comparison.
+  x-weighted LS (P2) is the cheaper, convex fallback, with no outcome robustness. None of these has
+  bounded influence in x except through x-weights (§3). Without auxiliary information (§2.5), none
+  is expected to solve F3 for small effects.
+
+**Research budget and stopping criteria (proposed; the owner sets the final values) [C].**
+- **Budget:**
+  - Track A: one criteria draft and at most two rounds of independent review.
+  - Track B: one desk memo and at most two rounds of independent review.
+  - No code and no simulation in either track.
+  - Any later pilot needs its own owner approval, with a compute budget fixed in advance.
+- **Stop and recommend P5 if any of the following holds:**
+  - Track A cannot produce criteria whose Monte Carlo sizes fit the compute budget the owner sets
+    (§8.1).
+  - Track B finds that no candidate keeps the maximum bias against the common target acceptable
+    at n ≤ 60 under whitening propagation.
+  - No credible small-sample inference approach exists for the selected estimator with AR errors
+    and gaps (§4.2).
+  - The review rounds are exhausted without the open issues being resolved.
+- **Closing Phase 3 (P5) is a legitimate outcome, not a failure.** The exploratory associations
+  stay descriptive, with their known limits documented.
 
 **Separately, for the owner, outside Phase 3:** P4 (entry-time confirmation of unusual values) is
 the only lever this review found that addresses small-effect attenuation at the source. It is a
@@ -723,7 +965,7 @@ product and design decision.
 
 | Finding | Change |
 |---|---|
-| Track B shows that MM's maximum bias under two-row whitening propagation at n ≤ 60 exceeds that of GM at matched Gaussian efficiency | Prefer P2 |
+| Track B shows that MM's maximum bias against the common target, under whitening propagation at n ≤ 60, exceeds that of an x-weighted alternative (GM or x-weighted LS) at matched Gaussian efficiency | Prefer the x-weighted alternative |
 | Robust φ with gaps cannot be made consistent, or φ re-estimation proves necessary for calibration at small n (as Phase 2.1 suggests **[M]**) and stays too costly with MM | Drop P1 |
 | Track A's Monte Carlo sizes make even a pooled pilot exceed the 12-hour budget on 4 cores | Reduce the scope of the scenarios before any method work, or choose P5 |
 | The owner adopts P4 | The statistical case for P1 weakens, because the main F3 driver is handled at the source; P2 or P5 may suffice |
@@ -811,6 +1053,7 @@ product and design decision.
 - Guo, W., & Rao, M. B. (2008). On control of the false discovery rate under no assumption of dependency. *Journal of Statistical Planning and Inference*, 138(10), 3176–3188. https://doi.org/10.1016/j.jspi.2008.01.003
 - Romano, J. P., & Wolf, M. (2005). Stepwise multiple testing as formalized data snooping. *Econometrica*, 73(4), 1237–1282. https://doi.org/10.1111/j.1468-0262.2005.00615.x
 - Romano, J. P., Shaikh, A. M., & Wolf, M. (2008). Control of the false discovery rate under dependence using the bootstrap and subsampling. *TEST*, 17, 417–442. https://doi.org/10.1007/s11749-008-0126-6
+- Sarkar, S. K. (1998). Some probability inequalities for ordered MTP2 random variables: a proof of the Simes conjecture. *Annals of Statistics*, 26(2), 494–504. https://doi.org/10.1214/aos/1028144846
 - Sarkar, S. K. (2002). Some results on false discovery rate in stepwise multiple testing procedures. *Annals of Statistics*, 30(1), 239–257. https://doi.org/10.1214/aos/1015362192
 - Simes, R. J. (1986). An improved Bonferroni procedure for multiple tests of significance. *Biometrika*, 73(3), 751–754. https://doi.org/10.1093/biomet/73.3.751
 - Storey, J. D. (2002). A direct approach to false discovery rates. *JRSS B*, 64(3), 479–498. https://doi.org/10.1111/1467-9868.00346
@@ -825,6 +1068,7 @@ product and design decision.
 - Koehler, E., Brown, E., & Haneuse, S. J.-P. A. (2009). On the assessment of Monte Carlo error in simulation-based statistical analyses. *The American Statistician*, 63(2), 155–162. https://doi.org/10.1198/tast.2009.0030
 - Leeb, H., & Pötscher, B. M. (2005). Model selection and inference: facts and fiction. *Econometric Theory*, 21(1), 21–59. https://doi.org/10.1017/S0266466605050036
 - Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine*, 38(11), 2074–2102. https://doi.org/10.1002/sim.8086
+- Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when permutations are randomly drawn. *Statistical Applications in Genetics and Molecular Biology*, 9(1). https://doi.org/10.2202/1544-6115.1585
 - Pawel, S., Kook, L., & Reeve, K. (2024). Pitfalls and potentials in simulation studies: questionable research practices in comparative simulation studies allow for spurious claims of superiority of any method. *Biometrical Journal*, 66(1). https://doi.org/10.1002/bimj.202200091
 - Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics*, 15(6), 657–680. https://doi.org/10.1007/BF01068419
 - Siepe, B. S., Bartoš, F., Morris, T. P., Boulesteix, A.-L., Heck, D. W., & Pawel, S. (2024). Simulation studies for methodological research in psychology: a standardized template for planning, preregistration, and reporting. *Psychological Methods*. https://doi.org/10.1037/met0000695
