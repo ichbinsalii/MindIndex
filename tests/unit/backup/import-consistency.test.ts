@@ -186,3 +186,67 @@ describe('import consistency (P0-4 §1, §4)', () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe('forward compatibility: unsupported versus invalid records (D-060 R1.5, A26)', () => {
+  type Mutate = (s: Record<string, unknown>) => void;
+  const trial0 = (s: Record<string, unknown>) => (s.trials as Record<string, unknown>[])[0]!;
+  const errorOf = (mutate: Mutate) => {
+    const list = clone(sessions()) as unknown as Record<string, unknown>[];
+    mutate(list[1]!);
+    const r = parseExport(fileWith(list));
+    return r.ok ? 'ok' : r.error;
+  };
+
+  it.each<[string, Mutate]>([
+    ['task id', (s) => { s.assessmentId = 'pattern_recall'; }],
+    ['mode', (s) => { s.mode = 'weekly'; }],
+    ['status', (s) => { s.status = 'paused'; }],
+    ['quality', (s) => { s.quality = 'excellent'; }],
+    ['trial outcome', (s) => { trial0(s).outcome = 'partial'; }],
+    ['trial flag', (s) => { trial0(s).flags = ['frame_drop']; }],
+    ['timing quality', (s) => { (s.timing as Record<string, unknown>).quality = 'superb'; }],
+  ])('an unknown %s of the expected type is unsupported_records', (_name, mutate) => {
+    expect(errorOf(mutate)).toBe('unsupported_records');
+  });
+
+  it.each<[string, Mutate]>([
+    ['task id', (s) => { s.assessmentId = 7; }],
+    ['mode', (s) => { s.mode = null; }],
+    ['status', (s) => { s.status = ''; }],
+    ['quality', (s) => { s.quality = ['usable']; }],
+    ['trial outcome', (s) => { trial0(s).outcome = 1; }],
+    ['trial flag', (s) => { trial0(s).flags = [null]; }],
+    ['timing quality', (s) => { delete (s.timing as Record<string, unknown>).quality; }],
+    ['metric', (s) => { (s.metrics as Record<string, unknown>).rt_median_ms = 'fast'; }],
+  ])('a wrong-typed or missing %s is invalid_records', (_name, mutate) => {
+    expect(errorOf(mutate)).toBe('invalid_records');
+  });
+
+  it('an unknown value in another closed set (experiment status) is unsupported, a wrong type invalid', () => {
+    const exp = {
+      id: 'e', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
+      endDate: '2026-12-21', status: 'paused', createdAtUtc: 'x', endedAtUtc: null, ifThenPlan: null, setupDone: [],
+    };
+    const file = (e: object) => JSON.stringify({ format: 'mindindex-export', formatVersion: 1, experiments: [e] });
+    expect(parseExport(file(exp))).toMatchObject({ ok: false, error: 'unsupported_records' });
+    expect(parseExport(file({ ...exp, status: 3 }))).toMatchObject({ ok: false, error: 'invalid_records' });
+  });
+
+  it('a compatible record with an unsupported scoring version is still restored and excluded, not rejected', () => {
+    const list = clone(sessions());
+    list[0] = { ...list[0]!, scoringVersion: 'score-9.0.0' };
+    const r = parseExport(fileWith(list));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.sessions[0]).toMatchObject({ consistency: 'not_verifiable', consistencyReason: 'version' });
+  });
+
+  it('an unsupported file leaves every table unchanged', async () => {
+    await seedExisting();
+    const before = dumpAllTables(sql);
+    const list = clone(sessions()) as unknown as Record<string, unknown>[];
+    list[3]!.assessmentId = 'pattern_recall';
+    const r = parseExport(fileWith(list));
+    expect(r).toMatchObject({ ok: false, error: 'unsupported_records' });
+    expect(dumpAllTables(sql)).toEqual(before);
+  });
+});

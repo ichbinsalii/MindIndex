@@ -989,6 +989,7 @@ export const tr: Dictionary = {
       newerVersion: 'Bu dosya MindIndex’in daha yeni bir sürümüyle oluşturulmuş. Uygulamayı güncelleyip tekrar dene.',
       demoRecords: 'Bu dosyada örnek kayıtlar var, yani dışa aktarmayla oluşturulmamış. Hiçbir şey değişmedi.',
       invalidRecords: 'Bu dosyadaki bazı kayıtlar geçerli değil. Hiçbir şey değişmedi.',
+      unsupportedRecords: 'MindIndex’in bu sürümü bu dosyadaki bazı kayıtları okuyamıyor; dosya geri yüklenmedi. Hiçbir şey değişmedi.',
       inconsistentRecords: 'Bu dosyadaki bazı test sonuçları kendileriyle kaydedilen yanıtlarla uyuşmuyor, bu yüzden dosya geri yüklenmedi. Hiçbir şey değişmedi.',
       empty: 'Bu dosyada geri yüklenecek kayıt yok.',
       unreadable: 'Dosya açılamadı.',

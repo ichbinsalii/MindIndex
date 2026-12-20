@@ -233,3 +233,18 @@ it('keeps demo mode and personal data unchanged when replacement is cancelled', 
   expect(await screen.findByText(t('restore.inFile'))).toBeTruthy();
   expectNoWrite();
 });
+
+it.each(['en', 'tr'] as const)('%s: a file with values this version cannot read is rejected without writing, with neutral wording (D-060 R1.5)', async (lang) => {
+  setLanguage(lang);
+  const file = JSON.parse(exportText()) as Record<string, unknown>;
+  file.experiments = [{
+    id: 'e', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
+    endDate: '2026-12-21', status: 'paused', createdAtUtc: 'x', endedAtUtc: null, ifThenPlan: null, setupDone: [],
+  }];
+  await openAndPick(JSON.stringify(file));
+  expect(await screen.findByText(t('restore.errors.unsupportedRecords'))).toBeTruthy();
+  expect(currentDataSummary).not.toHaveBeenCalled();
+  expectNoWrite();
+  // Not proof of a newer authentic version, and not "damaged".
+  expect(t('restore.errors.unsupportedRecords')).not.toMatch(/newer|update|damag|corrupt|daha yeni|güncelle|bozuk|hasar/i);
+});

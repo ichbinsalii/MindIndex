@@ -109,10 +109,17 @@ describe('import rejects malformed or hostile files before any write', () => {
     expect(verdict(withSession(patch))).toBe('demo_records');
   });
 
+  // D-060 R1.5: a string outside a closed set is still rejected before any write, but as
+  // `unsupported_records` (this version cannot read it), not as `invalid_records` (wrong shape).
   it.each([
     ['unknown task id', { assessmentId: 'shell_exec' }],
     ['unknown status', { status: 'admin' }],
     ['unknown quality', { quality: 'perfect' }],
+  ])('rejects a session with %s as unsupported', (_label, patch) => {
+    expect(verdict(withSession(patch))).toBe('unsupported_records');
+  });
+
+  it.each([
     ['non-finite metric', { metrics: { median_rt_ms: 'Infinity' } }],
     ['metric as object', { metrics: { median_rt_ms: { $gt: 0 } } }],
     ['bad local date', { localDate: "2026-12-14'; DROP TABLE assessment_sessions; --" }],
@@ -178,9 +185,10 @@ describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixe
     }
   });
 
-  // Fixed by the P0-4 structural check (protocol revision 1 §2.2).
+  // Fixed by the P0-4 structural check (protocol revision 1 §2.2); classified as
+  // `unsupported_records` since D-060 R1.5 (still rejected before any write).
   it('F-06: rejects a trial outcome outside the known set', () => {
-    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome' }] }))).toBe('invalid_records');
+    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome' }] }))).toBe('unsupported_records');
   });
 
   it('F-06: rejects non-string trial flags', () => {

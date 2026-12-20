@@ -1,4 +1,4 @@
-import type { AssessmentId, TrialRecord } from '@/core/assessment-engine/types';
+import type { AssessmentId, TrialFlag, TrialOutcome, TrialRecord } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
 import { checkConsistency } from '@/core/scoring-engine';
 import type { BaselineEvent, RunCheck, StoredSession } from '@/services/database/repositories';
@@ -25,7 +25,9 @@ import {
  * - Ids must be unique and experiment days must belong to an experiment in the file.
  * - Every session is consistency-checked here, before anything is replaced (P0-4,
  *   docs/PHASE5_P0-4_PROVENANCE.md §1, §4). A structurally invalid session rejects the file
- *   (`invalid_records`); a session whose stored outcome does not follow from its trials rejects it
+ *   (`invalid_records`), and a value outside a closed set this version knows (task, mode, status,
+ *   quality, trial outcome, flag, timing quality, …) rejects it as `unsupported_records` (D-060
+ *   R1.5); a session whose stored outcome does not follow from its trials rejects it
  *   (`inconsistent_records`). A structurally valid session of a version without a matching scorer
  *   is accepted and labelled `not_verifiable`. Labels in the file are never read: provenance is
  *   `restored` and consistency is computed on this device.
@@ -76,6 +78,7 @@ export type ParseError =
   | 'newer_version'
   | 'demo_records'
   | 'invalid_records'
+  | 'unsupported_records'
   | 'inconsistent_records'
   | 'empty';
 
@@ -94,6 +97,12 @@ class Invalid extends Error {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TASKS: readonly AssessmentId[] = ['reaction_time', 'sustained_attention', 'working_memory_nback', 'symbol_match'];
+// Records keyed by the union types, so adding a member to a type without listing it here fails to compile.
+const OUTCOMES = Object.keys({
+  hit: 1, miss: 1, correct_rejection: 1, false_alarm: 1, false_start: 1, correct: 1, incorrect: 1,
+} satisfies Record<TrialOutcome, 1>) as TrialOutcome[];
+const FLAGS = Object.keys({ interrupted: 1, timing_unstable: 1, anticipation: 1 } satisfies Record<TrialFlag, 1>) as TrialFlag[];
+const TIMING_QUALITIES = ['good', 'fair', 'poor'] as const;
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -125,10 +134,19 @@ function numOrNull(o: Obj, k: string, at: string, min = -Infinity, max = Infinit
   if (v < min || v > max) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
-function oneOf<T extends string>(o: Obj, k: string, allowed: readonly T[], at: string): T {
-  const v = o[k];
-  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+/**
+ * A value from a closed set (D-060 R1.5). A non-empty string outside the set is of the expected
+ * type but not one this version can read (`unsupported_records`). That is not evidence the file
+ * came from a newer MindIndex version: it may equally have been edited or made elsewhere. Any
+ * other type is `invalid_records`. Either way the whole file is rejected before anything changes.
+ */
+function closed<T extends string>(v: unknown, allowed: readonly T[], at: string): T {
+  if (typeof v !== 'string' || v.length === 0 || v.length > 10_000) throw new Invalid('invalid_records', at);
+  if (!(allowed as readonly string[]).includes(v)) throw new Invalid('unsupported_records', at);
   return v as T;
+}
+function oneOf<T extends string>(o: Obj, k: string, allowed: readonly T[], at: string): T {
+  return closed(o[k], allowed, `${at}.${k}`);
 }
 function list(v: unknown, at: string): unknown[] {
   if (v === undefined || v === null) return [];
@@ -148,6 +166,7 @@ function trial(v: unknown, at: string): TrialRecord {
   const expects = o.expectsResponse;
   if (expects !== null && typeof expects !== 'boolean') throw new Invalid('invalid_records', `${at}.expectsResponse`);
   if (!Array.isArray(o.flags)) throw new Invalid('invalid_records', `${at}.flags`);
+  const flags = o.flags.map((f, i) => closed(f, FLAGS, `${at}.flags[${i}]`));
   const index = num(o, 'index', at);
   if (!Number.isInteger(index) || index < 0) throw new Invalid('invalid_records', `${at}.index`);
   return {
@@ -159,8 +178,8 @@ function trial(v: unknown, at: string): TrialRecord {
     onsetMs: num(o, 'onsetMs', at),
     responseMs: numOrNull(o, 'responseMs', at),
     rtMs: numOrNull(o, 'rtMs', at),
-    outcome: str(o, 'outcome', at) as TrialRecord['outcome'],
-    flags: o.flags as TrialRecord['flags'],
+    outcome: oneOf(o, 'outcome', OUTCOMES, at),
+    flags,
   };
 }
 
@@ -175,6 +194,8 @@ function session(v: unknown, at: string): ImportSession {
     if (typeof m !== 'number' || !Number.isFinite(m)) throw new Invalid('invalid_records', `${at}.metrics.${k}`);
   }
   const timeLimit = numOrNull(o, 'timeLimitMs', at, 0);
+  const timing = obj(o.timing, `${at}.timing`);
+  oneOf(timing, 'quality', TIMING_QUALITIES, `${at}.timing`);
   const s: ImportSession = {
     id: str(o, 'id', at),
     assessmentId: oneOf(o, 'assessmentId', TASKS, at),
@@ -192,7 +213,7 @@ function session(v: unknown, at: string): ImportSession {
     status: oneOf(o, 'status', ['completed', 'interrupted', 'invalid', 'abandoned'] as const, at),
     invalidReasons: o.invalidReasons as string[],
     interruptionCount: num(o, 'interruptionCount', at),
-    timing: obj(o.timing, `${at}.timing`) as unknown as ImportSession['timing'],
+    timing: timing as unknown as ImportSession['timing'],
     metrics: metrics as ImportSession['metrics'],
     quality: oneOf(o, 'quality', ['usable', 'limited', 'invalid'] as const, at),
     // Historical scoring versions are kept as they were; results are recomputed on read.

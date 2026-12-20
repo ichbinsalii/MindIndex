@@ -30,6 +30,7 @@ const ERROR_KEY = {
   newer_version: 'restore.errors.newerVersion',
   demo_records: 'restore.errors.demoRecords',
   invalid_records: 'restore.errors.invalidRecords',
+  unsupported_records: 'restore.errors.unsupportedRecords',
   inconsistent_records: 'restore.errors.inconsistentRecords',
   empty: 'restore.errors.empty',
   unreadable: 'restore.errors.unreadable',
