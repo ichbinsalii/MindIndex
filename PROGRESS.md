@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; revision 2 after review round 2)
+## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
 This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054).
 - **Production baseline:** `origin/main` at `49d6ddf`. The PR stack #14–17 stays open and unmerged,
@@ -32,6 +32,19 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
   roadmap (audit §7; summary in `docs/ROADMAP.md`): W1 = the §6 plan, W2 = staged battery expansion
   from four to nine assessments (stages E0–E3, three waves). Response in audit Appendix C. Exact
   arithmetic in `docs/validation/phase4-calcs/revision2.*`.
+- R3 revision 3 (closure): done. Independent review round 3 returned ACCEPT WITH MINOR REVISIONS:
+  Phase 4 accepted, ready for the owner's Phase 5 decision, no round 4 required (record in
+  `docs/validation/phase4-reviews/round3-review.md`, request in `round3-request.md`). The eleven
+  corrections are recorded as implementation and qualification requirements (audit Appendix D),
+  including:
+  - three-state provenance (unknown provenance for pre-existing records), separate from metric
+    consistency;
+  - the P1-V pre-registration requirements;
+  - the E3 hard gate on core P1-V;
+  - cross-task transfer markers;
+  - the distinctness gate as an interval within (−τ, +τ);
+  - a pending schedule state;
+  - the product workstream W3 (audit §7.11).
 
 **Resume instruction**
 1. Read the stage table in the audit document, and the inspected-files appendix.
@@ -40,17 +53,22 @@ This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054
 4. Commit and push a docs checkpoint after each stage.
 
 **Next up**
-- **Paused: wait for explicit owner approval of Phase 5.** No production implementation, scoring
-  change, simulation, research data collection or merge is authorised. Nothing from the remediation
-  plan or the battery expansion may start before that approval.
-- **Open owner decisions** (audit Appendix C, end):
-  - approval of Phase 5 (W1 and W2);
-  - one or two SCORING_VERSION bumps;
-  - whether visible inclusion of unverified history is offered;
-  - F-08 and F-13 policy;
-  - DQ-5;
-  - the W2 wave order and unscheduled voluntary sessions;
-  - the dependency-graph setting.
+- **Phase 4 is closed (accepted). Paused: wait for explicit owner authorisation before starting W1
+  implementation.** No production implementation, scoring change, simulation, research data
+  collection or merge is authorised.
+- **Owner decisions before W1 step 1** (audit Appendix D):
+  - a limited Phase 5 implementation scope;
+  - descriptive Insights without inferential labels or ranking;
+  - correcting the privacy statement now, with destructive key changes deferred to a separately
+    reviewed design;
+  - the three-state provenance policy and its migration and versioning implications;
+  - confirmation that PRs #14–17 stay preserved and unmerged, and that implementation starts from
+    the verified `main` baseline.
+- **Separately:** the dependency-graph setting. **Later:** one or two SCORING_VERSION bumps,
+  visible inclusion of unverified history, F-13, DQ-5, the W2 wave order, and research or telemetry
+  consent.
+- **When W1 is authorised,** start it from `origin/main` (`49d6ddf`) on a new branch, not on top of
+  PRs #14–17.
 - PRs #14–17 stay open and unmerged.
 
 ## Phase 3 closed (P5); Phase 4 approved by the owner (D-055) (2026-12-20)
