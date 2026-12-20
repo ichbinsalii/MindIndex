@@ -45,6 +45,11 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   (truth table, reconstructability, historical golden fixtures, structural invalidity, C1/C4/C8
   blocking, C7 denominator, C9, correctness tests §3.6, migration safety §4) frozen before any
   evaluation. Owed at the next checkpoint: a ready task-outcome PDF regression test.
+  Done: step 2 consistency check (14f9bef), step 3 historical goldens (0deab7f), step 4 schema v8
+  migration + local/restored labels + migration event (this commit; tests in
+  tests/unit/storage/provenance-migration.test.ts). Still to do in step 4/5: import rejection of
+  inconsistent and malformed backups before replacement (parseExport/restore, C8 field-by-field
+  test), wipe/PRIVACY wording for the new migration_events table.
   Next: schema migration (provenance, consistency, migration event), import validation and
   rejection of inconsistent backups, calibration exclusion, unverified-history display and chart
   marker, then the D1–D6 measurement against C1–C8 and the owner gate.

@@ -123,7 +123,7 @@ describe('lifestyle schema and field ownership', () => {
   it('upgrades actual v6 rows without backfill or data loss and enforces integer 0–10 ratings', async () => {
     sql.close();
     const db = await openTestDatabase(6);
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
     expect(sql.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 6 });
     sql.exec(`
       INSERT INTO lifestyle_logs
@@ -135,7 +135,7 @@ describe('lifestyle schema and field ownership', () => {
     `);
     await migrate(db);
     await migrate(db);
-    expect(sql.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 7 });
+    expect(sql.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: SCHEMA_VERSION });
     const log = await lifestyleRepo.get(date);
     expect(log).toEqual({
       ...emptyLog(date, 'old'),
@@ -230,7 +230,7 @@ describe('backup rating scales', () => {
     });
     const first = await exportAll();
     expect(first).toMatchObject({
-      formatVersion: 2, schemaVersion: 7,
+      formatVersion: 2, schemaVersion: 8,
       ratingScales: { current: '0-10', legacy: '1-5' },
     });
     const [legacyOnly, mixed] = first.lifestyleLogs as LifestyleLog[];
@@ -305,7 +305,12 @@ describe('restore from file', () => {
 
     await restoreFromExport(parsed(file));
     const after = await exportAll();
-    expect(after).toEqual(before);
+    // Every field comes back exactly; only the provenance is decided locally (P0-4 §4).
+    expect(after).toEqual({
+      ...before,
+      sessions: (before.sessions as { provenance: string }[]).map((s) => ({ ...s, provenance: 'restored' })),
+    });
+    expect((before.sessions as { provenance: string }[]).every((s) => s.provenance === 'local')).toBe(true);
     expect(await sessionsRepo.countDemo()).toBe(1);
     expect((await lifestyleRepo.list({ isDemo: true }))[0]?.sleepHours).toBe(3);
     expect(after.consentRecords).toHaveLength(1);

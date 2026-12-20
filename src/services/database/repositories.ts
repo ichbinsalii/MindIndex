@@ -6,6 +6,7 @@ import type {
   TrialRecord,
 } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord, ExperimentStatus } from '@/core/experiments';
+import { checkConsistency, type ConsistencyReason, type ConsistencyState, type Provenance } from '@/core/scoring-engine';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import {
@@ -29,6 +30,13 @@ export interface StoredSession extends Omit<SessionRecord, 'trials'> {
   quality: SessionQuality;
   timeLimitMs: number | null;
   trials?: TrialRecord[];
+  /**
+   * P0-4 labels, set locally and never taken from an imported file. `null` for demo rows, which
+   * are outside the provenance policy. Optional on input: `sessionsRepo.save` labels a local run.
+   */
+  provenance?: Provenance | null;
+  consistency?: ConsistencyState | null;
+  consistencyReason?: ConsistencyReason;
 }
 
 interface SessionRow {
@@ -54,6 +62,9 @@ interface SessionRow {
   scoring_version: string;
   time_limit_ms: number | null;
   is_demo: number;
+  provenance: string | null;
+  consistency: string | null;
+  consistency_reason: string | null;
 }
 
 interface TrialRow {
@@ -114,7 +125,16 @@ function rowToSession(r: SessionRow): StoredSession {
     scoringVersion: r.scoring_version,
     timeLimitMs: r.time_limit_ms,
     isDemo: r.is_demo === 1,
+    provenance: (r.provenance as Provenance | null) ?? null,
+    consistency: (r.consistency as ConsistencyState | null) ?? null,
+    consistencyReason: (r.consistency_reason as ConsistencyReason) ?? null,
   };
+}
+
+/** Consistency of an in-memory session (its own trials and stored outcome). */
+export function consistencyLabel(s: StoredSession & { trials: TrialRecord[] }): { consistency: ConsistencyState; consistencyReason: ConsistencyReason } {
+  const r = checkConsistency({ ...s, trials: s.trials });
+  return { consistency: r.state, consistencyReason: r.reason };
 }
 
 function rowToTrial(r: TrialRow): TrialRecord {
@@ -135,16 +155,20 @@ function rowToTrial(r: TrialRow): TrialRecord {
 /** Write helpers take the database so a caller can run several inside one transaction (restore). */
 type Writer = Pick<SQLiteDatabase, 'runAsync' | 'prepareAsync'>;
 
-/** Replaces a session and its trials. Run inside a transaction. */
+/**
+ * Replaces a session and its trials. Run inside a transaction. A personal row must carry its
+ * provenance and consistency labels (P0-4); a demo row carries none.
+ */
 export async function writeSession(db: Writer, s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+  if (!s.isDemo && (!s.provenance || !s.consistency)) throw new Error('A personal session needs provenance and consistency labels');
   await db.runAsync('DELETE FROM assessment_trials WHERE session_id = ?', s.id);
   await db.runAsync(
     `INSERT OR REPLACE INTO assessment_sessions (
       id, assessment_id, assessment_version, variant, mode, battery_id, seed,
       started_at_utc, ended_at_utc, local_date, utc_offset_min, local_hour, device_json,
       status, invalid_reasons_json, interruption_count, timing_json, metrics_json, quality,
-      scoring_version, time_limit_ms, is_demo
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      scoring_version, time_limit_ms, is_demo, provenance, consistency, consistency_reason
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     s.id,
     s.assessmentId,
     s.assessmentVersion,
@@ -167,6 +191,9 @@ export async function writeSession(db: Writer, s: StoredSession & { trials: Tria
     s.scoringVersion,
     s.timeLimitMs,
     s.isDemo ? 1 : 0,
+    s.isDemo ? null : (s.provenance ?? null),
+    s.isDemo ? null : (s.consistency ?? null),
+    s.isDemo ? null : (s.consistencyReason ?? null),
   );
   const stmt = await db.prepareAsync(
     `INSERT INTO assessment_trials (session_id, idx, practice, stimulus, expects_response, response,
@@ -204,11 +231,16 @@ export const DELETE_DEMO_SQL = `
 `;
 
 export const sessionsRepo = {
-  /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
+  /**
+   * Saves a run recorded on this device. Idempotent: re-saving the same session id replaces it.
+   * A personal run is labelled `local`, and its consistency is checked like any other record
+   * (protocol §1.1: provenance never admits a record to calibration on its own).
+   */
   async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+    const labelled = s.isDemo ? s : { ...s, provenance: 'local' as const, ...consistencyLabel(s) };
     await serializeWrite(async () => {
       const db = await getDb();
-      await db.withTransactionAsync(() => writeSession(db, s));
+      await db.withTransactionAsync(() => writeSession(db, labelled));
     });
   },
 

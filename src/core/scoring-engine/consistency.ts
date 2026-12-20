@@ -18,6 +18,8 @@ import { computeSessionMetrics } from './session-metrics';
 import type { SessionQuality } from './task-scoring';
 
 export type ConsistencyState = 'consistent' | 'not_verifiable' | 'inconsistent';
+/** Where a record came from (protocol §1). `unknown`: it existed before the field. */
+export type Provenance = 'local' | 'restored' | 'unknown';
 export type ConsistencyReason = 'malformed' | 'version' | 'mismatch' | null;
 
 export interface ConsistencyResult {

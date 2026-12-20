@@ -24,7 +24,7 @@ export {
   MATCHING_SCORING_VERSIONS,
   METRIC_RELATIVE_TOLERANCE,
 } from './consistency';
-export type { ConsistencyInput, ConsistencyReason, ConsistencyResult, ConsistencyState } from './consistency';
+export type { ConsistencyInput, ConsistencyReason, ConsistencyResult, ConsistencyState, Provenance } from './consistency';
 
 export {
   computeBaseline,

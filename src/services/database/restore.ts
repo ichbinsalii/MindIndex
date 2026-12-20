@@ -2,6 +2,7 @@ import type { RestoreData } from '@/features/backup/parseExport';
 
 import { getDb } from './db';
 import {
+  consistencyLabel,
   writeBaselineEvent,
   writeExperiment,
   writeExperimentDay,
@@ -74,7 +75,9 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
         DELETE FROM research_question;
         DELETE FROM user_profile;
       `);
-      for (const s of data.sessions) await writeSession(db, s);
+      // Labels are decided here, never taken from the file (protocol §4): every restored session is
+      // `restored`, with the consistency computed on this device by the import validation.
+      for (const s of data.sessions) await writeSession(db, { ...s, provenance: 'restored', ...consistencyLabel(s) });
       // Parsed v1 and v2 records already have separate current and historical ratings.
       // Restore every field, including retired values, inside the replacement transaction.
       for (const l of data.lifestyleLogs) await writeLog(db, l);

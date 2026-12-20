@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { labelPreexistingSessions } from './provenance';
+
 /**
  * Versioned local schema migrations (PRAGMA user_version).
  * Never edit a released migration — append a new one.
@@ -159,11 +161,37 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE lifestyle_logs ADD COLUMN mood_10 INTEGER
     CHECK (mood_10 IS NULL OR (typeof(mood_10) = 'integer' AND mood_10 BETWEEN 0 AND 10));
   `,
+  // v8 — provenance and metric consistency per session, and dated migration events (P0-4,
+  // docs/PHASE5_P0-4_PROVENANCE.md). Only new columns: no historical value is rewritten.
+  // Pre-existing personal sessions are labelled by POST_STEPS[8] in the same transaction.
+  `
+  ALTER TABLE assessment_sessions ADD COLUMN provenance TEXT
+    CHECK (provenance IS NULL OR provenance IN ('local','restored','unknown'));
+  ALTER TABLE assessment_sessions ADD COLUMN consistency TEXT
+    CHECK (consistency IS NULL OR consistency IN ('consistent','not_verifiable','inconsistent'));
+  ALTER TABLE assessment_sessions ADD COLUMN consistency_reason TEXT
+    CHECK (consistency_reason IS NULL OR consistency_reason IN ('malformed','version','mismatch'));
+  CREATE TABLE migration_events (
+    kind TEXT PRIMARY KEY NOT NULL,
+    schema_version INTEGER NOT NULL,
+    scoring_version TEXT NOT NULL,
+    occurred_at_utc TEXT NOT NULL,
+    counts_json TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-export async function migrate(db: SQLiteDatabase): Promise<void> {
+/**
+ * Data steps that run right after a schema step, inside the same transaction, keyed by the
+ * schema version they complete. A failure rolls back the schema change too.
+ */
+const POST_STEPS: Readonly<Record<number, (db: SQLiteDatabase, nowUtc: string) => Promise<void>>> = {
+  8: labelPreexistingSessions,
+};
+
+export async function migrate(db: SQLiteDatabase, nowUtc: string = new Date().toISOString()): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   if (!row) throw new Error('Could not read schema version');
   const current = row.user_version;
@@ -174,6 +202,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await db.withTransactionAsync(async () => {
     for (let v = current; v < SCHEMA_VERSION; v++) {
       await db.execAsync(MIGRATIONS[v]!);
+      await POST_STEPS[v + 1]?.(db, nowUtc);
     }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
