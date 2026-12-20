@@ -897,3 +897,57 @@ C6, C7 and C9 stay recorded as exceeded and conditionally accepted.
 
 Production release stays blocked pending implementation review, device validation, security
 remediation and final owner approval.
+
+## D-061 Roadmap amendment: Phase 5.5, market validation and commercial feasibility (2026-12-20, owner decision; roadmap only)
+
+**Context.** Engineering excellence is necessary but not sufficient for commercial viability. Before
+committing extensive further scientific and technical resources, the owner wants evidence that
+MindIndex solves an important enough problem, holds sustained engagement and attracts genuine
+willingness to pay.
+
+**Decision.** Phase 5.5, *Market Validation & Commercial Feasibility*, is added to the roadmap.
+
+**Work packages:**
+- 5.5.1 Market and competitor analysis.
+- 5.5.2 Target customer segmentation.
+- 5.5.3 Potential customer interviews.
+- 5.5.4 Minimum commercially viable product definition.
+- 5.5.5 A 21-day pilot with about 20–30 users.
+- 5.5.6 Activation, retention, abandonment and qualitative feedback analysis.
+- 5.5.7 Willingness-to-pay and pricing experiments.
+- 5.5.8 Commercial feasibility report with a Go / Pivot / Stop recommendation.
+
+**Principles:**
+- Target about 45 calendar days, in parallel where appropriate.
+- Initial market validation does not require all nine cognitive assessments.
+- Stated willingness to pay is kept apart from demonstrated purchasing behaviour.
+- A small convenience sample is never presented as representative market evidence.
+- Assess whether the value delivered justifies the daily assessment burden.
+- Scientific integrity, privacy and the local-first architecture are preserved.
+- No personal research data is collected without appropriate consent and authorisation.
+- The relevant security and physical-device requirements are met before users are exposed to the
+  application.
+- No scientific or engineering acceptance criterion is weakened for commercial reasons.
+
+**Restrictions.**
+- This is a roadmap amendment only. It does not interrupt the authorised schema 9 and disclosure
+  work (D-060).
+- It starts no implementation and no participant recruitment.
+- Market research and customer discovery may later be authorised independently of software work.
+- Phases 6–9 and their existing scope are preserved. Their scope is set by the owner and is not
+  restated in this repository.
+
+**Caveats recorded with the amendment (reciprocal review, for the owner):**
+1. *Measurement in a local-first app.* There is no telemetry, by design. Activation, retention and
+   abandonment in 5.5.6 therefore need either an opt-in, consented export or study-specific
+   self-report. Both are research data collection, which D-056 did not authorise. A separate
+   privacy and consent decision is needed before 5.5.5.
+2. *Precision.* With 20–30 users over 21 days, a retention estimate has a wide uncertainty interval:
+   for 15 of 25 retained, a 95 % interval is roughly 39–79 %. The pilot can reveal problems and
+   motivations; it cannot establish a retention rate.
+3. *Order.* Before the pilot exposes users to the app, D-059/D-060 require device validation (S4)
+   and the relevant security remediation. The 45-day target may therefore be bounded by those
+   gates rather than by the market work itself.
+4. *Burden versus value.* The daily task burden is a product hypothesis to test explicitly. A pilot
+   without a value proposition visible before the baseline completes will mostly measure that
+   delay.

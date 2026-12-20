@@ -72,7 +72,16 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   Stages: A spec (this commit), B schema 9 + lifecycle, C impact computation, D UI + EN/TR,
   E `unsupported_records` (separate commit), F review checkpoint.
 
-**Next up:** stage B of the disclosure (spec R1.1–R1.2). Then C, D, E, F; then S4 (device matrix
+- **Phase 5.5 added to the roadmap (D-061, roadmap only):** market validation and commercial
+  feasibility, eight work packages, about 45 days. Nothing started; recruitment and
+  implementation need separate authorisation. Caveats for the owner are recorded in D-061:
+  local-first measurement needs consent, the small sample is imprecise, and S4 and security come
+  first.
+- Disclosure stage B done (264f7e1): schema 9, attribution, restore, delete-all, stale-write
+  guards; tests A8–A11 and A17–A20, with mutation checks. The P0-4 harnesses dump only the
+  schema-8 tables; both pinned outputs are unchanged.
+
+**Next up:** stage C of the disclosure (spec R1.2–R1.3, impact computation). Then C, D, E, F; then S4 (device matrix
 first), then the security hardening plan. Production release stays blocked (D-059, D-060).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)

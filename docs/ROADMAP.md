@@ -55,7 +55,10 @@ approved pilot protocol, no unresolved critical privacy issue.
 - Explicit approval of the proposed Phase 5 (below), and the decisions listed at the end of
   Appendix D of `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
 
-## Proposed Phase 5 (not approved; awaiting owner approval)
+## Phase 5 (approved with limited scope, D-056; in progress, see `PROGRESS.md`)
+
+The text below is the proposal as written before approval; D-056, D-059 and D-060 record what
+was authorised.
 
 Proposed in the Phase 4 audit (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md` §6 and §7; review
 records in `docs/validation/phase4-reviews/`).
@@ -112,6 +115,33 @@ The dependency-graph setting needs separate approval.
   longitudinal scores.
 - Scoring candidates selected using reliability-study data need independent validation before
   production qualification.
+
+## Phase 5.5 · Market validation and commercial feasibility (D-061; roadmap only, nothing started)
+
+Purpose: evidence of product-market demand before continuing toward a full commercial release.
+Target is about 45 calendar days, in parallel where appropriate. No implementation or recruitment
+starts on the basis of the amendment alone. Market research and customer discovery can be
+authorised separately from software work.
+
+| Package | Work | Status |
+|---|---|---|
+| 5.5.1 | Market and competitor analysis | ⬜ |
+| 5.5.2 | Target customer segmentation | ⬜ |
+| 5.5.3 | Potential customer interviews | ⬜ |
+| 5.5.4 | Minimum commercially viable product definition | ⬜ |
+| 5.5.5 | 21-day pilot, about 20–30 users. Needs S4, the relevant security remediation, and a consent and privacy decision first | ⬜ |
+| 5.5.6 | Activation, retention, abandonment and qualitative feedback analysis | ⬜ |
+| 5.5.7 | Willingness-to-pay and pricing experiments. Stated willingness is kept apart from purchases | ⬜ |
+| 5.5.8 | Commercial feasibility report: Go / Pivot / Stop | ⬜ |
+
+**Principles (D-061):**
+- Not all nine assessments are needed first.
+- A convenience sample is not representative market evidence.
+- Test whether the value justifies the daily burden.
+- Integrity, privacy and local-first stay as they are.
+- No acceptance criterion is weakened for commercial reasons.
+
+Phases 6–9 keep their owner-defined scope.
 
 ## Later phases (from GLOBAL_STRATEGY §4)
 
