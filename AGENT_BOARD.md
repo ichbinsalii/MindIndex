@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 5 S2: P0-3 (a) privacy statement | docs/{PRIVACY,SECURITY_AUDIT,KNOWN_ISSUES,DECISIONS,PHASE5_W1_REPORT}.md, docs/release/privacy-policy.{en,tr}.md, tests/security/{storage-key,static-invariants}.test.ts, CHANGELOG.md, PROGRESS.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 
