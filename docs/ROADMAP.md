@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-18. ✅ done · 🟡 partial or unverified · ⬜ not started.
+Updated 2026-12-20. ✅ done · 🟡 partial or unverified · ⬜ not started.
 
 The phases come from the approved plan in `docs/GLOBAL_STRATEGY.md` §4 (owner approval
 2026-12-15). Day-to-day state and the exact next task live in `PROGRESS.md`; open technical limits
@@ -52,6 +52,66 @@ approved pilot protocol, no unresolved critical privacy issue.
 - Branch `ui/onboarding-art`: not merged; owner sees it first.
 - Whether future-dated sessions should leave the baseline (scoring change; `docs/KNOWN_ISSUES.md`).
 - Developer accounts and EAS builds (`docs/release/BUILD.md`), needed for the device work above.
+- Explicit approval of the proposed Phase 5 (below), and the decisions listed at the end of
+  Appendix D of `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
+
+## Proposed Phase 5 (not approved; awaiting owner approval)
+
+Proposed in the Phase 4 audit (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md` §6 and §7; review
+records in `docs/validation/phase4-reviews/`).
+- **Phase 4 is accepted.** Independent review round 3 returned ACCEPT WITH MINOR REVISIONS. Its
+  corrections are recorded in audit revision 3 (Appendix D), and no round 4 review is required.
+- **Nothing here is authorised.** No production implementation, scoring change, simulation,
+  research data collection or merge starts before an explicit owner approval of Phase 5.
+- **Phase 3 stays closed** (D-054, D-055).
+
+| Workstream | Work | Status |
+|---|---|---|
+| **W1** The original four assessments | The remediation plan, in its seven-step order (audit §6.4): descriptive Insights, privacy statement, backup integrity; device pass; temporal alignment and data quality; Version A task and scoring changes; the pre-registered reliability study, then the Version B selection, its independent validation and only then qualification; remaining technical items; optional research | ⬜ awaiting approval |
+| **W2** Staged battery expansion, four to nine assessments | Stroop; Task Switching; Response Inhibition (only if shown to be distinct from go/no-go); Verbal Memory; Prospective Memory. Stages: E0 specification → E1 experimental, opt-in → E2 per-task reliability study and independent validation → E3 qualification by owner decision, hard-gated on the core four's independent validation. Waves: Task Switching and Stroop; then Response Inhibition (an experimental prototype collects the distinctness evidence; it cannot qualify before that evidence passes); then Verbal Memory and Prospective Memory | ⬜ awaiting approval |
+| **W3** Product and user experience | Early and repeated usability testing in two languages, onboarding, accessible data visualisation (non-colour encodings, chart summaries, visible gaps and discontinuity markers), first-session value before any baseline, weekly and a new monthly summary, retention evaluation without dark patterns. It accompanies every W1 and W2 stage rather than coming late (audit §7.11) | ⬜ awaiting approval |
+
+**Requirements for W2** (audit §7):
+- **The original four come first.** Preserve and improve them before any new task is qualified. They
+  stay the daily core; new tasks never change them and always run after them.
+- **Each new assessment stands alone.** It has its own task specification, validity rules (with
+  false-rejection checks), versioning, calibration (per task, variant and locale) and validation
+  requirements.
+- **Nine tasks are not nine independent constructs.** Distinctness is measured; there is no new
+  composite or domain without a structural justification and an owner decision.
+- **Nobody completes all nine daily.** The core four daily, plus at most one rotating task from a
+  stored, seeded schedule; new tasks are introduced in waves of two.
+- **A day on which a task was not scheduled is not missing data.** Only scheduled-and-missing days
+  are gaps; completeness counts scheduled days only.
+- **No automatic confirmatory testing of new outcomes.** They are descriptive; any confirmatory
+  analysis needs its own pre-registration.
+- **Experimental assessments are kept apart from qualified ones.** They are opt-in, labelled, and
+  excluded from Today, the composite, Insights and reports until qualified.
+- **Cross-task effects are watched.** Opt-in and opt-out dates are marked on the core charts and
+  evaluated; core scores are never silently recalibrated.
+- **Any research or telemetry collection** needs separate privacy and consent decisions.
+
+**Owner decisions before W1 step 1** (review round 3; audit Appendix D):
+- approve a limited Phase 5 implementation scope;
+- approve descriptive Insights without inferential labels or ranking;
+- correct the privacy statement now, and defer destructive key changes to a separately reviewed
+  design;
+- approve the three-state provenance policy (local, restored, unknown provenance) and its
+  migration and versioning implications;
+- confirm that PRs #14–#17 stay preserved and unmerged, and that implementation starts from the
+  verified `main` baseline.
+
+The dependency-graph setting needs separate approval.
+
+**Recorded limitations from review round 2** (audit Appendix C; refined in round 3, Appendix D):
+- Similar missingness rates between randomized arms do not establish assignment-independent
+  missingness.
+- Sensitivity analysis permits independent entry errors unless coupled corrections are explicitly
+  justified.
+- Unverifiable historical backup records are preserved, but never silently mixed with verified
+  longitudinal scores.
+- Scoring candidates selected using reliability-study data need independent validation before
+  production qualification.
 
 ## Later phases (from GLOBAL_STRATEGY §4)
 

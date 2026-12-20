@@ -381,3 +381,282 @@ or service imports (isolation test).
   - Any changed parameter, refusal rule or method is a new version and needs fresh `confirm|…`
     seeds after review.
 
+
+## D-048 Phase 2.1: two bounded candidates, both qualify on confirmation, none activated (2026-12-19, GPT review of PR #13)
+
+`src/core/statistics/calendar-ar1.ts` and `src/core/scoring-engine/temporal-inference-v2.ts`
+(`INFERENCE_V2_VERSION` 'inference-0.2.0') add two candidates. They are a prototype that no
+screen, feature or service imports.
+- **C1:** the fixed-b calendar HAC, with critical values from an i.i.d. bootstrap that keeps the
+  observed dates (Rho & Vogelsang 2019).
+- **C2:** GLS with calendar AR(1) errors and a restricted parametric bootstrap that re-estimates
+  φ in each replicate.
+- **Process.** The protocol (spec §3.6) was committed before any run (0838197). It was staged:
+  screening, development, then one confirmation run on fresh `confirm21|…` seeds.
+  - Selection was by fixed rules. C1 got b = 0.75 and minimum 30, C2 got minimum 30.
+  - The selection was frozen in `V2_SELECTED` (298fba1) before confirmation.
+  - Verdicts use Wilson intervals and need at least 100 evaluated datasets.
+- **Result.** Both candidates meet Q1–Q4 on the confirmation seeds, with no robustness flag.
+  - Q1 means no failing verdict. Most rates are inconclusive, and a few point estimates miss a
+    target within Monte Carlo error.
+  - C2 has much more power than C1 and the ESS benchmark. The simulation is C2's own model.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`.
+- **Consequences.**
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.
+  - Activation, longer windows or any changed setting need an independent review and new seeds.
+  - The circular shift test is not promoted and the double bootstrap stays deferred.
+  - ESS remains a benchmark.
+
+## D-049 Phase 3: multivariable previous-day model, unwired; pilot selects no minimum (2026-12-19, owner-requested statistical-engine work)
+
+`src/core/scoring-engine/multivariable-association.ts` (`MULTIVARIABLE_VERSION`
+'multivariable-0.1.0') builds on Phase 2.1 C2. It uses the helpers
+`src/core/statistics/regression-diagnostics.ts` and `calendar-gls.ts`. It is a prototype that no
+screen, feature or service imports.
+- **Estimand.** The previous-day association between video and the next day's domain score, per 30
+  minutes, after measured covariates and calendar AR(1) errors. It is observational, not causal.
+- **Models.** M0 is unadjusted. M1 is primary: pre-exposure sleep plus weekend terms. M2 is a
+  sensitivity model that adds stress and work from the exposure day. Their ordering is unknown.
+  All three use the same complete-case days.
+- **Covariates.** The covariate roles come from a written causal diagram and a timing audit of the
+  log. These are excluded:
+  - same-day sleep, a possible mediator;
+  - total screen time, which contains the exposure.
+- **No new inputs or schema change.**
+- **Inference.** Exact Prais–Winsten GLS with calendar gaps and a restricted parametric bootstrap
+  (B = 499). BH runs across the four domains.
+- **Refusals.** Typed refusal reasons, run in stages: design, fit and φ, influence, bootstrap,
+  finiteness.
+- **Process.** The protocol (spec §10) was committed before any simulation (d391fd4). Changes made
+  before the pilot are listed in spec §12. The pilot ran once on `p3dev|…` seeds (3a5869e).
+- **Result.** No minimum is selected.
+  - **S3 fails at every candidate:** with exposure-dependent noise variance, null rejection is
+    0.164 [0.107, 0.242].
+  - **Tier P** has no failing verdict. The pooled null rejection (0.048) and the pooled 95%
+    coverage (0.946) pass.
+  - **A single planted entry error** escapes the DFBETAS rule in 22–48% of datasets, and the
+    accepted tests then reject a true null 81–97% of the time.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`.
+- **Consequences.**
+  - The confirmation run is not proposed without independent review and owner approval.
+  - Any fix (wild bootstrap, a leverage or plausibility refusal, the unconditional Tier R rule) is a
+    protocol v2 with new development seeds.
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.
+
+## D-050 Phase 3.1: protocol v2 (candidate W) pilot is negative; method development stops (2026-12-20, owner's Phase 3.1 instruction after the independent review of PR #15)
+
+`src/core/scoring-engine/multivariable-association-v2.ts` (`multivariable-0.2.0`, protocol
+`p3-v2`) uses `src/core/statistics/calendar-wild.ts`. It is a prototype that no screen, feature or
+service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are unchanged.
+- **Candidate W.** Calendar Prais–Winsten whitening. The test is a restricted wild bootstrap
+  (Rademacher multipliers on whitened, leverage-adjusted restricted residuals, reconstruction
+  with the real calendar gaps, φ re-estimated in every replicate). The interval is an unrestricted
+  wild bootstrap-t. Both studentize with HC3. B = 499.
+- **Entries and leverage.** The D-041 plausibility rules refuse invalid exposure entries. An
+  outcome-independent partial-leverage bound (max λ > 0.5) refuses designs where one day carries
+  most of the adjusted exposure information. Leave-one-day-out is report-only for W. No day is
+  ever deleted silently.
+- **Samples and contract.** An M1-complete primary sample, plus a labelled common-complete
+  comparison block (M0, M1, M2). Conflicting duplicate dates become missing and are listed. The
+  result contract separates computational success from inference qualification (always
+  `not_qualified` in this prototype).
+- **Process.** The protocol (`docs/STATISTICAL_ENGINE_PHASE3_1.md`) was committed in b734021,
+  before any v2 simulation. §13 records the pre-pilot implementation fixes. The pilot ran once on
+  `p3v2dev|…` seeds at c133304: 8,650 datasets, 21.0 CPU-hours.
+- **Result: no minimum is selected.**
+  - At minimums 30, 45 and 60, the only failing criterion is S5: BH FDR 0.145 [0.103, 0.200] in
+    the complete-null family P-null 365 d, φ 0.3, MCAR.
+  - S1 to S4 hold. Tier P and Tier R have no W fail. The pooled Tier P measures pass (null rejection
+    0.049, false alarm 0.048, coverage 0.944).
+  - W corrects the v1 heteroskedasticity failure: R-hetero null rejection is 0.067 (v1 C2: 0.164).
+  - W produces no spurious findings in the contamination scenarios. C2 has 12–38% there, depending on domain and history.
+  - Under three decimal slips, W's accepted estimates are attenuated: −84% against the clean
+    target, coverage 0.096. Below m = 100 no verdict covers this.
+  - Details: `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`.
+- **Consequences.**
+  - Under the pre-registered stop rule, v2 is a negative result and method development stops.
+  - No v3, no tuning, no threshold change.
+  - Confirmation is not proposed. `p3v2confirm|…` and `p3confirm|…` stay untouched.
+  - The post-hoc observation that a calibrated method fails a complete-null S5 family with
+    probability about 0.03 per family is reported for the reviewer. It does not change the result.
+  - Nothing is wired and production is unchanged. No `SCORING_VERSION` bump.
+
+## D-051 Phase 3.1 negative result accepted as final; Phase 3.2 is a research-only feasibility study (2026-12-20, owner decision)
+
+- **Accepted as final.** The owner accepts the negative Phase 3.1 result (D-050) as final under
+  protocol v2. Protocol v2, its pilot, seeds and reports stay unchanged, and PR #16 is not merged.
+- **Phase 3.2 is authorised as research only:**
+  - a literature review and a desk analysis;
+  - no new engine, no simulation, no confirmation and no production change.
+- **Report:** `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`. Its claims are labelled established
+  [E], MindIndex evidence [M], derived [D] or conjecture [C], and its DOIs were resolved in
+  Crossref.
+- **Recommendation (for review, not adopted):**
+  - **Track A:** repair the validation criteria first: equivalence margins, multiplicity across
+    cells, unconditional harm metrics, held-out generators and powered Monte Carlo sizes.
+  - **Track B:** a desk comparison of an MM pipeline against a Mallows-weighted pipeline.
+  - **For the owner, outside Phase 3:** entry-time confirmation of unusual values, the only lever
+    found for small-effect attenuation.
+- **Gate.** Any implementation needs independent review and explicit owner approval.
+
+## D-052 Phase 3.2 report accepted; Option A (Track A, validation criteria design) authorised (2026-12-20, owner decision)
+
+- **Basis.** The owner accepts the Phase 3.2 feasibility report, revision 3 at `75c40f2`, as the
+  basis for the decision, following two independent reviews.
+- **Authorised: Option A only.** This is Track A: one standalone protocol-v3 criteria draft. It is
+  desk work only.
+- **Not authorised:**
+  - Track B;
+  - any estimator implementation;
+  - simulations or a pilot;
+  - changes to protocol v2;
+  - confirmation;
+  - production changes;
+  - merging PRs #14–17.
+- **Budget:**
+  - one deliverable;
+  - a target of 3 desk hours;
+  - at most two independent-review rounds;
+  - any future pilot must fit within a proposed maximum of 48 CPU-hours.
+  - Scientific requirements are not weakened to fit the budget.
+- **Stop rule.** Recommend closing Phase 3 (P5) if any of the following holds:
+  - the criteria cannot be made scientifically defensible;
+  - the required compute exceeds the budget;
+  - the review allowance is exhausted.
+- **Relation to D-050.** Protocol v2's "no v3" stop rule and the negative Phase 3.1 result stay
+  unchanged and final. This decision authorises criteria design only. v2 data, seeds and generators
+  can never qualify a method under v3.
+- **Entry-time confirmation (P4)** will be considered separately, in the Phase 4 product and
+  technical audit.
+- **Deliverable:** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. After Track A, work pauses
+  for owner approval.
+
+## D-053 Track A criteria draft, revision 2 after independent review round 1 (2026-12-20, proposal for review; no owner decision on the criteria yet)
+
+- **Review round 1.** The reviewer returned a major revision and did not recommend P5 yet. They
+  reproduced revision 1's exact-power, veto and repeated-look arithmetic.
+- **Revision 2 proposes the following design changes.** They are proposals, not decisions.
+  - **Decision logic.**
+    - Safety and adequacy are separated, and adequacy has no FAIL state.
+    - Two display plans, P365 then P180, are tested by fixed-sequence testing.
+    - Exactly one frozen candidate is evaluated.
+    - K_fail = 192 is enumerated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed design-weighted
+    target.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments with total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR and FWER limit of 0.10 is kept.** 0.13 is now only an option that needs owner
+    approval.
+  - **New gates:** G6R (Tier R assessability), G12 (wrong-sign display) and G13 (a
+    distributed-contamination cell).
+  - **Looks.** The 90-day look is dropped for budget reasons.
+  - **Sealing and compute.**
+    - The cost projection runs on development generators only.
+    - The run has a hard 48 CPU-hour cap.
+    - All overheads are budgeted: about 36.1 CPU-hours central and 44.9 pessimistic, conditional on
+      W-like cost.
+- **Relation to earlier records.** D-050, D-051 and D-052 are unchanged. Round 2 is the last review
+  under D-052. If it finds a defect that needs another cycle, P5 is recommended.
+
+## D-054 Phase 3 passive confirmatory inference route closed (P5) (2026-12-20, owner decision)
+
+- **Decision.** The owner selects P5. This closes the current Phase 3 route of passive confirmatory
+  inference.
+- **Not started, and not to be started under this route:**
+  - another revision cycle;
+  - Track B;
+  - a qualification pilot;
+  - a confirmation run.
+- **Protocol v3 is not approved.**
+  - The Track A criteria draft (revision 2, `6ba2223`) never completed its final review. No round 2
+    review result is recorded.
+  - The draft qualifies no method.
+  - It is preserved unchanged, apart from a status banner, for possible future research after the
+    Phase 4 technical and psychometric audit.
+  - Its review record is in `docs/validation/v3-reviews/`.
+- **Historical results are unchanged.** That covers the negative results and decision records of
+  Phases 1 to 3.2: D-049, D-050, D-051, D-052 and D-053, the validation reports and the pilot rows.
+- **Production is unchanged.** No statistical prototype is wired, and the production association
+  analysis stays exploratory (SCORING_SPEC §9.2).
+- **Not merged.** PRs #14–17 stay open and unmerged.
+- **Carried into the Phase 4 audit:**
+  - entry-time confirmation (P4);
+  - the production analysis's repeated-look limitation (KNOWN_ISSUES).
+- **Next.** Phase 4 starts only with owner approval.
+
+## D-055 Strategic pivot: Phase 4 comprehensive technical and psychometric audit (2026-12-20, owner decision)
+
+- **Strategic decision.** The owner closed the Phase 3 route of passive linear-slope qualification
+  (P5, D-054).
+  - The decision followed independent research reports from GPT 6.3 Astra, Claude, Gemini,
+    DeepSeek and Grok, as stated by the owner.
+  - It is a strategic pivot. It does not abandon scientific rigour or future observational
+    inference.
+- **Checkpoint.** `604b87f` on `claude/sharp-hawking-73lsex` is the Phase 3 closure checkpoint.
+- **Preserved.** D-054 and every historical record are preserved: negative results, source code,
+  protocols, decision records and validation artefacts. Earlier negative qualification decisions
+  are not reinterpreted.
+- **Authorised: Phase 4 as a read-only audit.** Only documentation changes are allowed: the audit
+  report (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`) and coordination records.
+  - **Baselines.** `main` is the production baseline. The stacked PR branches (#14–17) are
+    inspected separately.
+- **Not authorised:**
+  - changing production code, the scoring engine, SCORING_VERSION or assessment configurations;
+  - implementing new statistical methods;
+  - running simulations;
+  - using confirmation seeds;
+  - merging PRs, which stay open during the audit;
+  - changing repository visibility or GitHub settings without separate owner approval.
+- **Mandatory product constraint.** Daily user burden must be minimised.
+- **Next.** The final audit needs independent review and explicit owner approval before any
+  implementation.
+
+## D-056 Phase 5 authorised, limited scope: W1 steps 1–2, matching W3 work, W2 E0 specifications (2026-12-20, owner decision)
+
+- **Phase 4.** It is accepted and closed: independent review round 3 returned ACCEPT WITH MINOR
+  REVISIONS, recorded in audit revision 3 (Appendix D).
+- **Authorised implementation (W1 steps 1–2):**
+  - P0-2: descriptive Insights;
+  - P0-3 (a): privacy statement correction;
+  - P0-4: backup integrity and provenance;
+  - P0-1: physical-device verification.
+- **Also authorised:**
+  - **W3:** the matching user-experience deliverables for each of these features. W3 is a
+    continuous workstream, not a deferred final phase.
+  - **W2 E0:** specifications for Stroop, Task Switching, Response Inhibition, Verbal Memory and
+    Prospective Memory, as documentation only. All agreed psychometric, qualification and
+    scheduling gates stay in force.
+- **Scientific safeguards:**
+  - Insights loses its unsupported inferential labels, q-values, strength classifications and
+    automatic ranking;
+  - the original four assessments are preserved;
+  - Phase 3 stays closed, and no new confirmatory statistical methods are introduced.
+- **Provenance.** The policy with separate metric-consistency states is approved, with these
+  conditions before release:
+  - the scoring-version equivalence table is produced;
+  - material-impact criteria are defined **before** the migration is evaluated;
+  - the migration's effects are measured on fixtures and demo data, and reported: baseline changes,
+    excluded sessions, calibration resets and score shifts;
+  - the owner approves if the criteria are exceeded;
+  - historical measurements are never silently deleted or rewritten.
+- **Repository:**
+  - PRs #14–#17 stay unmerged.
+  - Implementation starts from the verified `main` baseline `49d6ddf` on a new branch,
+    `claude/phase5-w1`.
+  - The necessary Phase 4 documentation comes in through a reviewed, documentation-only transfer.
+  - No unqualified Phase 3 research code may enter the production branch.
+  - D-054, D-055 and all negative research results are preserved.
+- **Reporting.** After each P0 item: the changes, the affected files, the commit SHA, the
+  `npm run check` result, the CI status, the remaining risks, and screenshots where applicable.
+- **Not authorised:**
+  - W2 E1;
+  - research data collection;
+  - simulations;
+  - passive confirmatory inference;
+  - destructive encryption-key changes;
+  - PR merges;
+  - GitHub settings changes;
+  - any work beyond W1 steps 1–2, except the authorised W2 E0 and matching W3 work.
+- **Next.** Stop at the scope boundary and report for independent review.

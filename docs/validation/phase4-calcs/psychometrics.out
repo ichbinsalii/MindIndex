@@ -1,0 +1,42 @@
+1. d' ceiling and step size (log-linear correction)
+  attention daily (go 48, no-go 12): max d' 4.088; one miss -> 3.641 (step 0.447); one false alarm -> 3.517 (step 0.570); distinct attainable values 637
+     if the reference is mostly perfect sessions (MAD 0 -> scale floor 0.15): z after one miss -2.98, after one false alarm -3.80 (clamped to -4 in scores.ts)
+  attention full (go 96, no-go 24): max d' 4.619; one miss -> 4.212 (step 0.407); one false alarm -> 4.120 (step 0.499); distinct attainable values 2425
+     if the reference is mostly perfect sessions (MAD 0 -> scale floor 0.15): z after one miss -2.72, after one false alarm -3.33 (clamped to -4 in scores.ts)
+  n-back daily (targets 8, non-targets 18): max d' 3.531; one miss -> 2.905 (step 0.626); one false alarm -> 3.005 (step 0.526); distinct attainable values 171
+     if the reference is mostly perfect sessions (MAD 0 -> scale floor 0.15): z after one miss -4.17, after one false alarm -3.50 (clamped to -4 in scores.ts)
+  n-back full (targets 15, non-targets 35): max d' 4.063; one miss -> 3.518 (step 0.545); one false alarm -> 3.594 (step 0.469); distinct attainable values 576
+     if the reference is mostly perfect sessions (MAD 0 -> scale floor 0.15): z after one miss -3.63, after one false alarm -3.12 (clamped to -4 in scores.ts)
+  Daily vs full ceiling differ, and both modes enter the same baseline series (buildAnalytics.ts:105).
+  attention: perfect full session minus perfect daily session = 0.531 d' = 3.5 floor-scale units
+  n-back: perfect full session minus perfect daily session = 0.532 d' = 3.5 floor-scale units
+
+2. Exact binomial sampling distribution of d' for one session (illustrative true rates)
+  attention daily (go 48, no-go 12), true hit 0.97, true FA 0.1: E[d'] 3.048, SD from trial sampling alone 0.511, P(perfect session) 0.065
+  attention daily (go 48, no-go 12), true hit 0.9, true FA 0.2: E[d'] 2.096, SD from trial sampling alone 0.474, P(perfect session) 0.000
+  attention full (go 96, no-go 24), true hit 0.97, true FA 0.1: E[d'] 3.130, SD from trial sampling alone 0.429, P(perfect session) 0.004
+  attention full (go 96, no-go 24), true hit 0.9, true FA 0.2: E[d'] 2.111, SD from trial sampling alone 0.342, P(perfect session) 0.000
+  n-back daily (targets 8, non-targets 18), true hit 0.97, true FA 0.1: E[d'] 2.697, SD from trial sampling alone 0.467, P(perfect session) 0.118
+  n-back daily (targets 8, non-targets 18), true hit 0.9, true FA 0.2: E[d'] 1.984, SD from trial sampling alone 0.538, P(perfect session) 0.008
+  n-back full (targets 15, non-targets 35), true hit 0.97, true FA 0.1: E[d'] 2.908, SD from trial sampling alone 0.425, P(perfect session) 0.016
+  n-back full (targets 15, non-targets 35), true hit 0.9, true FA 0.2: E[d'] 2.071, SD from trial sampling alone 0.459, P(perfect session) 0.000
+
+3. Symbol match: chance responding (two-button, p = 0.5)
+   Validity rule: error rate > 0.5 is invalid (session-metrics.ts:31, :185); score = correct / time limit.
+  60 random responses: P(passes the error-rate rule) = 0.551; expected correct = 30
+  90 random responses: P(passes the error-rate rule) = 0.542; expected correct = 45
+  120 random responses: P(passes the error-rate rule) = 0.536; expected correct = 60
+  random tapping every 250 ms in the 45 s daily block: ~112 responses, ~56 correct -> correct_per_min ~75
+  random tapping every 350 ms in the 45 s daily block: ~90 responses, ~45 correct -> correct_per_min ~60
+  random tapping every 500 ms in the 45 s daily block: ~69 responses, ~34 correct -> correct_per_min ~46
+
+4. Reaction time: sampling error of the session median (asymptotic)
+  SE(median) ~= 1 / (2 f(m) sqrt(n)); f(m) = RT density at the median (revision 1 correction).
+  The Gaussian special case 1.2533 * sigma / sqrt(n) does NOT apply to skewed RT distributions.
+  n = 15: SE relative to n = 30 is sqrt(30/15) = 1.414 (distribution-free, asymptotic)
+  n = 20: SE relative to n = 30 is sqrt(30/20) = 1.225 (distribution-free, asymptotic)
+  n = 30: SE relative to n = 30 is sqrt(30/30) = 1.000 (distribution-free, asymptotic)
+  f(m) and sigma_w must be measured in MindIndex; no external value is imported.
+
+5. Expected daily battery duration from the task configuration (illustrative response time 450 ms)
+  reaction 53 s, attention 83 s, n-back 79 s, symbol 55 s; total task time ~4.5 min before instructions, pre-checks and practice feedback

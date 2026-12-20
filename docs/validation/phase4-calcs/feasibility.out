@@ -1,0 +1,58 @@
+== Part A: Kendall direction robustness (worst case, exact) ==
+n  k  |S| threshold  tau threshold
+ 14  1     26         0.286
+ 14  2     50         0.549
+ 14  3     72         0.791
+ 14  5    110         1.209  (impossible: >1)
+ 21  1     40         0.190
+ 21  2     78         0.371
+ 21  3    114         0.543
+ 21  5    180         0.857
+ 30  1     58         0.133
+ 30  2    114         0.262
+ 30  3    168         0.386
+ 30  5    270         0.621
+ 60  1    118         0.067
+ 60  2    234         0.132
+ 60  3    348         0.197
+ 60  5    570         0.322
+ 90  1    178         0.044
+ 90  2    354         0.088
+ 90  3    528         0.132
+ 90  5    870         0.217
+
+Mean/median difference with every outcome correctable by at most eps:
+  the sign of D survives iff |D| > 2*eps (each group shifts by at most eps).
+
+== Part B: randomized within-person designs (exact counting; closed-form variance) ==
+min_p = smallest two-sided randomization p-value attainable by the design.
+MDE = normal-approximation minimum detectable effect, alpha .05 two-sided, power .80,
+in SD units of daily outcome noise. phi = AR(1) lag-1 (illustrative); beta = practice
+slope in SD/day (illustrative). 'n/a' = test cannot reach p < .05 at all.
+
+days  design                                    min_p  MDE phi=0.0,b=0.0  MDE phi=0.0,b=0.01  MDE phi=0.3,b=0.0  MDE phi=0.3,b=0.01  MDE phi=0.6,b=0.0  MDE phi=0.6,b=0.01
+  28  daily complete                           0.0000               1.06               1.06               1.04               1.05               1.00               1.01
+  28  7-day blocks complete, washout 1         0.3333                n/a                n/a                n/a                n/a                n/a                n/a
+  28  7-day blocks paired, washout 1           0.5000                n/a                n/a                n/a                n/a                n/a                n/a
+  28  7-day blocks complete, washout 2         0.3333                n/a                n/a                n/a                n/a                n/a                n/a
+  28  7-day blocks paired, washout 2           0.5000                n/a                n/a                n/a                n/a                n/a                n/a
+  42  daily complete                           0.0000               0.86               0.87               0.86               0.86               0.83               0.84
+  42  7-day blocks complete, washout 1         0.1000                n/a                n/a                n/a                n/a                n/a                n/a
+  42  7-day blocks paired, washout 1           0.2500                n/a                n/a                n/a                n/a                n/a                n/a
+  42  7-day blocks complete, washout 2         0.1000                n/a                n/a                n/a                n/a                n/a                n/a
+  42  7-day blocks paired, washout 2           0.2500                n/a                n/a                n/a                n/a                n/a                n/a
+  56  daily complete                           0.0000               0.75               0.76               0.74               0.75               0.73               0.74
+  56  7-day blocks complete, washout 1         0.0286               0.81               0.88               1.04               1.09               1.33               1.38
+  56  7-day blocks paired, washout 1           0.1250                n/a                n/a                n/a                n/a                n/a                n/a
+  56  7-day blocks complete, washout 2         0.0286               0.89               0.95               1.12               1.17               1.42               1.46
+  56  7-day blocks paired, washout 2           0.1250                n/a                n/a                n/a                n/a                n/a                n/a
+  56  4-day blocks complete, washout 1         0.0006               0.86               0.90               1.04               1.07               1.21               1.24
+  56  4-day blocks paired, washout 1           0.0156               0.86               0.87               1.02               1.02               1.09               1.09
+  84  daily complete                           0.0000               0.61               0.63               0.61               0.63               0.60               0.62
+  84  7-day blocks complete, washout 1         0.0022               0.66               0.78               0.85               0.94               1.10               1.17
+  84  7-day blocks paired, washout 1           0.0312               0.66               0.67               0.84               0.84               1.04               1.04
+  84  7-day blocks complete, washout 2         0.0022               0.72               0.83               0.92               1.00               1.16               1.23
+  84  7-day blocks paired, washout 2           0.0312               0.72               0.73               0.92               0.92               1.12               1.12
+
+Current product: experiments of 7/14/21/28 days, before vs during, >= 5 days per
+period, no randomization (core/experiments/index.ts:13; analytics.ts:260).
