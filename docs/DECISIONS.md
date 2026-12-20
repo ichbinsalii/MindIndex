@@ -482,3 +482,21 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   - The post-hoc observation that a calibrated method fails a complete-null S5 family with
     probability about 0.03 per family is reported for the reviewer. It does not change the result.
   - Nothing is wired and production is unchanged. No `SCORING_VERSION` bump.
+
+## D-051 Phase 3.1 negative result accepted as final; Phase 3.2 is a research-only feasibility study (2026-12-20, owner decision)
+
+- **Accepted as final.** The owner accepts the negative Phase 3.1 result (D-050) as final under
+  protocol v2. Protocol v2, its pilot, seeds and reports stay unchanged, and PR #16 is not merged.
+- **Phase 3.2 is authorised as research only:**
+  - a literature review and a desk analysis;
+  - no new engine, no simulation, no confirmation and no production change.
+- **Report:** `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`. Its claims are labelled established
+  [E], MindIndex evidence [M], derived [D] or conjecture [C], and its DOIs were resolved in
+  Crossref.
+- **Recommendation (for review, not adopted):**
+  - **Track A:** repair the validation criteria first: equivalence margins, multiplicity across
+    cells, unconditional harm metrics, held-out generators and powered Monte Carlo sizes.
+  - **Track B:** a desk comparison of an MM pipeline against a Mallows-weighted pipeline.
+  - **For the owner, outside Phase 3:** entry-time confirmation of unusual values, the only lever
+    found for small-effect attenuation.
+- **Gate.** Any implementation needs independent review and explicit owner approval.

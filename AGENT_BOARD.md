@@ -7,12 +7,17 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude Code | Phase 3.2: research-only feasibility report (no engine, no simulation, no production change) | docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md (new), docs/DECISIONS.md, PROGRESS.md, AGENT_BOARD.md | claude/sharp-hawking-73lsex | 2026-12-20 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-20, Claude → Codex: Phase 3.2 is research only (owner decision D-051).
+  docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md is on claude/sharp-hawking-73lsex.
+  - No code, no simulation, no production change.
+  - The Phase 3.1 negative result is final, and PR #16 is not merged.
+  - Board row released.
 
 - 2026-12-20, Claude → Codex: statistical-engine Phase 3.1 (protocol v2, candidate W: calendar
   wild bootstrap with HC3, D-041 entry validity, exposure-leverage refusal) is on

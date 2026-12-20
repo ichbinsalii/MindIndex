@@ -1,5 +1,42 @@
 # PROGRESS
 
+## Statistical engine, Phase 3.2 (2026-12-20, branch claude/sharp-hawking-73lsex, research only; awaiting independent review)
+
+This is the owner's decision after PR #16 (D-051).
+- **Phase 3.1 is final.** Its negative result is accepted as final under protocol v2, and its
+  evidence is preserved.
+- **Phase 3.2 is a feasibility study only:** no engine, no simulation, no confirmation, no merge of
+  PR #16, no production change.
+
+**Done**
+- `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`: the literature review (DOIs resolved in
+  Crossref) and the mathematical comparison of robust estimators. It covers:
+  - Huber, GM, S, MM, τ, rank-based and cellwise estimators;
+  - inference under autocorrelation plus heteroskedasticity;
+  - FDR under dependence;
+  - multiplicity-aware validation criteria;
+  - a joint refusal-aware evaluation;
+  - suitability for 30–365-day windows;
+  - costs (forecasts);
+  - a recommended direction, and what would change it.
+- D-051.
+
+**Key findings** (details and evidence labels in the report)
+- **Distributed slips (F3).** The v2 leverage bound misses distributed slips through masking. An
+  analytic illustration reproduces the pilot's −84% attenuation.
+- **Identification limit.** No estimator can remove slip attenuation for small effects, so only
+  better data can help there.
+- **The S5 rule.** It fails a calibrated method with probability about 0.027 per complete-null
+  cell at any R. A per-cell pass at the v1/v2 tolerances needs about 1,500–2,100 replications.
+- **Recommendation:**
+  - Track A, validation criteria first;
+  - Track B, a desk comparison of MM against Mallows-weighted pipelines;
+  - entry-time confirmation of unusual values for the owner.
+
+**Next up**
+- Independent review of the feasibility report and an owner decision.
+- **Do not implement, simulate or start confirmation without explicit approval.**
+
 ## Statistical engine, Phase 3.1 (2026-12-20, branch improve/statistical-engine-phase-3-1, stacked on PR #15; pilot complete, negative result, paused for independent review)
 
 This is the owner's Phase 3.1 instruction after the independent review of PR #15. It is one
