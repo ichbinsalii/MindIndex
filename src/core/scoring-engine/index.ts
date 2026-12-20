@@ -79,6 +79,22 @@ export {
 export type { TimeOfDayContext } from './time-of-day';
 
 export { earlyObservations, weekOverWeek, LIFESTYLE_PAIRS } from './observations';
+export {
+  COMPARISON_BANDS,
+  COMPARISON_MIN_PER_GROUP,
+  COMPARISON_WINDOW_DAYS,
+  DAY_COMPARISON_VERSION,
+  bandOf,
+  compareDays,
+} from './day-comparison';
+export type {
+  Band,
+  ComparisonBands,
+  ComparisonInput,
+  DayComparison,
+  ExposureEntry,
+  GroupSummary,
+} from './day-comparison';
 export type { EarlyObservation, WeekComparison } from './observations';
 
 // Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §2).

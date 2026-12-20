@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { buildAssociations } from '@/features/analytics/associations';
+import { comparisonSource } from '@/features/analytics/dayComparisons';
 import {
   baselineEventsRepo,
   experimentsRepo,
@@ -126,14 +126,20 @@ export function useInvalidateAll() {
   return () => qc.invalidateQueries();
 }
 
-export function useAssociationQuery(includeLifestyle = false) {
-  const { data: analytics, isError, refetch } = useAnalytics();
+/** Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.9). */
+export function useComparisonSource() {
+  const { data: analytics, isError, isLoading, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
   const data = useMemo(
-    () => (analytics && logs.data ? buildAssociations(analytics, logs.data, includeLifestyle) : undefined),
-    [analytics, logs.data, includeLifestyle],
+    () => (analytics && logs.data ? comparisonSource(analytics, logs.data) : undefined),
+    [analytics, logs.data],
   );
-  return { data, isError: isError || logs.isError, refetch: () => { refetch(); void logs.refetch(); } };
+  return {
+    data,
+    isLoading: isLoading || logs.isLoading,
+    isError: isError || logs.isError,
+    refetch: () => { refetch(); void logs.refetch(); },
+  };
 }
 
 

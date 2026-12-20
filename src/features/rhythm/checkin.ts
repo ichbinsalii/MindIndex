@@ -6,10 +6,8 @@ import { addDays } from '@/utils/time';
 export const CHECK_IN_KEYS = ['energy', 'mood'] as const;
 export type CheckInKey = (typeof CHECK_IN_KEYS)[number];
 
-/** Window the observations look back over (matches the early-observation window). */
+/** Default look-back window for counting logged days. */
 const PROGRESS_WINDOW_DAYS = 28;
-const EARLY_OBSERVATION_DAYS = 7;
-const PATTERN_DAYS = 14;
 
 export type Comparison = 'higher' | 'lower' | 'same';
 
@@ -41,16 +39,4 @@ export function loggedDays(logs: readonly LifestyleLog[], today: string, windowD
     if (hasAnalysisValue(l)) dates.add(l.localDate);
   }
   return dates.size;
-}
-
-export type DataProgress =
-  | { stage: 'early'; done: number; target: typeof EARLY_OBSERVATION_DAYS }
-  | { stage: 'pattern'; done: number; target: typeof PATTERN_DAYS }
-  | null;
-
-/** What the "one day is not enough" card shows; null once tested patterns are possible. */
-export function dataProgress(days: number): DataProgress {
-  if (days < EARLY_OBSERVATION_DAYS) return { stage: 'early', done: days, target: EARLY_OBSERVATION_DAYS };
-  if (days < PATTERN_DAYS) return { stage: 'pattern', done: days, target: PATTERN_DAYS };
-  return null;
 }

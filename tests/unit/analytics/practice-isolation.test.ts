@@ -10,6 +10,12 @@ import {
   TASK_SCORING,
 } from '@/core/scoring-engine';
 import { buildAssociations } from '@/features/analytics/associations';
+import {
+  COMPARISON_VARIABLES,
+  comparisonSource,
+  domainComparisons,
+  logPairComparisons,
+} from '@/features/analytics/dayComparisons';
 import { buildAnalytics, toPoint } from '@/features/analytics/buildAnalytics';
 import {
   buildWeeklySummary,
@@ -326,6 +332,15 @@ describe('practice session isolation', () => {
     expect(buildAssociations(actual, logs)).toEqual(
       expectedAssociations,
     );
+
+    // The descriptive day comparisons shown on Insights (§9.9) ignore practice too.
+    const expectedSource = comparisonSource(expected, logs);
+    const actualSource = comparisonSource(actual, logs);
+    expect(actualSource).toEqual(expectedSource);
+    for (const variable of COMPARISON_VARIABLES) {
+      expect(domainComparisons(actualSource, variable)).toEqual(domainComparisons(expectedSource, variable));
+    }
+    expect([...expectedSource.domainZ.values()].some((m) => m.size > 0)).toBe(true);
   });
 
   it('preserves experiment comparisons across both periods', () => {
@@ -430,6 +445,12 @@ it('keeps archived data out of both performance association families', () => {
     expect(original.analysis.tested.length).toBeGreaterThan(0);
     expect(buildAssociations(analytics, archived, extended)).toEqual(original);
   }
+  const source = comparisonSource(analytics, logs);
+  const archivedSource = comparisonSource(analytics, archived);
+  for (const variable of COMPARISON_VARIABLES) {
+    expect(domainComparisons(archivedSource, variable)).toEqual(domainComparisons(source, variable));
+  }
+  expect(logPairComparisons(archivedSource)).toEqual(logPairComparisons(source));
 
   const historicalOnly = logs.map((log) => ({
     ...emptyLog(log.localDate, log.updatedAtUtc),
@@ -444,6 +465,13 @@ it('keeps archived data out of both performance association families', () => {
     expect(result.pairedDays).toBe(0);
     expect(result.analysis.tested).toEqual([]);
     expect(result.extended?.tested ?? []).toEqual([]);
+  }
+  const historicalSource = comparisonSource(analytics, historicalOnly);
+  for (const variable of COMPARISON_VARIABLES) {
+    for (const { comparison } of domainComparisons(historicalSource, variable)) {
+      expect(comparison?.daysWithExposure).toBe(0);
+      expect(comparison?.daysPaired).toBe(0);
+    }
   }
 });
 

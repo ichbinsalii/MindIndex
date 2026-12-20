@@ -4,20 +4,18 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import Insights from '@/app/(tabs)/insights';
-import { DEFAULT_ASSOCIATION_CONFIG, addDays } from '@/core/scoring-engine';
-import type {
-  AssociationSummary,
-  ExtendedAnalysis,
-} from '@/features/analytics/associations';
-import { formatNumber, lower, setLanguage, t } from '@/i18n';
+import { COMPARISON_MIN_PER_GROUP, DAY_COMPARISON_VERSION } from '@/core/scoring-engine';
+import type { ComparisonSource } from '@/features/analytics/dayComparisons';
+import { setLanguage, t } from '@/i18n';
 import { questionRepo } from '@/services/database/repositories';
-import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
-const minPairs = DEFAULT_ASSOCIATION_CONFIG.minPairs;
+import { datesBefore, logOn, sourceOf } from '../helpers/comparisonSource';
+
+const TODAY = '2026-12-16';
 let mockDemo: boolean;
-let mockLogs: LifestyleLog[];
-let mockSummary: AssociationSummary | undefined;
+let mockSource: ComparisonSource | undefined;
 let mockError: boolean;
+const mockRefetch = jest.fn();
 
 const mockParams: { view?: string } = {};
 jest.mock('expo-router', () => ({
@@ -29,11 +27,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/features/data/hooks', () => ({
-  useAssociationQuery: (extended: boolean) => {
-    if (!extended) throw new Error('Insights must request the combined analysis');
-    return { data: mockSummary, isError: mockError, refetch: jest.fn() };
-  },
-  useLifestyleLogs: () => ({ data: mockLogs, isError: false, refetch: jest.fn() }),
+  useComparisonSource: () => ({ data: mockSource, isError: mockError, isLoading: !mockSource, refetch: mockRefetch }),
   useLocalToday: () => '2026-12-16',
 }));
 jest.mock('@/stores/preferences', () => ({
@@ -45,16 +39,25 @@ jest.mock('@/services/database/repositories', () => ({
   profileRepo: { get: jest.fn().mockResolvedValue(null) },
 }));
 
-function result(extended: ExtendedAnalysis): AssociationSummary {
-  return {
-    analysis: {
-      tested: extended.tested.filter((row) => 'domain' in row),
-      untested: extended.untested.filter((row) => 'domain' in row),
-    },
-    extended,
-    pairedDays: 0,
-    minPairs,
-  };
+/** Any inferential wording or statistic the descriptive screen must never show. */
+const INFERENTIAL = /ρ|rho|\bq\b|p-value|p =|significan|confidence interval|weak pattern|moderate pattern|clear pattern|anlaml|güven aralığı|örüntü/i;
+
+/** Sixteen days: eight short-sleep days, eight long-sleep days, with every task and every log. */
+function richSource(demo = false): ComparisonSource {
+  const dates = datesBefore(TODAY, 16);
+  const z = (offset: number) => dates.map((d, i) => [d, (i < 8 ? -0.4 : 0.3) + offset] as const);
+  return sourceOf({
+    today: TODAY,
+    z: { reaction: z(0), attention: z(0.1), working_memory: z(-0.1), processing_speed: z(0.2) },
+    logs: dates.map((d, i) => logOn(d, {
+      isDemo: demo,
+      sleepHours: i < 8 ? 5 : 8,
+      stress: i < 8 ? 8 : 2,
+      focus: i < 8 ? 3 : 7,
+      shortVideoMin: i < 8 ? 90 : 10,
+      screenTimeMin: i < 8 ? 300 : 60,
+    })),
+  });
 }
 
 beforeEach(() => {
@@ -63,8 +66,7 @@ beforeEach(() => {
   setLanguage('en');
   mockDemo = false;
   mockError = false;
-  mockLogs = [];
-  mockSummary = result({ tested: [], untested: [] });
+  mockSource = sourceOf({ today: TODAY });
   jest.mocked(questionRepo.get).mockResolvedValue(null);
   jest.mocked(questionRepo.set).mockResolvedValue(undefined);
 });
@@ -83,230 +85,158 @@ async function mount() {
   );
 }
 
-async function openComparisons(n: number, pinned = false) {
-  const title = t('insights.listTitle', {
-    label: t(pinned ? 'research.other' : 'insights.comparisons'),
-    n,
-  });
-  const button = await screen.findByRole('button', { name: title, expanded: false });
-  await fireEvent.press(button);
-  expect(screen.getByRole('button', { name: title, expanded: true })).toBeTruthy();
-}
+const pairTitle = (variable: string, outcome: string) => t('compare.pairTitle', { variable, outcome });
+const taskTitles = (variable: string) =>
+  (['reaction', 'attention', 'working_memory', 'processing_speed'] as const)
+    .map((d) => pairTitle(variable, t(`domains.${d}`)));
 
-it('explains empty lifestyle logs without showing numerical findings', async () => {
+it('shows a loading state, then an error state that retries', async () => {
+  mockSource = undefined;
+  await mount();
+  expect(screen.getByRole('progressbar', { name: t('common.loading') })).toBeTruthy();
+  expect(screen.queryByText(t('compare.title'))).toBeNull();
+});
+
+it('shows an error state with a working retry', async () => {
+  mockError = true;
+  await mount();
+  expect(screen.getByText(t('common.errorTitle'))).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: t('common.retry') }));
+  expect(mockRefetch).toHaveBeenCalledTimes(1);
+});
+
+it('explains empty lifestyle logs and offers a way to add one, without numbers', async () => {
   await mount();
   expect(screen.getByText(t('insights.emptyTitle'))).toBeTruthy();
   expect(screen.getByText(t('insights.emptyBody'))).toBeTruthy();
-  expect(screen.queryByText(t('insights.pendingTitle'))).toBeNull();
-  expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.queryByText(t('compare.title'))).toBeNull();
+  expect(screen.queryByText(t('compare.logsTitle'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: t('insights.emptyAction') }));
+  expect(router.push).toHaveBeenCalledWith('/lifestyle');
 });
 
-it('keeps compact paired-day counts and unstarted comparisons behind disclosures', async () => {
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
-  mockSummary = result({
-    tested: [],
-    untested: [
-      { variable: 'sleepHours', outcome: 'focus', n: 5, reason: 'insufficient_pairs' },
-      { variable: 'stress', domain: 'attention', n: minPairs - 1, reason: 'insufficient_pairs' },
-      { variable: 'shortVideoMin', outcome: 'stress', n: 0, reason: 'insufficient_pairs' },
+it('shows every task for the chosen habit in battery order, each with its insufficient state', async () => {
+  mockSource = sourceOf({
+    today: TODAY,
+    z: { attention: [['2026-12-12', 0.1]] },
+    logs: [logOn('2026-12-12', { sleepHours: 5 })],
+  });
+  await mount();
+  expect(screen.getByText(t('compare.title'))).toBeTruthy();
+  expect(screen.getAllByText(t('compare.fixed')).length).toBeGreaterThan(0);
+  const titles = taskTitles(t('lifestyle.short.sleepHours'));
+  const shown = screen.getAllByText(new RegExp(`^${t('lifestyle.short.sleepHours')} and `)).map((n) => n.props.children);
+  // The four tasks first, then the fixed "Sleep and Focus" log pair further down.
+  expect(shown).toEqual([...titles, pairTitle(t('lifestyle.short.sleepHours'), t('lifestyle.short.focus'))]);
+  // Attention has one short-sleep day; nothing else has a usable pair.
+  const sleepCounts = (nLow: number, nHigh: number) => t('compare.insufficientCounts', {
+    low: t('compare.band.sleepHours.low'), nLow, high: t('compare.band.sleepHours.high'), nHigh,
+  });
+  expect(screen.getAllByText(t('compare.insufficient'))).toHaveLength(8);
+  expect(screen.getByText(sleepCounts(1, 0))).toBeTruthy();
+  // Reaction, working memory, processing speed and the "Sleep and Focus" log pair.
+  expect(screen.getAllByText(sleepCounts(0, 0))).toHaveLength(4);
+  expect(screen.getAllByText(t('compare.insufficientHint', { min: COMPARISON_MIN_PER_GROUP }))).toHaveLength(8);
+  expect(screen.queryByText(INFERENTIAL)).toBeNull();
+});
+
+it('lets the person choose the habit from a radio list; the order never depends on results', async () => {
+  mockSource = richSource();
+  await mount();
+  const habit = screen.getByRole('button', { name: new RegExp(t('compare.habit')) });
+  await fireEvent.press(habit);
+  const radios = screen.getAllByRole('radio');
+  expect(radios).toHaveLength(10);
+  expect(radios[0]?.props.accessibilityState).toMatchObject({ selected: true, checked: true });
+  await fireEvent.press(screen.getByRole('radio', { name: t('lifestyle.stress') }));
+  expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  const shown = screen.getAllByText(new RegExp(`^${t('lifestyle.short.stress')} and `)).map((n) => n.props.children);
+  expect(shown).toEqual(taskTitles(t('lifestyle.short.stress')));
+});
+
+it('describes both groups with n, median and middle half, and the difference of medians', async () => {
+  mockSource = richSource();
+  await mount();
+  const low = t('compare.group', { band: t('compare.band.sleepHours.low'), n: 8 });
+  const high = t('compare.group', { band: t('compare.band.sleepHours.high'), n: 8 });
+  // Four tasks plus the fixed "Sleep and Focus" log pair.
+  expect(screen.getAllByText(low)).toHaveLength(5);
+  expect(screen.getAllByText(high)).toHaveLength(5);
+  // Reaction: −0.4 z vs +0.3 z → −4 and +3 points; difference +7 points.
+  expect(screen.getAllByText(t('compare.difference', { value: t('compare.pointsUnit', { sign: '+', n: '7' }) })).length)
+    .toBeGreaterThan(0);
+  expect(screen.getAllByText(t('compare.differenceHow', {
+    high: t('compare.band.sleepHours.high'), low: t('compare.band.sleepHours.low'),
+  })).length).toBe(5);
+  expect(screen.getAllByRole('image', { name: new RegExp(t('compare.band.sleepHours.low')) }).length).toBe(5);
+  expect(screen.queryByText(INFERENTIAL)).toBeNull();
+  expect(screen.queryByText(/caused by|because of|damaged/i)).toBeNull();
+});
+
+it('keeps the days behind each comparison behind a disclosure, with missingness counts', async () => {
+  const dates = datesBefore(TODAY, 3);
+  mockSource = sourceOf({
+    today: TODAY,
+    z: { reaction: dates.map((d) => [d, 0] as const) },
+    logs: [
+      logOn(dates[0] as string, { stress: 5 }),
+      logOn(dates[1] as string, { stress: 2 }),
+      // Outside the 0–10 rating range: kept, never compared, and counted.
+      logOn(dates[2] as string, { stress: 11 }),
     ],
   });
   await mount();
-
-  expect(screen.queryByText(t('insights.pendingTitle'))).toBeNull();
-  expect(screen.queryByText(`5 / ${minPairs}`)).toBeNull();
-  await openComparisons(3);
-  expect(screen.getByText(t('insights.pair', {
-    variable: t('chartText.sleepHours'),
-    outcome: t('lifestyle.short.focus'),
-  }))).toBeTruthy();
-  expect(screen.getByText(`5 / ${minPairs}`)).toBeTruthy();
-  expect(screen.getByText(`${minPairs - 1} / ${minPairs}`)).toBeTruthy();
-  expect(screen.queryByText(`0 / ${minPairs}`)).toBeNull();
-  const unstarted = t('insights.showUnstarted', { n: 1 });
-  await fireEvent.press(screen.getByRole('button', { name: unstarted, expanded: false }));
-  expect(screen.getByText(`0 / ${minPairs}`)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: unstarted, expanded: true }));
-  expect(screen.queryByText(`0 / ${minPairs}`)).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(t('compare.habit')) }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('lifestyle.stress') }));
+  const title = t('compare.days.title');
+  const [first] = screen.getAllByRole('button', { name: title, expanded: false });
+  expect(screen.queryByText(t('compare.days.paired', { n: 2 }))).toBeNull();
+  await fireEvent.press(first!);
+  expect(screen.getByText(t('compare.days.window', { n: 90 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.outcomeTask', { outcome: t('domains.reaction'), n: 3 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.exposure', { variable: t('lifestyle.short.stress'), n: 2 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.paired', { n: 2 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.middle', { n: 1 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.excluded', { n: 1 }))).toBeTruthy();
+  expect(screen.getByText(t('compare.days.none'))).toBeTruthy();
 });
 
-it.each(['en', 'tr'] as const)('reports focus as a noun without calibrated days (%s)', async (language) => {
-  setLanguage(language);
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
-  mockSummary = result({
-    tested: [{
-      variable: 'sleepHours',
-      outcome: 'focus',
-      n: 21,
-      rho: 0.58,
-      p: 0.003,
-      q: 0.024,
-      direction: 'positive',
-      strength: 'strong',
-      reportable: true,
-    }],
-    untested: [],
-  });
+it('always shows the four fixed log pairs in their fixed order', async () => {
+  mockSource = richSource();
   await mount();
-
-  expect(screen.getByText(t('insights.findings'))).toBeTruthy();
-  expect(screen.queryByText(/ρ/)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 21 }), expanded: false }));
-  expect(screen.queryByText(new RegExp(lower(t('lifestyle.focus'))))).toBeNull();
-  expect(screen.getByText(t('insights.loggedPattern.positive', {
-    variable: t('insights.nouns.sleepHours'),
-    outcome: lower(t('lifestyle.short.focus')),
-  }))).toBeTruthy();
-  expect(screen.getByText(t('insights.evidence', {
-    n: 21, rho: formatNumber(0.58, 2), q: formatNumber(0.024, 3),
-  }))).toBeTruthy();
-  expect(screen.getByText(t('insights.limitations'))).toBeTruthy();
-  expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
+  expect(screen.getByText(t('compare.logsTitle'))).toBeTruthy();
+  const pairs = [
+    pairTitle(t('lifestyle.short.shortVideoMin'), t('lifestyle.short.stress')),
+    pairTitle(t('lifestyle.short.shortVideoMin'), t('lifestyle.short.focus')),
+    pairTitle(t('lifestyle.short.sleepHours'), t('lifestyle.short.focus')),
+    pairTitle(t('lifestyle.short.screenTimeMin'), t('lifestyle.short.sleepHours')),
+  ];
+  const all = screen.getAllByText(/ and /).map((n) => n.props.children as string);
+  expect(all.filter((title) => pairs.includes(title))).toEqual(pairs);
+  // Ratings report their difference on the 0–10 scale.
+  expect(screen.getAllByText(t('compare.difference', { value: t('compare.ratingDifference', { sign: '+', n: '6' }) })).length)
+    .toBeGreaterThan(0);
 });
 
-it('labels demo data and shows a localized negative task association', async () => {
+it('labels demo data and never reads a real pinned question in the sample', async () => {
   setLanguage('tr');
   mockDemo = true;
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), isDemo: true, stress: 4 }];
-  mockSummary = result({
-    tested: [{
-      variable: 'stress',
-      domain: 'attention',
-      n: 24,
-      rho: -0.51,
-      p: 0.01,
-      q: 0.052,
-      direction: 'negative',
-      strength: 'strong',
-      reportable: true,
-    }],
-    untested: [],
-  });
+  mockSource = richSource(true);
   await mount();
-
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(questionRepo.get).not.toHaveBeenCalled();
-  expect(screen.getByText(t('insights.findings'))).toBeTruthy();
-  expect(screen.queryByText(/ρ/)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 24 }), expanded: false }));
-  expect(screen.getByText(t('insights.pattern.negative', {
-    variable: t('insights.nouns.stress'),
-    domain: lower(t('domains.attention')),
-  }))).toBeTruthy();
-  expect(screen.getByText(t('insights.evidence', {
-    n: 24, rho: formatNumber(-0.51, 2), q: formatNumber(0.052, 3),
-  }))).toBeTruthy();
-  expect(screen.getByText(t('insights.limitations'))).toBeTruthy();
+  expect(screen.getByText(t('compare.title'))).toBeTruthy();
+  expect(screen.queryByText(INFERENTIAL)).toBeNull();
 });
 
-it('distinguishes insufficient variation from insufficient paired days', async () => {
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7 }];
-  mockSummary = result({
-    tested: [],
-    untested: [{
-      variable: 'sleepHours',
-      outcome: 'focus',
-      n: 22,
-      reason: 'no_variation',
-    }],
-  });
-  await mount();
-
-  await openComparisons(1);
-  expect(screen.getByText(t('research.variation.insufficient'))).toBeTruthy();
-  expect(screen.getByText(t('research.sampleSize', { n: 22 }))).toBeTruthy();
-  expect(screen.queryByText(`22 / ${minPairs}`)).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-});
-
-
-it('keeps n, rho and adjusted q on each finding and one limitation per list', async () => {
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
-  mockSummary = result({
-    tested: [
-      {
-        variable: 'sleepHours', outcome: 'focus', n: 21, rho: 0.58,
-        p: 0.003, q: 0.024, direction: 'positive', strength: 'strong', reportable: true,
-      },
-      {
-        variable: 'shortVideoMin', outcome: 'stress', n: 19, rho: 0.52,
-        p: 0.004, q: 0.031, direction: 'positive', strength: 'strong', reportable: true,
-      },
-    ],
-    untested: [],
-  });
-  await mount();
-  expect(screen.getByText(t('insights.limitations'))).toBeTruthy();
-  expect(screen.queryByText(/ρ/)).toBeNull();
-  for (const row of mockSummary.extended!.tested) {
-    await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: row.n }), expanded: false }));
-    expect(screen.getByText(t('insights.evidence', {
-      n: row.n, rho: formatNumber(row.rho, 2), q: formatNumber(row.q, 3),
-    }))).toBeTruthy();
-  }
-  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
-  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
-});
-
-it('shows a pinned finding once and preserves its own limitation beside other findings', async () => {
-  jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), shortVideoMin: 30, stress: 2 }];
-  mockSummary = result({
-    tested: [
-      {
-        variable: 'shortVideoMin', domain: 'attention', n: 24, rho: -0.51,
-        p: 0.01, q: 0.052, direction: 'negative', strength: 'strong', reportable: true,
-      },
-      {
-        variable: 'shortVideoMin', outcome: 'stress', n: 19, rho: 0.52,
-        p: 0.004, q: 0.031, direction: 'positive', strength: 'strong', reportable: true,
-      },
-    ],
-    untested: [],
-  });
-  await mount();
-  expect(await screen.findByText(t('research.video'))).toBeTruthy();
-  const evidence = t('insights.evidence', {
-    n: 24, rho: formatNumber(-0.51, 2), q: formatNumber(0.052, 3),
-  });
-  expect(screen.queryByText(evidence)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 24 }) }));
-  expect(screen.queryByText(t('research.matched', { n: 24, min: minPairs }))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.details', { n: 19 }) }));
-  expect(screen.getAllByText(evidence)).toHaveLength(1);
-  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(2);
-  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
-});
-
-it('collapses early observations and retains a sample size per observation', async () => {
-  mockLogs = Array.from({ length: 8 }, (_, i) => ({
-    ...emptyLog(addDays('2026-12-16', -i)!, ''),
-    shortVideoMin: i * 15,
-    stress: i < 4 ? 1 : 5,
-    focus: i < 4 ? 5 : 1,
-  }));
-  await mount();
-  const title = t('rhythm.obs.title');
-  expect(screen.queryByText(t('rhythm.obs.limit'))).toBeNull();
-  expect(screen.queryByText(t('rhythm.week.title'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: title, expanded: false }));
-  expect(screen.getAllByText(t('rhythm.obs.sample', { n: 8 }))).toHaveLength(2);
-  expect(screen.getAllByText(t('rhythm.obs.limit'))).toHaveLength(1);
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
-  expect(screen.queryByText(t('rhythm.obs.limit'))).toBeNull();
-});
-
-it('keeps method details closed and the experiments row actionable', async () => {
+it('keeps the method closed, states what it does not do, and keeps experiments actionable', async () => {
   await mount();
   const method = t('insights.method');
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: method, expanded: false }));
   expect(screen.getByText(t('insights.methodBody'))).toBeTruthy();
+  expect(screen.getByText(t('insights.methodNot'))).toBeTruthy();
+  expect(screen.getByText(t('insights.methodVersion', { version: DAY_COMPARISON_VERSION }))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: method, expanded: true }));
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: t('insights.experiments') }));
@@ -349,36 +279,12 @@ it('lets a later Guide link win over an earlier manual switch', async () => {
   expect(screen.getByText(t('guide.byTask'))).toBeTruthy();
 });
 
-it('shows a tested but inconclusive comparison without inventing evidence', async () => {
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), sleepHours: 7, focus: 4 }];
-  mockSummary = result({
-    tested: [{
-      variable: 'sleepHours', outcome: 'focus', n: 21, rho: 0.12,
-      p: 0.4, q: 0.6, direction: 'positive', strength: 'strong', reportable: false,
-    }],
-    untested: [],
-  });
-  await mount();
-  expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', {
-    name: t('insights.comparisons'), expanded: false,
-  }));
-  expect(screen.getByText(t('insights.noneFound'))).toBeTruthy();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  expect(screen.queryByText(/ρ/)).toBeNull();
-});
-
-it('describes sleep duration in Turkish without calling it a rating', async () => {
+it('renders the Turkish copy with durations as durations, not ratings', async () => {
   setLanguage('tr');
-  mockLogs = [{ ...emptyLog('2026-12-12', ''), screenTimeMin: 75, sleepHours: 7 }];
-  mockSummary = result({
-    tested: [{
-      variable: 'screenTimeMin', outcome: 'sleepHours', n: 21, rho: -0.58, p: 0.003, q: 0.024,
-      direction: 'negative', strength: 'strong', reportable: true,
-    }],
-    untested: [],
-  });
+  mockSource = richSource();
   await mount();
-  expect(screen.getByText('Ekran sürenin daha uzun olduğu günlerde genellikle daha kısa uyudun.')).toBeTruthy();
-  expect(screen.queryByText(/ρ/)).toBeNull();
+  expect(screen.getByText(t('compare.title'))).toBeTruthy();
+  expect(screen.getAllByText(t('compare.group', { band: t('compare.band.sleepHours.low'), n: 8 })).length).toBe(5);
+  expect(screen.getAllByText(/0–10 ölçeğinde/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(INFERENTIAL)).toBeNull();
 });

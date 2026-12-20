@@ -1,6 +1,6 @@
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
-import { compareWithYesterday, dataProgress, loggedDays } from './checkin';
+import { compareWithYesterday, loggedDays } from './checkin';
 
 const log = (date: string, patch: Partial<LifestyleLog>): LifestyleLog => ({ ...emptyLog(date, `${date}T20:00:00.000Z`), ...patch });
 
@@ -29,13 +29,6 @@ describe('daily check-in helpers', () => {
       log('2026-12-16', { stress: 2 }),
     ];
     expect(loggedDays(logs, '2026-12-15')).toBe(2);
-  });
-
-  it('moves from the one-week stage to the two-week stage and then disappears', () => {
-    expect(dataProgress(0)).toEqual({ stage: 'early', done: 0, target: 7 });
-    expect(dataProgress(6)).toEqual({ stage: 'early', done: 6, target: 7 });
-    expect(dataProgress(7)).toEqual({ stage: 'pattern', done: 7, target: 14 });
-    expect(dataProgress(14)).toBeNull();
   });
 });
 

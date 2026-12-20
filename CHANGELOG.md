@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Insights no longer shows correlation values (ρ), adjusted q values, "weak / moderate / clear
+  pattern" labels, "found no clear pattern" verdicts or findings sorted by strength. It now
+  compares your own days instead: choose a habit, and each task shows days with less of it beside
+  days with more of it, using fixed ranges that are the same for everyone (for example under 6 h
+  and 7 h or more of sleep). Each group shows its number of days, its median and the middle half of
+  its values, and the difference of the medians, with a small range chart and a list of the days
+  behind it. A comparison appears once both groups have at least 7 days in the last 90 days up to
+  yesterday. A fixed note says what it does not show: whether the difference is real, whether it
+  will continue, or what caused it. Four fixed pairs of daily logs follow, always in the same order.
+- Your pinned question shows the same comparison and says which record is missing, without
+  estimating when a pattern could appear. Early observations and the "tested patterns need two
+  weeks" card are gone. With no daily logs yet, Insights offers a button to add one.
+- The PDF report lists the same fixed day comparisons, all rows in a fixed order, instead of
+  findings with ρ.
+
 - The demo now shows 60 simulated days. Task results improve with practice and then level off.
   Relationships between sleep, stress and the tasks are modest and noisy, some days have only a
   log or only tasks, and the sample experiment includes days with partial or no adherence. Its

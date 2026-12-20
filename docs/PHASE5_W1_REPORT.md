@@ -70,3 +70,164 @@ Links in the transferred decisions that point to these documents resolve on PR #
   prototypes merged with PR #13 (for example `src/core/statistics/dependent.ts`), and they are
   reachable from the source import graph. They are not Phase 3 code. Removing them from the app graph
   is P2-11, which is not authorised in this scope. It is recorded here and not changed.
+
+## S1: P0-2 descriptive Insights, with the matching W3 work
+
+**Decision record:** D-057. **Method specification:** SCORING_SPEC §9.10 (`compare-1.0.0`).
+
+### Changes implemented
+
+- **Removed from Insights.** These are gone from the screen and from the PDF report:
+  - correlation values (ρ) and adjusted q values;
+  - the "weak / moderate / clear pattern" strength labels and the reportability verdicts ("found
+    no clear pattern");
+  - findings sorted by |ρ|, and the pending and unstarted comparison lists with their
+    "n / 14" counters;
+  - early observations (a user-median split with a reportability filter) and the data-progress
+    card ("tested patterns need two weeks");
+  - the question card's estimated date for when a pattern could appear;
+  - the method text about ρ and q.
+- **Added: a descriptive comparison of the person's own days** (`compareDays`, pure,
+  `src/core/scoring-engine/day-comparison.ts`). It uses:
+  - the 90 days ending yesterday;
+  - same-day pairing;
+  - fixed bands that are the same for everyone (table in §9.10; values in between are not
+    compared);
+  - at least 7 days in each group.
+
+  For each group it shows n, the median and the type-7 quartiles, and then the difference of
+  medians. It also counts the days behind the comparison: days in the window, days with the
+  outcome, days with the exposure, days paired, days in the middle and days excluded by rule.
+  There is no test, interval, strength class or ranking.
+- **Insights layout.** All sets and orders are fixed and do not depend on results.
+  - The pinned or suggested question: its comparison, plus a hint naming the missing record
+    (task, habit, both, or records on different days). The hint is a count only.
+  - "Compare your days": one habit, chosen by the person from a radio list of the ten active
+    variables, against all four tasks in battery order. The default is the pinned question's
+    habit, otherwise sleep.
+  - "Your logs side by side": the four fixed `LIFESTYLE_PAIRS`, always all shown.
+  - "How is this calculated?": the method, plus what it does not do ("no significance test, no
+    confidence interval, no strength label and no ranking…") and the method version.
+- **PDF report.** "Day comparisons" lists the three question pairs and the four log pairs. All
+  rows are shown, in a fixed order. When nothing is paired, the report says so.
+- **W3 work** (design system preserved: hairline dividers, typographic hierarchy, tokens only, no
+  new colours):
+  - **Range strip.** Each group's middle half is drawn as a band with a median tick, on a shared
+    scale built from View primitives. It repeats the numbers beside it, so it is never the only
+    carrier of information. It is exposed to screen readers as one image with a full summary.
+  - **Plain wording of the limits.** The fixed disclaimer appears once per group of comparisons,
+    with the same-day caveat and what "points" mean. The details stay one tap away, under "Days
+    behind this comparison" and "How is this calculated?".
+  - **Clearer insufficient state.** It names both groups and their day counts, for example
+    "Under 6 h: 0 days · 7 h or more: 18 days", instead of an unlabelled "0 / 18 of 7".
+  - **Empty state.** It offers "Add a daily log".
+  - **Loading and error.** Both states are covered (error retry is tested).
+  - **Picker accessibility.** The picker rows have `accessibilityRole="radio"` and a
+    selected/checked state, with targets of at least 44 pt.
+  - **No engagement mechanics.** Nothing of that kind is added.
+- **Retained, undisplayed.** `analyzeAssociations`, `buildAssociations` and `earlyObservations`
+  stay, with their tests, used by no screen. Their removal is P2-11, which is out of scope.
+- **Version.** `DAY_COMPARISON_VERSION = 'compare-1.0.0'`. `SCORING_VERSION` stays
+  `score-1.6.0` (reason in D-057, flagged for review).
+
+### Files affected
+
+- **New:**
+  - `src/core/scoring-engine/day-comparison.ts`
+  - `src/features/analytics/{dayComparisons.ts, compareFormat.ts, DayComparisonView.tsx, CompareSections.tsx}`
+  - `tests/unit/scoring/day-comparison.test.ts`
+  - `tests/unit/analytics/{dayComparisons.test.ts, compareCopy.test.ts}`
+  - `tests/helpers/comparisonSource.ts`
+  - `docs/validation/phase5-screens/s1/*.png`
+- **Changed:**
+  - `src/core/scoring-engine/index.ts`
+  - `src/app/(tabs)/insights.tsx`
+  - `src/features/research/{QuestionSection.tsx, questions.ts}`
+  - `src/features/data/hooks.ts` (`useComparisonSource` replaces `useAssociationQuery`)
+  - `src/features/report/buildReport.ts`
+  - `src/features/analytics/format.ts`
+  - `src/features/rhythm/{Observations.tsx, checkin.ts, checkin.test.ts}`
+  - `src/i18n/{en.ts, tr.ts}`
+  - `tests/screens/{insights.test.tsx, question.test.tsx}`
+  - `tests/unit/report/buildReport.test.ts`
+  - `tests/unit/analytics/practice-isolation.test.ts`
+  - `docs/{SCORING_SPEC.md, DECISIONS.md, KNOWN_ISSUES.md}`
+  - `CHANGELOG.md`
+  - `PROGRESS.md`
+- **Removed:**
+  - `src/features/analytics/{AssociationResults.tsx, FindingDetails.tsx, insightRows.ts}`
+  - `src/features/rhythm/{DataProgressCard.tsx, observationCopy.ts, observations.test.ts}`
+  - `tests/unit/analytics/{insightRows.test.ts, questionReadiness.test.ts, findingSentence.test.ts}`
+
+### Validation
+
+- **`npm run check`:** exit 0 (typecheck, lint with no warnings, Jest, bridge tests, security
+  tests).
+  - Jest: 71 suites passed (3 skipped); 1,244 tests passed (5 skipped). After S0 it was 72 suites
+    and 1,343 tests.
+  - **Why the totals fell.** The deleted tests covered the removed displays:
+    - `findingSentence.test.ts`: about 190 parameterised sentence cases;
+    - `insightRows`, `questionReadiness`, the observation copy and `dataProgress`;
+    - the old screen assertions on ρ, q and strength.
+  - **What replaces them:**
+    - `compareCopy.test.ts` (91 cases): every variable × domain in English and Turkish is
+      complete, descriptive and non-causal, and the whole comparison copy holds no test,
+      strength or ranking wording;
+    - `day-comparison.test.ts` (10) and `dayComparisons.test.ts` (7);
+    - the rewritten screen tests: 13 for Insights and 14 for the question card;
+    - the report test for fixed rows and fixed order;
+    - practice-isolation and archived-field equivalence for the new comparisons.
+- **Exact statistics** are checked by hand-computed type-7 values. Low [1..7] gives median 4 and
+  quartiles 2.5 and 5.5. High [10..80] gives median 45, quartiles 27.5 and 62.5, and a
+  difference of 41.
+- **Invariants tested:**
+  - nothing on screen or in the report changes order with results;
+  - no inferential wording appears in English or Turkish;
+  - demo data stays isolated and labelled;
+  - practice sessions and archived fields never change a comparison;
+  - a rating outside 0–10 is counted as excluded, never compared;
+  - zero is a recorded value.
+
+### Screenshots
+
+These are Expo web previews in a 400 × 860 viewport at 2×, under
+`docs/validation/phase5-screens/s1/`:
+- `01-empty-personal-en.png`: personal mode with no logs. It shows the empty state and the "Add a
+  daily log" action.
+- `02-demo-insufficient-en.png`: the demo data. It shows the comparison header, the fixed
+  disclaimer and the insufficient state.
+- `03-habit-picker-en.png`: the habit chooser, open.
+- `04`–`07 …SYNTHETIC…`: the ready state, rendered from **synthetic preview data** through a
+  temporary route. The route was deleted before the commit and is not in the repository. The
+  demo cannot show this state (see the first risk below).
+
+### CI
+
+Reported in the checkpoint message after the push.
+
+### Remaining risks and open points for review
+
+1. **The fixed bands rarely fill on realistic data.**
+   - **Observed:** with the 60-day demo, no comparison reaches 7 days in both groups. Sleep has
+     0 days under 6 h. Stress has 5 / 7. Short video and Stress has 2 / 29.
+   - **What people may see:** many could see only insufficient states for a long time.
+   - **Not changed here:** the bands, the window and the minimum come from the audit §3.3
+     specification. Changing them is a method decision for the reviewer and the owner.
+   - **Possible directions, not implemented:**
+     - per-variable bands chosen in advance from the scale itself;
+     - a longer window;
+     - showing the group counts more prominently as progress.
+2. **No `SCORING_VERSION` bump.** D-057 explains why. If a bump is preferred, it belongs in P0-4,
+   under its migration criteria.
+3. **A difference of medians can still be over-read.**
+   - **Mitigations:** the fixed disclaimer, the method text and visible group sizes.
+   - **Not shown, by design:** intervals. Same-day pairing keeps the temporal-order limitation,
+     which is stated on screen.
+4. **Untested surfaces:**
+   - native rendering of the range strip on iOS and Android, and VoiceOver and TalkBack reading
+     of its summary;
+   - large Dynamic Type, which was not checked in the web preview.
+
+   These belong to the S4 device kit (P0-1).
+5. **The retained engine.** The undisplayed association engine is still in the bundle (P2-11, out
+   of scope).

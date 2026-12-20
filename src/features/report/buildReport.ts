@@ -1,14 +1,14 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { SCORING_VERSION, earlyObservations, weekOverWeek } from '@/core/scoring-engine';
+import { SCORING_VERSION, weekOverWeek, type DayComparison } from '@/core/scoring-engine';
 import { median } from '@/core/statistics';
-import { isActiveVariable } from '@/core/lifestyle/eligibility';
 import { lightColors } from '@/design-system/tokens/color';
-import { buildAssociations } from '@/features/analytics/associations';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, domainFindingSentence, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
-import { observationSentence, reportableObservations } from '@/features/rhythm/observationCopy';
-import { formatDate, formatNumber, localeTag, t } from '@/i18n';
+import { bandLabels, formatDifference, valueFormatter, type ComparisonOutcome } from '@/features/analytics/compareFormat';
+import { comparisonSource, domainComparison, logPairComparisons } from '@/features/analytics/dayComparisons';
+import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
+import { questions } from '@/features/research/questions';
+import { formatDate, localeTag, t } from '@/i18n';
 import {
   ACTIVE_ANALYSIS_KEYS,
   RATING_KEYS,
@@ -198,22 +198,46 @@ export function buildReportHtml(input: ReportInput): string {
         .join('')}</tbody></table><p class="note">${h(t('rhythm.week.caveat'))}</p>`
     : `<p class="muted">${h(t('report.weekNotEnough'))}</p>`;
 
-  // Observations and patterns
-  const early = reportableObservations(earlyObservations(logs, today));
-  const assoc = buildAssociations(a, logs);
-  // Same rows as Insights: retired log fields are not reported as findings.
-  const patterns = assoc.analysis.tested
-    .filter((x): x is typeof x & { variable: ActiveLifestyleVariable } => x.reportable && isActiveVariable(x.variable))
-    .sort((x, y) => Math.abs(y.rho) - Math.abs(x.rho));
-  const findings = [
-    ...early.map((o) => `<li>${h(observationSentence(o))}<span class="note">${h(t('rhythm.obs.caveat', { n: o.n }))}</span></li>`),
-    ...patterns.map((p) => {
-      const sentence = domainFindingSentence(p.variable, p.domain, p.direction);
-      return `<li>${h(sentence)}<span class="note">${h(t('insights.caveat', { n: p.n }))} ρ ${h(formatNumber(p.rho, 2))}</span></li>`;
-    }),
+  // Descriptive day comparisons (SCORING_SPEC §9.9): a fixed set, every row shown in a fixed
+  // order whatever its result. No test, interval, strength label or ranking.
+  const source = comparisonSource(a, logs);
+  const compareRows: { title: string; comparison: DayComparison | null; variable: ActiveLifestyleVariable; outcome: ComparisonOutcome }[] = [
+    ...questions.map((q) => ({
+      title: t('compare.pairTitle', { variable: t(`lifestyle.short.${q.variable}`), outcome: t(`domains.${q.domain}`) }),
+      comparison: domainComparison(source, q.variable, q.domain),
+      variable: q.variable,
+      outcome: { kind: 'task', label: t(`domains.${q.domain}`) } as const,
+    })),
+    ...logPairComparisons(source).map((p) => ({
+      title: t('compare.pairTitle', { variable: t(`lifestyle.short.${p.variable}`), outcome: t(`lifestyle.short.${p.outcome}`) }),
+      comparison: p.comparison,
+      variable: p.variable,
+      outcome: { kind: 'log', label: t(`lifestyle.short.${p.outcome}`), variable: p.outcome } as const,
+    })),
   ];
-  const findingsBlock = findings.length
-    ? `<ul class="findings">${findings.join('')}</ul>`
+  const group = (g: DayComparison['low'], label: string, format: (v: number) => string) =>
+    g.median === null ? `${h(label)} · ${h(t('report.compareDays', { n: g.n }))}`
+      : `${h(label)} · ${h(t('report.compareDays', { n: g.n }))}<span class="note">${h(t('compare.median', { value: format(g.median) }))}</span>`;
+  const firstComparison = compareRows.find((r) => r.comparison)?.comparison ?? null;
+  // With no paired day anywhere there is nothing to describe; otherwise every fixed row is shown.
+  const anyPaired = compareRows.some((r) => (r.comparison?.daysPaired ?? 0) > 0);
+  const findingsBlock = firstComparison && anyPaired
+    ? `<p class="note">${h(t('compare.fixed'))} ${h(t('compare.sameDay'))}</p><p class="note">${h(t('report.compareWindow', {
+        start: formatDate(firstComparison.windowStart, { day: 'numeric', month: 'short' }),
+        end: formatDate(firstComparison.windowEnd, { day: 'numeric', month: 'short', year: 'numeric' }),
+        n: firstComparison.windowDays,
+        min: firstComparison.minPerGroup,
+      }))} ${h(t('compare.pointsNote'))}</p><table class="compare"><thead><tr><th></th><th>${h(t('report.compareLow'))}</th><th>${h(t('report.compareHigh'))}</th><th>${h(t('report.compareDifference'))}</th></tr></thead><tbody>${compareRows
+        .map(({ title, comparison: c, variable, outcome }) => {
+          if (!c) return '';
+          const labels = bandLabels(variable);
+          const format = valueFormatter(outcome);
+          const diff = c.status === 'ok' && c.difference !== null
+            ? `<td class="strong">${h(formatDifference(outcome, c.difference))}</td>`
+            : `<td class="muted">${h(t('report.compareNotEnough'))}</td>`;
+          return `<tr><td>${h(title)}</td><td>${group(c.low, labels.low, format)}</td><td>${group(c.high, labels.high, format)}</td>${diff}</tr>`;
+        })
+        .join('')}</tbody></table>`
     : `<p class="muted">${h(t('report.noFindings'))}</p>`;
 
   const generated = formatDate(input.generatedAtUtc.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -251,8 +275,7 @@ export function buildReportHtml(input: ReportInput): string {
   table.legacy th, table.legacy td { text-align: left; }
   table.legacy td:last-child { overflow-wrap: anywhere; }
   thead { display: table-header-group; }
-  ul.findings { padding-left: 14pt; margin: 0; }
-  ul.findings li { margin-bottom: 6pt; }
+  table.compare td { vertical-align: top; }
   .page-break { break-before: page; }
   footer { margin-top: 18pt; padding-top: 8pt; border-top: 1px solid ${c.hairline}; font-size: 8pt; color: ${c.textTertiary}; }
 </style>

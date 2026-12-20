@@ -49,7 +49,7 @@ describe('personal report', () => {
     const html = buildReportHtml({ analytics: buildAnalytics([], today, []), logs: [], today, generatedAtUtc });
     expect(html).toContain('Being established (0 of');
     expect(html).toContain('Not available yet');
-    expect(html).toContain('Nothing to report yet.');
+    expect(html).toContain(t('report.noFindings'));
     expect(html).toContain('At least 3 logged days in each week');
     expect(html).not.toMatch(/NaN|undefined/);
   });
@@ -174,8 +174,29 @@ describe('personal report', () => {
     });
     const html = report(logs);
     expect(html).toContain(t('report.noFindings'));
-    expect(html).not.toContain('<ul class="findings">');
+    expect(html).not.toContain('<table class="compare">');
     expect(html).toContain('<table class="compact">');
+  });
+
+  it('reports the fixed day comparisons in a fixed order, descriptively, with no inferential figures', () => {
+    const { sessions, logs } = generateDemo(today);
+    const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });
+    expect(html).toContain(`<h2>${t('report.findingsTitle')}</h2>`);
+    expect(html).toContain('<table class="compare">');
+    expect(html).toContain(t('compare.fixed'));
+    const body = html.slice(html.indexOf('<table class="compare">'), html.indexOf('</table>', html.indexOf('<table class="compare">')));
+    const titles = [...body.matchAll(/<tr><td>([^<]+)<\/td>/g)].map((m) => m[1]);
+    expect(titles).toEqual([
+      t('compare.pairTitle', { variable: t('lifestyle.short.shortVideoMin'), outcome: t('domains.attention') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.sleepHours'), outcome: t('domains.working_memory') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.stress'), outcome: t('domains.processing_speed') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.shortVideoMin'), outcome: t('lifestyle.short.stress') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.shortVideoMin'), outcome: t('lifestyle.short.focus') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.sleepHours'), outcome: t('lifestyle.short.focus') }),
+      t('compare.pairTitle', { variable: t('lifestyle.short.screenTimeMin'), outcome: t('lifestyle.short.sleepHours') }),
+    ]);
+    expect(html).not.toMatch(/ρ|\bq =|p-value|significan|Weak pattern|Moderate pattern|Clear pattern/);
+    expect(html).not.toMatch(/caused by|because of|damaged/i);
   });
 
   it('shows ratings as entered and escapes HTML', () => {

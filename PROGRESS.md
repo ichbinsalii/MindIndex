@@ -14,19 +14,24 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
 **Running report:** `docs/PHASE5_W1_REPORT.md`, with one checkpoint section per stage.
 
 **Stages.**
-- S0 setup: in progress.
+- S0 setup: done (c6f3fcd, c4078d3).
   - Branch `claude/phase5-w1` from `49d6ddf`.
   - Baseline `npm run check`: 71 suites passed (3 skipped); 1,335 tests passed (5 skipped).
   - Phase 4 documents transferred, documentation only.
   - Phase 3 code exclusion verified.
-- S1 P0-2: pending.
+- S1 P0-2: done (descriptive day comparisons `compare-1.0.0`, D-057, SCORING_SPEC §9.10).
+  - ρ, q, strength labels, reportability, ranking, early observations and the progress card
+    are gone from Insights and the PDF report.
+  - `npm run check`: 71 suites passed (3 skipped); 1,244 tests passed (5 skipped). The count fell
+    because the tests of the removed displays were deleted; the report lists what replaces them.
+  - Open for review: the bands rarely fill on the demo data; no `SCORING_VERSION` bump.
 - S2 P0-3 (a): pending.
 - S3 P0-4: pending.
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** S1, P0-2 descriptive Insights.
+**Next up:** S2, P0-3 (a) privacy statement correction (`docs/PRIVACY.md:77`, F-08; no key rotation).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

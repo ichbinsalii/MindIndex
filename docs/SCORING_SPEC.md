@@ -372,6 +372,10 @@ Descriptive only; it never changes a value, score, baseline or validity.
 
 ### 9.2 Lifestyle associations (`analyzeAssociations`), exploratory only
 
+**Not displayed since `compare-1.0.0` (Phase 5, D-056/D-057).** Insights and the PDF report no
+longer show ρ, p, q, strength labels, reportability or any ranking. The engine and its tests are
+retained unchanged; removing them belongs to P2-11. What is displayed instead is §9.10.
+
 Defaults: `minPairs 14`, `alpha 0.10`, `minAbsRho 0.3` (engineering assumptions).
 
 Eligible lifestyle variables are sleep hours, sleep quality, stress, mental fatigue, focus, energy, mood, screen minutes, short-form video minutes and study/work hours. Ratings are integer observations from 0 through 10 inclusive. Zero is recorded data. Null is missing. Historical 1–5 ratings are excluded from analysis without conversion. Historical durations remain eligible. Physical activity, caffeine and long-form video are excluded from the tested family. Apply eligibility before calculating complete pairs and the Benjamini–Hochberg adjustment.
@@ -449,6 +453,9 @@ guide for a domain when `recent ≥ minScoredDays (4)`, `below ≥ minBelowDays 
 Missing days are not counted as below. Shown as one line on Today; never a notification.
 
 ### 9.5 Early observations (`earlyObservations`, since `score-1.3.0`)
+
+**Not displayed since `compare-1.0.0`.** Its user-median split and its reportability filter were
+replaced on screen by the fixed bands in §9.10. The function and its tests are retained.
 
 The fixed `LIFESTYLE_PAIRS` in order are short video minutes × stress, short video minutes ×
 focus, sleep hours × focus, and screen minutes × sleep hours. These descriptive comparisons
@@ -646,6 +653,62 @@ form a fixed family adjusted with BH, with BY reported alongside. No screen uses
 or displayed output changes and `SCORING_VERSION` is not bumped. Full specification, measured
 calibration and the Phase 2/3 proposals: `docs/STATISTICAL_ENGINE_SPEC.md`.
 
+### 9.10 Descriptive day comparisons (`compareDays`, `compare-1.0.0`, displayed)
+
+`compareDays` (`day-comparison.ts`, `DAY_COMPARISON_VERSION = 'compare-1.0.0'`) is the only
+lifestyle analysis shown on Insights and in the PDF report (Phase 4 audit §3.3, P0-2; D-056).
+It describes two fixed groups of the person's own days. It performs no test.
+
+- **Window.** The 90 calendar days ending yesterday (`COMPARISON_WINDOW_DAYS`). Today is
+  excluded, so a comparison does not change while today's check-in is in progress. Dates are
+  local calendar dates; missing days are not filled in.
+- **Pairing.** Same calendar date. Whether the habit came before or after that day's task is
+  not recorded, and the screen says so. Lag pairing (P1-3) is out of scope.
+- **Outcomes.** A task outcome is the usable domain z of the first usable session of the day
+  (the same daily value every screen uses; practice and flagged sessions never count). It is
+  shown as points, round(10·z), relative to the person's own baseline. A log outcome is the
+  eligible recorded value (§9.2 eligibility: ratings are integers 0–10; durations as recorded).
+- **Exposure.** The recorded value of the chosen variable. A rating recorded outside 0–10 is
+  kept, never compared, and counted as "excluded by rule".
+- **Fixed bands** (`COMPARISON_BANDS`, frozen, identical for every person, never chosen from
+  results; values between the two bands are not compared):
+
+  | Variable | Lower group | Higher group |
+  |---|---|---|
+  | Sleep hours | < 6 h | ≥ 7 h |
+  | Screen time | < 120 min | ≥ 240 min |
+  | Short-form video | < 30 min | ≥ 60 min |
+  | Study or work | < 4 h | ≥ 8 h |
+  | Ratings (sleep quality, stress, fatigue, focus, energy, mood) | ≤ 3 | ≥ 7 |
+
+- **Minimum.** Both groups need at least 7 days (`COMPARISON_MIN_PER_GROUP`). Otherwise the
+  status is `insufficient`, the group counts are shown and no statistic is computed.
+- **Statistics.** Per group: n, median, first and third quartile (type-7 quantiles, Hyndman &
+  Fan 1996). The difference is the higher group's median minus the lower group's median, in the
+  outcome's unit. Nothing else: no p, q, interval, effect-size label, strength class,
+  reportability flag or ranking.
+- **Missingness.** Each comparison reports days in the window, days with the outcome, days with
+  the exposure, days with both, days in the middle band and days excluded by rule.
+- **Fixed sets and order.** Insights shows the pinned or suggested question (if any), then one
+  person-chosen variable against all four domains in battery order, then the four fixed
+  `LIFESTYLE_PAIRS` in their fixed order. The PDF report shows the three question pairs and the
+  four log pairs, always all rows, in that fixed order. No row is hidden, promoted or sorted by
+  its result.
+- **Fixed copy.** "This compares your own days. It does not test whether the difference is
+  real, whether it will continue, or what caused it."
+
+Lifestyle values never change a task score. No stored output changes: comparisons are computed
+on display and not persisted.
+
+**Versioning.** `compare-1.0.0` versions this display method on its own. `SCORING_VERSION`
+stays `score-1.6.0`: task formulas, normalized metrics, eligibility, calibration, baselines and
+performance scores are unchanged, and `SCORING_VERSION` is part of the baseline fingerprint
+(`baselineFingerprint`), so a bump would mix stored versions before the P0-4 provenance and
+migration work defines how versions are compared. This departs from the `score-1.6.0`
+precedent (a lifestyle-analysis-only bump) and is recorded as D-057 for independent review.
+Any change to the window, bands, minimum, quantile type or fixed sets requires a new
+`DAY_COMPARISON_VERSION`, tests and an entry here.
+
 ## 10. Versioning policy
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
@@ -663,6 +726,8 @@ no recalibration.
   `SCORING_VERSION`.
 - Every change is documented here and in `CHANGELOG.md`, and architectural decisions go in
   `docs/DECISIONS.md`.
+- The displayed lifestyle comparison carries its own analysis version (`DAY_COMPARISON_VERSION`,
+  §9.10, D-057). It is not stored and cannot alter a task score or a baseline.
 
 ## 11. References
 

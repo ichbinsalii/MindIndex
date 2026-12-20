@@ -660,3 +660,43 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
   - GitHub settings changes;
   - any work beyond W1 steps 1–2, except the authorised W2 E0 and matching W3 work.
 - **Next.** Stop at the scope boundary and report for independent review.
+
+## D-057 P0-2 descriptive Insights: fixed-band day comparisons, `compare-1.0.0`, no `SCORING_VERSION` bump (2026-12-20, implementation decision within D-056; for independent review)
+
+**Context.** D-056 authorises P0-2 and requires removing unsupported inferential labels,
+q-values, strength classifications and automatic ranking from Insights, without introducing new
+confirmatory methods. The Phase 4 audit §3.3 specifies the replacement.
+
+**Decision.**
+- Insights and the PDF report show only descriptive comparisons of the person's own days
+  (SCORING_SPEC §9.10): 90 days ending yesterday, same-day pairing, fixed bands identical for
+  everyone, at least 7 days in each group, n / median / quartiles per group and the difference of
+  medians, with missingness counts and the fixed disclaimer. No p, q, interval, strength class,
+  reportability or ranking.
+- What is shown, and in which order, never depends on a result: the pinned or suggested
+  question; one variable chosen by the person against all four domains in battery order; the
+  four fixed log pairs. The report lists the three question pairs and the four log pairs, always
+  all rows.
+- The early observations (user-median split with a reportability filter) and the data-progress
+  card ("tested patterns need two weeks") are removed from Insights. The question card no longer
+  estimates a date when a pattern could appear.
+- `analyzeAssociations`, `buildAssociations` and `earlyObservations` stay in the codebase with
+  their tests, unused by any screen. Their removal belongs to P2-11 (out of scope).
+- The display method has its own version, `DAY_COMPARISON_VERSION = 'compare-1.0.0'`.
+  `SCORING_VERSION` stays `score-1.6.0`.
+
+**Why no `SCORING_VERSION` bump.** Task formulas, metrics, eligibility, calibration, baselines
+and scores are unchanged, and comparisons are not stored. `SCORING_VERSION` is part of the
+baseline fingerprint and is stored on every new session, so a bump would start mixing stored
+versions before P0-4 defines the version-equivalence table and the migration criteria. This
+departs from the `score-1.6.0` precedent, which bumped for a lifestyle-analysis-only change; the
+versioning policy (SCORING_SPEC §10) now says that the displayed lifestyle comparison carries its
+own analysis version. The P0-4 equivalence table will record `compare-1.0.0` against
+`score-1.6.0`. If the reviewer prefers a bump, it should be made inside P0-4 under its migration
+criteria.
+
+**Consequences.** Fewer statements on screen, and none that claims a pattern. A difference
+between two groups of days can still be read as meaningful; the fixed disclaimer, the method
+text ("no significance test, no confidence interval, no strength label and no ranking") and the
+visible group sizes are the mitigation. Same-day pairing keeps the temporal-order limitation
+(stated on screen).
