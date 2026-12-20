@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 5: D-060, schema 9 + migration impact disclosure (stages A–F), forward backup compatibility | docs/DECISIONS.md, docs/PHASE5_MIGRATION_DISCLOSURE.md, docs/PHASE5_W1_REPORT.md, PROGRESS.md, CHANGELOG.md, docs/KNOWN_ISSUES.md, docs/SECURITY_AUDIT.md, src/services/database/, src/features/, src/app/, src/i18n/, tests/ | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 
