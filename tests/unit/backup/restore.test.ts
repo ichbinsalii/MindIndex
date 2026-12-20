@@ -29,6 +29,8 @@ import {
 } from '@/services/database/repositories';
 import { RestoreConflictError, currentDataSummary, restoreFromExport } from '@/services/database/restore';
 
+import { consistent } from '../../helpers/consistentSessions';
+
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
 const date = '2026-12-14';
@@ -75,7 +77,7 @@ afterEach(() => sql.close());
 /** Personal records of every kind, plus one demo session and a consent record. */
 async function seed() {
   const demo = generateDemo(date, 14);
-  for (const s of demo.sessions.slice(0, 8)) await sessionsRepo.save({ ...s, id: `p-${s.id}`, isDemo: false });
+  for (const s of demo.sessions.slice(0, 8)) await sessionsRepo.save(consistent({ ...s, id: `p-${s.id}`, isDemo: false }));
   await sessionsRepo.save({ ...demo.sessions[0]!, isDemo: true });
   for (const l of demo.logs.slice(0, 5)) await lifestyleRepo.upsert({ ...l, isDemo: false });
   await lifestyleRepo.upsert({ ...demo.logs[0]!, isDemo: true, sleepHours: 3 });
@@ -299,7 +301,7 @@ describe('restore from file', () => {
     const file = await fileFrom();
 
     // The device has moved on: different personal data, and the original is gone.
-    await sessionsRepo.save({ ...generateDemo(date, 3).sessions[0]!, id: 'later', isDemo: false });
+    await sessionsRepo.save(consistent({ ...generateDemo(date, 3).sessions[0]!, id: 'later', isDemo: false }));
     await lifestyleRepo.upsert({ ...generateDemo(date, 3).logs[0]!, localDate: '2026-12-15', isDemo: false });
     await questionRepo.set(null);
 
@@ -370,6 +372,7 @@ describe('parseExport', () => {
       firstDate: expect.stringMatching(/^2026-12-0\d$/),
       lastDate: expect.stringMatching(/^2026-12-\d\d$/),
       consentSkipped: 1,
+      notVerifiable: 0,
     });
   });
 

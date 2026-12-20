@@ -119,10 +119,20 @@ describe('delete-all (F-08)', () => {
     for (const table of [
       'assessment_trials', 'assessment_sessions', 'lifestyle_logs', 'baseline_events', 'experiment_days',
       'run_checks', 'personal_experiments', 'consent_records', 'research_question', 'user_profile',
+      'migration_events',
     ]) {
       expect(statements).toContain(`DELETE FROM ${table};`);
     }
     expect(statements).toContain('VACUUM;');
+  });
+
+  it('covers every table any schema migration creates (no table can be added and missed)', async () => {
+    const { MIGRATIONS } = jest.requireActual<{ MIGRATIONS: readonly string[] }>('@/services/database/migrations');
+    const created = MIGRATIONS.flatMap((m) => [...m.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((x) => x[1]!));
+    expect(created).toContain('migration_events');
+    await mod.wipeAllUserData();
+    const statements = mockDb.execAsync.mock.calls.map((c) => String(c[0])).join('\n');
+    for (const table of created) expect(statements).toContain(`DELETE FROM ${table};`);
   });
 
   // F-08 resolved by correcting the documents (Phase 5, P0-3 (a)): delete-all keeps the key and

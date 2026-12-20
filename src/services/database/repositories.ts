@@ -746,5 +746,7 @@ export async function exportAll(): Promise<Record<string, unknown>> {
     ),
     runChecks: (await db.getAllAsync<RunCheckRow>('SELECT * FROM run_checks WHERE is_demo = 0')).map(rowToCheck),
     consentRecords: await db.getAllAsync('SELECT * FROM consent_records'),
+    /** Dated schema migrations on this device (P0-4 §4). Exported for transparency, never imported. */
+    migrationEvents: await db.getAllAsync('SELECT * FROM migration_events ORDER BY occurred_at_utc'),
   };
 }

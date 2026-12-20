@@ -1,5 +1,6 @@
 import type { AssessmentId, TrialRecord } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
+import { checkConsistency } from '@/core/scoring-engine';
 import type { BaselineEvent, RunCheck, StoredSession } from '@/services/database/repositories';
 import {
   RATING_KEYS,
@@ -22,6 +23,12 @@ import {
  *   was edited or is not ours.
  * - Consent records are never restored: consent is a decision on this device, not data.
  * - Ids must be unique and experiment days must belong to an experiment in the file.
+ * - Every session is consistency-checked here, before anything is replaced (P0-4,
+ *   docs/PHASE5_P0-4_PROVENANCE.md §1, §4). A structurally invalid session rejects the file
+ *   (`invalid_records`); a session whose stored outcome does not follow from its trials rejects it
+ *   (`inconsistent_records`). A structurally valid session of a version without a matching scorer
+ *   is accepted and labelled `not_verifiable`. Labels in the file are never read: provenance is
+ *   `restored` and consistency is computed on this device.
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 /** Longest if–then plan accepted from a file; the editor allows less. */
@@ -58,6 +65,8 @@ export interface RestoreSummary {
   lastDate: string | null;
   /** Consent records in the file that will not be restored. */
   consentSkipped: number;
+  /** Sessions kept but not consistency-checked (no matching scorer); excluded from the baseline. */
+  notVerifiable: number;
 }
 
 export type ParseError =
@@ -67,6 +76,7 @@ export type ParseError =
   | 'newer_version'
   | 'demo_records'
   | 'invalid_records'
+  | 'inconsistent_records'
   | 'empty';
 
 export type ParseResult =
@@ -165,7 +175,7 @@ function session(v: unknown, at: string): ImportSession {
     if (typeof m !== 'number' || !Number.isFinite(m)) throw new Invalid('invalid_records', `${at}.metrics.${k}`);
   }
   const timeLimit = numOrNull(o, 'timeLimitMs', at, 0);
-  return {
+  const s: ImportSession = {
     id: str(o, 'id', at),
     assessmentId: oneOf(o, 'assessmentId', TASKS, at),
     assessmentVersion: str(o, 'assessmentVersion', at),
@@ -191,6 +201,10 @@ function session(v: unknown, at: string): ImportSession {
     isDemo: false,
     trials,
   };
+  const check = checkConsistency(s);
+  if (check.reason === 'malformed') throw new Invalid('invalid_records', `${at}: ${check.detail}`);
+  if (check.state === 'inconsistent') throw new Invalid('inconsistent_records', `${at}: ${check.detail}`);
+  return { ...s, provenance: 'restored', consistency: check.state, consistencyReason: check.reason };
 }
 
 function lifestyle(v: unknown, at: string, version: 1 | 2): LifestyleLog {
@@ -386,6 +400,7 @@ export function parseExport(text: string): ParseResult {
         firstDate: dates[0] ?? null,
         lastDate: dates[dates.length - 1] ?? null,
         consentSkipped: Array.isArray(root.consentRecords) ? root.consentRecords.length : 0,
+        notVerifiable: sessions.filter((x) => x.consistency === 'not_verifiable').length,
       },
     };
   } catch (e) {

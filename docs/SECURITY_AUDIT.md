@@ -154,6 +154,7 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Impact:** a crafted backup can plant arbitrary session metrics and odd values in the user's own history; scores are computed from stored `metrics`, not recomputed from trials. Integrity of the user's own view only (no other user exists).
 - **Remediation:** validate `outcome` and `flags` against the type unions, timestamps with an ISO-8601 check, `localHour` 0–23, `utcOffsetMin` −840…840, `device`/`timing` field by field; optionally recompute metrics from trials on restore and reject mismatches.
 - **Verification:** remove `.failing` from the F-06 tests.
+- **Status (Phase 5 S3, P0-4):** partly resolved. Import now consistency-checks every session before any write: trial outcomes and flags, timing shape, finite metrics, metric key sets and the stored status / quality / metrics must follow from the trials, or the file is rejected (`invalid_records` / `inconsistent_records`); imported metrics no longer drive scores unchecked. The `.failing` markers for outcomes, flags and timing shape are removed. Still open, still `.failing`: device-object shape, local-hour range and ISO-8601 timestamps.
 
 #### F-08 · Low · Delete-all keeps the database key, contrary to PRIVACY.md
 - **Where:** `src/services/database/db.ts:62-79`; `docs/PRIVACY.md:77` ("Also removes the local key").

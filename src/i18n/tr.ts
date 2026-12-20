@@ -897,6 +897,7 @@ export const tr: Dictionary = {
     sessionsValue: '{d} günde {n}',
     logDays: 'Kayıtlı günler',
     experiments: 'Deneyler',
+    notVerifiable: '{n} oturum, bu uygulamanın denetleyemediği bir puanlama sürümünden geliyor. Saklanacak ve ayrı listelenecek; referans düzeyin için kullanılmayacak.',
     whatHappens: 'Ne olacak',
     notes: {
       replace: 'Dosyadaki kayıtlar bu cihazdaki kişisel kayıtlarının yerini alır. Birleştirme yapılmaz.',
@@ -919,6 +920,7 @@ export const tr: Dictionary = {
       newerVersion: 'Bu dosya MindIndex’in daha yeni bir sürümüyle oluşturulmuş. Uygulamayı güncelleyip tekrar dene.',
       demoRecords: 'Bu dosyada örnek kayıtlar var, yani dışa aktarmayla oluşturulmamış. Hiçbir şey değişmedi.',
       invalidRecords: 'Bu dosyadaki bazı kayıtlar geçerli değil. Hiçbir şey değişmedi.',
+      inconsistentRecords: 'Bu dosyadaki bazı test sonuçları kendileriyle kaydedilen yanıtlarla uyuşmuyor, bu yüzden dosya geri yüklenmedi. Hiçbir şey değişmedi.',
       empty: 'Bu dosyada geri yüklenecek kayıt yok.',
       unreadable: 'Dosya açılamadı.',
       conflict: 'Dosyadaki bazı kayıtlar örnek verilerle aynı kimliği kullanıyor. Profil’den örnek verileri kapatıp tekrar dene. Hiçbir şey değişmedi.',

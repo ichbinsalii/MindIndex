@@ -896,6 +896,7 @@ export const en = {
     sessionsValue: '{n} on {d} days',
     logDays: 'Logged days',
     experiments: 'Experiments',
+    notVerifiable: '{n} sessions come from a scoring version this app cannot check. They will be kept and listed separately, and they will not be used for your baseline.',
     whatHappens: 'What happens',
     notes: {
       replace: 'File records replace your personal records on this device. They are not merged.',
@@ -918,6 +919,7 @@ export const en = {
       newerVersion: 'This file was made by a newer version of MindIndex. Update the app and try again.',
       demoRecords: 'This file contains demo records, so it was not made by the export. Nothing was changed.',
       invalidRecords: 'Some records in this file are not valid. Nothing was changed.',
+      inconsistentRecords: 'Some test results in this file do not match the responses recorded with them, so the file was not restored. Nothing was changed.',
       empty: 'This file has no records to restore.',
       unreadable: 'The file could not be opened.',
       conflict: 'Some records in the file use the same ids as demo data. Turn off demo data in Profile and try again. Nothing was changed.',

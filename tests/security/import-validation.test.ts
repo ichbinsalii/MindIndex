@@ -16,6 +16,8 @@ import { migrate } from '@/services/database/migrations';
 import { questionRepo, sessionsRepo } from '@/services/database/repositories';
 import { restoreFromExport } from '@/services/database/restore';
 
+import { consistent } from '../helpers/consistentSessions';
+
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
 const today = '2026-12-14';
@@ -24,7 +26,8 @@ const trial = {
   index: 0, practice: false, stimulus: 'go', expectsResponse: true, response: 'tap',
   onsetMs: 1000, responseMs: 1300, rtMs: 300, outcome: 'hit', flags: [],
 };
-const baseSession = () => ({ ...JSON.parse(JSON.stringify(demo.sessions[0])), id: 'sec-1', isDemo: false, trials: [{ ...trial }] });
+// A session whose stored outcome follows from its trials, so only the patched field can reject it (P0-4).
+const baseSession = () => JSON.parse(JSON.stringify(consistent({ ...demo.sessions[0]!, id: 'sec-1', isDemo: false })));
 const file = (extra: Record<string, unknown>) =>
   JSON.stringify({ format: 'mindindex-export', formatVersion: 1, sessions: [baseSession()], ...extra });
 const withSession = (patch: Record<string, unknown>) =>
@@ -147,16 +150,13 @@ describe('restore keeps hostile strings as data', () => {
     expect(sql.prepare("SELECT name FROM sqlite_master WHERE name = 'assessment_sessions'").get()).toBeDefined();
   });
 
+  it('rejects crafted timing, outcomes and flags before any write (P0-4 structural check)', () => {
+    expect(verdict(withSession({ timing: {} }))).toBe('invalid_records');
+    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome', flags: [1, null, {}] }] }))).toBe('invalid_records');
+  });
+
   it('a crafted but schema-valid file does not crash analytics on read', async () => {
-    const r = parseExport(
-      withSession({
-        device: {},
-        timing: {},
-        localHour: 1e9,
-        utcOffsetMin: -1e9,
-        trials: [{ ...trial, outcome: 'not-an-outcome', flags: [1, null, {}] }],
-      }),
-    );
+    const r = parseExport(withSession({ device: {}, localHour: 1e9, utcOffsetMin: -1e9 }));
     if (!r.ok) throw new Error(r.error);
     await restoreFromExport(r.data);
     const sessions = await sessionsRepo.list({ isDemo: false });
@@ -178,11 +178,12 @@ describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixe
     }
   });
 
-  it.failing('F-06: rejects a trial outcome outside the known set', () => {
+  // Fixed by the P0-4 structural check (protocol revision 1 §2.2).
+  it('F-06: rejects a trial outcome outside the known set', () => {
     expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome' }] }))).toBe('invalid_records');
   });
 
-  it.failing('F-06: rejects non-string trial flags', () => {
+  it('F-06: rejects non-string trial flags', () => {
     expect(verdict(withSession({ trials: [{ ...trial, flags: [1, null, {}] }] }))).toBe('invalid_records');
   });
 
@@ -194,7 +195,11 @@ describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixe
     expect(verdict(withSession({ startedAtUtc: 'yesterday-ish' }))).toBe('invalid_records');
   });
 
-  it.failing('F-06: rejects device/timing objects without the expected shape', () => {
-    expect(verdict(withSession({ device: { installId: { nested: true } }, timing: { quality: 42 } }))).toBe('invalid_records');
+  it('F-06: rejects timing objects without the expected shape', () => {
+    expect(verdict(withSession({ timing: { quality: 42 } }))).toBe('invalid_records');
+  });
+
+  it.failing('F-06: rejects device objects without the expected shape', () => {
+    expect(verdict(withSession({ device: { installId: { nested: true } } }))).toBe('invalid_records');
   });
 });

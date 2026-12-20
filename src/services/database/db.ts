@@ -75,6 +75,7 @@ export async function wipeAllUserData(): Promise<void> {
         DELETE FROM consent_records;
         DELETE FROM research_question;
         DELETE FROM user_profile;
+        DELETE FROM migration_events;
       `);
     });
     await db.execAsync('VACUUM;');
