@@ -61,7 +61,14 @@ Applied by `computeSessionMetrics`:
 4. **RT statistics** also exclude trials flagged `timing_unstable` or `anticipation`, trials with
    RT < **100 ms** (engineering assumption), and trials with no or non-finite RT.
 5. `valid_trial_count` = scored trials with no exclusion condition (no timing/anticipation flag, not
-   a false start, and no RT that is below 100 ms or non-finite).
+   a false start, and no RT that is below 100 ms or non-finite). **Read it as an RT-clean count, not
+   as the number of trials that count** (F-S4A-1, C4; documentation only, no scoring change). It
+   decides no validity rule and is stored and exported only. For sustained attention, working memory
+   and symbol match, every scored trial enters the accuracy metrics whatever this count is: the
+   outcome of a trial does not depend on its timing flag. The flag changes an outcome only for
+   reaction time, where a fast response on a flagged trial is not made a false start. A low count
+   there means few trials contributed to the RT-derived secondary metrics. The name is kept for
+   format compatibility.
 
 Accuracy counts (hits, misses, false alarms, correct rejections) use all scored trials. Timing
 flags affect RT precision, not whether a response occurred.

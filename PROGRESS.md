@@ -114,9 +114,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   unchecked. Which criterion fires is not established. Accuracy metrics use all trials by design
   (justified, with caveats). No threshold or scoring change. `docs/release/S4A_FINDING_RT_TIMING.md`.
 
-**Next up:** D1, the offline reconstruction of onset lag per trial from the owner's export (finding
-§8; no app change). Then the owner decides on C1, native onset and touch timestamps, with acceptance
-criteria fixed before any run (finding §9). No threshold relaxation. Other S4-A checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
+- **F-S4A-1 rev. 2 (D-064):** D1 tool built and validated on synthetic runs (`tests/release/d1/`,
+  9 tests, 3 mutations caught). Identifiability: it bounds the onset lag from above and can rule out
+  criterion (b), or prove (a) on unanswered trials. It cannot separate timer lateness from onset lag
+  and says nothing about presentation. Not yet run on owner data (export not provided). C4 done
+  (SCORING_SPEC, `MetricKey` comment). C1 feasibility: no in-app presentation timestamp; native touch
+  timestamp is plausible (clock domain to verify). Two rev. 1 claims withdrawn. Acceptance criteria
+  AC1–AC6 and plan R0–R3 in finding §8–§9.
+
+**Next up:** R1, running D1 on the owner's export (the file is needed; it stays outside the
+repository). Owner approval of acceptance criteria AC1–AC6 (finding §8) before R2, the
+ground-truth video measurement of the current pipeline. C2 and C3 are not authorised; no threshold
+change. Other S4-A checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)

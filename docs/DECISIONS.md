@@ -1016,3 +1016,44 @@ authorisation. No merge, no scoring change, no simulations, Phase 3 stays closed
 3. *Real data.* The in-place test runs on the owner's real data. The instructions require a JSON
    export saved off the phone before the update and before any synthetic restore, and forbid
    uninstalling.
+
+## D-064 F-S4A-1: D1 and C4 approved; C1 feasibility only; C2 and C3 not authorised (2026-12-20, owner decision)
+
+**Context.** Finding F-S4A-1 revision 1: the trial-level `timing_unstable` flags invalidate every
+reaction-time session on the S23 FE. Session timing quality is `good`. The finding predates
+schema 9.
+
+**Decision.**
+- **D1 (offline reconstruction from the export) and C4 (documenting `valid_trial_count`) proceed.**
+- **C1 is a technical feasibility investigation only, not an implementation.**
+- **C2 (narrowing the flag rule) and C3 (unstable share in quality) are not authorised.**
+- Scoring thresholds and historical records are preserved.
+
+**Requirements stated with the decision.**
+- Document whether a seed-based reconstruction can tell actual delays from intended waits, and its
+  identifiability limits.
+- Do not assume that delays before the onset timestamp are harmless until the timestamp's relation
+  to physical presentation is established.
+- Do not equate a UI-thread frame callback with display presentation.
+- Include the accuracy-based tasks, in particular the attention session with 49 of 60 trials
+  flagged.
+- Assess clock domains, native touch timestamps, refresh-rate variability and event-dispatch latency.
+- Define acceptance criteria before any replacement timing architecture is implemented or tested.
+
+**Recorded with the decision.**
+1. *D1.* A read-only tool with synthetic validation was built under `tests/release/d1/`. It gives an
+   upper bound on the onset lag, proves "(b) did not fire" when that bound is ≤ 51 ms, and proves
+   "only (a)" on flagged unanswered trials. It cannot separate a late waiting timer from a late
+   onset, cannot confirm or exclude (a) directly, and says nothing about physical presentation. It
+   has not yet run on owner data: the export was not provided to this session.
+2. *C4.* Done, in SCORING_SPEC §2 item 5 and the `MetricKey` comment. No scoring change.
+3. *C1 feasibility.* No timestamp available in the app is physical presentation. Both the native
+   touch timestamp and `performance.now()` are probably `CLOCK_MONOTONIC`, which still needs a
+   device check. External high-speed video is the required ground truth.
+4. *Revision 1 withdrawals.* The claim that pre-onset delays do not bias RT is withdrawn as unproven.
+   The claim that C1 measures what the flag claims is withdrawn.
+5. *Prospective acceptance criteria and the plan R0–R3* are in finding §8–§9. The criteria need
+   owner approval before any measurement.
+6. *Process.* The board claim for this work was made after the first edits; it was disclosed in the
+   reply.
+

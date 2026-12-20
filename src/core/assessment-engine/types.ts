@@ -145,6 +145,8 @@ export type MetricKey =
   | 'error_rate'
   | 'choice_rt_median_ms'
   // common
+  /** RT-clean scored trials (no timing/anticipation flag, no false start, plausible RT). Not the
+   *  number of trials in accuracy metrics; decides no validity rule (SCORING_SPEC §2 item 5). */
   | 'valid_trial_count'
   | 'scored_trial_count';
 
