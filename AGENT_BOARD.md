@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 5 S0: setup, docs-only transfer of Phase 4 docs, D-056 | AGENT_BOARD.md, PROGRESS.md, docs/DECISIONS.md, docs/ROADMAP.md, docs/KNOWN_ISSUES.md, docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md, docs/validation/phase4-*, docs/PHASE5_W1_REPORT.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 
