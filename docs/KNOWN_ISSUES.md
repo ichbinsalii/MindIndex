@@ -2,6 +2,7 @@
 
 | Area | Issue | Status |
 |---|---|---|
+| Score copy | The copy that "about 10 points is one typical day-to-day swing" (Today caption, guide, PDF report `method1`) is an **unvalidated claim**: 10 points is one reference-scale unit by construction, not an established psychometric property. It awaits AN-7 / P1-1 (Phase 4 audit) and must not be read as a measured reliability. Recorded at the Phase 5 round-1 review. | Open (AN-7 / P1-1) |
 | Timing | Stimulus onset = first animation frame after React commit; responses timed at JS touch-down. Display + touch latency (tens of ms, device-dependent) is not removed. Within-person comparison on one device keeps bias roughly constant; device changes are marked. | By design; evaluate native frame-synchronised timing (Reanimated UI thread / native module) in Milestone 8 |
 | Timing | Web preview timing is browser-dependent and must not be used for real measurement. | Dev only |
 | Web | The development preview uses unencrypted storage. Production web access to personal results is blocked. | Dev only |

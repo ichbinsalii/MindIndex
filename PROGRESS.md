@@ -41,6 +41,10 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   equivalence table (score-1.0.0 to 1.6.0 all matching for metrics, status and quality; reasons
   not compared for 1.0.0) and the material-impact criteria C1–C8 on datasets D1–D6, before any
   evaluation. It also decides the `score-1.7.0` bump (new exclusion rule, SCORING_SPEC §10).
+  Round-1 review: S1 and S2 ACCEPTED and closed. Part B MINOR REVISION; protocol revision 1
+  (truth table, reconstructability, historical golden fixtures, structural invalidity, C1/C4/C8
+  blocking, C7 denominator, C9, correctness tests §3.6, migration safety §4) frozen before any
+  evaluation. Owed at the next checkpoint: a ready task-outcome PDF regression test.
   Next: schema migration (provenance, consistency, migration event), import validation and
   rejection of inconsistent backups, calibration exclusion, unverified-history display and chart
   marker, then the D1–D6 measurement against C1–C8 and the owner gate.
