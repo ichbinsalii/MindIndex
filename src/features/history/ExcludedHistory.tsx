@@ -6,7 +6,7 @@ import { formatTaskValue } from '@/features/analytics/format';
 import { formatDate, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
 
-const PROVENANCE_LABEL = {
+export const PROVENANCE_LABEL = {
   local: 'trends.excludedLocal',
   restored: 'trends.excludedRestored',
   unknown: 'trends.excludedEarlier',
@@ -32,7 +32,7 @@ export function ExcludedHistory({ sessions }: { sessions: readonly StoredSession
       {sessions.map((s) => (
         <View key={s.id} accessible style={{ marginTop: space.sm, gap: space.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
-            <Text variant="bodySm">{`${formatDate(s.localDate)} · ${t(`tasks.${s.assessmentId}.name`)}`}</Text>
+            <Text variant="bodySm">{`${formatDate(s.localDate)} · ${t(`tasks.${s.assessmentId}.name`)}${s.mode === 'single' ? ` · ${t('history.mode.single')}` : ''}`}</Text>
             <Text variant="metric">{rawValue(s)}</Text>
           </View>
           <Text variant="caption" tone="secondary">

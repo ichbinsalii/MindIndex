@@ -102,10 +102,29 @@ describe('buildAnalytics consistency gate', () => {
     expect(a.unverified).toHaveLength(allConsistent.filter(isEligibleForTrend).length);
   });
 
-  it('practice runs are not listed as unverified history', () => {
+  it('every excluded personal record is listed, practice, invalid and future-dated runs included (review I3)', () => {
     const practice = personal({ ...demo[0]!, id: 'practice', mode: 'single', batteryId: null }, 'not_verifiable', 'restored');
+    const interrupted = personal({ ...demo[1]!, id: 'interrupted', status: 'interrupted', quality: 'invalid', metrics: {} }, 'inconsistent', 'unknown');
+    const future = personal({ ...demo[2]!, id: 'future', localDate: '2027-01-02', startedAtUtc: '2027-01-02T09:00:00.000Z' }, 'not_verifiable', 'local');
+    const checked = allConsistent[3]!;
     expect(isEligibleForTrend(practice)).toBe(false);
-    expect(buildAnalytics([practice], today).unverified).toEqual([]);
+    const a = buildAnalytics([practice, interrupted, future, checked], today);
+    expect(a.unverified.map((s) => s.id).sort()).toEqual(['future', 'interrupted', 'practice']);
+  });
+
+  it('no unverified record ever carries a baseline-relative score (review I3)', () => {
+    const excludedDays = new Set(days.filter((_, i) => i % 3 === 0));
+    const mixed = allConsistent.map((s) => (excludedDays.has(s.localDate) ? personal(s, 'not_verifiable', 'restored') : s));
+    const a = buildAnalytics(mixed, days.at(-1)!);
+    const ids = new Set(a.unverified.map((s) => s.id));
+    expect(ids.size).toBeGreaterThan(0);
+    for (const id of BATTERY_ORDER) {
+      const t = a.tasks[id];
+      expect(t.points.some((p) => ids.has(p.sessionId))).toBe(false);
+      expect(t.dailyScores.some((d) => ids.has(d.sessionId))).toBe(false);
+      expect(t.todaySession && ids.has(t.todaySession.id)).toBeFalsy();
+      if (t.baseline.status !== 'calibrating') expect(t.baseline.reference.sessionIds.some((x) => ids.has(x))).toBe(false);
+    }
   });
 
   it('just below, at and just above the calibration minimum', () => {

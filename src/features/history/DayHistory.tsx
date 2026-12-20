@@ -14,6 +14,7 @@ import { runChecksRepo, type StoredSession } from '@/services/database/repositor
 import { usePreferences } from '@/stores/preferences';
 import { RATING_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
+import { PROVENANCE_LABEL } from './ExcludedHistory';
 import { HISTORY_KEYS, RETIRED_HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from './days';
 
 function dateLabel(date: string) {
@@ -210,7 +211,7 @@ function DayDetail({ date, index, analytics, demo }: {
                 {!point && <Text variant="bodySm" tone="secondary">{reasons(s)}</Text>}
                 {point?.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
                 {!s.isDemo && s.consistency !== 'consistent' && (
-                  <Text variant="caption" tone="secondary">{t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}</Text>
+                  <Text variant="caption" tone="secondary">{`${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}</Text>
                 )}
                 {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
                   <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>

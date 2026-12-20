@@ -371,7 +371,7 @@ describe('unverified history (P0-4)', () => {
     mockSessions = restored;
     jest.mocked(runChecksRepo.get).mockResolvedValue(null);
     await open();
-    expect(screen.getAllByText(t('history.excluded.version'))).toHaveLength(restored.length);
+    expect(screen.getAllByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toHaveLength(restored.length);
   });
 
   it('keeps the provenance of a consistency-checked restored or earlier session, never "verified"', async () => {
@@ -393,11 +393,28 @@ describe('unverified history (P0-4)', () => {
     expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
   });
 
+  it('lists excluded practice, interrupted and future-dated runs with provenance and reason, never scored (review I3)', async () => {
+    mockSessions = [
+      { ...restored[0]!, id: 'x-practice', mode: 'single', batteryId: null },
+      { ...restored[1]!, id: 'x-interrupted', status: 'interrupted', quality: 'invalid', metrics: {}, provenance: 'unknown', consistency: 'inconsistent', consistencyReason: 'mismatch' },
+      { ...restored[2]!, id: 'x-future', localDate: '2026-12-30', startedAtUtc: '2026-12-30T09:00:00.000Z', provenance: 'local', consistencyReason: 'malformed' },
+    ];
+    await openTrends();
+    const p = mockSessions[0]!;
+    expect(screen.getByText(`${formatDate(p.localDate)} · ${t(`tasks.${p.assessmentId}.name`)} · ${t('history.mode.single')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedEarlier')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.malformed')}`)).toBeTruthy();
+    expect(screen.getAllByText(t('result.invalidTask')).length).toBeGreaterThanOrEqual(1);
+    expect(mockAnalytics.unverified).toHaveLength(3);
+    expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  });
+
   it('never marks demo sessions', async () => {
     mockIsDemo = true;
     mockSessions = last;
     await open();
-    expect(screen.queryByText(t('history.excluded.version'))).toBeNull();
-    expect(screen.queryByText(t('history.excluded.malformed'))).toBeNull();
+    expect(screen.queryByText(new RegExp(t('trends.excludedRestored')))).toBeNull();
+    expect(screen.queryByText(new RegExp(t('trends.excludedEarlier')))).toBeNull();
   });
 });

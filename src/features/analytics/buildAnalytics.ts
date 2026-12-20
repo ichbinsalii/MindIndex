@@ -71,8 +71,8 @@ export interface Analytics {
   /** Local dates of the provenance migration on this device (P0-4 §4). */
   consistencyCheckDates: string[];
   /**
-   * Personal sessions that would be eligible by mode but are not consistency-checked (P0-4 §1.1):
-   * kept and shown, never calibrated or scored. Oldest first.
+   * Every personal session that is not consistency-checked (P0-4 §1.1), whatever its mode,
+   * status or date: kept and shown, never calibrated or scored. Oldest first.
    */
   unverified: StoredSession[];
 }
@@ -225,7 +225,7 @@ export function buildAnalytics(
     recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
     consistencyCheckDates: [...new Set(consistencyCheckDates)].sort(),
     unverified: sessions
-      .filter((s) => !s.isDemo && isEligibleForTrend(s) && !isQualifiedForCalibration(s))
+      .filter((s) => !s.isDemo && !isQualifiedForCalibration(s))
       .sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)),
   };
 }
