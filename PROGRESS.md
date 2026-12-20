@@ -37,27 +37,24 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   PRIVACY §7 states no AI feature is authorised or built; frozen band edges; §9.10 citations.
   D-057 accepted, `compare-1.0.0` and its bands unchanged. `npm run check`: 71 suites passed
   (3 skipped); 1,266 tests passed (5 skipped). CI not run (no PR).
-- S3 P0-4: in progress. Step 1 done: `docs/PHASE5_P0-4_PROVENANCE.md` fixes the scoring-version
-  equivalence table (score-1.0.0 to 1.6.0 all matching for metrics, status and quality; reasons
-  not compared for 1.0.0) and the material-impact criteria C1–C8 on datasets D1–D6, before any
-  evaluation. It also decides the `score-1.7.0` bump (new exclusion rule, SCORING_SPEC §10).
-  Round-1 review: S1 and S2 ACCEPTED and closed. Part B MINOR REVISION; protocol revision 1
-  (truth table, reconstructability, historical golden fixtures, structural invalidity, C1/C4/C8
-  blocking, C7 denominator, C9, correctness tests §3.6, migration safety §4) frozen before any
-  evaluation. Owed at the next checkpoint: a ready task-outcome PDF regression test.
-  Done: step 2 consistency check (14f9bef), step 3 historical goldens (0deab7f), step 4 schema v8
-  migration + local/restored labels + migration event (this commit; tests in
-  tests/unit/storage/provenance-migration.test.ts). Still to do in step 4/5: import rejection of
-  inconsistent and malformed backups before replacement (parseExport/restore, C8 field-by-field
-  test), wipe/PRIVACY wording for the new migration_events table.
-  Next: schema migration (provenance, consistency, migration event), import validation and
-  rejection of inconsistent backups, calibration exclusion, unverified-history display and chart
-  marker, then the D1–D6 measurement against C1–C8 and the owner gate.
+- S3 P0-4: implemented and evaluated; **stopped at the owner gate** (protocol §3.4).
+  - Protocol `docs/PHASE5_P0-4_PROVENANCE.md` revision 1 (sections 1–4 frozen, reviewed). Results
+    appended as §5; pinned output `docs/validation/p0-4-evaluation.json`.
+  - Steps: consistency check (14f9bef), historical goldens (0deab7f), schema 8 migration (f31dad3),
+    import rejection + delete-all (d6b189e), calibration gate + "Kept, not scored" + marker
+    (d76f0d7, 1f2eec8), `score-1.7.0` + docs + ready task-outcome PDF test (e541c40), D2 fixture
+    and declared D5/D6 sets before the harness (c56736f), evaluation (this checkpoint). D-058.
+  - Evaluation: **no blocking defect** (C1, C4, C8 pass everywhere). D1–D4: nothing excluded or
+    changed. **Owner thresholds exceeded in D5 and D6: C6, C7, C9** (reference rebuilt by a few
+    excluded early records; median shifts 1.5–3.5 points, max 15.7; no calibration reset; 2–3
+    comparisons lose readiness). Release of P0-4 stops until the owner decides.
+  - `npm run check`: 77 suites passed (3 skipped); 1,579 tests (1,574 passed, 5 skipped). CI not
+    run (no PR).
 - S4 P0-1: pending.
 - S5 W2 E0: pending.
 - S6 final report for independent review: pending.
 
-**Next up:** S3 (P0-4) implementation, following `docs/PHASE5_P0-4_PROVENANCE.md` sections 1–3 (do not edit them after evaluation starts): schema migration v-next with provenance + consistency + migration event; import validation; calibration exclusion; unverified history and chart marker; `score-1.7.0`; then measure D1–D6 against C1–C8.
+**Next up:** owner decision on the P0-4 thresholds exceeded in D5/D6 (C6, C7, C9; §5.5 of the protocol). Do not release or merge P0-4 before it. Independent of that decision: S4 (P0-1 device kit), S5 (W2 E0 specs, docs only), S6 (final report).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

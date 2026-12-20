@@ -90,6 +90,8 @@ function symbols(k: number, invalid = false): TrialRecord[] {
   return out;
 }
 
+export type FixtureSession = StoredSession & { trials: TrialRecord[] };
+
 interface RunSpec {
   trials: TrialRecord[];
   outcome: 'completed' | 'interrupted' | 'abandoned';
@@ -119,7 +121,7 @@ export const GAP_DAYS: readonly number[] = [4, 9, 15, 22, 29, 36];
 /** Days with one extra Single-task practice run before the battery. */
 const PRACTICE: Readonly<Record<number, AssessmentId>> = { 2: 'reaction_time', 11: 'working_memory_nback', 23: 'symbol_match', 35: 'sustained_attention' };
 
-function session(id: AssessmentId, k: number, mode: AssessmentMode, slot: number, spec: RunSpec): StoredSession {
+function session(id: AssessmentId, k: number, mode: AssessmentMode, slot: number, spec: RunSpec): FixtureSession {
   const date = addDays(FIXTURE_TODAY, k - (FIXTURE_DAYS - 1)) as string;
   const localMinute = 9 * 60 + draw(`start-${k}`, 90) + slot * 3;
   const startMs = Date.parse(`${date}T00:00:00.000Z`) + (localMinute - OFFSET_MIN) * 60_000;
@@ -156,8 +158,8 @@ function session(id: AssessmentId, k: number, mode: AssessmentMode, slot: number
 }
 
 /** D2 sessions, chronological, without P0-4 labels (the path under test assigns them). */
-export function personalSessions(): StoredSession[] {
-  const out: StoredSession[] = [];
+export function personalSessions(): FixtureSession[] {
+  const out: FixtureSession[] = [];
   for (let k = 0; k < FIXTURE_DAYS; k++) {
     if (GAP_DAYS.includes(k)) continue;
     const practice = PRACTICE[k];

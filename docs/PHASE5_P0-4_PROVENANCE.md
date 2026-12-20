@@ -318,3 +318,116 @@ can.
   in their marked unverified history (section 1.1); records that stay eligible keep their
   provenance label.
 
+
+## 5. Implementation and evaluation results (appended; sections 1–4 unchanged)
+
+### 5.1 Implementation (commits on `claude/phase5-w1`)
+
+| Step | Commit | Content |
+|---|---|---|
+| 2 | `14f9bef` | `checkConsistency`, pure core: structure, version lookup, recomputation, §3.2 equality, `score-1.0.0` reason allowance |
+| 3 | `0deab7f` | Historical scorer goldens from git (`1a8f858`, `a91f12c`, `d22257d`); the current scorer is tested against all of them |
+| 4 | `f31dad3` | Schema 8: three CHECK-constrained label columns, `migration_events`; labels and the event written inside the migration transaction |
+| 5 | `d6b189e` | Import rejects `inconsistent` (`inconsistent_records`) and malformed (`invalid_records`) files before any write; restore recomputes labels and refuses before its transaction; delete-all wipes every table any migration creates |
+| 6 | `d76f0d7`, `1f2eec8` | Only `consistent` personal records enter calibration (`isQualifiedForCalibration`); "Kept, not scored" on Trends and reasons in day history (raw metric, no score, never "verified"); provenance kept for consistency-checked restored and earlier records; migration date as a chart marker (Trends, report) |
+| 7 | `e541c40` | `score-1.7.0`; §2.2 row added after confirming the scoring path is unchanged since `d22257d` (additive, unused statistics exports only); goldens regenerated, only the version list changed. `baselineFingerprint` is computed, never stored or compared. SCORING_SPEC §6 and §10, D-058, CHANGELOG, KNOWN_ISSUES |
+| 8a | `c56736f` | D2 fixture and the declared D5/D6 sets, committed before the evaluation harness existed. Before declaring, D2 was characterised only (140 sessions, all consistent, all four baselines established); no D5 or D6 effect had been computed |
+
+### 5.2 Correctness tests of §3.6 (all pass before the evaluation)
+
+| §3.6 item | Tests |
+|---|---|
+| Empty database (migration, restore, analytics) | `tests/unit/storage/provenance-migration.test.ts` (empty DB), `tests/unit/storage/restore.test.ts`, `tests/unit/analytics/consistency-gate.test.ts` (empty analytics) |
+| Below, at and above the calibration minimum | `consistency-gate.test.ts` "just below, at and just above the calibration minimum" |
+| Excluded records inside the reference period | `consistency-gate.test.ts`, 3 provenances × 2 states: dropping them equals absence |
+| Unknown-version records with valid structure | `tests/unit/backup/import-consistency.test.ts` (restored, `not_verifiable`/`version`, counted), `consistency-gate.test.ts` (never scored) |
+| Missing and malformed trial inputs | `import-consistency.test.ts` (`invalid_records`), `provenance-migration.test.ts` (pre-existing kept as `malformed`) |
+| Every provenance × consistency cell, demo | `consistency-gate.test.ts` truth table (9 cells, demo, unlabelled) |
+| Repeated and interrupted migration | `provenance-migration.test.ts` (idempotent; failure on the 5th label update rolls everything back) |
+| Rejected import over existing data | `import-consistency.test.ts` (all tables field by field, via parse and via direct restore) |
+| Tolerance boundary and goldens | `tests/unit/scoring/consistency.test.ts`, `tests/unit/scoring/historical-equivalence.test.ts` |
+| File with its own labels or `isDemo: true` | `import-consistency.test.ts` (labels ignored, `demo_records`) |
+
+### 5.3 Evaluation method
+
+`tests/evaluation/p0-4-evaluation.test.ts` runs the real paths: the schema 7 → 8 migration over a
+pre-existing schema-7 database (D1, D2, D4, D5, D6 as a database) and export → `parseExport` →
+restore (D3, D6 as an import). The full output is pinned in `docs/validation/p0-4-evaluation.json`
+and re-checked by `npm run check`. Synthetic data only.
+
+How the frozen criteria were applied (no criterion was changed; where the text allowed more than
+one reading, the stricter one was used):
+- **Before.** The pre-`score-1.7.0` rule is the `score-1.7.0` rule with every record qualified;
+  the consistency gate is the only analytics change, and a test shows the two are identical for
+  consistent records.
+- **Score shift (item 5).** Any change of a displayed day's unrounded value (task points = 10·z;
+  composite index), tolerance 1e-9. Displayed (rounded) shifts are reported alongside.
+- **C6 "a day the declared sessions do not belong to".** Per task: a day without a declared session
+  of that task. Composite: a day without any declared session.
+- **C7.** Numerator: days with a numeric shift **or** an availability change; denominator as
+  written (days with a displayed score before or after). Numeric-only shares are given too.
+- **C9.** Lost task-score days and composite days outside the declared days, **plus** every lost
+  comparison-ready state, whether or not it is caused only by declared days.
+
+### 5.4 Results per dataset
+
+Exclusions and classification:
+
+| | Sessions | States after | Flagged | Excluded from calibration | Migration event counts |
+|---|---|---|---|---|---|
+| D1 demo | 184 | demo, no labels | 0 | 0 | all 0 (no personal rows) |
+| D2 | 140 | `unknown`/`consistent` 140 | 0 | 0 | unknown 140, consistent 140 |
+| D3 | 140 | `restored`/`consistent` 140 | 0 | 0 | — (restore; preview: 0 not verifiable) |
+| D4 | 140 | `unknown`/`consistent` 140 (versions 1.0.0–1.7.0) | 0 | 0 | unknown 140, consistent 140 |
+| D5 | 140 | consistent 134, `not_verifiable`/`version` 6 | the 6 declared | 6 (4.3 %) | consistent 134, not verifiable 6 |
+| D6 database | 140 | consistent 135, `inconsistent`/`mismatch` 5 | the 5 declared | 4 (2.9 %; the fifth is an invalid run, never eligible) | consistent 135, inconsistent 5 |
+| D6 import | — | file rejected (`inconsistent_records`); direct restore `RestoreRejectedError` | the 5 declared, record by record | — | — |
+
+D1–D4: no baseline, reference, calibration, score or comparison changed (all items 0). D3: the
+restored sessions equal the local ones field by field apart from provenance.
+
+D5 and D6 (database), per task (reference: sessions removed/added; shifts in points, unrounded):
+
+| | Reference change | Reset | Scored days | Shifted | Lost | Max \|shift\| (displayed) | Median \|shift\| | ≥ 5 pts outside declared | Lost outside declared |
+|---|---|---|---|---|---|---|---|---|---|
+| D5 reaction | 2/2, median 287.25 → 282.25 ms | no | 23 | 19 | 2 | 6.1 (6) | 2.1 | 1 | 1 |
+| D5 attention | 1/1, median and scale unchanged | no | 25 | 7 | 2 | 5.3 (5) | 1.5 | 1 | 0 |
+| D5 working memory | 1/1, median 2.61 → 2.38 d′ | no | 26 | 23 | 1 | 6.8 (7) | 2.2 | 2 | 1 |
+| D5 processing speed | none | no | 25 | 0 | 1 | 0 | 0 | 0 | 0 |
+| D5 composite | — | — | 26 | 17 | 1 | 3 | 1 | 0 | 0 |
+| D6 reaction | 1/1, median 287.25 → 285.25 ms, scale 17.42 → 10.01 | no | 23 | 19 | 1 | 15.7 (16) | 3.5 | 5 | 1 |
+| D6 attention | none | no | 25 | 0 | 1 | 0 | 0 | 0 | 0 |
+| D6 working memory | 1/1, median 2.61 → 2.38 d′ | no | 26 | 22 | 1 | 5.7 (6) | 2.3 | 1 | 0 |
+| D6 processing speed | 1/1, median 32 → 31.33 /min | no | 25 | 13 | 1 | 4.5 (4) | 2.2 | 0 | 0 |
+| D6 composite | — | — | 26 | 18 | 0 | 9 | 2 | 0 | 0 |
+
+Descriptive comparisons: D5 changes the usable task value on 54 domain-days and makes three
+comparisons not ready (sleep × attention, sleep × working memory, stress × reaction); D6 changes
+58 domain-days and makes two not ready (sleep × attention, stress × attention). None becomes
+ready. Mechanism of the losses outside declared days: removing an early session delays the day
+on which calibration completes, so the first previously scored day becomes part of the reference
+and has no score; a comparison group that falls below 7 days is not ready.
+
+### 5.5 Criteria outcome
+
+| Criterion | D1 | D2 | D3 | D4 | D5 | D6 database | D6 import |
+|---|---|---|---|---|---|---|---|
+| C1 blocking (rows deleted / fields changed) | pass (0/0) | pass (0/0) | n/a (restore) | pass (0/0) | pass (0/0) | pass (0/0) | n/a |
+| C2 | pass | pass | pass | pass | — | — | — |
+| C3 | pass | pass | pass | pass | — | — | — |
+| C4 blocking | — | — | — | — | pass (6/6, 0 extra) | pass (5/5, 0 extra) | pass (5/5, 0 extra) |
+| C5 resets | — | — | — | — | pass (0) | pass (0) | — |
+| C6 ≥ 5 points outside declared | — | — | — | — | **exceeded (4)** | **exceeded (6)** | — |
+| C7 > 10 % of scored days | — | — | — | — | **exceeded**: reaction 91 %, attention 36 %, working memory 92 %, processing speed 4 %, composite 69 % (numeric only: 83 / 28 / 88 / 0 / 65 %) | **exceeded**: reaction 87 %, attention 4 %, working memory 88 %, processing speed 56 %, composite 69 % (numeric only: 83 / 0 / 85 / 52 / 69 %) | — |
+| C8 blocking | — | — | — | — | — | — | pass (both rejections; every table unchanged) |
+| C9 lost availability | pass | pass | pass | pass | **exceeded (5)**: 2 task days, 3 comparisons | **exceeded (3)**: 1 task day, 2 comparisons | — |
+
+**Blocking defects: none.** **Owner-review thresholds exceeded: C6, C7 and C9, in D5 and D6.**
+Under §3.4 this stops the release of P0-4 and returns the measurements to the owner. The
+exceedances are of the kind §3.4 anticipates: excluding a few early records rebuilds a frozen
+reference, which moves most later scores of that task by a few points (median 1.5–3.5 points;
+largest 15.7 points, reaction time in D6, where the scale shrank from 17.4 to 10.0 ms once the
+altered session left the reference). No calibration reset occurred.
+
+The owner decides before release. Nothing has been tuned, and sections 1–4 are unchanged. The
+code is on the branch, unreleased and not merged.

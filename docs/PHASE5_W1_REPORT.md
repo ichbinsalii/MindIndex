@@ -350,3 +350,71 @@ was committed and pushed on its own.
 4. Many insufficient comparisons can still add cognitive load; this is kept for the Phase 7 UI
    audit, with the reviewer's other suggestions.
 
+
+## S3: P0-4, backup integrity and provenance
+
+Protocol: `docs/PHASE5_P0-4_PROVENANCE.md`, revision 1. Sections 1–4 are frozen and were reviewed;
+the implementation and the evaluation are appended as §5. Decision record: D-058.
+
+### Changes implemented
+
+- **Labels.** Every personal session has a provenance (`local`, `restored`, `unknown`) and a
+  consistency state (`consistent`, `not_verifiable` with reason `version` or `malformed`,
+  `inconsistent` with reason `mismatch`), computed on this device and never read from a file.
+- **Migration (schema 8).** It adds three CHECK-constrained columns and a `migration_events`
+  table. In one transaction it labels pre-existing rows `unknown` with computed consistency and
+  writes one dated event with counts. No historical field is touched: tested, and C1 in every
+  dataset. The migration is idempotent, and an interrupted run rolls back.
+- **Import.** Any `inconsistent` or malformed session rejects the whole file before anything is
+  written. Restore recomputes the labels and refuses before its transaction. Existing data stays
+  unchanged, compared field by field (C8). `not_verifiable` sessions are restored and counted in
+  the preview.
+- **Delete-all** also clears `migration_events`. A test requires every table created by any
+  migration to be wiped.
+- **Calibration** uses only `consistent` personal records (`score-1.7.0`). Excluded records are
+  shown under "Kept, not scored" on Trends and with their reason in day history: raw metric only,
+  no score, never called "verified". Consistency-checked restored or earlier records keep their
+  provenance label. The migration date is a chart marker on Trends and in the report.
+- **`score-1.7.0`.** Added to the equivalence table after confirming that the scoring path is
+  unchanged since `d22257d`. No stored version is rewritten. No forced recalibration
+  (`baselineFingerprint` is never stored or compared).
+- **Owed from round 1.** A ready task-outcome PDF regression test (working-memory row: points,
+  middle halves, signed difference of unrounded medians, counts). This closes remaining risk 1 of
+  round 1.
+
+### Evaluation (protocol §5.4–5.5)
+
+| Dataset | Result |
+|---|---|
+| D1 demo, D2 personal, D4 every historical version | Through the migration: nothing flagged, excluded or changed; C1, C2, C3, C9 pass |
+| D3 export → parse → restore | 140/140 `restored`/`consistent`; restored rows equal the local rows apart from provenance; nothing changed |
+| D5 unknown versions (6 declared) | Exactly the 6 flagged `not_verifiable` and excluded (C4 pass, C1 pass, no reset). **C6, C7, C9 exceeded** |
+| D6 altered metrics (5 declared), database | Exactly the 5 flagged `inconsistent`, preserved and excluded (C4, C1 pass, no reset). **C6, C7, C9 exceeded** |
+| D6 import | File rejected (`inconsistent_records`) and direct restore rejected; every table unchanged (C8 pass) |
+
+**No blocking defect. Owner-review thresholds exceeded: C6, C7 and C9, in D5 and D6.** Excluding
+a few early records rebuilds the frozen reference of their task, so most later scores of that
+task move:
+- median absolute shift: 1.5–3.5 points; largest: 15.7 points (reaction time, D6);
+- days changed: up to 92 % of a task's scored days, and 69 % of composite days;
+- one or two days lose their score because calibration completes a day later;
+- two or three day comparisons lose readiness.
+
+Under §3.4 the release of P0-4 stops here and the measurements go to the owner.
+
+### Validation
+
+`npm run check` exits 0: 77 suites passed (3 skipped); 1,579 tests (1,574 passed, 5 skipped).
+This includes the evaluation, pinned in `docs/validation/p0-4-evaluation.json`. GitHub CI did
+not run, because no pull request is open.
+
+### Remaining risks
+
+1. The equality tolerance and the migration were exercised with node:sqlite and V8 only. Hermes
+   and SQLCipher on devices are part of S4.
+2. Consistency is not authenticity: a fabricated but internally consistent backup is accepted.
+3. Import still accepts some malformed device fields, `localHour` values and timestamp shapes
+   (F-06 remainder).
+4. Excluded records cannot be re-scored in the app, by design. Visible inclusion was not built
+   (not authorised).
+5. D2 is synthetic. Real histories can differ in how often a record is excluded.
