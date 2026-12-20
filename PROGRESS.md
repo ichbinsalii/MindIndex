@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Statistical engine, Phase 3.2 (2026-12-20, branch claude/sharp-hawking-73lsex, research only; awaiting independent review)
+## Statistical engine, Phase 3.2 (2026-12-20, branch claude/sharp-hawking-73lsex, PR #17, research only; review accepted, ready for owner decision)
 
 This is the owner's decision after PR #16 (D-051).
 - **Phase 3.1 is final.** Its negative result is accepted as final under protocol v2, and its
@@ -22,18 +22,25 @@ This is the owner's decision after PR #16 (D-051).
 - D-051.
 
 **Key findings** (details and evidence labels in the report)
-- **Distributed slips (F3).** The v2 leverage bound misses distributed slips through masking. An
-  analytic illustration reproduces the pilot's −84% attenuation.
-- **Identification limit [conjecture].** No estimator is expected to remove slip attenuation for
-  small effects, so only better data may help there.
-- **The S5 rule [derived].** If a cell's true family error equals q (independent, exactly uniform
-  null p-values), the rule fails it with probability about 0.027 at any R; under PRDS this is an
-  upper bound. A per-cell pass at the v1/v2 tolerances needs about 1,500–2,100 replications
-  (normal approximation).
+- **Distributed slips (F3).** The v2 leverage bound misses distributed slips through masking. A
+  simplified population calculation gives the same −84% as the pilot. That is a consistency
+  check, not a reproduction of the pilot estimator.
+- **Identification limit [conjecture].** Without identifying assumptions or auxiliary information,
+  uniform correction of slip attenuation for small effects is not guaranteed.
+- **The S5 rule [derived].** Consider a complete-null cell whose true family error equals q.
+  - The rule fails it with probability 0.027 at R = 200, and 0.023–0.038 for R = 150–5,000.
+  - Fail and pass probabilities both tend to about 0.025 as R grows.
+  - Under exact binomial power, a per-cell pass at the v1/v2 tolerances needs about 1,500–2,100
+    replications.
+- **Robust estimators.** S, LTS, MM and τ have high breakdown but unbounded influence in x. Only
+  x-weights (GM) bound it, and only under the stated weight conditions. MM is chosen for its
+  efficiency, not because it is unique.
 - **Recommendation:**
-  - Track A, validation criteria first;
-  - Track B, a desk comparison of MM against Mallows-weighted pipelines;
-  - entry-time confirmation of unusual values for the owner.
+  - fix the common estimand first;
+  - Track A, validation criteria with joint gates;
+  - Track B, a desk comparison of MM (or τ), GM and x-weighted LS against the common target;
+  - a research budget with stopping criteria, and P5 (close Phase 3) as a legitimate outcome;
+  - entry-time confirmation of unusual values, for the owner as a separate product decision.
 
 - **Pre-review revisions (owner request).** The report now has:
   - the BH assumptions;
@@ -43,10 +50,21 @@ This is the owner's decision after PR #16 (D-051).
   - a claim register with evidence labels.
   Opened as a documentation-only PR with base improve/statistical-engine-phase-3-1 (PR #16's
   head). Not merged.
+- **Independent review.**
+  - The first review asked for major revision. That was addressed in revision 2: BH conditions,
+    S5 behaviour over R and in the limit, exact power, FDP, joint gates, the influence-function
+    classification, whitening, the common estimand, the narrowed identification claim, labels,
+    and budget and stopping criteria.
+  - The second review accepted the report with minor revisions, addressed in revision 3:
+    - the power-stability claim limited to the checked range;
+    - FDP intervals stated to be approximate;
+    - the GM weight conditions;
+    - the Sarkar (1998) DOI confirmed.
 
 **Next up**
-- Independent review of the feasibility report and an owner decision.
-- **Do not implement, simulate or start confirmation without explicit approval.**
+- Owner decision on the feasibility report (PR #17).
+- **Do not start Track A or Track B, implement, simulate, change protocol v2 or start confirmation
+  without explicit owner approval.** Phase 3.1 remains final and negative.
 
 ## Statistical engine, Phase 3.1 (2026-12-20, branch improve/statistical-engine-phase-3-1, stacked on PR #15; pilot complete, negative result, paused for independent review)
 

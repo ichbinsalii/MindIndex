@@ -5,6 +5,16 @@ implemented and no simulation was run for it. Protocol v2 is unchanged, and no c
 started. PR #16 is not merged, and production is unchanged: associations, scores,
 `SCORING_VERSION`, schema, assessment timing, demo and screens.
 
+**Revision 3 (2026-12-20). Ready for owner decision.** The second independent review accepted the
+report with minor revisions. This revision makes them:
+- the exact-power stability claim is restricted to the numerically checked range (§6.4);
+- intervals for replicate-level FDP means are stated to be approximate (§6.4);
+- the weight-function conditions for bounded influence in Mallows and Schweppe GM are given (§3);
+- the Sarkar (1998) DOI 10.1214/aos/1028144846 is confirmed by the reviewer.
+
+Track A and Track B have not started and need owner approval. No implementation, simulation,
+protocol change, confirmation run, production change or merge is authorised.
+
 **Revision 2 (2026-12-20).** Revised after an independent review that asked for major revision.
 Changes:
 - BH conditions are now stated as sufficient; bootstrap p-values and PRDS are qualified.
@@ -55,7 +65,7 @@ the record.
 | The plus-one bootstrap p-value formula alone does not make W's p-values super-uniform; positive cross-domain correlation alone does not establish PRDS for two-sided tests | **[D]**, from [E] results | §5.1 |
 | In a complete-null cell whose true family error equals q, the S5 rule fails with probability 0.027 at R = 200, between 0.023 and 0.038 for 150 ≤ R ≤ 5,000, and about 0.025 asymptotically; the pass probability tends to about 0.025 as well | **[D]** (exact binomial arithmetic and the normal limit, under the assumptions of §6.2.1) | §6.2.1 |
 | Whether MindIndex's family error actually equals q | **[M]** pooled W 0.096 [0.085, 0.108]; not established in general | §5.2 |
-| Monte Carlo sizes of about 1,500–2,100 per unit for pass at the v1/v2 tolerances | **[D]** (normal approximation; exact binomial: R = 1,508 smallest, R ≥ 1,625 stable, for the 0.05 vs 0.065 example) | §6.4 |
+| Monte Carlo sizes of about 1,500–2,100 per unit for pass at the v1/v2 tolerances | **[D]** (normal approximation; exact binomial for the 0.05 vs 0.065 example: R = 1,508 smallest, power ≥ 0.80 for every R from 1,625 to 3,000, the range checked) | §6.4 |
 | Unconditional non-coverage H2 = P(A)·(1 − conditional coverage) | **[D]** (an identity) | §6.5 |
 | The v2 leverage bound misses distributed slips through masking; a simplified population calculation (no covariates, no whitening, no refusal) gives about −84% at n = 120, k = 3 | **[D]**; its agreement with the pilot's adjusted, whitened, selectively accepted −84% **[M]** is a consistency check, not a reproduction | §2.4 |
 | Without identifying assumptions or auxiliary information, uniform correction of slip attenuation over β is not guaranteed; a known error model or validation data may restore identification | **[C]** for the first part (heuristic, not a formal bound); **[E]** for the general measurement-error principle | §2.5 |
@@ -255,10 +265,29 @@ the leverage of x_t:
 
 | Estimator | Score | Bounded influence | Outcome outliers |
 |---|---|---|---|
-| Mallows GM | w(x_t)·ψ(r_t/σ) | in both x and r | down-weighted by ψ |
-| Schweppe GM | w(x_t)·ψ(r_t/(σ·w(x_t))) | in both | a high-leverage point is down-weighted only if its standardised residual is large |
+| Mallows GM | w(x_t)·ψ(r_t/σ) | in both x and r, under the conditions below | down-weighted by ψ |
+| Schweppe GM | w(x_t)·ψ(r_t/(σ·w(x_t))) | in both, under the conditions below | a high-leverage point is down-weighted only if its standardised residual is large |
 | x-weighted least squares (WLS) | w(x_t)·r_t | in x only if w(x)·‖x‖ is bounded; unbounded in r | **not** protected: breakdown 1/n against outcome outliers |
 
+**Conditions for bounded influence in the GM estimators [E, under the standard GM setting of Maronna
+et al., 2018; D for the MindIndex remarks].**
+- **The two conditions.** For both Mallows and Schweppe GM, the influence function has the form
+  IF ∝ w(x)·ψ(·)·M⁻¹x. It is bounded over all (x, y) when both of the following hold:
+  1. ψ is bounded, |ψ| ≤ k. For Schweppe, the bound applies to ψ(r/(σ·w(x))), so the score term is
+     at most k·w(x).
+  2. sup_x w(x)·‖x‖ < ∞. That means the weight must decay at least as fast as 1/‖x‖ in the
+     direction of large leverage, for example w(x) = min{1, c/d(x)}, where d(x) is a Mahalanobis
+     distance of x.
+- **A monotone ψ is not enough.** With ψ unbounded (ψ = identity), condition 1 fails. That is the
+  x-weighted LS row: bounded in x, unbounded in r.
+- **Estimated weights.** When the center and scatter in d(x) are estimated, their own influence
+  enters the IF. It stays bounded only if those estimates are robust. Non-robust distances can also
+  be masked by several leverage points (§2.4).
+- **MindIndex [D].**
+  - If the weights depend only on the partial leverage of the exposure, the bound holds in the
+    exposure direction only.
+  - The trend and the weekend column are bounded by design within a window, so they do not break
+    condition 2 there.
 | Estimator | Bounded influence: residual / x | Breakdown | Gaussian efficiency | Notes for MindIndex | Refs |
 |---|---|---|---|---|---|
 | OLS / GLS (status quo W) | no / no | 1/n | 100% | F2 and F3 vulnerable without refusals | [E] |
@@ -779,18 +808,24 @@ review). Exact binomial power differs, as follows.
   agrees with the independent review. For power 0.90 it is 2,073.
 - **Power is not monotone in R** because X is discrete: R = 1,510 gives 0.797 and R = 1,550 gives
   0.794.
-- **R that is safe from then on.** Power stays at or above 0.80 for every R ≥ 1,625 (checked up to
-  3,000), and at or above 0.90 for every R ≥ 2,188.
-- **What a protocol should specify.** The R it fixes should be one from which power stays above
-  target, or it should state the exact power at the chosen R.
+- **Numerically checked range only.** Power was evaluated exactly at every R from 1,400 to 3,000.
+  - Within that range, power is at or above 0.80 for every R from 1,625 to 3,000.
+  - It is at or above 0.90 for every R from 2,188 to 3,000.
+  - No claim is made for R above 3,000: stability beyond the checked range is not proven.
+- **What a protocol should specify.** The exact power at the R it fixes, computed directly, rather
+  than relying on a stability threshold.
 
 **Mixed-null FDR is not binomial [D].**
 - In a mixed-null family, the FDP of one replicate takes values in {0, 1/4, 1/3, 1/2, …}.
 - FDR = E[FDP] is estimated by the replicate mean of FDP. Its Monte Carlo standard error is
   SD(FDP)/√R, and its distribution is not binomial.
-- R for an FDR limit should be planned from a pilot estimate of SD(FDP). The verdict interval
-  should be one valid for bounded means, for example a bootstrap or t-interval over replicates, or
-  a conservative bound that uses FDP ∈ [0, 1].
+- R for an FDR limit should be planned from a pilot estimate of SD(FDP).
+- **Verdict interval.** A t-interval or a bootstrap interval over the replicate FDP values is
+  approximate. Neither gives an exact finite-sample coverage guarantee. That matters most when
+  FDR is near 0, where FDP has many zeros and a skewed distribution.
+- **If a guaranteed bound is required,** use one derived from a finite-sample concentration bound
+  for variables in [0, 1]. It is valid for any distribution of FDP, but wider.
+- The protocol should state in advance which kind it uses.
 - The binomial formulas above apply only to complete-null families (FWER) and to per-dataset
   Bernoulli events (rejection, coverage, H1–H3).
 
