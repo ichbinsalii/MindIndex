@@ -444,3 +444,41 @@ screen, feature or service imports.
     protocol v2 with new development seeds.
   - Nothing is wired and production is unchanged.
   - No `SCORING_VERSION` bump.
+
+## D-050 Phase 3.1: protocol v2 (candidate W) pilot is negative; method development stops (2026-12-20, owner's Phase 3.1 instruction after the independent review of PR #15)
+
+`src/core/scoring-engine/multivariable-association-v2.ts` (`multivariable-0.2.0`, protocol
+`p3-v2`) uses `src/core/statistics/calendar-wild.ts`. It is a prototype that no screen, feature or
+service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are unchanged.
+- **Candidate W.** Calendar Prais–Winsten whitening. The test is a restricted wild bootstrap
+  (Rademacher multipliers on whitened, leverage-adjusted restricted residuals, reconstruction
+  with the real calendar gaps, φ re-estimated in every replicate). The interval is an unrestricted
+  wild bootstrap-t. Both studentize with HC3. B = 499.
+- **Entries and leverage.** The D-041 plausibility rules refuse invalid exposure entries. An
+  outcome-independent partial-leverage bound (max λ > 0.5) refuses designs where one day carries
+  most of the adjusted exposure information. Leave-one-day-out is report-only for W. No day is
+  ever deleted silently.
+- **Samples and contract.** An M1-complete primary sample, plus a labelled common-complete
+  comparison block (M0, M1, M2). Conflicting duplicate dates become missing and are listed. The
+  result contract separates computational success from inference qualification (always
+  `not_qualified` in this prototype).
+- **Process.** The protocol (`docs/STATISTICAL_ENGINE_PHASE3_1.md`) was committed in b734021,
+  before any v2 simulation. §13 records the pre-pilot implementation fixes. The pilot ran once on
+  `p3v2dev|…` seeds at c133304: 8,650 datasets, 21.0 CPU-hours.
+- **Result: no minimum is selected.**
+  - At minimums 30, 45 and 60, the only failing criterion is S5: BH FDR 0.145 [0.103, 0.200] in
+    the complete-null family P-null 365 d, φ 0.3, MCAR.
+  - S1 to S4 hold. Tier P and Tier R have no W fail. The pooled Tier P measures pass (null rejection
+    0.049, false alarm 0.048, coverage 0.944).
+  - W corrects the v1 heteroskedasticity failure: R-hetero null rejection is 0.067 (v1 C2: 0.164).
+  - W produces no spurious findings in the contamination scenarios. C2 has 12–38% there, depending on domain and history.
+  - Under three decimal slips, W's accepted estimates are attenuated: −84% against the clean
+    target, coverage 0.096. Below m = 100 no verdict covers this.
+  - Details: `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`.
+- **Consequences.**
+  - Under the pre-registered stop rule, v2 is a negative result and method development stops.
+  - No v3, no tuning, no threshold change.
+  - Confirmation is not proposed. `p3v2confirm|…` and `p3confirm|…` stay untouched.
+  - The post-hoc observation that a calibrated method fails a complete-null S5 family with
+    probability about 0.03 per family is reported for the reviewer. It does not change the result.
+  - Nothing is wired and production is unchanged. No `SCORING_VERSION` bump.

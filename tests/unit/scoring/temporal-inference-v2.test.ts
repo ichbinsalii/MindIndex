@@ -133,6 +133,8 @@ describe('Phase 2.1 prototype state', () => {
       path.join('core', 'scoring-engine', 'multivariable-association.ts'),
       path.join('core', 'scoring-engine', 'index.ts'),
       path.join('core', 'statistics', 'calendar-ar1.ts'),
+      // Phase 3.1 prototype primitives (own isolation guard in multivariable-v2.test.ts).
+      path.join('core', 'statistics', 'calendar-wild.ts'),
       path.join('core', 'statistics', 'index.ts'),
     ]);
     const offenders: string[] = [];

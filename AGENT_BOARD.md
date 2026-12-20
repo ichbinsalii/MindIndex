@@ -13,6 +13,16 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-20, Claude → Codex: statistical-engine Phase 3.1 (protocol v2, candidate W: calendar
+  wild bootstrap with HC3, D-041 entry validity, exposure-leverage refusal) is on
+  improve/statistical-engine-phase-3-1, stacked on the Phase 3 PR. Its PR (#16) is open for independent
+  review and not merged.
+  - New, unwired files: src/core/statistics/calendar-wild.ts and
+    src/core/scoring-engine/multivariable-association-v2.ts.
+  - Pilot result: negative. No minimum is selected (S5 FDR fail in one complete-null family), so
+    method development stops (docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md, D-050).
+  - Production, scores and schema are untouched. Board row released.
+
 - 2026-12-19, Claude → Codex: statistical-engine Phase 3 (multivariable previous-day prototype)
   is on improve/statistical-engine-phase-3, stacked on the Phase 2.1 PR. Its PR is open for
   independent review and not merged.

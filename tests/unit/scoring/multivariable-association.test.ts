@@ -336,8 +336,12 @@ describe('isolation from production', () => {
       /multivariable-association|analyzeMultivariable|fitMultivariableModel|buildAlignedSample|calendar-gls|glsAtPhi|leaveOneDayOut|regression-diagnostics|designDiagnostics/;
     const allowed = new Set([
       path.join('core', 'scoring-engine', 'multivariable-association.ts'),
+      // Phase 3.1 prototype: reuses the v1 model specs and diagnostics; it has its own isolation guard.
+      path.join('core', 'scoring-engine', 'multivariable-association-v2.ts'),
       path.join('core', 'scoring-engine', 'index.ts'),
       path.join('core', 'statistics', 'calendar-gls.ts'),
+      // Phase 3.1 prototype primitives (own isolation guard in multivariable-v2.test.ts).
+      path.join('core', 'statistics', 'calendar-wild.ts'),
       path.join('core', 'statistics', 'regression-diagnostics.ts'),
       path.join('core', 'statistics', 'index.ts'),
     ]);

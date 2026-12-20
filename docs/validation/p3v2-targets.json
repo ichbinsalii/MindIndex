@@ -1,0 +1,6301 @@
+{
+ "protocol": "p3-v2",
+ "commit": "054f1304a0ae1f9c2ccfd1f5734f7e57e962375a",
+ "seeds": "p3v2target|<cell>|g<group>|s<series>",
+ "targets": {
+  "P-null|d60|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00046933528,
+       "sd": 0.0043755995,
+       "se": 0.0013836861,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0018560167,
+       "sd": 0.0047110322,
+       "se": 0.0014897592,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022992582,
+       "sd": 0.003855776,
+       "se": 0.0012193034,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0016287744,
+       "sd": 0.0034179704,
+       "se": 0.0010808571,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.000043544675,
+       "sd": 0.0043955993,
+       "se": 0.0013900105,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0020372909,
+       "sd": 0.004810625,
+       "se": 0.0015212532,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.0026780127,
+       "sd": 0.0047251349,
+       "se": 0.0014942189,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0029970997,
+       "sd": 0.0038867877,
+       "se": 0.0012291102,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00036255469,
+       "sd": 0.0044981781,
+       "se": 0.0014224488,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0018601145,
+       "sd": 0.0046588909,
+       "se": 0.0014732706,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022615397,
+       "sd": 0.004338802,
+       "se": 0.0013720497,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0016740738,
+       "sd": 0.0035256731,
+       "se": 0.0011149157,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00046933528,
+       "sd": 0.0043755995,
+       "se": 0.0013836861,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0018560167,
+       "sd": 0.0047110322,
+       "se": 0.0014897592,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022992582,
+       "sd": 0.003855776,
+       "se": 0.0012193034,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0016287744,
+       "sd": 0.0034179704,
+       "se": 0.0010808571,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00046829445,
+       "sd": 0.0043661041,
+       "se": 0.0013806834,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0018533837,
+       "sd": 0.0047143665,
+       "se": 0.0014908136,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022910439,
+       "sd": 0.0038580713,
+       "se": 0.0012200293,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0016340672,
+       "sd": 0.0034172434,
+       "se": 0.0010806272,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d60|phi0.3|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0022077432,
+       "sd": 0.0053896215,
+       "se": 0.001704348,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "attention": {
+       "mean": -0.003073916,
+       "sd": 0.0041464913,
+       "se": 0.0013112357,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": -0.001145645,
+       "sd": 0.0042066755,
+       "se": 0.0013302676,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0030989508,
+       "sd": 0.0052772263,
+       "se": 0.0016688055,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.0022133954,
+       "sd": 0.0051825992,
+       "se": 0.0016388818,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0031563831,
+       "sd": 0.0049950288,
+       "se": 0.0015795668,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.0010945631,
+       "sd": 0.0049164871,
+       "se": 0.0015547297,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0023805435,
+       "sd": 0.0050764788,
+       "se": 0.0016053236,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00083400206,
+       "sd": 0.0057367143,
+       "se": 0.0018141084,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0015302251,
+       "sd": 0.0040623489,
+       "se": 0.0012846275,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.00031686044,
+       "sd": 0.0035585687,
+       "se": 0.0011253182,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0013944037,
+       "sd": 0.0058525719,
+       "se": 0.0018507457,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015870122,
+       "sd": 0.0060073536,
+       "se": 0.001899692,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0019703315,
+       "sd": 0.0050101251,
+       "se": 0.0015843407,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.00042937176,
+       "sd": 0.002909888,
+       "se": 0.0009201874,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0019441016,
+       "sd": 0.0066274438,
+       "se": 0.0020957818,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015791529,
+       "sd": 0.0059934773,
+       "se": 0.0018953039,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0019698352,
+       "sd": 0.0050005112,
+       "se": 0.0015813005,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.00041810109,
+       "sd": 0.002908445,
+       "se": 0.00091973107,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0019619125,
+       "sd": 0.0066139392,
+       "se": 0.0020915112,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d60|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015197137,
+       "sd": 0.0037126083,
+       "se": 0.0011740298,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00022529202,
+       "sd": 0.0039490021,
+       "se": 0.0012487841,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": -0.0013250489,
+       "sd": 0.0031514749,
+       "se": 0.00099658387,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "processing_speed": {
+       "mean": 0.00026988972,
+       "sd": 0.0026532961,
+       "se": 0.00083904589,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.00012693342,
+       "sd": 0.0065626928,
+       "se": 0.0020753057,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0018587392,
+       "sd": 0.004839144,
+       "se": 0.0015302717,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.0018485645,
+       "sd": 0.0051076603,
+       "se": 0.001615184,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00042801217,
+       "sd": 0.0028152575,
+       "se": 0.00089026259,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015008324,
+       "sd": 0.0033417669,
+       "se": 0.0010567595,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.0002154757,
+       "sd": 0.0038714704,
+       "se": 0.0012242664,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": -0.0010356447,
+       "sd": 0.0031549814,
+       "se": 0.00099769272,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "processing_speed": {
+       "mean": 0.0001064398,
+       "sd": 0.0027580326,
+       "se": 0.00087216648,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015197137,
+       "sd": 0.0037126083,
+       "se": 0.0011740298,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00022529202,
+       "sd": 0.0039490021,
+       "se": 0.0012487841,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": -0.0013250489,
+       "sd": 0.0031514749,
+       "se": 0.00099658387,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "processing_speed": {
+       "mean": 0.00026988972,
+       "sd": 0.0026532961,
+       "se": 0.00083904589,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0015192226,
+       "sd": 0.003711239,
+       "se": 0.0011735968,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00022466716,
+       "sd": 0.003950543,
+       "se": 0.0012492714,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": -0.0013289917,
+       "sd": 0.0031614972,
+       "se": 0.0009997532,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "processing_speed": {
+       "mean": 0.00027404481,
+       "sd": 0.0026653782,
+       "se": 0.0008428666,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d60|phi0.6|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0021245853,
+       "sd": 0.0034354183,
+       "se": 0.0010863747,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": -0.0019715498,
+       "sd": 0.0052561275,
+       "se": 0.0016621335,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "working_memory": {
+       "mean": -0.0023764307,
+       "sd": 0.0044919954,
+       "se": 0.0014204937,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00072499373,
+       "sd": 0.0048878177,
+       "se": 0.0015456637,
+       "groups": 10,
+       "phiMean": 0.598
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.00060128122,
+       "sd": 0.0064464122,
+       "se": 0.0020385345,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0030395996,
+       "sd": 0.0059085259,
+       "se": 0.00186844,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.00093838392,
+       "sd": 0.0046368846,
+       "se": 0.0014663117,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00027937567,
+       "sd": 0.0054024603,
+       "se": 0.001708408,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00045406223,
+       "sd": 0.0039220149,
+       "se": 0.00124025,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": -0.00080263541,
+       "sd": 0.0055139569,
+       "se": 0.0017436663,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.0020561854,
+       "sd": 0.0048712918,
+       "se": 0.0015404377,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00029289405,
+       "sd": 0.0050403086,
+       "se": 0.0015938855,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00093399233,
+       "sd": 0.0035352481,
+       "se": 0.0011179436,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": -0.0011456998,
+       "sd": 0.0059642063,
+       "se": 0.0018860476,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.002481413,
+       "sd": 0.0046879466,
+       "se": 0.0014824589,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00065368798,
+       "sd": 0.0049575854,
+       "se": 0.0015677261,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00093370972,
+       "sd": 0.0035377453,
+       "se": 0.0011187333,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": -0.0011492568,
+       "sd": 0.0059757143,
+       "se": 0.0018896868,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.0024688152,
+       "sd": 0.004684868,
+       "se": 0.0014814853,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00064742285,
+       "sd": 0.0049692166,
+       "se": 0.0015714043,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.000024378675,
+       "sd": 0.0044604194,
+       "se": 0.0014105085,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.001742249,
+       "sd": 0.0048935093,
+       "se": 0.0015474635,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.00066866402,
+       "sd": 0.0047784724,
+       "se": 0.0015110857,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00057495173,
+       "sd": 0.0044112942,
+       "se": 0.0013949737,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.00041091091,
+       "sd": 0.0043722875,
+       "se": 0.0013826387,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0016448829,
+       "sd": 0.0057837908,
+       "se": 0.0018289952,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00072580849,
+       "sd": 0.0048761813,
+       "se": 0.0015419839,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00068281195,
+       "sd": 0.0056241931,
+       "se": 0.001778526,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00012271649,
+       "sd": 0.0042581821,
+       "se": 0.0013465554,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0016225661,
+       "sd": 0.0048843999,
+       "se": 0.0015445829,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.00069686637,
+       "sd": 0.0045729486,
+       "se": 0.0014460933,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00044737662,
+       "sd": 0.0045900303,
+       "se": 0.001451495,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.000024378675,
+       "sd": 0.0044604194,
+       "se": 0.0014105085,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.001742249,
+       "sd": 0.0048935093,
+       "se": 0.0015474635,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.00066866402,
+       "sd": 0.0047784724,
+       "se": 0.0015110857,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00057495173,
+       "sd": 0.0044112942,
+       "se": 0.0013949737,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.000018450983,
+       "sd": 0.0044701515,
+       "se": 0.001413586,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0017397984,
+       "sd": 0.0048946795,
+       "se": 0.0015478336,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.00067307078,
+       "sd": 0.004795469,
+       "se": 0.0015164604,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00057825617,
+       "sd": 0.0044131785,
+       "se": 0.0013955696,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d120|phi0.3|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0022819794,
+       "sd": 0.0060859928,
+       "se": 0.0019245599,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.0036916682,
+       "sd": 0.0057315222,
+       "se": 0.0018124665,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": -0.0026097492,
+       "sd": 0.0041331588,
+       "se": 0.0013070196,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0020231974,
+       "sd": 0.0051889535,
+       "se": 0.0016408912,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.0026577767,
+       "sd": 0.0066143957,
+       "se": 0.0020916556,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0026965559,
+       "sd": 0.0069605253,
+       "se": 0.0022011114,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.0024325167,
+       "sd": 0.0060324958,
+       "se": 0.0019076427,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0022081235,
+       "sd": 0.0066869798,
+       "se": 0.0021146087,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0021214633,
+       "sd": 0.0061650354,
+       "se": 0.0019495554,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.003209596,
+       "sd": 0.0069054794,
+       "se": 0.0021837043,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0015537611,
+       "sd": 0.0046948177,
+       "se": 0.0014846317,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.0018218799,
+       "sd": 0.0058309624,
+       "se": 0.0018439122,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0023540022,
+       "sd": 0.0059208038,
+       "se": 0.0018723226,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.0035607197,
+       "sd": 0.0065707144,
+       "se": 0.0020778423,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022535199,
+       "sd": 0.0043903432,
+       "se": 0.0013883484,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.0020135182,
+       "sd": 0.0050037196,
+       "se": 0.0015823151,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.002330915,
+       "sd": 0.0059619731,
+       "se": 0.0018853414,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.003558969,
+       "sd": 0.0065607011,
+       "se": 0.0020746759,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.0022617744,
+       "sd": 0.0044141445,
+       "se": 0.001395875,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.0020140482,
+       "sd": 0.0050242588,
+       "se": 0.0015888102,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d120|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00067722332,
+       "sd": 0.0022644222,
+       "se": 0.00071607317,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.0018004043,
+       "sd": 0.0036242624,
+       "se": 0.0011460924,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": -0.0011404578,
+       "sd": 0.0039426423,
+       "se": 0.001246773,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": 0.00024246462,
+       "sd": 0.0027238001,
+       "se": 0.00086134123,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.00013648619,
+       "sd": 0.0047327584,
+       "se": 0.0014966296,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0027010308,
+       "sd": 0.0044562792,
+       "se": 0.0014091992,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.0011050769,
+       "sd": 0.0059515674,
+       "se": 0.0018820509,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.000094927826,
+       "sd": 0.0048241681,
+       "se": 0.0015255359,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00065153539,
+       "sd": 0.0021972043,
+       "se": 0.00069481702,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.0016849805,
+       "sd": 0.0030959148,
+       "se": 0.00097901424,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": -0.0012824508,
+       "sd": 0.0038464684,
+       "se": 0.0012163601,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": 0.00029955546,
+       "sd": 0.0030390389,
+       "se": 0.0009610285,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00067722332,
+       "sd": 0.0022644222,
+       "se": 0.00071607317,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.0018004043,
+       "sd": 0.0036242624,
+       "se": 0.0011460924,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": -0.0011404578,
+       "sd": 0.0039426423,
+       "se": 0.001246773,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": 0.00024246462,
+       "sd": 0.0027238001,
+       "se": 0.00086134123,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0006647015,
+       "sd": 0.0022644005,
+       "se": 0.00071606632,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.0017975991,
+       "sd": 0.0036295695,
+       "se": 0.0011477706,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": -0.0011407453,
+       "sd": 0.0039532725,
+       "se": 0.0012501345,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": 0.00024089045,
+       "sd": 0.002724105,
+       "se": 0.00086143763,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d120|phi0.6|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00055106222,
+       "sd": 0.0055400128,
+       "se": 0.0017519059,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": 0.00060761356,
+       "sd": 0.0034474933,
+       "se": 0.0010901931,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": -0.00070633069,
+       "sd": 0.0043689067,
+       "se": 0.0013815696,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "processing_speed": {
+       "mean": -0.0026467343,
+       "sd": 0.0048134054,
+       "se": 0.0015221325,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.0012490897,
+       "sd": 0.0057123109,
+       "se": 0.0018063913,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0013226731,
+       "sd": 0.0066876739,
+       "se": 0.0021148282,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.00091791495,
+       "sd": 0.004855963,
+       "se": 0.0015355903,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0027218364,
+       "sd": 0.005643981,
+       "se": 0.0017847835,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00031983745,
+       "sd": 0.0066658354,
+       "se": 0.0021079222,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": -0.0007546143,
+       "sd": 0.0036640789,
+       "se": 0.0011586835,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.00057396942,
+       "sd": 0.0046552285,
+       "se": 0.0014721125,
+       "groups": 10,
+       "phiMean": 0.602
+      },
+      "processing_speed": {
+       "mean": -0.0027654124,
+       "sd": 0.0043787282,
+       "se": 0.0013846754,
+       "groups": 10,
+       "phiMean": 0.598
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00075613364,
+       "sd": 0.0061525904,
+       "se": 0.0019456199,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": -0.00034974682,
+       "sd": 0.0041305004,
+       "se": 0.0013061789,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.00093222706,
+       "sd": 0.0047567227,
+       "se": 0.0015042078,
+       "groups": 10,
+       "phiMean": 0.602
+      },
+      "processing_speed": {
+       "mean": -0.0029733454,
+       "sd": 0.0048888789,
+       "se": 0.0015459993,
+       "groups": 10,
+       "phiMean": 0.598
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0007476679,
+       "sd": 0.0061665796,
+       "se": 0.0019500437,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": -0.00033603046,
+       "sd": 0.0041403278,
+       "se": 0.0013092866,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.0009276192,
+       "sd": 0.0047402035,
+       "se": 0.001498984,
+       "groups": 10,
+       "phiMean": 0.602
+      },
+      "processing_speed": {
+       "mean": -0.0029702926,
+       "sd": 0.0048878589,
+       "se": 0.0015456767,
+       "groups": 10,
+       "phiMean": 0.598
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00089520971,
+       "sd": 0.0037678598,
+       "se": 0.0011915019,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00081909898,
+       "sd": 0.0037635351,
+       "se": 0.0011901343,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00039210489,
+       "sd": 0.0029066608,
+       "se": 0.00091916685,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.0009934951,
+       "sd": 0.0027695252,
+       "se": 0.00087580076,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.00053407318,
+       "sd": 0.004097874,
+       "se": 0.0012958615,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00013295437,
+       "sd": 0.0054357691,
+       "se": 0.0017189411,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.00041367098,
+       "sd": 0.0040461399,
+       "se": 0.0012795018,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00050612903,
+       "sd": 0.0030697718,
+       "se": 0.00097074709,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0011895122,
+       "sd": 0.0036274476,
+       "se": 0.0011470996,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.001179599,
+       "sd": 0.0036990266,
+       "se": 0.0011697349,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00043668381,
+       "sd": 0.0030070573,
+       "se": 0.000950915,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.0016753168,
+       "sd": 0.0022068845,
+       "se": 0.00069787817,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00089520971,
+       "sd": 0.0037678598,
+       "se": 0.0011915019,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00081909898,
+       "sd": 0.0037635351,
+       "se": 0.0011901343,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00039210489,
+       "sd": 0.0029066608,
+       "se": 0.00091916685,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.0009934951,
+       "sd": 0.0027695252,
+       "se": 0.00087580076,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00089026484,
+       "sd": 0.0037676609,
+       "se": 0.001191439,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00082814862,
+       "sd": 0.0037659932,
+       "se": 0.0011909116,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00038138408,
+       "sd": 0.0028933442,
+       "se": 0.00091495579,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.00099450934,
+       "sd": 0.0027557994,
+       "se": 0.00087146028,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d365|phi0.3|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0013221647,
+       "sd": 0.0079718768,
+       "se": 0.0025209288,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.002422939,
+       "sd": 0.0088012864,
+       "se": 0.0027832111,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00019979327,
+       "sd": 0.00643591,
+       "se": 0.0020352134,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0010076055,
+       "sd": 0.0069739671,
+       "se": 0.002205362,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.0013935411,
+       "sd": 0.0083028019,
+       "se": 0.0026255765,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0018756982,
+       "sd": 0.0081073071,
+       "se": 0.0025637556,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00073552481,
+       "sd": 0.0053806554,
+       "se": 0.0017015126,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00072316285,
+       "sd": 0.0068691263,
+       "se": 0.0021722085,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00049519221,
+       "sd": 0.0081316707,
+       "se": 0.0025714601,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "attention": {
+       "mean": -0.0025999011,
+       "sd": 0.0088018151,
+       "se": 0.0027833783,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "working_memory": {
+       "mean": 0.00015886169,
+       "sd": 0.0070672938,
+       "se": 0.0022348745,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.00027461727,
+       "sd": 0.0065281034,
+       "se": 0.0020643675,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00027973133,
+       "sd": 0.0080360689,
+       "se": 0.0025412281,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "attention": {
+       "mean": -0.0030895441,
+       "sd": 0.0087778634,
+       "se": 0.0027758041,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "working_memory": {
+       "mean": 0.00008305593,
+       "sd": 0.0072197078,
+       "se": 0.0022830721,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.00020859211,
+       "sd": 0.00680273,
+       "se": 0.0021512121,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00027143609,
+       "sd": 0.0080264598,
+       "se": 0.0025381894,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "attention": {
+       "mean": -0.0030853276,
+       "sd": 0.0087862246,
+       "se": 0.0027784482,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "working_memory": {
+       "mean": 0.000093417359,
+       "sd": 0.0072315566,
+       "se": 0.002286819,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.00024224354,
+       "sd": 0.0068042932,
+       "se": 0.0021517064,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d365|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00094636434,
+       "sd": 0.0028060724,
+       "se": 0.00088735801,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": 0.0016615694,
+       "sd": 0.0041746992,
+       "se": 0.0013201558,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.000026989669,
+       "sd": 0.0033843091,
+       "se": 0.0010702125,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "processing_speed": {
+       "mean": 0.0013251791,
+       "sd": 0.0030894485,
+       "se": 0.0009769694,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.00007673923,
+       "sd": 0.0040421534,
+       "se": 0.0012782411,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0012223724,
+       "sd": 0.0054992887,
+       "se": 0.0017390278,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.00019500306,
+       "sd": 0.0053321182,
+       "se": 0.0016861638,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00039326882,
+       "sd": 0.0044940702,
+       "se": 0.0014211498,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00088559795,
+       "sd": 0.0025494941,
+       "se": 0.00080622083,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": 0.0017332701,
+       "sd": 0.003942901,
+       "se": 0.0012468548,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": -0.00034283944,
+       "sd": 0.0033870324,
+       "se": 0.0010710737,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "processing_speed": {
+       "mean": 0.0011151372,
+       "sd": 0.0031637531,
+       "se": 0.0010004666,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00094636434,
+       "sd": 0.0028060724,
+       "se": 0.00088735801,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": 0.0016615694,
+       "sd": 0.0041746992,
+       "se": 0.0013201558,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.000026989669,
+       "sd": 0.0033843091,
+       "se": 0.0010702125,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "processing_speed": {
+       "mean": 0.0013251791,
+       "sd": 0.0030894485,
+       "se": 0.0009769694,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00094091831,
+       "sd": 0.0028196969,
+       "se": 0.00089166644,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "attention": {
+       "mean": 0.001664136,
+       "sd": 0.0041700679,
+       "se": 0.0013186913,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.000019763919,
+       "sd": 0.0033803632,
+       "se": 0.0010689647,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "processing_speed": {
+       "mean": 0.0013189596,
+       "sd": 0.0030796601,
+       "se": 0.00097387404,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d365|phi0.6|mcar": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00013845986,
+       "sd": 0.004044695,
+       "se": 0.0012790449,
+       "groups": 10,
+       "phiMean": 0.604
+      },
+      "attention": {
+       "mean": -0.0016915352,
+       "sd": 0.0036718761,
+       "se": 0.0011611492,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.00098000107,
+       "sd": 0.0048098983,
+       "se": 0.0015210234,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00062964049,
+       "sd": 0.005278803,
+       "se": 0.0016693041,
+       "groups": 10,
+       "phiMean": 0.602
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.00043631914,
+       "sd": 0.0036498554,
+       "se": 0.0011541856,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0017784045,
+       "sd": 0.0042566267,
+       "se": 0.0013460635,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00019113527,
+       "sd": 0.0049600185,
+       "se": 0.0015684956,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0011998253,
+       "sd": 0.0054681739,
+       "se": 0.0017291884,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.00061661175,
+       "sd": 0.0036666505,
+       "se": 0.0011594967,
+       "groups": 10,
+       "phiMean": 0.603
+      },
+      "attention": {
+       "mean": -0.00097996732,
+       "sd": 0.0040474333,
+       "se": 0.0012799108,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.0010930393,
+       "sd": 0.0046563265,
+       "se": 0.0014724597,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": -0.00013899598,
+       "sd": 0.0042782343,
+       "se": 0.0013528965,
+       "groups": 10,
+       "phiMean": 0.602
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.000077348786,
+       "sd": 0.003669258,
+       "se": 0.0011603212,
+       "groups": 10,
+       "phiMean": 0.603
+      },
+      "attention": {
+       "mean": -0.001285267,
+       "sd": 0.0041420289,
+       "se": 0.0013098245,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.0010901066,
+       "sd": 0.0046691247,
+       "se": 0.0014765069,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": -0.00017908182,
+       "sd": 0.004476001,
+       "se": 0.0014154358,
+       "groups": 10,
+       "phiMean": 0.602
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.000058039892,
+       "sd": 0.0036724437,
+       "se": 0.0011613287,
+       "groups": 10,
+       "phiMean": 0.603
+      },
+      "attention": {
+       "mean": -0.0012843245,
+       "sd": 0.0041459226,
+       "se": 0.0013110558,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.0011057813,
+       "sd": 0.0046931736,
+       "se": 0.0014841118,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": -0.00018333926,
+       "sd": 0.0044919194,
+       "se": 0.0014204696,
+       "groups": 10,
+       "phiMean": 0.602
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null|d90|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0013971911,
+       "sd": 0.0036349939,
+       "se": 0.001149486,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.0011247912,
+       "sd": 0.0029291434,
+       "se": 0.00092627647,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00080334905,
+       "sd": 0.0052615063,
+       "se": 0.0016638344,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": -0.00066973278,
+       "sd": 0.003895408,
+       "se": 0.0012318362,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.0023986574,
+       "sd": 0.0028441352,
+       "se": 0.00089939453,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00080296555,
+       "sd": 0.0036105117,
+       "se": 0.0011417441,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00070621695,
+       "sd": 0.0065904567,
+       "se": 0.0020840854,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00056526143,
+       "sd": 0.0035277627,
+       "se": 0.0011155765,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0011894795,
+       "sd": 0.0039698863,
+       "se": 0.0012553883,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.00075017581,
+       "sd": 0.0026240876,
+       "se": 0.00082980935,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.0010360697,
+       "sd": 0.0046630451,
+       "se": 0.0014745843,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": -0.00062395414,
+       "sd": 0.0040856645,
+       "se": 0.0012920006,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0013971911,
+       "sd": 0.0036349939,
+       "se": 0.001149486,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.0011247912,
+       "sd": 0.0029291434,
+       "se": 0.00092627647,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.00080334905,
+       "sd": 0.0052615063,
+       "se": 0.0016638344,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": -0.00066973278,
+       "sd": 0.003895408,
+       "se": 0.0012318362,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0014122246,
+       "sd": 0.0036293917,
+       "se": 0.0011477144,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.001120486,
+       "sd": 0.0029263902,
+       "se": 0.00092540584,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.00080952345,
+       "sd": 0.0052646244,
+       "se": 0.0016648204,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": -0.00065968202,
+       "sd": 0.0038968489,
+       "se": 0.0012322918,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d60|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29244495,
+       "sd": 0.0034618974,
+       "se": 0.0010947481,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0011525839,
+       "sd": 0.004018775,
+       "se": 0.0012708483,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29180038,
+       "sd": 0.0038679098,
+       "se": 0.0012231405,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00055452246,
+       "sd": 0.0032425346,
+       "se": 0.0010253795,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29424074,
+       "sd": 0.0043302593,
+       "se": 0.0013693482,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0011034648,
+       "sd": 0.0055625602,
+       "se": 0.001759036,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29317215,
+       "sd": 0.0029242346,
+       "se": 0.00092472417,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0004876355,
+       "sd": 0.0054632117,
+       "se": 0.0017276192,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29278998,
+       "sd": 0.0029119548,
+       "se": 0.00092084095,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0015234881,
+       "sd": 0.004323523,
+       "se": 0.001367218,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29251809,
+       "sd": 0.004134513,
+       "se": 0.0013074478,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00073308766,
+       "sd": 0.0031433039,
+       "se": 0.00099399998,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29244495,
+       "sd": 0.0034618974,
+       "se": 0.0010947481,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0011525839,
+       "sd": 0.004018775,
+       "se": 0.0012708483,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29180038,
+       "sd": 0.0038679098,
+       "se": 0.0012231405,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00055452246,
+       "sd": 0.0032425346,
+       "se": 0.0010253795,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29243452,
+       "sd": 0.0034694164,
+       "se": 0.0010971258,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0011678243,
+       "sd": 0.0040030008,
+       "se": 0.00126586,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29178541,
+       "sd": 0.0038460448,
+       "se": 0.0012162262,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00054778882,
+       "sd": 0.0032482832,
+       "se": 0.0010271973,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d60|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28949758,
+       "sd": 0.0025956434,
+       "se": 0.00082081452,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00086718213,
+       "sd": 0.0032580736,
+       "se": 0.0010302933,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": 0.28959569,
+       "sd": 0.0040788696,
+       "se": 0.0012898518,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.0004708109,
+       "sd": 0.0043630157,
+       "se": 0.0013797067,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29086791,
+       "sd": 0.0041350869,
+       "se": 0.0013076293,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0012194597,
+       "sd": 0.005242127,
+       "se": 0.0016577061,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29162918,
+       "sd": 0.004350108,
+       "se": 0.0013756249,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00033225369,
+       "sd": 0.0048283987,
+       "se": 0.0015268737,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28983502,
+       "sd": 0.0024703622,
+       "se": 0.00078119712,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00055598703,
+       "sd": 0.0032060804,
+       "se": 0.0010138516,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.290155,
+       "sd": 0.0036840492,
+       "se": 0.0011649986,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00066820044,
+       "sd": 0.0044459021,
+       "se": 0.0014059177,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28949758,
+       "sd": 0.0025956434,
+       "se": 0.00082081452,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00086718213,
+       "sd": 0.0032580736,
+       "se": 0.0010302933,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "working_memory": {
+       "mean": 0.28959569,
+       "sd": 0.0040788696,
+       "se": 0.0012898518,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.0004708109,
+       "sd": 0.0043630157,
+       "se": 0.0013797067,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28949793,
+       "sd": 0.0026015398,
+       "se": 0.00082267913,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.0008624251,
+       "sd": 0.0032677818,
+       "se": 0.0010333634,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.28959426,
+       "sd": 0.0040887165,
+       "se": 0.0012929657,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": -0.00047068013,
+       "sd": 0.0043722834,
+       "se": 0.0013826374,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29088668,
+       "sd": 0.0047699759,
+       "se": 0.0015083988,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.0012270653,
+       "sd": 0.0043158423,
+       "se": 0.0013647892,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.29025307,
+       "sd": 0.0038826016,
+       "se": 0.0012277864,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00017286898,
+       "sd": 0.0035055759,
+       "se": 0.0011085604,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29142025,
+       "sd": 0.0061779818,
+       "se": 0.0019536494,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00091122273,
+       "sd": 0.005042856,
+       "se": 0.0015946911,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29204127,
+       "sd": 0.0048385853,
+       "se": 0.001530095,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00030568487,
+       "sd": 0.0043825776,
+       "se": 0.0013858927,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29167836,
+       "sd": 0.0053856059,
+       "se": 0.0017030781,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.001340966,
+       "sd": 0.004807483,
+       "se": 0.0015202596,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.29058191,
+       "sd": 0.0038063168,
+       "se": 0.0012036631,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.000067674925,
+       "sd": 0.0035194655,
+       "se": 0.0011129527,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29088668,
+       "sd": 0.0047699759,
+       "se": 0.0015083988,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.0012270653,
+       "sd": 0.0043158423,
+       "se": 0.0013647892,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.29025307,
+       "sd": 0.0038826016,
+       "se": 0.0012277864,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00017286898,
+       "sd": 0.0035055759,
+       "se": 0.0011085604,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29088001,
+       "sd": 0.0047651205,
+       "se": 0.0015068634,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "attention": {
+       "mean": -0.0012285098,
+       "sd": 0.0043304892,
+       "se": 0.0013694209,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.29025171,
+       "sd": 0.00388502,
+       "se": 0.0012285512,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.00017440317,
+       "sd": 0.0035035626,
+       "se": 0.0011079238,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d120|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29062313,
+       "sd": 0.0026881679,
+       "se": 0.00085007333,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00033648368,
+       "sd": 0.0033393866,
+       "se": 0.0010560068,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.28952158,
+       "sd": 0.0027904235,
+       "se": 0.0008824094,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00099888271,
+       "sd": 0.0028872918,
+       "se": 0.00091304185,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29303169,
+       "sd": 0.0039318757,
+       "se": 0.0012433683,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0011423874,
+       "sd": 0.0056456193,
+       "se": 0.0017853016,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29393539,
+       "sd": 0.0038722055,
+       "se": 0.0012244989,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0016251277,
+       "sd": 0.0031678563,
+       "se": 0.0010017641,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29113014,
+       "sd": 0.002688602,
+       "se": 0.0008502106,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00017323602,
+       "sd": 0.0033521966,
+       "se": 0.0010600577,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.29010263,
+       "sd": 0.0028754795,
+       "se": 0.00090930647,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.0011117879,
+       "sd": 0.0024437048,
+       "se": 0.00077276732,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29062313,
+       "sd": 0.0026881679,
+       "se": 0.00085007333,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00033648368,
+       "sd": 0.0033393866,
+       "se": 0.0010560068,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.28952158,
+       "sd": 0.0027904235,
+       "se": 0.0008824094,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00099888271,
+       "sd": 0.0028872918,
+       "se": 0.00091304185,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29062045,
+       "sd": 0.0026849125,
+       "se": 0.00084904387,
+       "groups": 10,
+       "phiMean": 0.598
+      },
+      "attention": {
+       "mean": -0.00033919337,
+       "sd": 0.003350538,
+       "se": 0.0010595332,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "working_memory": {
+       "mean": 0.28951147,
+       "sd": 0.0027788704,
+       "se": 0.00087875597,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00099830758,
+       "sd": 0.0028923121,
+       "se": 0.0009146294,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29064285,
+       "sd": 0.0024788617,
+       "se": 0.00078388491,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "attention": {
+       "mean": -0.0012580042,
+       "sd": 0.0038298011,
+       "se": 0.0012110895,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.29099527,
+       "sd": 0.0028685361,
+       "se": 0.00090711076,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.00022888125,
+       "sd": 0.0033814804,
+       "se": 0.001069318,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29096689,
+       "sd": 0.0027214424,
+       "se": 0.00086059565,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0012644798,
+       "sd": 0.0044961177,
+       "se": 0.0014217972,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.2913911,
+       "sd": 0.0026311953,
+       "se": 0.000832057,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00034252346,
+       "sd": 0.0044223506,
+       "se": 0.0013984701,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29103365,
+       "sd": 0.0022950153,
+       "se": 0.00072574755,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "attention": {
+       "mean": -0.0014190517,
+       "sd": 0.003911942,
+       "se": 0.0012370647,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.29165876,
+       "sd": 0.002989902,
+       "se": 0.00094549003,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.0005667126,
+       "sd": 0.0033064661,
+       "se": 0.0010455964,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29064285,
+       "sd": 0.0024788617,
+       "se": 0.00078388491,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "attention": {
+       "mean": -0.0012580042,
+       "sd": 0.0038298011,
+       "se": 0.0012110895,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.29099527,
+       "sd": 0.0028685361,
+       "se": 0.00090711076,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.00022888125,
+       "sd": 0.0033814804,
+       "se": 0.001069318,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29064311,
+       "sd": 0.002484659,
+       "se": 0.00078571815,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "attention": {
+       "mean": -0.0012645252,
+       "sd": 0.0038266871,
+       "se": 0.0012101047,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.29100067,
+       "sd": 0.0028777023,
+       "se": 0.00091000938,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.00023030437,
+       "sd": 0.0033779421,
+       "se": 0.0010681991,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect|d365|phi0.6|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29306418,
+       "sd": 0.0025047282,
+       "se": 0.00079206459,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00061711876,
+       "sd": 0.0024619919,
+       "se": 0.00077855021,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": 0.2915019,
+       "sd": 0.0026134618,
+       "se": 0.00082644919,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00096246382,
+       "sd": 0.0021273406,
+       "se": 0.00067272415,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29440127,
+       "sd": 0.0050629671,
+       "se": 0.0016010508,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0015674954,
+       "sd": 0.0049826996,
+       "se": 0.001575668,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.2933199,
+       "sd": 0.0044014465,
+       "se": 0.0013918596,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00073464062,
+       "sd": 0.0032961365,
+       "se": 0.0010423299,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29326016,
+       "sd": 0.0018785813,
+       "se": 0.00059405956,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00037385877,
+       "sd": 0.0026694917,
+       "se": 0.0008441674,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": 0.2914565,
+       "sd": 0.002720258,
+       "se": 0.0008602211,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00076973478,
+       "sd": 0.0022683582,
+       "se": 0.00071731786,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29306418,
+       "sd": 0.0025047282,
+       "se": 0.00079206459,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00061711876,
+       "sd": 0.0024619919,
+       "se": 0.00077855021,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": 0.2915019,
+       "sd": 0.0026134618,
+       "se": 0.00082644919,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00096246382,
+       "sd": 0.0021273406,
+       "se": 0.00067272415,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29306059,
+       "sd": 0.0025101889,
+       "se": 0.00079379144,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "attention": {
+       "mean": 0.00062277743,
+       "sd": 0.0024611136,
+       "se": 0.00077827244,
+       "groups": 10,
+       "phiMean": 0.601
+      },
+      "working_memory": {
+       "mean": 0.2914973,
+       "sd": 0.0026130544,
+       "se": 0.00082632034,
+       "groups": 10,
+       "phiMean": 0.599
+      },
+      "processing_speed": {
+       "mean": 0.00096379126,
+       "sd": 0.0021272448,
+       "se": 0.00067269388,
+       "groups": 10,
+       "phiMean": 0.6
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-confound|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28682309,
+       "sd": 0.0069937705,
+       "se": 0.0022116244,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.0057376069,
+       "sd": 0.0051169061,
+       "se": 0.0016181078,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.28902115,
+       "sd": 0.0046046171,
+       "se": 0.0014561078,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0057976917,
+       "sd": 0.0059839808,
+       "se": 0.0018923009,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28866449,
+       "sd": 0.0072149223,
+       "se": 0.0022815588,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0073960873,
+       "sd": 0.0056909152,
+       "se": 0.0017996254,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28954231,
+       "sd": 0.0050727074,
+       "se": 0.0016041309,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0063557265,
+       "sd": 0.005833656,
+       "se": 0.001844764,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.18000853,
+       "sd": 0.005237145,
+       "se": 0.0016561307,
+       "groups": 10,
+       "phiMean": 0.376
+      },
+      "attention": {
+       "mean": -0.11223378,
+       "sd": 0.0037702451,
+       "se": 0.0011922562,
+       "groups": 10,
+       "phiMean": 0.377
+      },
+      "working_memory": {
+       "mean": 0.18307546,
+       "sd": 0.0034497552,
+       "se": 0.0010909084,
+       "groups": 10,
+       "phiMean": 0.376
+      },
+      "processing_speed": {
+       "mean": -0.11174346,
+       "sd": 0.0037899575,
+       "se": 0.0011984898,
+       "groups": 10,
+       "phiMean": 0.378
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28682309,
+       "sd": 0.0069937705,
+       "se": 0.0022116244,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.0057376069,
+       "sd": 0.0051169061,
+       "se": 0.0016181078,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.28902115,
+       "sd": 0.0046046171,
+       "se": 0.0014561078,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0057976917,
+       "sd": 0.0059839808,
+       "se": 0.0018923009,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28682223,
+       "sd": 0.0069994675,
+       "se": 0.002213426,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.0057226829,
+       "sd": 0.0051251755,
+       "se": 0.0016207228,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.28902203,
+       "sd": 0.0046062124,
+       "se": 0.0014566123,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0058007193,
+       "sd": 0.0059767625,
+       "se": 0.0018900182,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-confound|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28791984,
+       "sd": 0.0032405896,
+       "se": 0.0010247644,
+       "groups": 10,
+       "phiMean": 0.304
+      },
+      "attention": {
+       "mean": -0.0057524881,
+       "sd": 0.0044243095,
+       "se": 0.0013990895,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.28893585,
+       "sd": 0.0046604459,
+       "se": 0.0014737624,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "processing_speed": {
+       "mean": -0.0033491917,
+       "sd": 0.0037889308,
+       "se": 0.0011981651,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28878238,
+       "sd": 0.0034008488,
+       "se": 0.0010754428,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0056603464,
+       "sd": 0.0050706497,
+       "se": 0.0016034802,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29036072,
+       "sd": 0.005102193,
+       "se": 0.0016134551,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0030194228,
+       "sd": 0.0040593421,
+       "se": 0.0012836767,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.18092171,
+       "sd": 0.0038959872,
+       "se": 0.0012320193,
+       "groups": 10,
+       "phiMean": 0.376
+      },
+      "attention": {
+       "mean": -0.11335141,
+       "sd": 0.0038761019,
+       "se": 0.001225731,
+       "groups": 10,
+       "phiMean": 0.378
+      },
+      "working_memory": {
+       "mean": 0.18250176,
+       "sd": 0.0036058067,
+       "se": 0.0011402562,
+       "groups": 10,
+       "phiMean": 0.378
+      },
+      "processing_speed": {
+       "mean": -0.11123849,
+       "sd": 0.0030030428,
+       "se": 0.00094964551,
+       "groups": 10,
+       "phiMean": 0.377
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28791984,
+       "sd": 0.0032405896,
+       "se": 0.0010247644,
+       "groups": 10,
+       "phiMean": 0.304
+      },
+      "attention": {
+       "mean": -0.0057524881,
+       "sd": 0.0044243095,
+       "se": 0.0013990895,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.28893585,
+       "sd": 0.0046604459,
+       "se": 0.0014737624,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "processing_speed": {
+       "mean": -0.0033491917,
+       "sd": 0.0037889308,
+       "se": 0.0011981651,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28791109,
+       "sd": 0.0032328472,
+       "se": 0.0010223161,
+       "groups": 10,
+       "phiMean": 0.304
+      },
+      "attention": {
+       "mean": -0.0057443486,
+       "sd": 0.0044130954,
+       "se": 0.0013955433,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.28892907,
+       "sd": 0.0046557261,
+       "se": 0.0014722699,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "processing_speed": {
+       "mean": -0.0033429499,
+       "sd": 0.0037769092,
+       "se": 0.0011943636,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-mediator|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.14725896,
+       "sd": 0.0014481925,
+       "se": 0.00045795869,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.14220557,
+       "sd": 0.0049908711,
+       "se": 0.001578252,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.14770526,
+       "sd": 0.0026879709,
+       "se": 0.00085001103,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.14268924,
+       "sd": 0.0052433617,
+       "se": 0.0016580966,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.16251365,
+       "sd": 0.0025965595,
+       "se": 0.0008211042,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.12789115,
+       "sd": 0.0046218571,
+       "se": 0.0014615596,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.16320933,
+       "sd": 0.0034259884,
+       "se": 0.0010833927,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.12830276,
+       "sd": 0.0046778023,
+       "se": 0.001479251,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.14757674,
+       "sd": 0.0018794927,
+       "se": 0.00059434779,
+       "groups": 10,
+       "phiMean": 0.308
+      },
+      "attention": {
+       "mean": -0.14272154,
+       "sd": 0.0046856063,
+       "se": 0.0014817188,
+       "groups": 10,
+       "phiMean": 0.31
+      },
+      "working_memory": {
+       "mean": 0.14761711,
+       "sd": 0.0027436976,
+       "se": 0.00086763337,
+       "groups": 10,
+       "phiMean": 0.31
+      },
+      "processing_speed": {
+       "mean": -0.14268667,
+       "sd": 0.0052517059,
+       "se": 0.0016607352,
+       "groups": 10,
+       "phiMean": 0.312
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.14725896,
+       "sd": 0.0014481925,
+       "se": 0.00045795869,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.14220557,
+       "sd": 0.0049908711,
+       "se": 0.001578252,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.14770526,
+       "sd": 0.0026879709,
+       "se": 0.00085001103,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.14268924,
+       "sd": 0.0052433617,
+       "se": 0.0016580966,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.14726424,
+       "sd": 0.0014453752,
+       "se": 0.00045706777,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.14220779,
+       "sd": 0.0050036346,
+       "se": 0.0015822882,
+       "groups": 10,
+       "phiMean": 0.303
+      },
+      "working_memory": {
+       "mean": 0.14770406,
+       "sd": 0.0026812803,
+       "se": 0.00084789529,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.14268313,
+       "sd": 0.0052637089,
+       "se": 0.0016645309,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-null-c6|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0014818879,
+       "sd": 0.0023137119,
+       "se": 0.00073165994,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": 0.0020662818,
+       "sd": 0.0026513228,
+       "se": 0.0008384219,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.0009587409,
+       "sd": 0.0037916297,
+       "se": 0.0011990186,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.00024672781,
+       "sd": 0.0024805994,
+       "se": 0.00078443441,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.0017955552,
+       "sd": 0.0036162943,
+       "se": 0.0011435727,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0025165009,
+       "sd": 0.0024865666,
+       "se": 0.0007863214,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.0019428536,
+       "sd": 0.0044267798,
+       "se": 0.0013998707,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00060199334,
+       "sd": 0.0034368333,
+       "se": 0.0010868221,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0020864824,
+       "sd": 0.002108031,
+       "se": 0.00066661793,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": 0.0021456462,
+       "sd": 0.0023599393,
+       "se": 0.00074627832,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.0015952759,
+       "sd": 0.0032672723,
+       "se": 0.0010332022,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.000081663434,
+       "sd": 0.0023870537,
+       "se": 0.00075485266,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0014818879,
+       "sd": 0.0023137119,
+       "se": 0.00073165994,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": 0.0020662818,
+       "sd": 0.0026513228,
+       "se": 0.0008384219,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.0009587409,
+       "sd": 0.0037916297,
+       "se": 0.0011990186,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.00024672781,
+       "sd": 0.0024805994,
+       "se": 0.00078443441,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.0014850692,
+       "sd": 0.0023240106,
+       "se": 0.00073491668,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": 0.0020616722,
+       "sd": 0.0026562557,
+       "se": 0.00083998181,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.00095998017,
+       "sd": 0.0037899727,
+       "se": 0.0011984946,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0002440955,
+       "sd": 0.0024848548,
+       "se": 0.00078578007,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "P-effect-c6|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29086116,
+       "sd": 0.0043849518,
+       "se": 0.0013866435,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "attention": {
+       "mean": -0.00031266993,
+       "sd": 0.0042910287,
+       "se": 0.0013569424,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29254668,
+       "sd": 0.0051715327,
+       "se": 0.0016353822,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.000080411209,
+       "sd": 0.0062249359,
+       "se": 0.0019684976,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29202641,
+       "sd": 0.0057428929,
+       "se": 0.0018160622,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0009524511,
+       "sd": 0.0039193873,
+       "se": 0.0012394191,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29312818,
+       "sd": 0.0062014213,
+       "se": 0.0019610616,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00049831982,
+       "sd": 0.0067903992,
+       "se": 0.0021473128,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29112356,
+       "sd": 0.0046247488,
+       "se": 0.001462474,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "attention": {
+       "mean": -0.00017099286,
+       "sd": 0.0043270909,
+       "se": 0.0013683463,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.2928547,
+       "sd": 0.005362043,
+       "se": 0.0016956269,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.000070347421,
+       "sd": 0.0065012876,
+       "se": 0.0020558877,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29086116,
+       "sd": 0.0043849518,
+       "se": 0.0013866435,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "attention": {
+       "mean": -0.00031266993,
+       "sd": 0.0042910287,
+       "se": 0.0013569424,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29254668,
+       "sd": 0.0051715327,
+       "se": 0.0016353822,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.000080411209,
+       "sd": 0.0062249359,
+       "se": 0.0019684976,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29085297,
+       "sd": 0.0043723519,
+       "se": 0.0013826591,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "attention": {
+       "mean": -0.00032244923,
+       "sd": 0.0042908526,
+       "se": 0.0013568867,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29253291,
+       "sd": 0.0051688557,
+       "se": 0.0016345357,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.000089656188,
+       "sd": 0.0062204926,
+       "se": 0.0019670925,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "R-correlated|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28908841,
+       "sd": 0.0045605092,
+       "se": 0.0014421596,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.0060987713,
+       "sd": 0.0050129762,
+       "se": 0.0015852423,
+       "groups": 10,
+       "phiMean": 0.304
+      },
+      "working_memory": {
+       "mean": 0.28935098,
+       "sd": 0.0027003172,
+       "se": 0.00085391528,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0046648505,
+       "sd": 0.0039089527,
+       "se": 0.0012361194,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28955503,
+       "sd": 0.003951397,
+       "se": 0.0012495415,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0063247117,
+       "sd": 0.0053490209,
+       "se": 0.0016915089,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28947664,
+       "sd": 0.0036753137,
+       "se": 0.0011622362,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0045400043,
+       "sd": 0.003845707,
+       "se": 0.0012161193,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-feedback|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29069936,
+       "sd": 0.0056279637,
+       "se": 0.0017797184,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.00046771413,
+       "sd": 0.0044097973,
+       "se": 0.0013945004,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.29221168,
+       "sd": 0.0041238892,
+       "se": 0.0013040883,
+       "groups": 10,
+       "phiMean": 0.296
+      },
+      "processing_speed": {
+       "mean": -0.00024803772,
+       "sd": 0.0037534379,
+       "se": 0.0011869413,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.23760194,
+       "sd": 0.0065009183,
+       "se": 0.0020557709,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.054738085,
+       "sd": 0.0049394757,
+       "se": 0.0015619994,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.24026917,
+       "sd": 0.0047947943,
+       "se": 0.0015162471,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.054918974,
+       "sd": 0.0048238309,
+       "se": 0.0015254293,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-practice|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28952623,
+       "sd": 0.0047594437,
+       "se": 0.0015050682,
+       "groups": 10,
+       "phiMean": 0.314
+      },
+      "attention": {
+       "mean": -0.0021387781,
+       "sd": 0.0041668993,
+       "se": 0.0013176892,
+       "groups": 10,
+       "phiMean": 0.315
+      },
+      "working_memory": {
+       "mean": 0.29122923,
+       "sd": 0.0046908955,
+       "se": 0.0014833914,
+       "groups": 10,
+       "phiMean": 0.313
+      },
+      "processing_speed": {
+       "mean": -0.0017595559,
+       "sd": 0.0049659747,
+       "se": 0.0015703791,
+       "groups": 10,
+       "phiMean": 0.312
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29047367,
+       "sd": 0.0056630072,
+       "se": 0.0017908001,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.002471862,
+       "sd": 0.0041443905,
+       "se": 0.0013105713,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29339325,
+       "sd": 0.0062132069,
+       "se": 0.0019647885,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0020314514,
+       "sd": 0.005966136,
+       "se": 0.0018866579,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-informative|d120|phi0.3|informative": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.32309608,
+       "sd": 0.0053733784,
+       "se": 0.0016992114,
+       "groups": 10,
+       "phiMean": 0.294
+      },
+      "attention": {
+       "mean": 0.030214426,
+       "sd": 0.0045557361,
+       "se": 0.0014406503,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.32076582,
+       "sd": 0.0064748997,
+       "se": 0.0020475431,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": 0.031039623,
+       "sd": 0.0046815414,
+       "se": 0.0014804334,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.32714868,
+       "sd": 0.0052433624,
+       "se": 0.0016580968,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.032596935,
+       "sd": 0.005665878,
+       "se": 0.0017917079,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.32455263,
+       "sd": 0.007091736,
+       "se": 0.0022426038,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.033416713,
+       "sd": 0.004785891,
+       "se": 0.0015134316,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-ar2|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29241388,
+       "sd": 0.0042196561,
+       "se": 0.0013343724,
+       "groups": 10,
+       "phiMean": 0.398
+      },
+      "attention": {
+       "mean": 0.0013488119,
+       "sd": 0.0051886624,
+       "se": 0.0016407991,
+       "groups": 10,
+       "phiMean": 0.398
+      },
+      "working_memory": {
+       "mean": 0.29268275,
+       "sd": 0.0046904925,
+       "se": 0.001483264,
+       "groups": 10,
+       "phiMean": 0.398
+      },
+      "processing_speed": {
+       "mean": 0.00085079474,
+       "sd": 0.0052958893,
+       "se": 0.0016747073,
+       "groups": 10,
+       "phiMean": 0.402
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29120751,
+       "sd": 0.0039465614,
+       "se": 0.0012480123,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0005707948,
+       "sd": 0.0053600642,
+       "se": 0.0016950011,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29311442,
+       "sd": 0.0044843352,
+       "se": 0.0014180713,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0012787067,
+       "sd": 0.0047192442,
+       "se": 0.0014923561,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-t3|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28395847,
+       "sd": 0.0053209467,
+       "se": 0.0016826311,
+       "groups": 10,
+       "phiMean": 0.309
+      },
+      "attention": {
+       "mean": 0.0027185046,
+       "sd": 0.0024724675,
+       "se": 0.00078186288,
+       "groups": 10,
+       "phiMean": 0.31
+      },
+      "working_memory": {
+       "mean": 0.28841325,
+       "sd": 0.0037294298,
+       "se": 0.0011793493,
+       "groups": 10,
+       "phiMean": 0.31
+      },
+      "processing_speed": {
+       "mean": 0.00078936735,
+       "sd": 0.0042821919,
+       "se": 0.001354148,
+       "groups": 10,
+       "phiMean": 0.308
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28640495,
+       "sd": 0.0062458371,
+       "se": 0.0019751071,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0027370669,
+       "sd": 0.0027721498,
+       "se": 0.00087663075,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29128288,
+       "sd": 0.0036624403,
+       "se": 0.0011581653,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0005513795,
+       "sd": 0.0054253593,
+       "se": 0.0017156492,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-hetero|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28383155,
+       "sd": 0.0038455313,
+       "se": 0.0012160638,
+       "groups": 10,
+       "phiMean": 0.269
+      },
+      "attention": {
+       "mean": -0.0026425853,
+       "sd": 0.0053402636,
+       "se": 0.0016887396,
+       "groups": 10,
+       "phiMean": 0.272
+      },
+      "working_memory": {
+       "mean": 0.2813109,
+       "sd": 0.0031327878,
+       "se": 0.0009906745,
+       "groups": 10,
+       "phiMean": 0.269
+      },
+      "processing_speed": {
+       "mean": -0.00069330371,
+       "sd": 0.0044981444,
+       "se": 0.0014224381,
+       "groups": 10,
+       "phiMean": 0.269
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28472709,
+       "sd": 0.0047939958,
+       "se": 0.0015159946,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0013823855,
+       "sd": 0.0056736887,
+       "se": 0.0017941779,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28264442,
+       "sd": 0.0040934654,
+       "se": 0.0012944674,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00043808234,
+       "sd": 0.0040265929,
+       "se": 0.0012733205,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-hetero2|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29008948,
+       "sd": 0.0069729413,
+       "se": 0.0022050377,
+       "groups": 10,
+       "phiMean": 0.279
+      },
+      "attention": {
+       "mean": -0.0012812596,
+       "sd": 0.0054852119,
+       "se": 0.0017345763,
+       "groups": 10,
+       "phiMean": 0.278
+      },
+      "working_memory": {
+       "mean": 0.28843801,
+       "sd": 0.0046789569,
+       "se": 0.0014796161,
+       "groups": 10,
+       "phiMean": 0.276
+      },
+      "processing_speed": {
+       "mean": 0.000018960785,
+       "sd": 0.0062990137,
+       "se": 0.001991923,
+       "groups": 10,
+       "phiMean": 0.28
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29036309,
+       "sd": 0.0074067825,
+       "se": 0.0023422303,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00067213149,
+       "sd": 0.0067393798,
+       "se": 0.002131179,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28980362,
+       "sd": 0.0055603513,
+       "se": 0.0017583375,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00051756032,
+       "sd": 0.0063143547,
+       "se": 0.0019967743,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-hetero-ar|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28661864,
+       "sd": 0.004081251,
+       "se": 0.0012906049,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "attention": {
+       "mean": -0.00050306712,
+       "sd": 0.0035664911,
+       "se": 0.0011278235,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.28346217,
+       "sd": 0.0043176078,
+       "se": 0.0013653475,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": 0.00032387689,
+       "sd": 0.0051175644,
+       "se": 0.001618316,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.2884938,
+       "sd": 0.005131859,
+       "se": 0.0016228363,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00026893906,
+       "sd": 0.0043858611,
+       "se": 0.001386931,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28499258,
+       "sd": 0.0052114883,
+       "se": 0.0016480173,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00073119257,
+       "sd": 0.0048166909,
+       "se": 0.0015231714,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-drift|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29137061,
+       "sd": 0.0053086869,
+       "se": 0.0016787542,
+       "groups": 10,
+       "phiMean": 0.602
+      },
+      "attention": {
+       "mean": 0.00090780336,
+       "sd": 0.0040900956,
+       "se": 0.0012934018,
+       "groups": 10,
+       "phiMean": 0.606
+      },
+      "working_memory": {
+       "mean": 0.28944659,
+       "sd": 0.0047990322,
+       "se": 0.0015175872,
+       "groups": 10,
+       "phiMean": 0.6
+      },
+      "processing_speed": {
+       "mean": -0.0010223026,
+       "sd": 0.0024542899,
+       "se": 0.00077611462,
+       "groups": 10,
+       "phiMean": 0.599
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29298459,
+       "sd": 0.0048867027,
+       "se": 0.0015453111,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0024167602,
+       "sd": 0.0068839606,
+       "se": 0.0021768995,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29070801,
+       "sd": 0.0067347132,
+       "se": 0.0021297033,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00060474002,
+       "sd": 0.0048276322,
+       "se": 0.0015266313,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-highexp|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29299542,
+       "sd": 0.0021716924,
+       "se": 0.00068674945,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00097106496,
+       "sd": 0.0021875621,
+       "se": 0.00069176788,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.29363231,
+       "sd": 0.0028468505,
+       "se": 0.00090025318,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.0008500399,
+       "sd": 0.0016419431,
+       "se": 0.00051922798,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29353894,
+       "sd": 0.0018008786,
+       "se": 0.0005694878,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.00030059058,
+       "sd": 0.0025583698,
+       "se": 0.00080902758,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29412883,
+       "sd": 0.0029798613,
+       "se": 0.00094231488,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0008556174,
+       "sd": 0.0018677732,
+       "se": 0.00059064174,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-influential|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.14391701,
+       "sd": 0.0016897839,
+       "se": 0.00053435659,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.14437808,
+       "sd": 0.00092988667,
+       "se": 0.00029405598,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": -0.14451528,
+       "sd": 0.0011452912,
+       "se": 0.00036217288,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": -0.1445218,
+       "sd": 0.0015729127,
+       "se": 0.00049739868,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.13797852,
+       "sd": 0.001721143,
+       "se": 0.00054427322,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.13923635,
+       "sd": 0.0015299069,
+       "se": 0.00048379904,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.13905155,
+       "sd": 0.0012409271,
+       "se": 0.00039241561,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.13850101,
+       "sd": 0.0013248073,
+       "se": 0.00041894086,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.000079425615,
+       "sd": 0.0029239408,
+       "se": 0.00092463126,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "attention": {
+       "mean": -0.00043930389,
+       "sd": 0.0037499173,
+       "se": 0.001185828,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": -0.0018539295,
+       "sd": 0.0031064385,
+       "se": 0.0009823421,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.0024545085,
+       "sd": 0.0033079001,
+       "se": 0.0010460498,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.00019389085,
+       "sd": 0.0033642856,
+       "se": 0.0010638805,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.0019329459,
+       "sd": 0.0038498541,
+       "se": 0.0012174308,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.001841923,
+       "sd": 0.0034316205,
+       "se": 0.0010851737,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0019168393,
+       "sd": 0.0030988972,
+       "se": 0.00097995734,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-influential-inconsistent|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.1442029,
+       "sd": 0.0024400664,
+       "se": 0.00077161673,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "attention": {
+       "mean": -0.14426574,
+       "sd": 0.0014264889,
+       "se": 0.00045109539,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.1439809,
+       "sd": 0.00099129089,
+       "se": 0.0003134737,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.14419863,
+       "sd": 0.0018094061,
+       "se": 0.00057218445,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.13851628,
+       "sd": 0.0023545413,
+       "se": 0.00074457134,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.13891268,
+       "sd": 0.0017419989,
+       "se": 0.00055086843,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.13828631,
+       "sd": 0.0011197674,
+       "se": 0.00035410154,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.13825446,
+       "sd": 0.0013467895,
+       "se": 0.00042589225,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.0010491618,
+       "sd": 0.0045121951,
+       "se": 0.0014268814,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "attention": {
+       "mean": -0.0019246863,
+       "sd": 0.0043155875,
+       "se": 0.0013647086,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": -0.0015241337,
+       "sd": 0.0053117577,
+       "se": 0.0016797253,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0016290825,
+       "sd": 0.0027733067,
+       "se": 0.00087699657,
+       "groups": 10,
+       "phiMean": 0.302
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.00083238911,
+       "sd": 0.0050945964,
+       "se": 0.0016110528,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.001582631,
+       "sd": 0.0044629645,
+       "se": 0.0014113133,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.001068513,
+       "sd": 0.0052924477,
+       "se": 0.0016736189,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00012380716,
+       "sd": 0.003781444,
+       "se": 0.0011957976,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-error-slip|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.090699572,
+       "sd": 0.0027953149,
+       "se": 0.00088395617,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "attention": {
+       "mean": 0.000045468485,
+       "sd": 0.0027166801,
+       "se": 0.00085908968,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.090355394,
+       "sd": 0.0018200843,
+       "se": 0.00057556118,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": -0.00010499623,
+       "sd": 0.0029397943,
+       "se": 0.00092964457,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.10231778,
+       "sd": 0.0031671543,
+       "se": 0.0010015421,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0005858326,
+       "sd": 0.0027414282,
+       "se": 0.00086691571,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.10199296,
+       "sd": 0.0028573413,
+       "se": 0.00090357065,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.000035131204,
+       "sd": 0.003252644,
+       "se": 0.0010285764,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29103357,
+       "sd": 0.004247805,
+       "se": 0.0013432739,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00014483745,
+       "sd": 0.0050366827,
+       "se": 0.0015927389,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.29009592,
+       "sd": 0.0046738381,
+       "se": 0.0014779974,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "processing_speed": {
+       "mean": 0.00086784043,
+       "sd": 0.0056649787,
+       "se": 0.0017914236,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29265225,
+       "sd": 0.003623353,
+       "se": 0.0011458048,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0010069026,
+       "sd": 0.0064604831,
+       "se": 0.0020429841,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29201273,
+       "sd": 0.0045120009,
+       "se": 0.00142682,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00034289618,
+       "sd": 0.0066980711,
+       "se": 0.0021181161,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-error-multi|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.042124385,
+       "sd": 0.0014137093,
+       "se": 0.00044705412,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "attention": {
+       "mean": -0.00040918058,
+       "sd": 0.0013693729,
+       "se": 0.00043303375,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.042180181,
+       "sd": 0.0010914659,
+       "se": 0.00034515181,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "processing_speed": {
+       "mean": 0.00014186312,
+       "sd": 0.0019988157,
+       "se": 0.00063208102,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.048625706,
+       "sd": 0.0012628985,
+       "se": 0.00039936358,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00056974651,
+       "sd": 0.0016087708,
+       "se": 0.00050873799,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.048730524,
+       "sd": 0.0015558007,
+       "se": 0.00049198739,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0003753256,
+       "sd": 0.0018163646,
+       "se": 0.00057438493,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29365398,
+       "sd": 0.0039876699,
+       "se": 0.0012610119,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.0016681081,
+       "sd": 0.004306082,
+       "se": 0.0013617027,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": 0.29336978,
+       "sd": 0.0036626063,
+       "se": 0.0011582178,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": 0.001477151,
+       "sd": 0.002330805,
+       "se": 0.00073706525,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29422044,
+       "sd": 0.0036717578,
+       "se": 0.0011611118,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0012503802,
+       "sd": 0.0043298226,
+       "se": 0.0013692101,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29497181,
+       "sd": 0.0038543383,
+       "se": 0.0012188488,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0021308642,
+       "sd": 0.0034399957,
+       "se": 0.0010878222,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-feedback|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.29068101,
+       "sd": 0.0036427615,
+       "se": 0.0011519423,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.00046309413,
+       "sd": 0.0043914056,
+       "se": 0.0013886844,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.29298993,
+       "sd": 0.0045584794,
+       "se": 0.0014415178,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": 0.000064101863,
+       "sd": 0.0050438843,
+       "se": 0.0015950163,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.23649845,
+       "sd": 0.0043322453,
+       "se": 0.0013699763,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.056238366,
+       "sd": 0.0049059001,
+       "se": 0.0015513818,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.23824127,
+       "sd": 0.0049556526,
+       "se": 0.001567115,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.055658556,
+       "sd": 0.0047031901,
+       "se": 0.0014872793,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-practice|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.2882072,
+       "sd": 0.0024915934,
+       "se": 0.00078791101,
+       "groups": 10,
+       "phiMean": 0.317
+      },
+      "attention": {
+       "mean": 0.0016674224,
+       "sd": 0.0034797624,
+       "se": 0.0011003975,
+       "groups": 10,
+       "phiMean": 0.318
+      },
+      "working_memory": {
+       "mean": 0.29091541,
+       "sd": 0.0025217781,
+       "se": 0.00079745624,
+       "groups": 10,
+       "phiMean": 0.317
+      },
+      "processing_speed": {
+       "mean": -0.00046699139,
+       "sd": 0.0035979077,
+       "se": 0.0011377583,
+       "groups": 10,
+       "phiMean": 0.317
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28899065,
+       "sd": 0.0032928627,
+       "se": 0.0010412946,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0017449275,
+       "sd": 0.0042581915,
+       "se": 0.0013465584,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29201344,
+       "sd": 0.0040124161,
+       "se": 0.0012688374,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00063778907,
+       "sd": 0.0044103857,
+       "se": 0.0013946864,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-drift|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28762978,
+       "sd": 0.0034564111,
+       "se": 0.0010930132,
+       "groups": 10,
+       "phiMean": 0.714
+      },
+      "attention": {
+       "mean": 0.0018675175,
+       "sd": 0.0039924823,
+       "se": 0.0012625337,
+       "groups": 10,
+       "phiMean": 0.719
+      },
+      "working_memory": {
+       "mean": 0.28760056,
+       "sd": 0.0049535153,
+       "se": 0.0015664391,
+       "groups": 10,
+       "phiMean": 0.721
+      },
+      "processing_speed": {
+       "mean": 0.00036015282,
+       "sd": 0.0044442195,
+       "se": 0.0014053856,
+       "groups": 10,
+       "phiMean": 0.726
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29259521,
+       "sd": 0.0085179145,
+       "se": 0.0026936011,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.0048166552,
+       "sd": 0.0070842793,
+       "se": 0.0022402458,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29448842,
+       "sd": 0.0089757532,
+       "se": 0.0028383824,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.0027160723,
+       "sd": 0.0074732845,
+       "se": 0.0023632601,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-hetero|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28717906,
+       "sd": 0.0087656758,
+       "se": 0.0027719501,
+       "groups": 10,
+       "phiMean": 0.27
+      },
+      "attention": {
+       "mean": -0.00052682054,
+       "sd": 0.0060756785,
+       "se": 0.0019212982,
+       "groups": 10,
+       "phiMean": 0.268
+      },
+      "working_memory": {
+       "mean": 0.28387302,
+       "sd": 0.007110729,
+       "se": 0.00224861,
+       "groups": 10,
+       "phiMean": 0.268
+      },
+      "processing_speed": {
+       "mean": -0.0017129497,
+       "sd": 0.0068529087,
+       "se": 0.00216708,
+       "groups": 10,
+       "phiMean": 0.268
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28813447,
+       "sd": 0.0093546758,
+       "se": 0.0029582082,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00028829659,
+       "sd": 0.0063189685,
+       "se": 0.0019982333,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28455268,
+       "sd": 0.0078234464,
+       "se": 0.002473991,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0015687644,
+       "sd": 0.006731843,
+       "se": 0.0021287957,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-hetero-ar|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28354688,
+       "sd": 0.0038193766,
+       "se": 0.0012077929,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.00012846925,
+       "sd": 0.0076624258,
+       "se": 0.0024230718,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": 0.28157941,
+       "sd": 0.0065315985,
+       "se": 0.0020654728,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "processing_speed": {
+       "mean": 0.00078661464,
+       "sd": 0.0053364063,
+       "se": 0.0016875198,
+       "groups": 10,
+       "phiMean": 0.304
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.28449388,
+       "sd": 0.0041078992,
+       "se": 0.0012990318,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00048838449,
+       "sd": 0.007871849,
+       "se": 0.0024892972,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.28266469,
+       "sd": 0.006678446,
+       "se": 0.0021119101,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00071114435,
+       "sd": 0.0068171619,
+       "se": 0.0021557759,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-highexp|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.2935004,
+       "sd": 0.0015689412,
+       "se": 0.00049614276,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": 0.00021007417,
+       "sd": 0.0017575776,
+       "se": 0.00055579482,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.29366433,
+       "sd": 0.0024989728,
+       "se": 0.00079024458,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.00040515951,
+       "sd": 0.0022951181,
+       "se": 0.00072578006,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.29374215,
+       "sd": 0.0018918743,
+       "se": 0.00059826318,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.000099485048,
+       "sd": 0.0019539668,
+       "se": 0.00061789856,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.29405112,
+       "sd": 0.002607628,
+       "se": 0.00082460437,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.00035002696,
+       "sd": 0.0024544969,
+       "se": 0.00077618007,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-influential|d365|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.10049173,
+       "sd": 0.0028128453,
+       "se": 0.00088949978,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.10125541,
+       "sd": 0.0028587253,
+       "se": 0.00090400833,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": -0.099649781,
+       "sd": 0.0027961857,
+       "se": 0.00088423155,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "processing_speed": {
+       "mean": -0.10154078,
+       "sd": 0.0017075674,
+       "se": 0.00053998023,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.092419153,
+       "sd": 0.0027582682,
+       "se": 0.000872241,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.093136667,
+       "sd": 0.0037211347,
+       "se": 0.0011767261,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.09206863,
+       "sd": 0.0034500687,
+       "se": 0.0010910075,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.093492804,
+       "sd": 0.0027491244,
+       "se": 0.00086934947,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.00045863898,
+       "sd": 0.0041052047,
+       "se": 0.0012981797,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "attention": {
+       "mean": -0.00093806098,
+       "sd": 0.0033986007,
+       "se": 0.0010747319,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "working_memory": {
+       "mean": 0.00011963558,
+       "sd": 0.0032988137,
+       "se": 0.0010431765,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "processing_speed": {
+       "mean": -0.0021474469,
+       "sd": 0.0038055647,
+       "se": 0.0012034252,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.00012773908,
+       "sd": 0.0043531591,
+       "se": 0.0013765898,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00087225108,
+       "sd": 0.0044222343,
+       "se": 0.0013984333,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00040204411,
+       "sd": 0.0035913473,
+       "se": 0.0011356837,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0012843678,
+       "sd": 0.0043757868,
+       "se": 0.0013837453,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "R-influential|d60|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": -0.16000632,
+       "sd": 0.00076092729,
+       "se": 0.00024062634,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "attention": {
+       "mean": -0.1609007,
+       "sd": 0.00093815918,
+       "se": 0.00029667198,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "working_memory": {
+       "mean": -0.16099399,
+       "sd": 0.0016975492,
+       "se": 0.00053681219,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.16044368,
+       "sd": 0.00059889988,
+       "se": 0.00018938877,
+       "groups": 10,
+       "phiMean": 0.299
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": -0.15662846,
+       "sd": 0.0012627314,
+       "se": 0.00039931074,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.15717166,
+       "sd": 0.00093150369,
+       "se": 0.00029456733,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": -0.15723659,
+       "sd": 0.0017450171,
+       "se": 0.00055182285,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.1564828,
+       "sd": 0.00094116399,
+       "se": 0.00029762219,
+       "groups": 10
+      }
+     }
+    }
+   },
+   "clean": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.001101364,
+       "sd": 0.0037933354,
+       "se": 0.001199558,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "attention": {
+       "mean": -0.0022278315,
+       "sd": 0.0050026058,
+       "se": 0.0015819629,
+       "groups": 10,
+       "phiMean": 0.3
+      },
+      "working_memory": {
+       "mean": -0.00016304863,
+       "sd": 0.0048726227,
+       "se": 0.0015408586,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": 0.0006413071,
+       "sd": 0.004072246,
+       "se": 0.0012877573,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.0012658627,
+       "sd": 0.0040369408,
+       "se": 0.0012765928,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.001330276,
+       "sd": 0.0052970778,
+       "se": 0.0016750831,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.00071192092,
+       "sd": 0.0050091008,
+       "se": 0.0015840168,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.00046792466,
+       "sd": 0.0043856537,
+       "se": 0.0013868655,
+       "groups": 10
+      }
+     }
+    }
+   }
+  },
+  "E-unmeasured|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.33653687,
+       "sd": 0.0036276702,
+       "se": 0.00114717,
+       "groups": 10,
+       "phiMean": 0.327
+      },
+      "attention": {
+       "mean": 0.042632883,
+       "sd": 0.0047994396,
+       "se": 0.0015177161,
+       "groups": 10,
+       "phiMean": 0.328
+      },
+      "working_memory": {
+       "mean": 0.3360781,
+       "sd": 0.0039613788,
+       "se": 0.001252698,
+       "groups": 10,
+       "phiMean": 0.329
+      },
+      "processing_speed": {
+       "mean": 0.042820734,
+       "sd": 0.0045686392,
+       "se": 0.0014447306,
+       "groups": 10,
+       "phiMean": 0.33
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.3838414,
+       "sd": 0.0039509206,
+       "se": 0.0012493908,
+       "groups": 10
+      },
+      "attention": {
+       "mean": 0.088896035,
+       "sd": 0.0062796162,
+       "se": 0.001985789,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.38416144,
+       "sd": 0.0057528333,
+       "se": 0.0018192056,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": 0.089067235,
+       "sd": 0.0044535865,
+       "se": 0.0014083477,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.33423545,
+       "sd": 0.0031158623,
+       "se": 0.00098532216,
+       "groups": 10,
+       "phiMean": 0.327
+      },
+      "attention": {
+       "mean": 0.04061574,
+       "sd": 0.0045565767,
+       "se": 0.0014409161,
+       "groups": 10,
+       "phiMean": 0.328
+      },
+      "working_memory": {
+       "mean": 0.33460189,
+       "sd": 0.003752008,
+       "se": 0.0011864891,
+       "groups": 10,
+       "phiMean": 0.329
+      },
+      "processing_speed": {
+       "mean": 0.040994019,
+       "sd": 0.0038915646,
+       "se": 0.0012306208,
+       "groups": 10,
+       "phiMean": 0.33
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.33653687,
+       "sd": 0.0036276702,
+       "se": 0.00114717,
+       "groups": 10,
+       "phiMean": 0.327
+      },
+      "attention": {
+       "mean": 0.042632883,
+       "sd": 0.0047994396,
+       "se": 0.0015177161,
+       "groups": 10,
+       "phiMean": 0.328
+      },
+      "working_memory": {
+       "mean": 0.3360781,
+       "sd": 0.0039613788,
+       "se": 0.001252698,
+       "groups": 10,
+       "phiMean": 0.329
+      },
+      "processing_speed": {
+       "mean": 0.042820734,
+       "sd": 0.0045686392,
+       "se": 0.0014447306,
+       "groups": 10,
+       "phiMean": 0.33
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.336537,
+       "sd": 0.0036301871,
+       "se": 0.0011479659,
+       "groups": 10,
+       "phiMean": 0.327
+      },
+      "attention": {
+       "mean": 0.042635356,
+       "sd": 0.0048044698,
+       "se": 0.0015193068,
+       "groups": 10,
+       "phiMean": 0.328
+      },
+      "working_memory": {
+       "mean": 0.33608823,
+       "sd": 0.0039581784,
+       "se": 0.0012516859,
+       "groups": 10,
+       "phiMean": 0.329
+      },
+      "processing_speed": {
+       "mean": 0.042832493,
+       "sd": 0.0045630158,
+       "se": 0.0014429523,
+       "groups": 10,
+       "phiMean": 0.33
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "E-stress-confound|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.17123865,
+       "sd": 0.0039709881,
+       "se": 0.0012557367,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "attention": {
+       "mean": -0.12034857,
+       "sd": 0.0049974627,
+       "se": 0.0015803365,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "working_memory": {
+       "mean": 0.17009285,
+       "sd": 0.0048923289,
+       "se": 0.0015470902,
+       "groups": 10,
+       "phiMean": 0.355
+      },
+      "processing_speed": {
+       "mean": -0.12191531,
+       "sd": 0.0037934278,
+       "se": 0.0011995872,
+       "groups": 10,
+       "phiMean": 0.359
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.12461633,
+       "sd": 0.0051686436,
+       "se": 0.0016344686,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.1683149,
+       "sd": 0.0054974846,
+       "se": 0.0017384573,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.12398444,
+       "sd": 0.0058049947,
+       "se": 0.0018357005,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.1703264,
+       "sd": 0.0038575258,
+       "se": 0.0012198568,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.17631797,
+       "sd": 0.0039964586,
+       "se": 0.0012637912,
+       "groups": 10,
+       "phiMean": 0.357
+      },
+      "attention": {
+       "mean": -0.11587397,
+       "sd": 0.0050720722,
+       "se": 0.0016039301,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "working_memory": {
+       "mean": 0.17513796,
+       "sd": 0.0044012202,
+       "se": 0.001391788,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "processing_speed": {
+       "mean": -0.11708544,
+       "sd": 0.0033564833,
+       "se": 0.0010614132,
+       "groups": 10,
+       "phiMean": 0.361
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.17123865,
+       "sd": 0.0039709881,
+       "se": 0.0012557367,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "attention": {
+       "mean": -0.12034857,
+       "sd": 0.0049974627,
+       "se": 0.0015803365,
+       "groups": 10,
+       "phiMean": 0.356
+      },
+      "working_memory": {
+       "mean": 0.17009285,
+       "sd": 0.0048923289,
+       "se": 0.0015470902,
+       "groups": 10,
+       "phiMean": 0.355
+      },
+      "processing_speed": {
+       "mean": -0.12191531,
+       "sd": 0.0037934278,
+       "se": 0.0011995872,
+       "groups": 10,
+       "phiMean": 0.359
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28517584,
+       "sd": 0.0030691601,
+       "se": 0.00097055366,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.0064169451,
+       "sd": 0.0049999221,
+       "se": 0.0015811142,
+       "groups": 10,
+       "phiMean": 0.302
+      },
+      "working_memory": {
+       "mean": 0.28397917,
+       "sd": 0.0045134143,
+       "se": 0.0014272669,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "processing_speed": {
+       "mean": -0.007481671,
+       "sd": 0.003503123,
+       "se": 0.0011077848,
+       "groups": 10,
+       "phiMean": 0.301
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "E-stress-mediator|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.10850264,
+       "sd": 0.0037254742,
+       "se": 0.0011780984,
+       "groups": 10,
+       "phiMean": 0.318
+      },
+      "attention": {
+       "mean": -0.18780291,
+       "sd": 0.0033127109,
+       "se": 0.0010475712,
+       "groups": 10,
+       "phiMean": 0.315
+      },
+      "working_memory": {
+       "mean": 0.10510693,
+       "sd": 0.0041326938,
+       "se": 0.0013068725,
+       "groups": 10,
+       "phiMean": 0.317
+      },
+      "processing_speed": {
+       "mean": -0.18750588,
+       "sd": 0.0057689019,
+       "se": 0.001824287,
+       "groups": 10,
+       "phiMean": 0.317
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.10775893,
+       "sd": 0.0046764547,
+       "se": 0.0014788248,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.18909262,
+       "sd": 0.0036105295,
+       "se": 0.0011417497,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.10425694,
+       "sd": 0.0046027954,
+       "se": 0.0014555317,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.18963382,
+       "sd": 0.0056390986,
+       "se": 0.0017832395,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.10829324,
+       "sd": 0.0037707952,
+       "se": 0.0011924301,
+       "groups": 10,
+       "phiMean": 0.318
+      },
+      "attention": {
+       "mean": -0.18734911,
+       "sd": 0.0035893727,
+       "se": 0.0011350593,
+       "groups": 10,
+       "phiMean": 0.315
+      },
+      "working_memory": {
+       "mean": 0.10576545,
+       "sd": 0.004038895,
+       "se": 0.0012772107,
+       "groups": 10,
+       "phiMean": 0.317
+      },
+      "processing_speed": {
+       "mean": -0.18756495,
+       "sd": 0.0054961052,
+       "se": 0.0017380211,
+       "groups": 10,
+       "phiMean": 0.317
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.10850264,
+       "sd": 0.0037254742,
+       "se": 0.0011780984,
+       "groups": 10,
+       "phiMean": 0.318
+      },
+      "attention": {
+       "mean": -0.18780291,
+       "sd": 0.0033127109,
+       "se": 0.0010475712,
+       "groups": 10,
+       "phiMean": 0.315
+      },
+      "working_memory": {
+       "mean": 0.10510693,
+       "sd": 0.0041326938,
+       "se": 0.0013068725,
+       "groups": 10,
+       "phiMean": 0.317
+      },
+      "processing_speed": {
+       "mean": -0.18750588,
+       "sd": 0.0057689019,
+       "se": 0.001824287,
+       "groups": 10,
+       "phiMean": 0.317
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.28264943,
+       "sd": 0.0067372119,
+       "se": 0.0021304935,
+       "groups": 10,
+       "phiMean": 0.301
+      },
+      "attention": {
+       "mean": -0.01117525,
+       "sd": 0.0042004706,
+       "se": 0.0013283054,
+       "groups": 10,
+       "phiMean": 0.298
+      },
+      "working_memory": {
+       "mean": 0.27771531,
+       "sd": 0.0051087232,
+       "se": 0.0016155201,
+       "groups": 10,
+       "phiMean": 0.299
+      },
+      "processing_speed": {
+       "mean": -0.0095492241,
+       "sd": 0.0075413236,
+       "se": 0.0023847759,
+       "groups": 10,
+       "phiMean": 0.298
+      }
+     },
+     "ols": null
+    }
+   }
+  },
+  "E-meas-error|d120|phi0.3|none": {
+   "observed": {
+    "M1:model_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.19586462,
+       "sd": 0.0023855566,
+       "se": 0.00075437923,
+       "groups": 10,
+       "phiMean": 0.293
+      },
+      "attention": {
+       "mean": -0.00038590096,
+       "sd": 0.0025960424,
+       "se": 0.00082094069,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.19708474,
+       "sd": 0.0034142797,
+       "se": 0.0010796901,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": -0.0012749784,
+       "sd": 0.001500955,
+       "se": 0.00047464364,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": {
+      "reaction": {
+       "mean": 0.20879102,
+       "sd": 0.0037989436,
+       "se": 0.0012013315,
+       "groups": 10
+      },
+      "attention": {
+       "mean": -0.00081874216,
+       "sd": 0.003479349,
+       "se": 0.0011002668,
+       "groups": 10
+      },
+      "working_memory": {
+       "mean": 0.2096407,
+       "sd": 0.0033805896,
+       "se": 0.0010690363,
+       "groups": 10
+      },
+      "processing_speed": {
+       "mean": -0.0016337688,
+       "sd": 0.0022535875,
+       "se": 0.00071264695,
+       "groups": 10
+      }
+     }
+    },
+    "M0:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.19957498,
+       "sd": 0.0022790432,
+       "se": 0.00072069675,
+       "groups": 10,
+       "phiMean": 0.293
+      },
+      "attention": {
+       "mean": -0.00045470218,
+       "sd": 0.0026570069,
+       "se": 0.00084021936,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.20102189,
+       "sd": 0.0033956977,
+       "se": 0.0010738139,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": -0.0010311511,
+       "sd": 0.0016926568,
+       "se": 0.00053526507,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M1:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.19586462,
+       "sd": 0.0023855566,
+       "se": 0.00075437923,
+       "groups": 10,
+       "phiMean": 0.293
+      },
+      "attention": {
+       "mean": -0.00038590096,
+       "sd": 0.0025960424,
+       "se": 0.00082094069,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.19708474,
+       "sd": 0.0034142797,
+       "se": 0.0010796901,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": -0.0012749784,
+       "sd": 0.001500955,
+       "se": 0.00047464364,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    },
+    "M2:common_complete": {
+     "gls": {
+      "reaction": {
+       "mean": 0.19586155,
+       "sd": 0.0023671103,
+       "se": 0.00074854602,
+       "groups": 10,
+       "phiMean": 0.293
+      },
+      "attention": {
+       "mean": -0.00039045047,
+       "sd": 0.002587607,
+       "se": 0.00081827319,
+       "groups": 10,
+       "phiMean": 0.297
+      },
+      "working_memory": {
+       "mean": 0.19708361,
+       "sd": 0.0034139287,
+       "se": 0.001079579,
+       "groups": 10,
+       "phiMean": 0.295
+      },
+      "processing_speed": {
+       "mean": -0.0012792106,
+       "sd": 0.0014951101,
+       "se": 0.00047279533,
+       "groups": 10,
+       "phiMean": 0.3
+      }
+     },
+     "ols": null
+    }
+   }
+  }
+ }
+}
