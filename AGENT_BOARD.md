@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 5 S3 P0-4 backup integrity and provenance | docs/PHASE5_P0-4_PROVENANCE.md, src/services/database/, src/features/backup/, src/core/scoring-engine/ (provenance/consistency only), src/features/analytics/, src/features/trends/, src/i18n/, tests/, docs/{SCORING_SPEC,DECISIONS,KNOWN_ISSUES,PHASE5_W1_REPORT,PRIVACY}.md, CHANGELOG.md, PROGRESS.md | claude/phase5-w1 | 2026-12-20 |
 
 ## Messages
 
