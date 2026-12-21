@@ -50,3 +50,12 @@ coverage/
 .claude/settings.local.json
 # S4 large kit: generated locally (tests/release/s4-kit.test.ts)
 docs/release/s4-kit/disclosure-large.json
+
+# Personal data and release artefacts must never be committed (public repository;
+# docs/SECURITY_HARDENING_PLAN.md H-10, REPO-1).
+mindindex-export-*.json
+*.apk
+*.aab
+*.ipa
+*.keystore
+credentials.json

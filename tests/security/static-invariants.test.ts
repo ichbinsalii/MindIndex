@@ -5,6 +5,7 @@
  * unexpected native permission without a review. Update the allowlists deliberately.
  * `it.failing` marks a confirmed gap (F-03, F-04) and must be removed once fixed.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as Notifications from 'expo-notifications';
@@ -177,6 +178,49 @@ describe('native app configuration (app.json)', () => {
   it.failing('F-04: does not declare a Face ID usage string the app never uses', () => {
     const p = plugin('expo-secure-store');
     expect(Array.isArray(p) ? (p[1] as Record<string, unknown>).faceIDPermission : undefined).toBe(false);
+  });
+});
+
+// REPO-1: the repository is public. Personal exports, release builds and signing material must be
+// ignored by git, and the gitleaks ignore file may hold exact fingerprints only (CI-1).
+describe('repository hygiene (public repository)', () => {
+  const ignored = (rel: string) => {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--no-index', rel], { cwd: ROOT });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it.each([
+    'mindindex-export-2026-12-21.json',
+    'docs/mindindex-export-2026-12-21.json',
+    'build/app-release.apk',
+    'build/app-release.aab',
+    'build/app.ipa',
+    'release.keystore',
+    'upload.jks',
+    'credentials.json',
+    '.env',
+  ])('git ignores %s', (rel) => {
+    expect(ignored(rel)).toBe(true);
+  });
+
+  it('keeps source files tracked (the patterns are not too broad)', () => {
+    for (const rel of ['src/services/database/exportFile.ts', 'package.json', 'app.json', 'docs/release/s4-kit/disclosure-small.json']) {
+      expect(ignored(rel)).toBe(false);
+    }
+  });
+
+  it('.gitleaksignore holds exact fingerprints only, no path or rule allowlist', () => {
+    const lines = fs
+      .readFileSync(path.join(ROOT, '.gitleaksignore'), 'utf8')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l).toMatch(/^[0-9a-f]{40}:[^:\s]+:[a-z0-9-]+:\d+$/);
   });
 });
 
