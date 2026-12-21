@@ -1057,3 +1057,19 @@ schema 9.
 6. *Process.* The board claim for this work was made after the first edits; it was disclosed in the
    reply.
 
+**Addendum (2026-12-21, owner review).**
+- D-064 is provisionally accepted. The D1 tooling and C4 are accepted on the reported validation.
+- C1 stays a feasibility investigation only.
+- AC6 is accepted. AC1–AC5 had to be revised before approval:
+  - AC1: signed bias, absolute error, dispersion and tails;
+  - AC2: explicit between-mode and between-run estimands;
+  - AC3: absolute error, false-positive and false-negative flagging, and a rule for sparse data;
+  - AC4: reproducible load conditions with quantitative rules;
+  - AC5: clock-domain equivalence separated from event-dispatch latency;
+  - the video reference's resolution, rolling shutter, contact ambiguity and uncertainty accounted
+    for.
+- Thresholds are provisional engineering tolerances, justified against within-person use.
+- R1 precedes R2. No implementation change is authorised, and no new research phase, simulation
+  campaign or architectural rewrite.
+- The revised criteria are in finding §8. They still await approval.
+

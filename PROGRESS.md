@@ -122,10 +122,13 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   timestamp is plausible (clock domain to verify). Two rev. 1 claims withdrawn. Acceptance criteria
   AC1–AC6 and plan R0–R3 in finding §8–§9.
 
+- **D-064 provisionally accepted (2026-12-21).** D1 and C4 accepted; C1 feasibility only. AC1–AC5
+  revised at review (finding §8; thresholds are provisional engineering tolerances); AC6 accepted.
+
 **Next up:** R1, running D1 on the owner's export (the file is needed; it stays outside the
-repository). Owner approval of acceptance criteria AC1–AC6 (finding §8) before R2, the
-ground-truth video measurement of the current pipeline. C2 and C3 are not authorised; no threshold
-change. Other S4-A checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
+repository). Then owner approval of the revised AC1–AC5 before R2, the 240 fps video measurement of
+the current pipeline. No implementation change authorised; C2 and C3 not authorised. Other S4-A
+checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
