@@ -1,6 +1,12 @@
-# Dependabot version updates (free on private repositories). Expo SDK packages must still be
-# upgraded with `npx expo install` (AGENTS.md); treat Dependabot PRs for expo-* and react-native*
-# as notifications and re-run them through expo install before merging.
+# Dependabot version updates (free on private and public repositories).
+#
+# Expo SDK-managed packages move only together, with `npx expo install` at an SDK patch or upgrade
+# (AGENTS.md). Dependabot PRs for them (react 19.3.1, react-native-worklets 0.14, react-native-svg
+# 15.16.2) would desynchronise the native modules from Expo 58, so every update type is ignored for
+# them here. They are still monitored for vulnerabilities:
+# - the weekly `npm audit` gate in .github/workflows/security.yml covers every installed package;
+# - Dependabot *alerts* (a repository setting, owner only) are not affected by these ignore rules.
+# docs/SECURITY_HARDENING_PLAN.md H-03 (DEP-2).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,15 +15,24 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Minor and patch updates of development tooling arrive together. Majors arrive one PR each,
+      # so each can be evaluated on its own (for example ESLint 10 or TypeScript 7).
       dev-tooling:
         dependency-type: development
+        update-types: ['minor', 'patch']
     ignore:
-      - dependency-name: 'expo*'
-        update-types: ['version-update:semver-major']
-      - dependency-name: 'react-native*'
-        update-types: ['version-update:semver-major']
+      # SDK-managed: `npx expo install` only.
+      - dependency-name: 'expo'
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: 'jest-expo'
+      - dependency-name: 'eslint-config-expo'
       - dependency-name: 'react'
-        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-dom'
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-*'
+      - dependency-name: '@react-native/*'
+      - dependency-name: '@types/react'
   - package-ecosystem: github-actions
     directory: /
     schedule:
