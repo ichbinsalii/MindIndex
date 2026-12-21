@@ -9,7 +9,7 @@
  */
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 import { analyzeMultivariableV2 } from '@/core/scoring-engine';
-import { calendarWildTest, createCalendarWildFitter, hashStringToSeed, mulberry32 } from '@/core/statistics';
+import { calendarWildTest, createCalendarWildFitter, hashStringToSeed, mulberry32, studentTTwoSidedP } from '@/core/statistics';
 import { normalGenerator } from '@/core/statistics/calendar-ar1';
 
 import { P3_TODAY, simulateP3, type P3Cell } from './multivariableSim';
@@ -93,4 +93,36 @@ export function runS5(rep: number, stage: 'p6dev' | 'p6smoke'): S5Record {
     out[r.outcome] = r.estimate ? [0, r.sample.n, r.estimate.p] : [1, r.sample.n, NaN];
   }
   return out;
+}
+
+/** H-2 (session 3): the C3 condition of H-1 at T = 365 with fresh development seeds. */
+export const H2_CONDITION: H1Condition = { psi: 0.8, reliability: 0.5, rhoX: 0.3, T: 365 };
+
+/**
+ * [ok, W restricted-bootstrap p, beta, hc3Se, critical95, phi, modelSe, p HC3 t(n − 2), p model t(n − 2)].
+ * The last two use the same observed fit as W, so W and the analytic tests are paired on each dataset.
+ */
+export type H2Record = [number, number, number, number, number, number, number, number, number];
+
+export function runH2(rep: number, stage: 'p6dev' | 'p6smoke'): H2Record {
+  const c = H2_CONDITION;
+  const label = `${stage}|h2|${h1Key(c)}|${rep}`;
+  const { t, x, y } = simulateH1(c, label);
+  const ones = t.map(() => 1);
+  const full = createCalendarWildFitter([ones, x], t, 1, { phiMin: RUN_V2.phiMin, phiMax: RUN_V2.phiMax });
+  const nul = createCalendarWildFitter([ones], t, -1, { phiMin: RUN_V2.phiMin, phiMax: RUN_V2.phiMax });
+  const bad: H2Record = [0, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN];
+  if (!full || !nul) return bad;
+  const fit = full.fit(y);
+  const w = calendarWildTest(full, nul, 1, y, {
+    replicates: RUN_V2.replicates,
+    maxFailureShare: RUN_V2.maxFailureShare,
+    rngTest: mulberry32(p6Seed(`${label}|test`)),
+    rngInterval: mulberry32(p6Seed(`${label}|interval`)),
+  });
+  if (!w.ok || !fit) return bad;
+  const r = w.result;
+  const df = c.T - 2;
+  const modelSe = Math.sqrt(fit.modelVar);
+  return [1, r.p, r.beta, r.hc3Se, r.interval?.critical95 ?? NaN, r.phi, modelSe, studentTTwoSidedP(r.beta / r.hc3Se, df) ?? NaN, studentTTwoSidedP(r.beta / modelSe, df) ?? NaN];
 }

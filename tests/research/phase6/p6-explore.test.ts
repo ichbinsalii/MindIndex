@@ -2,7 +2,7 @@
  * Phase 6 exploratory checks (research only; docs/phase6/05_SIMULATION_PROTOCOL_v0.md §9).
  *
  * The guard tests always run. The simulation runs only when P6_EXPLORE is set:
- *   P6_EXPLORE=<h1|s5> P6_STAGE=<p6smoke|p6dev> P6_REPS=<n> P6_SHARD=<k>/<n> P6_OUT=<dir> P6_COMMIT=<sha> \
+ *   P6_EXPLORE=<h1|h2|s5> P6_STAGE=<p6smoke|p6dev> P6_REPS=<n> P6_SHARD=<k>/<n> P6_OUT=<dir> P6_COMMIT=<sha> \
  *     npx jest tests/research/phase6/p6-explore.test.ts --runInBand -t 'phase 6 exploratory shard'
  * Each job appends one JSON line to <dir>/<check>-<stage>-shard<k>of<n>.jsonl. Jobs already present are skipped,
  * so a run can be resumed with the same code commit.
@@ -10,7 +10,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { H1_CONDITIONS, h1Key, P6_EXPLORE_VERSION, p6Seed, runH1, runS5, simulateH1 } from '../../helpers/p6Explore';
+import { H1_CONDITIONS, h1Key, P6_EXPLORE_VERSION, p6Seed, runH1, runH2, runS5, simulateH1 } from '../../helpers/p6Explore';
 
 describe('phase 6 seed guard', () => {
   it('accepts only the development and smoke namespaces', () => {
@@ -37,7 +37,7 @@ describe('phase 6 seed guard', () => {
 });
 
 const CHECK = process.env.P6_EXPLORE;
-const run = CHECK === 'h1' || CHECK === 's5' ? describe : describe.skip;
+const run = CHECK === 'h1' || CHECK === 'h2' || CHECK === 's5' ? describe : describe.skip;
 
 run('phase 6 exploratory run', () => {
   it(
@@ -66,7 +66,9 @@ run('phase 6 exploratory run', () => {
       const jobs: { id: string; work: () => unknown }[] =
         CHECK === 'h1'
           ? H1_CONDITIONS.flatMap((c) => Array.from({ length: reps }, (_, r) => ({ id: `${h1Key(c)}|${r}`, work: () => runH1(c, r, stage) })))
-          : Array.from({ length: reps }, (_, r) => ({ id: `s5|${r}`, work: () => runS5(r, stage) }));
+          : CHECK === 'h2'
+            ? Array.from({ length: reps }, (_, r) => ({ id: `h2|${r}`, work: () => runH2(r, stage) }))
+            : Array.from({ length: reps }, (_, r) => ({ id: `s5|${r}`, work: () => runS5(r, stage) }));
       jobs.forEach((job, i) => {
         if (i % n !== k || done.has(job.id)) return;
         const t0 = performance.now();
