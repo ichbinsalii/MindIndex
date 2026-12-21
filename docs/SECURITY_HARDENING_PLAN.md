@@ -182,3 +182,21 @@ Statements about device behaviour are marked as unverified.
 - Release notes of third-party actions were not read (outside this session's repository scope).
 - CodeQL results were not readable (API 403).
 - Advisory data is as of 2026-12-21.
+
+## 6. Implementation status (Phase 5 finalization)
+
+Evidence levels: **local** = `npm run check` in the development container; **CI** = a GitHub
+Actions run on this branch; **device** = a physical-device check. Nothing below has device evidence.
+
+| Item | Status | Evidence |
+|---|---|---|
+| CI-1 (H-15) | `.gitleaksignore` with the one reviewed fingerprint; a test pins the one-fingerprint-per-line format | local; CI run pending |
+| REPO-1 (H-10 i) | `.gitignore` covers exports, APK/AAB/IPA, keystores, `credentials.json`; a test checks with `git check-ignore` | local |
+| SET-1 (H-16, H-17) | **Open, owner only** (GitHub settings are not changed by agents) | – |
+| SEC-1 (H-05) | Done: parse path and direct `restoreFromExport` calls; historical-compatibility tests | local |
+| SEC-2 (H-12) | **Deferred until the next APK** | – |
+| DEC-1 | **Open, owner decisions** | – |
+| DEP-1 (H-02) | Done: `eslint-config-expo` in `devDependencies`, same version; lockfile changes only dev flags | local (`npm ci --dry-run`, `npm ls`) |
+| DEP-2 (H-03) | Done: SDK-managed packages ignored for every update type; dev tooling grouped minor/patch only. Closing PRs #6, #8, #9 stays with the owner | config validated locally |
+| DEP-3 (H-18) | **Open** (not authorised in this round) | – |
+| INT-1 (H-13) | Done: `exportAll` reads inside the write queue; a test shows an export during a restore sees all or nothing, and fails without the queue | local; device behaviour of the queue is H-14 (pending) |

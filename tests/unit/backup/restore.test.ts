@@ -373,6 +373,33 @@ describe('direct restore calls re-check imported context fields (SEC-1)', () => 
   });
 });
 
+describe('export snapshot (INT-1)', () => {
+  it('an export started while a restore runs reads either all of the old data or all of the new', async () => {
+    await seed();
+    const before = await exportAll();
+    const data = parsed(await fileFrom());
+    data.sessions = data.sessions.slice(0, 2);
+    data.lifestyleLogs = [];
+    // Without the queue, these reads interleave with the restore transaction and see half of it.
+    const restoring = restoreFromExport(data);
+    const during = exportAll();
+    await restoring;
+    const after = await exportAll();
+    expect(await during).toEqual(after);
+    expect(after).not.toEqual(before);
+  });
+
+  it('an export queued before a write does not see it; one queued after does', async () => {
+    await seed();
+    const first = exportAll();
+    const write = questionRepo.set('stress');
+    const second = exportAll();
+    await write;
+    expect((await first).researchQuestion).toBe('sleep');
+    expect((await second).researchQuestion).toBe('stress');
+  });
+});
+
 describe('experiment plan', () => {
   it('stores the plan and set-up steps, and lets steps be ticked later', async () => {
     await seed();

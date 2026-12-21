@@ -810,8 +810,18 @@ export function consistencyCheckDates(events: readonly Pick<MigrationEvent, 'kin
     .map(toLocalDate);
 }
 
-/** Full user export (GDPR-style portability). Includes raw trials. */
-export async function exportAll(): Promise<Record<string, unknown>> {
+/**
+ * Full user export (GDPR-style portability). Includes raw trials.
+ *
+ * The many reads run as one task in the write queue (INT-1, SECURITY_HARDENING_PLAN H-13): no
+ * queued write, and no restore transaction, can interleave with them, so the file is one
+ * consistent snapshot. Everything inside reads only; it must not call a queued function.
+ */
+export function exportAll(): Promise<Record<string, unknown>> {
+  return serializeWrite(readExport);
+}
+
+async function readExport(): Promise<Record<string, unknown>> {
   const db = await getDb();
   const sessions = (await db.getAllAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE is_demo = 0')).map(
     rowToSession,
