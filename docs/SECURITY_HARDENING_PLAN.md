@@ -200,3 +200,10 @@ Actions run on this branch; **device** = a physical-device check. Nothing below 
 | DEP-2 (H-03) | Done: SDK-managed packages ignored for every update type; dev tooling grouped minor/patch only. Closing PRs #6, #8, #9 stays with the owner | config validated locally |
 | DEP-3 (H-18) | **Open** (not authorised in this round) | – |
 | INT-1 (H-13) | Done: `exportAll` reads inside the write queue; a test shows an export during a restore sees all or nothing, and fails without the queue | local; device behaviour of the queue is H-14 (pending) |
+| TMP-1 (H-06) | Done: at each native process start, `removeStaleTempFiles` deletes `mindindex-export-<date>.json` and `mindindex-report-<date>.pdf` in the cache and the PDFs expo-print leaves in `<cache>/Print/`; other files are untouched (tested with a mocked file system) | local; not run on a device |
+
+**New note from TMP-1 (iOS, unverified, deferred with iOS):** the iOS document picker opens files
+with `asCopy: true` (`expo-file-system` `FilePickingUtils.swift`), so a picked backup is copied
+into the app's temporary Inbox and stays there until the OS clears it. The app cannot delete the
+picked file on Android, where it is the user's original. Not changed; to check with the iOS device
+run (D-063).

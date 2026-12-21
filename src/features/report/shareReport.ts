@@ -13,6 +13,7 @@ import {
   migrationEventsRepo,
   sessionsRepo,
 } from '@/services/database/repositories';
+import { reportFileName } from '@/services/files/tempFiles';
 import { todayLocal } from '@/utils/time';
 
 import { buildReportHtml } from './buildReport';
@@ -50,7 +51,7 @@ async function personalReportHtml(): Promise<string> {
  */
 export async function shareReport(): Promise<void> {
   const html = await personalReportHtml();
-  const name = `mindindex-report-${todayLocal()}.pdf`;
+  const name = reportFileName(todayLocal());
   if (Platform.OS === 'web') {
     printOnWeb(html);
     return;
