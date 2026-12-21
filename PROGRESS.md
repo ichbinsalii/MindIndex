@@ -146,9 +146,28 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   - R2-S (§8.3) adds a minimal check of the attention window and the working-memory letter
     visibility.
 
-**Next up:** owner review and approval of §8 revision 3 (AC1–AC6) and R2-S (§8.3). Then R2 and R2-S
-in one filming session; a second device with native 240 fps video is needed. No implementation change authorised; C2 and C3 not authorised. Other S4-A
-checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
+- **D-065 (2026-12-21): R2 and R2-S deferred.** No recording equipment or time for now. This is a
+  deferral, not a waiver or a pass. F-S4A-1, F-S4A-2 and F-S4A-3 stay open; the criteria (§8 rev. 3,
+  still awaiting approval) and the evidence are kept. Timing validation stays a release blocker. No
+  threshold or scoring change.
+
+- **Security and dependency hardening plan (D-059 item 6, D-065):** `docs/SECURITY_HARDENING_PLAN.md`
+  (review and plan only; nothing changed).
+  - No Critical or High finding.
+  - Integrity blocker: H-05, the import-contract gaps (SEC-1).
+  - New: the security gate is red on `main` because of a gitleaks false positive in
+    `tests/native/cipher.c` (H-15).
+  - New: the repository is public, with no ignore rule for exports or build outputs (H-10).
+  - New: dependency review fails because the dependency graph is off, and alerts, secret scanning
+    and push protection are off (H-16, H-17).
+  - Android backup excludes the database (config and source; device check pending, H-11).
+  - Export reads are not isolated from a concurrent write (H-13, low).
+  - npm audit: 24 moderate, 0 high or critical, the same 7 advisories.
+
+**Next up:** the owner approves items of the security plan §4. The suggested order: CI-1, REPO-1,
+SET-1 (owner settings), SEC-1, then SEC-2 after the S4-A APK. Owner decisions DEC-1 (lost key,
+app-switcher cover, public S4-A diagnostics). Then the §8 rev. 3 approval when R2/R2-S can be
+scheduled. Other S4-A checks continue (matrix D-rows, including D11). Results go to `docs/TESTING.md`.
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)

@@ -1093,3 +1093,35 @@ schema 9.
 - Scope stays within S4-A. No scoring change, threshold relaxation, historical re-scoring or timing
   architecture implementation is authorised.
 
+## D-065 R2 and R2-S deferred; security and dependency hardening planning proceeds (2026-12-21, owner decision)
+
+**Context.** F-S4A-1 rev. 2.3 (D-064 addendum 2) defined R2 and R2-S: the 240 fps video measurement
+of the timing pipeline. Recording equipment and scheduling are not available now.
+
+**Decision.**
+1. **R2 and R2-S are deferred temporarily.** This is a deferral, not a waiver or a successful
+   validation.
+2. **Kept open:** F-S4A-1, F-S4A-2 and F-S4A-3.
+3. **Kept unchanged:** the acceptance criteria (finding §8, revision 3, still awaiting approval) and
+   all diagnostic evidence.
+4. **Release blocker:** unresolved timing validation stays a release blocker.
+5. **No bypass:** timing thresholds and scoring are not changed to get around the blocker.
+6. **Security planning proceeds:** the security and dependency hardening planning work authorised
+   by D-059 item 6 continues.
+   - **Review areas:**
+     - dependencies and production exposure;
+     - database encryption and key management;
+     - backup, restore and deletion;
+     - logs and exports;
+     - Android backup configuration;
+     - data integrity and transaction isolation;
+     - CI and update strategy.
+   - **Each finding is classified by:** severity, exploitability, evidence, remediation cost and
+     release impact.
+   - **The deliverable** is a prioritised plan.
+   - **No upgrade or security change** is made without separate approval.
+
+**Consequences.**
+- The plan is in `docs/SECURITY_HARDENING_PLAN.md`; it supersedes §6 of
+  `SECURITY_DEPENDENCY_ASSESSMENT.md`.
+- Matrix T1 and T3 stay not passed, and AND-1 timing is marked deferred.

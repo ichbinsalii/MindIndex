@@ -7,6 +7,9 @@
   modules have since received only export removals (`d22257d`). Invalid sessions also occur
   under `score-1.6.0`.
 - **No timing validation has passed** on any device.
+- **R2 and R2-S are deferred** (D-065, 2026-12-21) for lack of recording equipment and time. This is
+  a deferral, not a waiver or a pass. F-S4A-1, F-S4A-2 and F-S4A-3 stay open. The criteria (§8) and
+  the evidence are kept unchanged. Timing validation stays a release blocker.
 - **Nothing that affects results has changed:** no threshold, scoring rule, historical record or
   app behaviour. Matrix checks T1 and T3 are not passed. The owner's decision on what may be done
   next is D-064.
@@ -413,6 +416,8 @@ measures how much of the 800 ms window is lost before the person can see the sti
 | R1 | Run D1 on the owner's export: per-session counts of "(b) excluded", "only (a)" and impossible estimates; counts near the window end | **Done (rev. 2.2, §10)** |
 | R2 | Ground-truth measurement of the **current** pipeline per §8 (AC1–AC4, AC6), after R1 | Owner approval of §8; a second device with native 240 fps video; manual frame coding of about 120 trials plus a 25 % blind re-coding |
 | R2-S | Supplementary check of attention and working memory per §8.3 (S1–S5), in the same filming session | Owner approval of §8.3; about 136 more coded trials |
+
+**R2 and R2-S are deferred (D-065, 2026-12-21):** recording equipment and scheduling are not available. Not a waiver.
 | R3 | Only if R2 fails AC1, AC2 or AC4: (i) native touch timestamp for responses; (ii) only if the onset side fails, a spike applying stimulus visibility on the UI thread with its frame timestamp. Each is measured against §8 | Separate authorisation; new APK |
 
 **Not in the plan:**

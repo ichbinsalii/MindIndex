@@ -1,6 +1,10 @@
 # Security and dependency assessment (D-059 package; D-063: in parallel with S4-A)
 
 **Date:** 2026-12-20 · **Branch:** `claude/phase5-w1` · **Status:** assessment and plan only.
+
+> **Superseded plan (2026-12-21).** §6 is replaced by `docs/SECURITY_HARDENING_PLAN.md` (D-065). That
+> document also adds: a red security gate on `main` (gitleaks false positive), the repository being
+> public, and the Android backup, key-management and transaction-isolation review. §1–§5 still stand.
 - Nothing has been upgraded, merged or reconfigured.
 - Every change proposed in §6 needs the owner's approval.
 - D-059 restrictions apply: no blind `npm audit fix --force`, no automatic merge of Dependabot
