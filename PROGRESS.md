@@ -164,10 +164,41 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   - Export reads are not isolated from a concurrent write (H-13, low).
   - npm audit: 24 moderate, 0 high or critical, the same 7 advisories.
 
-**Next up:** the owner approves items of the security plan §4. The suggested order: CI-1, REPO-1,
-SET-1 (owner settings), SEC-1, then SEC-2 after the S4-A APK. Owner decisions DEC-1 (lost key,
-app-switcher cover, public S4-A diagnostics). Then the §8 rev. 3 approval when R2/R2-S can be
-scheduled. Other S4-A checks continue (matrix D-rows, including D11). Results go to `docs/TESTING.md`.
+- **Phase 5 finalization (2026-12-21, owner authorisation "Phase 5 Finalization & Commercial
+  Readiness").** Each item verified against the code first, committed on its own, `npm run check`
+  green after each (local evidence only; no device run, CI on this branch not yet observed):
+  - CI-1 ab4d127: `.gitleaksignore`, one reviewed fingerprint.
+  - REPO-1 7af6f35: ignore rules for exports, APK/AAB/IPA, keystores, `credentials.json`; tested.
+  - DEP-1 0998eee: `eslint-config-expo` in `devDependencies`, no version change.
+  - DEP-2 2bff020: Dependabot ignores every update of SDK-managed packages.
+  - SEC-1 b3fb65e: import and direct restore reject free-text questions, non-ISO instants,
+    impossible dates, out-of-range hour/offset and malformed device objects (F-05, F-06 closed).
+    Historical forms (retired `activity` id, offset timestamps, null device labels) still accepted.
+    Stored rows are not re-validated, rewritten or re-scored.
+  - INT-1 daf4652: `exportAll` reads one snapshot inside the write queue.
+  - TMP-1 a890d04: stale export/report share files removed at start; iOS picker Inbox copy noted.
+  - GPT defect 1, 9c3bdd8: `parseImpactSummary` validates every field.
+  - GPT defect 2, 645f6b4: one `addDays` implementation; invalid dates rejected consistently;
+    valid dates unchanged (exhaustive 1999–2031 test).
+  - Production-unused modules listed in `docs/KNOWN_ISSUES.md`, none deleted.
+  - Final `npm run check`: 87 suites passed (3 skipped); 1,752 tests (1,746 passed, 6 skipped).
+
+**Still open (not done, not waived):** R2 and R2-S (deferred, D-065); F-S4A-1, F-S4A-2, F-S4A-3;
+physical iOS validation (D-063); remaining Android device checks (matrix D-rows, H-11, H-14,
+D11); SEC-2 until the next APK; SET-1 and DEC-1 (owner); DEP-3; major dependency upgrades;
+destructive key-management changes; W2 E0 specifications (S5, existing authorisation, docs only);
+S6 scope report. Release blockers unchanged: timing validation, P0-4 owner gate (D-059, D-060),
+iOS (D-063).
+
+**Checkpoint (2026-12-21): stopped here at the owner's request.** Every code item is committed and
+pushed. Not yet done: the consolidated checkpoint report (7 sections: changes and hashes, tests and
+CI, blockers, new defects, phase status, critique of GPT and self-critique, next action), and the
+check that the Security workflow is green on a GitHub run of this branch.
+
+**Next up:** owner review of the finalization checkpoint. Then, in this order: SET-1 (owner
+settings, makes dependency review meaningful); confirm the Security workflow is green on a run of
+this branch; the remaining Android D-rows; R2/R2-S when equipment allows. Phase 5.5 market work
+(desk research and interviews) can be authorised in parallel, since it needs no code.
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)

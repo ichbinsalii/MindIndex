@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-20. ✅ done · 🟡 partial or unverified · ⬜ not started.
+Updated 2026-12-21. ✅ done · 🟡 partial or unverified · ⬜ not started.
 
 The phases come from the approved plan in `docs/GLOBAL_STRATEGY.md` §4 (owner approval
 2026-12-15). Day-to-day state and the exact next task live in `PROGRESS.md`; open technical limits
@@ -11,6 +11,26 @@ live in `docs/KNOWN_ISSUES.md`.
 Phase A started on 2026-12-15 and is planned for 0–3 months (to about mid-March 2027). Most of the
 app exists. The bottleneck is no longer code: it is a real phone, owner decisions and work outside
 the code (ethics, legal, brand).
+
+## Phase sequence (owner, 2026-12-21)
+
+This numbering is the owner's current sequence. The lettered phases A–E further down are the
+earlier strategy plan (`docs/GLOBAL_STRATEGY.md` §4) and are kept for history. "Done" here means
+verified at the stated evidence level; deferred validation is not successful validation.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1–3.2 | Statistical engine research (Phases 1, 2, 2.1, 3, 3.1, 3.2) | ✅ closed (D-054); PRs #14–#17 preserved, unmerged |
+| 4 | Technical and psychometric audit | ✅ accepted (D-055) |
+| 5 | Technical remediation (D-056) | 🟡 in progress: W1 S1–S3 done; S4 Android partial (F-S4A-1/2/3 open, R2/R2-S deferred by D-065), iOS pending (D-063); security finalization items done with local evidence (`docs/SECURITY_HARDENING_PLAN.md` §6); W2 E0 specifications not started; S6 not started |
+| 5.5 | Market validation and commercial feasibility (D-061) | ⬜ needs separate authorisation |
+| 6 | Sensitivity analysis and randomized personal experiments | ⬜ |
+| 7 | Premium UI/UX | ⬜ |
+| 8 | Revenue model | ⬜ |
+| 9 | Beta and launch | ⬜ |
+
+**Release blockers (unchanged):** timing validation (F-S4A-1, D-065); the P0-4 owner gate on
+C6, C7, C9 (D-059, D-060); iOS device validation (D-063); remaining Android device checks.
 
 ## Built before and during phase A (original milestones)
 
@@ -141,7 +161,7 @@ authorised separately from software work.
 - Integrity, privacy and local-first stay as they are.
 - No acceptance criterion is weakened for commercial reasons.
 
-Phases 6–9 keep their owner-defined scope.
+Phases 6–9 keep their owner-defined scope (table at the top).
 
 ## Later phases (from GLOBAL_STRATEGY §4)
 

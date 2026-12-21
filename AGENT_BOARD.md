@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 5 finalization: CI-1, REPO-1, SEC-1, INT-1, DEP-1/2, TMP-1, impact summary, addDays | .gitleaksignore, .gitignore, .github/dependabot.yml, package.json, package-lock.json, src/features/backup/**, src/services/database/**, src/features/data/**, src/utils/**, src/core/** (addDays only), src/app/_layout.tsx, tests/**, docs/ROADMAP.md, docs/SECURITY_HARDENING_PLAN.md, docs/KNOWN_ISSUES.md, docs/SECURITY_AUDIT.md, docs/DECISIONS.md, CHANGELOG.md, PROGRESS.md | claude/phase5-w1 | 2026-12-21 |
 
 ## Messages
 

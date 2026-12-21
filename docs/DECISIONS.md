@@ -1125,3 +1125,27 @@ of the timing pipeline. Recording equipment and scheduling are not available now
 - The plan is in `docs/SECURITY_HARDENING_PLAN.md`; it supersedes §6 of
   `SECURITY_DEPENDENCY_ASSESSMENT.md`.
 - Matrix T1 and T3 stay not passed, and AND-1 timing is marked deferred.
+
+## D-066 Phase 5 finalization: implementation choices inside the authorised items (2026-12-21, engineering)
+
+**Context.** The owner authorised CI-1, REPO-1, SEC-1, INT-1, DEP-1, DEP-2, TMP-1 and the two
+defects GPT reproduced ("Phase 5 Finalization & Commercial Readiness"). Three choices inside them
+change a contract and are recorded here.
+
+**Decisions.**
+1. **SEC-1 rejects; it does not silently repair.** SECURITY_AUDIT F-05 suggested storing null for
+   an unknown question id. A value outside the closed set now rejects the whole file as
+   `unsupported_records`, like every other closed set since D-060 R1.5. Reason: silently dropping
+   part of a backup would be a rewrite the user is not told about. The accepted set is every id a
+   build has ever stored, including the retired `activity`, so valid historical backups restore.
+   Unknown device keys are dropped, because device metadata is context, never a measurement.
+2. **SEC-1 applies to new imports only.** Rows already stored are not re-validated, rewritten or
+   re-scored. The one consequence: a row that entered through a malformed import before this change
+   would make a later export of that device fail to import.
+3. **One `addDays`.** `@/utils/time` delegates to the scoring engine's arithmetic and throws a
+   `RangeError` where the engine returns null (impossible date, non-integer days); it no longer
+   rolls 2026-02-30 over to 2026-03-02. Valid dates give identical results (exhaustive test), so no
+   score, golden or `SCORING_VERSION` changes.
+
+**Consequences.** `docs/SECURITY_AUDIT.md` F-05/F-06 marked resolved for new imports;
+`docs/SECURITY_HARDENING_PLAN.md` §6 holds the per-item status and evidence level.
