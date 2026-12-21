@@ -1073,3 +1073,23 @@ schema 9.
   campaign or architectural rewrite.
 - The revised criteria are in finding §8. They still await approval.
 
+**Addendum 2 (2026-12-21, owner review of R1).**
+- R1 is provisionally accepted as a **diagnostic result, not a root-cause identification**.
+- Required before proceeding:
+  - separate the 22 confirmed criterion-(a) trials from the inferred ones;
+  - do not equate the monitor callback interval with the display refresh rate;
+  - withdraw the claim that intervals below P95 are jitter rather than stalls;
+  - record the false-start classification defect (F-S4A-2) and the invalid-reason ordering
+    (F-S4A-3) as separate issues, not fixed;
+  - give complete AC1–AC6 for owner review;
+  - propose a minimal supplementary physical check for attention and working memory, not a full
+    validation campaign.
+- Done in finding rev. 2.3:
+  - §10.1 attribution table;
+  - §5 items 4–5;
+  - §11 and KNOWN_ISSUES;
+  - §8 revision 3, with no threshold changed (§8.6);
+  - R2-S (§8.3).
+- Scope stays within S4-A. No scoring change, threshold relaxation, historical re-scoring or timing
+  architecture implementation is authorised.
+

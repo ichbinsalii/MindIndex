@@ -134,8 +134,20 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   starts get no onset estimate. AC3's flag-rate clause will fail for the current pipeline; R2 still
   decides between false-positive flags (C2 territory) and real timestamp error (R3).
 
-**Next up:** owner approval of the revised AC1–AC5 (finding §8, with the R1 notes in §10.4), then
-R2, the 240 fps video measurement of the current pipeline (a second device is needed). No implementation change authorised; C2 and C3 not authorised. Other S4-A
+- **F-S4A-1 rev. 2.3 (2026-12-21, D-064 addendum 2).** R1 accepted as diagnostic only.
+  - (a) confirmed on 22 of 159 flagged trials, inferred for the rest (§10.1).
+  - The monitor interval (≈ 8.7 / ≈ 15.6 ms) is no longer called a refresh rate. The "not stalls"
+    claim is withdrawn.
+  - F-S4A-2 (anticipation counted as a response on flagged trials) and F-S4A-3 (timing reason put
+    first) are recorded as separate issues and not fixed.
+  - §8 revision 3 gives complete AC1–AC6 with no threshold changed. Proportions now use exact
+    intervals; with the planned sizes, a 5 % tail or false-negative bound can pass only with zero
+    events.
+  - R2-S (§8.3) adds a minimal check of the attention window and the working-memory letter
+    visibility.
+
+**Next up:** owner review and approval of §8 revision 3 (AC1–AC6) and R2-S (§8.3). Then R2 and R2-S
+in one filming session; a second device with native 240 fps video is needed. No implementation change authorised; C2 and C3 not authorised. Other S4-A
 checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
