@@ -174,3 +174,66 @@ written. Both are tested to give the same results:
 - **Expectation written before the run:** Wald somewhat anti-conservative at look 120
   (n ≈ 70 rows; non-coverage 0.06–0.08), profile closer to 0.05 (0.055–0.07); both 0.05–0.06 at
   look 360. The boundary cell (r 1) may differ most.
+
+### Check 2 results (run 2026-12-21, commit 0f526ba, written after the runs)
+
+Records `validation-runs/phase6/s3/{bench,tbench,wvp}-*.jsonl`, manifest `run-check2.json`;
+aggregation `docs/validation/phase6-calcs/aggregate_s3_check2.py` → `.out`. CPU time: 2a
+8.1 + 0.3 minutes, 2b 20.0 minutes. Each part stayed under 30 CPU-minutes.
+
+**2a. Cost (smoke seeds; cost only).** One 365-day dataset, 12 monthly looks × 4 domains,
+seconds per dataset (8 datasets per cell):
+
+| Cell | rows at look 360 | P2 (B 499) | P3 fine | P3 coarse | P7 fine | P7 coarse | B1 | R1 (999) |
+|---|---|---|---|---|---|---|---|---|
+| B-mcar-v0 | 142 | 3.24 | 2.44 | 0.66 | 4.76 | 1.10 | 0.12 | 4.15 |
+| B-mcar-m1 | 201 | 4.34 | 3.07 | 0.81 | 5.06 | 1.16 | 0.13 | 4.00 |
+| B-none-m1 | 359 | 7.64 | 3.48 | 0.90 | 6.18 | 1.41 | 0.37 | 5.12 |
+
+- Targets: 12.5–14.0 ms per dataset for all looks and domains. MCSE ≤ 0.005 at every look ≥ 60
+  needs about 2,000 (no missingness) to 4,600 (MCAR, v0 set) datasets per cell, i.e. about one
+  CPU-minute per cell.
+- **Grid rule: the coarse grid does not meet it; the fine grid stays.** The log-likelihood
+  shortfall was at most 6.3e-4 and P3's SE ratio within 0.2%, but P7's |Δθ̂|/SE reached 0.039
+  (99th percentile 0.004) on flat likelihood ridges. The rule was joint, so it fails as a whole.
+- No refusals in the 1,020 analyses with ≥ 30 rows. The v0 conditioning set (stress and work at
+  t − 2) keeps 142 rows at look 360 under MCAR against 201 for the m1 set (−29%).
+- Not planned, read after the run (descriptive, 16 null-domain estimates per cell × look): P2's
+  HAC SE is far below the empirical spread of the OLS estimate (look 360, B-mcar-m1: median SE
+  0.061 against SD 0.134), and its fixed-b bootstrap critical value (≈ 4.3) compensates. P2's
+  intervals are the widest of the three (half-width 0.263 against P3 0.224 and P7 0.197).
+  P7's SE matches its spread (0.101 against 0.103), and P7's estimate varies less than OLS
+  (0.103 against 0.134).
+
+**2b. P7 Wald versus profile (development seeds; exploratory).** Non-coverage of θ_E3 = 0 by the
+95% interval, dataset as the unit (SE in brackets), 90 datasets × 4 domains per cell:
+
+| Cell | Look (rows) | Wald | Profile | Wald only / profile only | McNemar p | Width profile/Wald |
+|---|---|---|---|---|---|---|
+| ψ 0.3, r 0.5 | 120 (68) | 0.086 (0.015) | 0.078 (0.014) | 3 / 0 | 0.25 | 1.040 |
+| ψ 0.3, r 0.5 | 360 (204) | 0.053 (0.011) | 0.047 (0.010) | 2 / 0 | 0.50 | 1.013 |
+| ψ 0.8, r 0.5 | 120 (69) | 0.111 (0.018) | 0.100 (0.017) | 4 / 0 | 0.13 | 1.040 |
+| ψ 0.8, r 0.5 | 360 (204) | 0.050 (0.011) | 0.044 (0.010) | 2 / 0 | 0.50 | 1.014 |
+| ψ 0.8, r 1 | 120 (68) | 0.092 (0.017) | 0.078 (0.016) | 5 / 0 | 0.06 | 1.029 |
+| ψ 0.8, r 1 | 360 (204) | 0.083 (0.016) | 0.081 (0.015) | 1 / 0 | 1.00 | 1.009 |
+
+- **Reading rule: unresolved.** Some differences reach 0.01, none is ≥ 0.02 closer to 0.05 with
+  McNemar p < 0.05. Both intervals go into the pilot.
+- **Expectation partly wrong.** At look 120 both intervals are more anti-conservative than
+  expected (Wald 0.086–0.111 against 0.06–0.08; profile 0.078–0.100 against 0.055–0.07). At look
+  360 both are near 0.05 when r = 0.5, but 0.08 in the boundary cell (r = 1; q̂ = 1 in 60% of
+  fits), which the expectation flagged only as "may differ most".
+- No profile interval failed. The profile interval costs about 4–6× a Wald fit.
+- Consequence for v0.1: P7 with plug-in ML Wald (or profile) intervals is not calibrated at about
+  70 rows. Candidate remedies (REML, a t reference, a parametric bootstrap, a Kenward–Roger-type
+  correction) are development work, not decided here.
+
+**Usefulness projection (planning approximation, `usefulness_projection_s3.py` → `.out`).** With
+P7's median SE from 2b (ψ 0.8, r 0.5, MCAR, m1: 0.171 at look 120, 0.101 at look 360) and a normal
+approximation:
+- the 95% half-width is ≥ 0.198 at look 360 even without multiplicity adjustment. The v0 precision
+  gate (half-width ≤ SESOI = 0.10) is never met, and neither is "≤ 2 SESOI" with any adjusted
+  critical value. Equivalence statements (interval inside ±0.10) are impossible at this precision;
+- P(correct directional statement at look 360) for θ_E3 = 0.2 is 0.51 unadjusted, 0.29 with a
+  Pocock boundary over 12 looks, 0.15 with Bonferroni over 4 domains in addition, 0.08 with
+  3 exposures.

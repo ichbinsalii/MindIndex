@@ -1,0 +1,1 @@
+{"commit": "0f526ba6188e4794a13caca80fe53d442e3dfdc0", "started": "2026-12-21T22:17:27Z", "checks": {"bench": {"stage": "p6smoke", "reps": 8, "shards": 2}, "tbench": {"stage": "p6smoke", "datasets": 400, "shards": 1}, "wvp": {"stage": "p6dev", "reps": 90, "shards": 2}}, "load": "bench 2 shards + wvp 2 shards concurrently, then tbench"}

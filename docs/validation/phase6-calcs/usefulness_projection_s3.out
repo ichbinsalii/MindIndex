@@ -1,0 +1,20 @@
+W-psi0.8-r0.5 look 120: median rows 69, median P7 SE 0.171
+   unadjusted 95%                         c 1.960: half-width 0.334 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.08  theta 0.2: 0.22  theta 0.3: 0.42
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.432 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.03  theta 0.2: 0.09  theta 0.3: 0.22
+   + Bonferroni D=4                       c 3.026: half-width 0.516 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.03  theta 0.3: 0.10
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.575 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.00  theta 0.2: 0.01  theta 0.3: 0.05
+W-psi0.8-r0.5 look 360: median rows 204, median P7 SE 0.101
+   unadjusted 95%                         c 1.960: half-width 0.198 (gate <= SESOI not met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.17  theta 0.2: 0.51  theta 0.3: 0.84
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.257 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.06  theta 0.2: 0.29  theta 0.3: 0.67
+   + Bonferroni D=4                       c 3.026: half-width 0.306 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.02  theta 0.2: 0.15  theta 0.3: 0.48
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.341 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.08  theta 0.3: 0.34
+W-psi0.3-r0.5 look 120: median rows 68, median P7 SE 0.187
+   unadjusted 95%                         c 1.960: half-width 0.366 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.08  theta 0.2: 0.19  theta 0.3: 0.36
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.473 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.02  theta 0.2: 0.07  theta 0.3: 0.18
+   + Bonferroni D=4                       c 3.026: half-width 0.565 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.03  theta 0.3: 0.08
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.629 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.00  theta 0.2: 0.01  theta 0.3: 0.04
+W-psi0.3-r0.5 look 360: median rows 204, median P7 SE 0.108
+   unadjusted 95%                         c 1.960: half-width 0.212 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.15  theta 0.2: 0.45  theta 0.3: 0.79
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.275 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.05  theta 0.2: 0.25  theta 0.3: 0.59
+   + Bonferroni D=4                       c 3.026: half-width 0.328 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.02  theta 0.2: 0.12  theta 0.3: 0.40
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.365 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.06  theta 0.3: 0.27

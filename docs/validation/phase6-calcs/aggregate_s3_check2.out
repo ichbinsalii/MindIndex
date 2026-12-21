@@ -1,0 +1,101 @@
+====================================================================================================
+2a. Cost benchmark: 24 datasets (smoke seeds; cost only). Load: 4 single-threaded jobs on 4 cores.
+====================================================================================================
+
+B-mcar-v0: 8 datasets; simulate 16.0 ms; job wall time mean 16.6 s
+  per dataset (12 looks x 4 domains), seconds: P2 (B=499) 3.24, P3 fine 2.44, P3 coarse 0.66, P7 fine 4.76, P7 coarse 1.10, B1 0.12, R1 (999) 4.15
+   look rows med  P2 (B=499)     P3 fine   P3 coarse     P7 fine   P7 coarse          B1    R1 (999)   (median ms per analysis)
+     30       10         0.0         0.0         0.0         0.0         0.0         0.0         0.0
+     60       22         0.0         0.0         0.0         0.0         0.0         0.0        31.0
+     90       36        34.0        27.0         9.0        67.0        15.0         0.0        44.0
+    120       46        41.0        32.0        10.0        73.5        17.0         0.0        54.0
+    150       60        50.0        39.5        11.5        85.0        19.5         0.0        66.5
+    180       70        60.0        45.0        12.0        92.0        21.0         1.0        76.0
+    210       82        68.0        50.0        13.5       101.0        23.0         2.0        83.5
+    240       96        76.5        57.5        15.0       110.5        26.0         3.0       102.0
+    270      108        88.5        64.0        17.0       120.0        28.0         3.0       106.5
+    300      119        97.0        71.0        19.0       131.0        30.5         3.5       116.5
+    330      130       107.5        78.0        20.0       144.5        33.0         5.0       138.0
+    360      142       114.0        84.0        21.5       147.0        34.0         5.0       138.5
+
+B-mcar-m1: 8 datasets; simulate 21.2 ms; job wall time mean 18.7 s
+  per dataset (12 looks x 4 domains), seconds: P2 (B=499) 4.34, P3 fine 3.07, P3 coarse 0.81, P7 fine 5.06, P7 coarse 1.16, B1 0.13, R1 (999) 4.00
+   look rows med  P2 (B=499)     P3 fine   P3 coarse     P7 fine   P7 coarse          B1    R1 (999)   (median ms per analysis)
+     30       17         0.0         0.0         0.0         0.0         0.0         0.0         0.0
+     60       33        30.0        24.5         8.0        52.0        11.5         0.0        32.0
+     90       50        40.0        31.0         9.5        65.0        14.0         0.0        44.0
+    120       69        53.0        39.0        11.0        75.0        17.0         1.0        54.0
+    150       86        65.5        48.0        13.0        85.5        20.0         2.0        65.0
+    180      101        79.0        54.5        14.0        95.0        22.0         2.0        73.5
+    210      117        89.0        62.0        17.0       107.0        24.0         2.0        86.0
+    240      136       104.5        73.0        19.0       117.0        26.5         3.0        96.5
+    270      151       116.5        77.5        20.0       125.0        28.0         4.0       109.0
+    300      166       130.0        85.0        22.0       135.0        31.0         4.0       113.5
+    330      184       140.0        93.0        23.0       147.0        35.0         4.5       126.0
+    360      201       156.0       103.0        26.0       159.0        36.5         5.0       141.5
+
+B-none-m1: 8 datasets; simulate 20.2 ms; job wall time mean 25.2 s
+  per dataset (12 looks x 4 domains), seconds: P2 (B=499) 7.64, P3 fine 3.48, P3 coarse 0.90, P7 fine 6.18, P7 coarse 1.41, B1 0.37, R1 (999) 5.12
+   look rows med  P2 (B=499)     P3 fine   P3 coarse     P7 fine   P7 coarse          B1    R1 (999)   (median ms per analysis)
+     30       29         0.0         0.0         0.0         0.0         0.0         0.0         0.0
+     60       59        45.0        27.0         8.0        60.5        14.0         1.0        36.0
+     90       89        66.0        36.0        10.0        73.0        17.0         3.0        50.5
+    120      119        87.5        46.0        12.0        88.5        20.0         4.0        65.0
+    150      149       112.5        55.0        15.5       102.5        24.0         5.0        80.5
+    180      179       135.5        66.0        17.0       115.5        27.0         6.0        94.0
+    210      209       158.5        75.0        19.0       132.5        30.0         7.0       109.0
+    240      239       184.5        82.0        21.0       143.5        33.0         8.0       121.0
+    270      269       210.5        92.0        24.0       158.0        36.0         9.0       136.0
+    300      299       235.5       101.5        26.0       175.0        39.0        10.0       149.0
+    330      329       265.0       110.5        28.0       183.0        41.0        12.0       161.0
+    360      359       291.0       122.0        30.0       197.0        45.0        12.5       173.0
+
+Complete-case rows at look 360 (median over datasets and domains):
+  B-mcar-v0: 142 of 359 possible
+  B-mcar-m1: 201 of 359 possible
+  B-none-m1: 359 of 359 possible
+
+Coarse versus fine psi grid (rule: max logLik shortfall < 0.01, max |dtheta|/SE < 0.01 for P7, max |SE ratio - 1| < 0.01 for P3):
+  P7 analyses with both fits: 1020; logLik shortfall of coarse (fine - coarse): max 6.32e-04, 99th pct 1.82e-05, share > 0.01: 0.0000
+  P7 |dtheta|/SE: max 3.89e-02, 99th pct 4.33e-03
+  P3 |SE ratio - 1|: max 2.04e-03, 99th pct 1.37e-03 (1020 analyses)
+  Grid rule: coarse grid does NOT meet the rule; fine grid stays
+
+Refusals (share of analyses with at least 30 rows):
+  P2: 0/1020
+  P3 coarse: 0/1020
+  P7 coarse: 0/1020
+
+Median SE by look (B-mcar-m1 and B-mcar-v0; effect beta = 0.3 per 30 min, effect domains and others pooled):
+  B-mcar-m1: 90: P2 0.099 / P7 0.191; 120: P2 0.101 / P7 0.169; 180: P2 0.086 / P7 0.141; 240: P2 0.070 / P7 0.121; 300: P2 0.066 / P7 0.111; 360: P2 0.061 / P7 0.101
+  B-mcar-v0: 90: P2 0.147 / P7 0.216; 120: P2 0.126 / P7 0.192; 180: P2 0.106 / P7 0.165; 240: P2 0.101 / P7 0.144; 300: P2 0.076 / P7 0.131; 360: P2 0.077 / P7 0.121
+  B-none-m1: 90: P2 0.097 / P7 0.155; 120: P2 0.105 / P7 0.137; 180: P2 0.081 / P7 0.111; 240: P2 0.063 / P7 0.094; 300: P2 0.072 / P7 0.087; 360: P2 0.068 / P7 0.078
+
+Targets (pooled moments, 20 batches):
+  B-mcar-v0: 400 datasets in 5.3 s (13.3 ms per dataset, all looks and domains); MCSE look 90 max 0.0168, look 360 max 0.0086; datasets for MCSE <= 0.005 at every look >= 60: about 4,586
+    look-360 targets (domain, theta, MCSE): [('reaction', 0.2867, 0.0084), ('attention', -0.0028, 0.0081), ('working_memory', 0.2806, 0.0086), ('processing_speed', -0.0034, 0.0065)]
+  B-mcar-m1: 400 datasets in 5.0 s (12.5 ms per dataset, all looks and domains); MCSE look 90 max 0.0154, look 360 max 0.0075; datasets for MCSE <= 0.005 at every look >= 60: about 4,231
+    look-360 targets (domain, theta, MCSE): [('reaction', 0.2874, 0.0049), ('attention', -0.0008, 0.0075), ('working_memory', 0.2875, 0.0059), ('processing_speed', 0.0033, 0.0058)]
+  B-none-m1: 400 datasets in 5.6 s (14.0 ms per dataset, all looks and domains); MCSE look 90 max 0.0093, look 360 max 0.0057; datasets for MCSE <= 0.005 at every look >= 60: about 1,975
+    look-360 targets (domain, theta, MCSE): [('reaction', 0.2862, 0.0053), ('attention', -0.0036, 0.0057), ('working_memory', 0.2916, 0.0051), ('processing_speed', -0.0005, 0.0052)]
+
+====================================================================================================
+Budget model (measured per-dataset costs above; assumptions labelled)
+====================================================================================================
+MCAR (core default): P2 + P3 + P7 + B1 per dataset, all 12 looks x 4 domains: coarse grid 6.4 s, fine grid 12.6 s; P8 (theta_dyn) assumed = P2: +4.3 s
+no missingness (upper bound): P2 + P3 + P7 + B1 per dataset, all 12 looks x 4 domains: coarse grid 10.3 s, fine grid 17.7 s; P8 (theta_dyn) assumed = P2: +7.6 s
+W at three looks (assumption from session 2 records, about 4 s per look at T = 365, less at early looks): <= 12 s per dataset
+
+====================================================================================================
+2b. P7 Wald versus profile 95% intervals at the design null theta_E3 = 0: 270 datasets (development seeds; exploratory)
+====================================================================================================
+cell             look    N  rows  Wald non-cov (SE)  profile non-cov (SE) W only P only McNemar p width P/W prof fail q=1 share  ms med
+W-psi0.3-r0.5     120   90    68     0.0861 (0.0149)        0.0778 (0.0135)      3      0    0.2500    1.0397         0     0.528     430
+W-psi0.3-r0.5     360   90   204     0.0528 (0.0108)        0.0472 (0.0104)      2      0    0.5000    1.0130         0     0.417     662
+W-psi0.8-r0.5     120   90    69     0.1111 (0.0177)        0.1000 (0.0167)      4      0    0.1250    1.0402         0     0.242     450
+W-psi0.8-r0.5     360   90   204     0.0500 (0.0106)        0.0444 (0.0101)      2      0    0.5000    1.0138         0     0.017     634
+W-psi0.8-r1       120   90    68     0.0917 (0.0170)        0.0778 (0.0156)      5      0    0.0625    1.0292         0     0.675     411
+W-psi0.8-r1       360   90   204     0.0833 (0.0158)        0.0806 (0.0152)      1      0    1.0000    1.0090         0     0.597     530
+Profile non-coverage uses the Wald decision where the profile interval failed (counted in "prof fail").
+SE: per-dataset share over the 4 correlated domains, dataset as the replicate unit.
+Reading rule: unresolved: both intervals go into the pilot

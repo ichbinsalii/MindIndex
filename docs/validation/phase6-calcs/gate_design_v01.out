@@ -1,0 +1,73 @@
+====================================================================================================
+A. Pooling heterogeneous cells (G1-type rule: p0 0.05, a 0.06, u 0.075, one-sided exact bounds at 0.05)
+====================================================================================================
+pooled n = 4800 (12 cells x 400); PASS iff x <= 315; FAIL iff x >= 330
+scenario                                                mean  P(PASS) PB P(PASS) bin  P(FAIL) PB P(FAIL) bin
+homogeneous 0.05                                      0.0500      1.0000      1.0000      0.0000      0.0000
+heterogeneous, mean 0.05 (6 x 0.03, 6 x 0.07)         0.0500      1.0000      1.0000      0.0000      0.0000
+homogeneous 0.075 (= u)                               0.0750      0.0066      0.0066      0.9541      0.9541
+heterogeneous, mean 0.075 (6 x 0.05, 6 x 0.10)        0.0750      0.0064      0.0066      0.9548      0.9541
+one bad cell: 11 x 0.05, 1 x 0.15 (mean 0.0583)       0.0583      0.9850      0.9844      0.0013      0.0014
+one bad cell: 11 x 0.05, 1 x 0.30 (mean 0.0708)       0.0708      0.0750      0.0829      0.7287      0.7209
+Reading: with independent datasets the pooled count is Poisson-binomial. Its tails beyond the mean are
+no heavier than those of the binomial with the same mean (Hoeffding 1956, Theorem 4; checked numerically
+above), so the exact rule keeps P(PASS | mean >= u) <= 0.05 for the AVERAGE rate. It guarantees nothing
+about a single cell: one cell at 0.15 or even 0.30 passes the pooled gate with high probability.
+
+Per-cell screen (R = 400 per cell, Bonferroni level 0.05/12): probability that the bad cell is flagged
+  bad-cell rate 0.1000: flagged iff x >= 38/400; P(flag) = 0.655
+  bad-cell rate 0.1125: flagged iff x >= 38/400; P(flag) = 0.884
+  bad-cell rate 0.1500: flagged iff x >= 38/400; P(flag) = 1.000
+  bad-cell rate 0.3000: flagged iff x >= 38/400; P(flag) = 1.000
+  P(any of 12 calibrated cells (0.05) falsely flagged) = 0.0017
+
+====================================================================================================
+B. Four correlated analyses per dataset (domains), marginal rate p, Gaussian-copula latent correlation rho
+====================================================================================================
+  rho      p    pooled 4n as independent: P(PASS)   one domain (n): P(PASS)
+  0.0  0.050                               1.0000                    0.8952
+  0.0  0.075                               0.0382                    0.0390
+  0.3  0.050                               1.0000                    0.8995
+  0.3  0.075                               0.0693                    0.0457
+  0.6  0.050                               0.9995                    0.9052
+  0.6  0.075                               0.0910                    0.0408
+MC SE of a probability near 0.05 with 4000 replicates: 0.0034
+Reading: at p = u (0.075) the guarantee P(PASS) <= 0.05 holds per domain for every rho, and for the
+pooled count only when rho = 0. Correlated domains (or repeated looks on one dataset) must not be counted
+as independent replicates: gates are per domain, or on a dataset-level indicator.
+
+====================================================================================================
+C. Monthly looks: constant (Pocock-type) boundary for 12 looks, two-sided
+====================================================================================================
+equal increments, 12 looks                       alpha 0.05: c = 2.588 (nominal per-look two-sided 0.0097); unadjusted repeated tests at z 1.960 give path-wise error 0.208
+equal increments, 12 looks                       alpha 0.10: c = 2.304 (nominal per-look two-sided 0.0212); unadjusted repeated tests at z 1.645 give path-wise error 0.364
+row-based, 11 analysed looks (MCAR, m1)          alpha 0.05: c = 2.535 (nominal per-look two-sided 0.0112); unadjusted repeated tests at z 1.960 give path-wise error 0.183
+row-based, 11 analysed looks (MCAR, m1)          alpha 0.10: c = 2.247 (nominal per-look two-sided 0.0246); unadjusted repeated tests at z 1.645 give path-wise error 0.323
+Bonferroni over 12 looks at 0.05 two-sided: z = 2.865
+
+Domains x exposures (D = 4, E = 1 in the simulation): Bonferroni split of the user-level alpha 0.05
+  D = 4, E = 1: alpha per hypothesis path 0.0125; Pocock-type constant over the analysed looks c = 3.026
+  D = 4, E = 3: alpha per hypothesis path 0.0042; Pocock-type constant over the analysed looks c = 3.370
+MC: 400000 Brownian paths per boundary; MC SE of a 0.05 tail probability 0.00034
+
+====================================================================================================
+D. Few displayed statements: when can the three-zone rule PASS at all? (one-sided exact bounds at 0.05)
+====================================================================================================
+G4 U-WA: a 0.02, u 0.05. PASS needs U < u, impossible below N = 59 statements even with 0 errors.
+    N =   10: P(PASS | p = 0.01) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =   20: P(PASS | p = 0.01) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =   30: P(PASS | p = 0.01) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =   50: P(PASS | p = 0.01) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =  100: P(PASS | p = 0.01) = 0.736; P(INCONCLUSIVE or worse) = 0.264
+    N =  200: P(PASS | p = 0.01) = 0.948; P(INCONCLUSIVE or worse) = 0.052
+    N =  400: P(PASS | p = 0.01) = 1.000; P(INCONCLUSIVE or worse) = 0.000
+G5 C-WA: a 0.05, u 0.1. PASS needs U < u, impossible below N = 29 statements even with 0 errors.
+    N =   10: P(PASS | p = 0.02) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =   20: P(PASS | p = 0.02) = 0.000; P(INCONCLUSIVE or worse) = 1.000
+    N =   30: P(PASS | p = 0.02) = 0.545; P(INCONCLUSIVE or worse) = 0.455
+    N =   50: P(PASS | p = 0.02) = 0.736; P(INCONCLUSIVE or worse) = 0.264
+    N =  100: P(PASS | p = 0.02) = 0.949; P(INCONCLUSIVE or worse) = 0.051
+    N =  200: P(PASS | p = 0.02) = 1.000; P(INCONCLUSIVE or worse) = 0.000
+    N =  400: P(PASS | p = 0.02) = 1.000; P(INCONCLUSIVE or worse) = 0.000
+Reading: a cell with few displayed statements is INCONCLUSIVE under the rule itself; v0.1 counts it as not
+passing (review item 4) instead of skipping it.
