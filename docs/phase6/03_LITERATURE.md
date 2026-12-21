@@ -106,3 +106,13 @@ own documents) are not repeated unless Phase 6 uses them directly.
   Bayesian N-of-1 analysis; robust regression with AR errors (from Phase 3.2's list).
 - No source is cited for a MindIndex-specific effect size, reliability or autocorrelation; none
   exists.
+
+## Added in session 2 (Crossref 2026-12-21, `docs/validation/phase6-calcs/crossref_2026-12-21_s2.tsv`)
+
+| Source | DOI | Used for | Reading status |
+|---|---|---|---|
+| Bradley (1978), "Robustness?" | 10.1111/j.2044-8317.1978.tb00581.x | The liberal criterion 0.5α–1.5α behind u = 1.5α in the size gate (protocol §7) | R: confirm the criterion's wording |
+| Adams et al. (2017), readers' understanding of causal and correlational headline expressions | 10.1037/xap0000100 | Hypothesis that users read associations causally (protocol §5) | Title-level only; R |
+| Politis & Romano (1994), stationary bootstrap | 10.1080/01621459.1994.10476870 | Method P4 | Standard reference |
+| Künsch (1989), block bootstrap for stationary observations | 10.1214/aos/1176347265 | Method P4 | Standard reference |
+| Diebold & Mariano (1995), comparing predictive accuracy | 10.1080/07350015.1995.10524599 | Axis B (B1) | Standard reference |

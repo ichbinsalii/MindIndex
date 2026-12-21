@@ -179,7 +179,8 @@ is non-zero **[D]**: β̂ → τ_O = τ_S + bias, and SE → 0.
 - In E-stress-confound at 120 days, W:M1 rejects in **22–26%** of datasets in domains whose
   structural effect is zero, while covering τ_O at 0.93–0.98 **[F]**.
 - With SE ∝ 1/√T (empirical SE 0.106 at 120 d, 0.052 at 365 d, §E), the same bias of −0.12 gives
-  z ≈ 2.3 at 365 days, i.e. a rejection rate of roughly 0.6 **[D, normal approximation]**.
+  z ≈ 2.3 at 365 days, i.e. a rejection rate of roughly 0.6 **[D, normal approximation; not
+  validated by simulation (review S1 item 9)]**.
 - **Consequence for the product:** no amount of better variance estimation can make an adjusted
   observational coefficient safe to present as "what video does to you". Only design (randomization)
   or explicit sensitivity analysis addresses it.

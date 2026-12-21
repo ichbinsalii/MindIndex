@@ -35,6 +35,26 @@ Consequences **[D]**: the same-day order of exposure and test is unknown, so tem
 X_{t−ℓ}, ℓ ≥ 1; covariates logged on the exposure day have ambiguous order; ratings on t may be
 descendants of Y_t.
 
+**Timing metadata and its analytical roles (erratum, session 2, after review item 7) [F][J].**
+Session 1 wrote in places that no workload, mood state or within-day timing is recorded. That
+overstated it. What is recorded, and what each item can and cannot do:
+
+| Recorded item | Source | Role in an analysis of X_{t−1} → Y_t |
+|---|---|---|
+| Work hours W_d (self-report, 30-min steps, describes day d) | `lifestyle_logs.work_hours` | W_{t−2}: pre-exposure proxy for a persistent load. W_{t−1}: same day as the exposure, order unknown: confounder (load reduces free time and raises fatigue), competing use of time, or both. W_t: on the test day, may precede or follow the test. Measures hours, not intensity |
+| Stress, fatigue, mood, energy, focus ratings (0–10, day d) | log row, check-in | Day t−2: pre-exposure proxies. Day t−1: ambiguous (confounder or mediator). Day t: possible descendants of Y_t |
+| Session start time (`started_at_utc`, `utc_offset_min`), local hour h_t | `assessment_sessions` | Outcome-side covariate (time-of-day performance differences, precision). It is also a possible confounder if test time depends on the previous day's use (for example later tests after heavy-use days) |
+| Device descriptor per session (`device_json`) | `assessment_sessions` | Outcome-side covariate: device changes shift reaction-time measures. A device change is a known structural break, not a confounder of daily exposure unless the device is also the viewing device |
+| Last save of the log row (`updated_at_utc`) | `lifestyle_logs` | (i) A row last saved before the evening may under-record that day's exposure: an indicator of reporting error. (ii) If the last save of day t's row precedes day t's session, the logged values were reported before the test. That fixes the order of the report, not of all the exposure, and it is a behaviour-dependent selection |
+| Not recorded | — | Illness, load beyond hours worked, caffeine (`caffeineCups` is retired: kept, not collected), test context (place, distraction), per-field entry times |
+
+**Consequence for identification [J].** Work hours and the ratings let an analysis adjust for part
+of the load and state that session 1 listed as unmeasured, with the timing roles above. They do not
+make A2 (§3, E5) defensible. Same-day items have unknown order, earlier-day items are proxies,
+illness and context stay unrecorded, and conditioning on a possible mediator can add bias. Session
+time and save time are useful for sensitivity analyses and reporting-error indicators. They are not
+a basis for identification.
+
 ## 2. A generative model class (the working truth for simulation, not a claim about people)
 
 For one person, write for each domain k (index k dropped where clear):
@@ -43,7 +63,8 @@ For one person, write for each domain k (index k dropped where clear):
   - μ(t) is practice and drift (a saturating learning curve plus slow drift; possibly level shifts),
   - s_t is persistent state (AR(1) with coefficient ψ, or AR(p)),
   - X*_t is the **true** exposure, C_t measured covariates, U_t **unmeasured** common causes
-    (illness, workload, mood state, caffeine, test context).
+    (illness, load and state not captured by the recorded work hours and ratings, caffeine, test
+    context; see the timing table in §1).
 - **Measured score:** Y_t = clamp(η_t + m_t), with session measurement error m_t (variance σ_m²,
   possibly depending on device, hour, or exposure).
 - **Exposure process:** X*_t = g(X*_{t−1}, U_t, C_t, Y_{t−1}, weekday) + ν_t (habit persistence,
@@ -112,8 +133,10 @@ identify it and what can be estimated.
   - A5 ignorable observation given H_{t−1};
   - A6 a correct outcome model (or a nonparametric estimator with enough data).
   Under A1–A6 and a linear model, τ equals the E3 coefficient with W = H.
-- **Assessment [F][J]:** A2 fails whenever illness, workload or mood state drive both video use and
-  performance; none is recorded. A1 fails by reporting error. A4 is unknowable for same-day stress
+- **Assessment [F][J]:** A2 fails whenever unrecorded states (illness, load beyond hours worked,
+  test context) drive both video use and performance. Work hours and the stress and mood ratings are
+  recorded, but on the exposure day their order relative to the exposure is unknown, and earlier
+  days give only proxies (§1, timing table; corrected in session 2). A1 fails by reporting error. A4 is unknowable for same-day stress
   and work. So E5 is **not point-identified** from MindIndex's passive data. It can be reported only
   as a **sensitivity statement** (Proposition 2).
 
@@ -151,8 +174,9 @@ your video minutes and your scores would be enough to explain this association a
 
 **Proposition 3 (consistency to the wrong target; confidence grows with data) [D][M].** If
 δκ_U ≠ 0, then β̂ → β₁ + δκ_U and SE → 0, so P(reject β₁ = 0) → 1 even when β₁ = 0. In the Phase 3.1
-pilot, W:M1 rejected in 22–26% of E-stress-confound null-domain datasets at 120 days; the normal
-approximation gives about 0.6 at 365 days (failure analysis V8, §4.2).
+pilot, W:M1 rejected in 22–26% of E-stress-confound null-domain datasets at 120 days. A normal
+approximation gives about 0.6 at 365 days (failure analysis V8, §4.2). **That figure is an
+approximation, not validated by simulation (review S1 item 9).**
 
 **Proposition 4 (measurement error under quasi-differencing) [D].** With exposure residual variance
 s², lag-1 autocorrelation ρ_x, white reporting error σ_u² and working coefficient φ,
@@ -160,7 +184,11 @@ s², lag-1 autocorrelation ρ_x, white reporting error σ_u² and working coeffi
 Habitual (persistent) exposures are therefore attenuated much more under GLS or any differencing
 (failure analysis §4.4; cf. Griliches & Hausman, 1986 **[L]**).
 
-**Proposition 5 (residual dependence after AR(1) whitening) [D].** If Y − μ = s + m, s AR(1)(ψ),
+**Proposition 5 (residual dependence after AR(1) whitening) [D]; exploratory Monte Carlo support
+[E] in session 2 (`prop5_check.out`; protocol v0 §9).** Assumptions: x and (s, m) are independent
+stationary processes, i.e. strict exogeneity with factorising fourth moments. φ is at its
+pseudo-true value, and T → ∞. Feedback from Y to x, or error variance that depends on x, breaks the
+factorisation. If Y − μ = s + m, s AR(1)(ψ),
 m white, reliability r, and Var(Y − μ) is normalized to 1, then a Gaussian AR(1) fit converges to
 φ* = rψ, and the whitened residuals
 w_t = Y_t − φ*Y_{t−1} have ρ_w(1) = φ*²(φ* − ψ)/γ_w(0) < 0 and

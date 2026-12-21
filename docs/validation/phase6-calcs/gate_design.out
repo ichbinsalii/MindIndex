@@ -1,0 +1,94 @@
+============================================================================================================
+A. Smallest R with P(PASS | p0) >= target, one-sided exact decisions at g = 0.05 (and g = 0.01)
+============================================================================================================
+gate                                              p0     a     u   R(0.80,g.05) R(0.90,g.05) R(0.90,g.01)
+size, alpha 0.05                               0.050 0.060 0.075            650          860         1300
+size, alpha 0.10                               0.100 0.110 0.150            290          410          580
+FWER/FDR, q 0.10 (complete null)               0.100 0.110 0.150            290          410          580
+non-coverage, 95% interval                     0.050 0.060 0.075            650          860         1300
+example wrong-assertion rate (owner to set u)  0.010 0.020 0.050            130          190          260
+Requiring P(PASS) >= 0.8 at a true rate equal to the boundary is impossible by construction
+(P(PASS | p = u) <= g). The requirement is placed at p0 < u.
+
+============================================================================================================
+B. Operating characteristics at the R found in A (target 0.90, g = 0.05)
+============================================================================================================
+size, alpha 0.05 (R = 860; PASS needs x <= 51, FAIL needs x >= 64)
+    true rate     PASS  MARGINAL     FAIL  INCONCL.
+       0.0500   0.9056    0.0000   0.0012    0.0931
+       0.0600   0.5027    0.0000   0.0472    0.4501
+       0.0675   0.1877    0.0000   0.2267    0.5856
+       0.0750   0.0426    0.0000   0.5443    0.4130
+       0.0938   0.0002    0.0000   0.9802    0.0197
+       0.1500   0.0000    0.0000   1.0000    0.0000
+size, alpha 0.10 (R = 410; PASS needs x <= 49, FAIL needs x >= 57)
+    true rate     PASS  MARGINAL     FAIL  INCONCL.
+       0.1000   0.9163    0.0000   0.0072    0.0765
+       0.1100   0.7596    0.0000   0.0393    0.2011
+       0.1300   0.2927    0.0000   0.3142    0.3930
+       0.1500   0.0454    0.0000   0.7527    0.2019
+       0.1875   0.0001    0.0000   0.9961    0.0037
+       0.3000   0.0000    0.0000   1.0000    0.0000
+FWER/FDR, q 0.10 (complete null) (R = 410; PASS needs x <= 49, FAIL needs x >= 57)
+    true rate     PASS  MARGINAL     FAIL  INCONCL.
+       0.1000   0.9163    0.0000   0.0072    0.0765
+       0.1100   0.7596    0.0000   0.0393    0.2011
+       0.1300   0.2927    0.0000   0.3142    0.3930
+       0.1500   0.0454    0.0000   0.7527    0.2019
+       0.1875   0.0001    0.0000   0.9961    0.0037
+       0.3000   0.0000    0.0000   1.0000    0.0000
+non-coverage, 95% interval (R = 860; PASS needs x <= 51, FAIL needs x >= 64)
+    true rate     PASS  MARGINAL     FAIL  INCONCL.
+       0.0500   0.9056    0.0000   0.0012    0.0931
+       0.0600   0.5027    0.0000   0.0472    0.4501
+       0.0675   0.1877    0.0000   0.2267    0.5856
+       0.0750   0.0426    0.0000   0.5443    0.4130
+       0.0938   0.0002    0.0000   0.9802    0.0197
+       0.1500   0.0000    0.0000   1.0000    0.0000
+example wrong-assertion rate (owner to set u) (R = 190; PASS needs x <= 4, FAIL needs x >= 8)
+    true rate     PASS  MARGINAL     FAIL  INCONCL.
+       0.0100   0.9568    0.0000   0.0007    0.0425
+       0.0200   0.6682    0.0000   0.0385    0.2933
+       0.0350   0.2024    0.0000   0.3483    0.4492
+       0.0500   0.0368    0.0000   0.7380    0.2252
+       0.0625   0.0069    0.0000   0.9120    0.0811
+       0.1000   0.0000    0.0000   0.9990    0.0010
+
+============================================================================================================
+C. Many cells: pooled primary gate plus a per-cell screen (FAIL only, Bonferroni g/K)
+============================================================================================================
+Screen: a cell FAILs if P(X >= x | R, a) < 0.05/K. A calibrated method (all cells at p0 <= a)
+fails some cell with probability <= 0.05 (Bonferroni). Power to flag a bad cell is shown below.
+gate                   K  R/cell  P(any false FAIL | all p0)  P(FAIL cell | u)  P(FAIL cell | 1.5u)  P(FAIL cell | 2u)
+size, alpha 0.05      12     200                     0.0023            0.0274              0.4884             0.9355
+size, alpha 0.05      12     400                     0.0017            0.0807              0.8843             0.9996
+size, alpha 0.05      12    1000                     0.0001            0.2156              0.9994             1.0000
+size, alpha 0.05      12    2000                     0.0000            0.5121              1.0000             1.0000
+size, alpha 0.05      24     200                     0.0017            0.0156              0.4008             0.9041
+size, alpha 0.05      24     400                     0.0008            0.0399              0.8066             0.9987
+size, alpha 0.05      24    1000                     0.0001            0.1538              0.9987             1.0000
+size, alpha 0.05      24    2000                     0.0000            0.4447              1.0000             1.0000
+size, alpha 0.05      48     200                     0.0035            0.0156              0.4008             0.9041
+size, alpha 0.05      48     400                     0.0007            0.0271              0.7586             0.9979
+size, alpha 0.05      48    1000                     0.0001            0.1279              0.9982             1.0000
+size, alpha 0.05      48    2000                     0.0000            0.3474              1.0000             1.0000
+FWER/FDR, q 0.10 (co  12     200                     0.0094            0.1850              0.9654             1.0000
+FWER/FDR, q 0.10 (co  12     400                     0.0045            0.4108              0.9998             1.0000
+FWER/FDR, q 0.10 (co  12    1000                     0.0010            0.8664              1.0000             1.0000
+FWER/FDR, q 0.10 (co  12    2000                     0.0002            0.9959              1.0000             1.0000
+FWER/FDR, q 0.10 (co  24     200                     0.0044            0.1013              0.9276             0.9999
+FWER/FDR, q 0.10 (co  24     400                     0.0030            0.3077              0.9995             1.0000
+FWER/FDR, q 0.10 (co  24    1000                     0.0009            0.8235              1.0000             1.0000
+FWER/FDR, q 0.10 (co  24    2000                     0.0001            0.9928              1.0000             1.0000
+FWER/FDR, q 0.10 (co  48     200                     0.0041            0.0720              0.8999             0.9999
+FWER/FDR, q 0.10 (co  48     400                     0.0034            0.2611              0.9992             1.0000
+FWER/FDR, q 0.10 (co  48    1000                     0.0005            0.7449              1.0000             1.0000
+FWER/FDR, q 0.10 (co  48    2000                     0.0001            0.9879              1.0000             1.0000
+Pooled gate: with K cells of R replicates sharing the same target, the pooled count has K*R
+replicates; the R needed in A then applies to K*R. Pooling assumes a common true rate and can hide
+one bad cell; the per-cell screen exists for that.
+
+============================================================================================================
+D. The Phase 3.1 rule for comparison (two-sided Wilson 95%, T = 0.065, R = 200): see
+   identification_checks.out section B (P(pass | 0.05) = 0.124).
+============================================================================================================

@@ -1,0 +1,23 @@
+====================================================================================================
+H-1: candidate W, restricted wild bootstrap test at 0.05 (records 1800, commit ['a9147b38f4ef19b94af97049f6ee5aa4993c2439'], ['p6-explore-1'])
+====================================================================================================
+condition                       R   ok  reject   rate       Wilson 95% non-cover       Wilson 95% mean phi    ms  reading
+psi0.8|r0.5|rho0.3|T120       300  300      15  0.050   [0.031, 0.081]     0.053   [0.033, 0.085]    0.373   686  control: no excess
+psi0.8|r0.5|rho0.3|T365       300  300      27  0.090   [0.063, 0.128]     0.087   [0.060, 0.124]    0.395  1312  control: no excess
+psi0.8|r0.5|rho0.9|T120       300  300      29  0.097   [0.068, 0.135]     0.103   [0.074, 0.143]    0.354   421  supported
+psi0.8|r0.5|rho0.9|T365       300  300      40  0.133   [0.099, 0.176]     0.143   [0.108, 0.188]    0.381  1134  supported
+psi0.8|r1|rho0.9|T120         300  300      18  0.060   [0.038, 0.093]     0.070   [0.046, 0.105]    0.767   563  control: no excess
+psi0.8|r1|rho0.9|T365         300  300      15  0.050   [0.031, 0.081]     0.050   [0.031, 0.081]    0.787  1224  control: no excess
+Rejection uses p <= 0.05 (textbook). Non-coverage: |beta_hat| > c95 * SE_HC3 (beta = 0).
+Reading rule for C1 (psi0.8|r0.5|rho0.9): supported if Wilson lower > 0.065; not supported if
+Wilson upper < 0.08; otherwise unresolved. Controls flag an excess if Wilson lower > 0.065.
+
+====================================================================================================
+S5 replication: P-null|d365|phi0.3|mcar, W:M1:model_complete (records 400, commit ['a9147b38f4ef19b94af97049f6ee5aa4993c2439'])
+====================================================================================================
+textbook (<=)  R 400  BH any-rejection 25 = 0.0625  Wilson 95% [0.0427, 0.0906]  reading: not replicated
+               per-domain rejection at 0.05: [0.04, 0.03, 0.075, 0.0325]  tested [400, 400, 400, 400]
+strict (<)     R 400  BH any-rejection 25 = 0.0625  Wilson 95% [0.0427, 0.0906]  reading: not replicated
+               per-domain rejection at 0.05: [0.04, 0.0275, 0.075, 0.03]  tested [400, 400, 400, 400]
+Pilot (p3v2dev seeds, same cell): 30/200 = 0.150 textbook, 29/200 = 0.145 strict; pooled over the
+13 P-null pilot cells 252/2600 = 0.0969 (recompute_s5.out).

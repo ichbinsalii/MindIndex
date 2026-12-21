@@ -10,8 +10,13 @@ exact next task).
 - Session 1: done. Root-cause analysis and identification only; no simulation run, no production
   change. Deliverables in `docs/phase6/` (failure analysis, formulation, literature list, seed
   registry, review package) and closed-form checks in `docs/validation/phase6-calcs/`.
-- **Next up:** independent review of deliverables 1–2, then the method comparison and a draft
-  simulation protocol v0; runtime estimates go to the owner before any expensive run.
+- Review S1: conditional approval (D-P6-02; record and response in `docs/phase6/reviews/`).
+- Session 2: done. Errata on recorded covariates; deliverable 4 (`04_METHOD_COMPARISON.md`);
+  protocol v0 draft, not frozen (`05_SIMULATION_PROTOCOL_v0.md`) with three-zone gates and a
+  budget of about 60–70 CPU-hours; exploratory checks on `p6dev|` seeds (Proposition 5, H-1, S5
+  replication); review package S2.
+- **Next up:** independent review of the revised design and the budget (`REVIEW_PACKAGE_S2.md`).
+  No freeze and no expensive run before it.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

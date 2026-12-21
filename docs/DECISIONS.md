@@ -640,3 +640,35 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   it does not widen Phase 5.
 - **Session 1 outcome.** Root-cause analysis and identification only (`docs/phase6/`,
   `docs/validation/phase6-calcs/`); no simulation run. Resume file: `PHASE6_CHECKPOINT.md`.
+
+## D-P6-02 Phase 6 review S1: conditional approval; session 2 scope (2026-12-21, independent review relayed by the owner)
+
+- **Review.** Conditional approval to proceed to session 2. Recorded verbatim in
+  `docs/phase6/reviews/S1-review.md`; response in `reviews/S1-response.md`.
+- **Authorised for session 2:**
+  - deliverable 4 (method comparison);
+  - a draft simulation protocol v0;
+  - inexpensive exploratory checks on development seeds only.
+- **Not authorised:**
+  - freezing the protocol;
+  - expensive simulation runs before the revised design and the budget have had an independent
+    review;
+  - production integration;
+  - confirmation seeds;
+  - closing any phase.
+- **Accepted from the review:**
+  - three-zone Monte Carlo gates;
+  - W kept as a benchmark only;
+  - a common estimand defined before methods are compared;
+  - two axes;
+  - wording-specific scoring;
+  - dependence-aware sensitivity intervals;
+  - unconditional and conditional error rates reported with abstention;
+  - Proposition 5 labelled with its assumptions;
+  - randomized designs separating assignment from exposure.
+- **Corrected after the review:** session 1 overstated the missing covariates. Work hours, ratings,
+  session time, the device and the log's save time are recorded. The E5 conclusion is unchanged
+  (formulation §1).
+- **Deviation, disclosed:** the exploratory envelope was about 45 CPU-minutes, against the "few
+  CPU-minutes" in the session 1 checkpoint. The plan was committed before the runs
+  (`docs/phase6/EXPLORATORY_S2_PLAN.md`).

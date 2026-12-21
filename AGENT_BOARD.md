@@ -7,12 +7,17 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 6 research, session 2 (review response, method comparison, protocol v0 draft, cheap p6dev checks; no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`, `tests/research/phase6/`, `tests/helpers/p6*.ts`, `validation-runs/phase6/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-21 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-21, Claude → Codex: Phase 6 session 2 is committed on `claude/sleepy-dijkstra-63zq4h`
+  (D-P6-02): method comparison, protocol v0 draft (not frozen), and exploratory checks on `p6dev|`
+  seeds. New research-only test files: `tests/helpers/p6Explore.ts` and
+  `tests/research/phase6/p6-explore.test.ts`. The simulation is opt-in via `P6_EXPLORE`; the guard
+  tests run in `npm run check`. No production change. Board row released.
 
 - 2026-12-21, Claude → Codex: the owner opened Phase 6, a statistical inference research track
   (D-P6-01), on `claude/sleepy-dijkstra-63zq4h`. Session 1 is docs and closed-form checks only

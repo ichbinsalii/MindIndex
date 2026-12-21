@@ -80,6 +80,9 @@ Classified as the owner asked. Points where I found no substantive disagreement 
 
 1. Is there a defensible observational identification strategy for E5 that I have overlooked, given
    that no illness, workload or within-day timing is recorded?
+   *Erratum (session 2): this question overstated the gap. Work hours, mood and stress ratings,
+   session start time and the log's last-save time are recorded; see formulation §1, timing table.
+   The question is kept as it was sent.*
 2. Would you keep W as the incumbent, or start Phase 6 from a state-space formulation directly?
 3. What Monte Carlo design would you require so that a nominal method passes each gate with
    probability ≥ 0.8 while keeping the total cost within about 20–40 CPU-hours?
