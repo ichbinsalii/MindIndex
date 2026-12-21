@@ -17,6 +17,7 @@
 | 1 | Owner's raw-export analysis | Rev. 0 refuted for the two latest sessions, which have quality `good`. Mechanism: trial-level flags (path B) |
 | 2 | D-064: D1 tool, C4, C1 feasibility | Two rev. 1 claims withdrawn (§5). Identifiability of D1 established on synthetic data. **D1 has not yet run on owner data: the export has not been provided to this session.** Prospective acceptance criteria defined (§8) |
 | 2.1 | D-064 provisionally accepted (2026-12-21); owner review of the criteria | §8 revised: estimands for bias, absolute error, dispersion and tails; between-mode and between-run estimands; flag false positives and negatives with a sparse-data rule; reproducible load conditions; clock domain separated from dispatch latency; video reference uncertainty. Thresholds are provisional engineering tolerances. Still awaiting approval |
+| 2.2 | R1: D1 on the owner's export (2026-12-21) | No impossible estimates. (b) excluded on 141 of 159 flagged trials; (a) proven on 22. Two patterns: a near-threshold "long" rule at the ≈ 120 Hz loop (attention, working memory) and long intervals locked to the reaction-time onset at ≈ 60 Hz. Whether the flags are right is still open: R2 (§10) |
 
 ## 1. Evidence (owner's export analysis, reported 2026-12-20)
 
@@ -85,7 +86,7 @@ The stored record gives O. It gives A exactly when the previous trial was answer
   rejected (`plan_mismatch`). The version must match (`version_mismatch`).
 
 **What D1 can recover.** Each item was verified by injecting known delays into the real `TaskRunner`;
-nine tests pass. Three deliberate mutations of the tool each make tests fail.
+ten tests pass. Three deliberate mutations of the tool each make tests fail.
 
 | Recoverable | Condition |
 |---|---|
@@ -326,8 +327,8 @@ these settings only.
 
 | Step | Content | Needs |
 |---|---|---|
-| R0 | D1 tool and C4 | Done (this revision) |
-| R1 | Run D1 on the owner's export: per-session counts of "(b) excluded", "only (a)" and impossible estimates; counts near the window end | The export file (kept outside the repository) |
+| R0 | D1 tool and C4 | Done (rev. 2) |
+| R1 | Run D1 on the owner's export: per-session counts of "(b) excluded", "only (a)" and impossible estimates; counts near the window end | **Done (rev. 2.2, §10)** |
 | R2 | Ground-truth measurement of the **current** pipeline per §8 (AC1–AC4, AC6), after R1 | Owner approval of §8; a second device with native 240 fps video; manual frame coding of about 120 trials plus a 25 % blind re-coding |
 | R3 | Only if R2 fails AC1, AC2 or AC4: (i) native touch timestamp for responses; (ii) only if the onset side fails, a spike applying stimulus visibility on the UI thread with its frame timestamp. Each is measured against §8 | Separate authorisation; new APK |
 
@@ -337,3 +338,111 @@ these settings only.
 - changes to the flag rule (C2) or to quality (C3);
 - threshold changes;
 - re-scoring history.
+
+## 10. R1 results: D1 on the owner's export (rev. 2.2)
+
+**Input.** The owner's export of 2026-12-21: 10 sessions on the Galaxy S23 FE (Android 16), 278
+scored trials. The export, the per-trial table and the report stay outside the repository. This
+section gives counts, timing diagnostics and differences only, no person-level results.
+
+**Labels used below.** "Fact" is read from the export or the code; "inference" is a reasoned
+explanation that D1 cannot confirm.
+
+### 10.1 Counts (fact)
+
+| Session | Task, version | Scored | Flagged | (b) excluded | Only (a) remains | Answered |
+|---|---|---|---|---|---|---|
+| Dec 18 | Reaction time, 1.6.0, daily | 15 | 7 | 7 | 0 | 7 |
+| Dec 18 | Attention, daily | 60 | 50 | 48 | 9 | 40 |
+| Dec 18 | Working memory, daily | 26 | 12 | 8 | 5 | 6 |
+| Dec 18 | Processing speed, daily | 17 | 0 | – | – | – |
+| Dec 19 | Reaction time, 1.6.0 | 15 | 6 | 3 | 0 | 6 |
+| Dec 21 | Reaction time, 1.7.0, daily | 15 | 7 | 6 | 0 | 7 |
+| Dec 21 | Attention, daily | 60 | 49 | 44 | 4 | 45 |
+| Dec 21 | Working memory, daily | 26 | 18 | 16 | 4 | 13 |
+| Dec 21 | Processing speed, daily | 24 | 0 | – | – | – |
+| Dec 21 | Reaction time, 1.7.0, single | 20 | 10 | 9 | 0 | 10 |
+| **All** | | **278** | **159** | **141** | **22** | **134** |
+
+- **No impossible estimates** (below −1 ms) in any session. The plans rebuilt from the stored seeds
+  match: no `plan_mismatch` and no `version_mismatch`. This supports, but cannot prove for reaction
+  time (§3, limit 4), that the reconstruction is correct.
+- **Criterion (b) is not the driver.** It is excluded on 141 of 159 flagged trials (89 %). It
+  remains possible on 18: 7 first trials (anchor not stored), 8 after an unanswered trial, 2 after
+  a false start and 1 with an exact anchor. Above 51 ms, (b) is possible, never proven (§3,
+  limit 1).
+- **Criterion (a) is proven on 22 trials** (attention 13, working memory 9): flagged, unanswered,
+  with (b) excluded.
+- **On the 134 answered flagged trials, (a) and (c) remain.** For the 125 with a response 150 ms
+  or more after the onset timestamp, (c) needs a response handled before the onset callback ran
+  although it came that long after it. This is implausible (inference), so (a) is the likely cause
+  on these trials.
+- **Window end.** No attention or working-memory response came within 50 ms of the window end.
+  Responses after the window are not recorded, so how many misses a later presentation could have
+  caused remains unknown.
+- **Routine scheduling delay.** On unflagged trials with an exact anchor, the median of d1 + d2 is
+  17–37 ms per session (all tasks). The onset timestamp normally comes one to two 60 Hz
+  frames after the planned time. RT is measured from the onset timestamp, so this delay is not RT
+  bias in itself. Its relation to presentation is the open question for R2.
+
+### 10.2 Two patterns (fact and inference, kept apart)
+
+**The loop rate depends on the task** (fact). On both days the monitor median was about
+8.7–8.8 ms (≈ 120 Hz) in attention and working memory, and about 14.8–16.0 ms (≈ 60 Hz) in
+reaction time and processing speed. The export does not say why the effective rate differs by
+task.
+
+**M1: at ≈ 120 Hz the "long" threshold lies inside the normal spread** (attention, working memory).
+- Fact: 2 × median is 17.3–17.7 ms, below the session P95 of 19.7–21.8 ms. The long-interval share
+  is 0.093–0.114 (quality `fair`).
+- Fact by arithmetic: at most 5 % of intervals lie above P95, so at least about half of the "long"
+  intervals lie between 2 × median and P95. They are near-threshold intervals, not stalls.
+- Inference: with this share and two to four intervals in the (a) window, independent long
+  intervals would flag roughly 35–50 % of trials. 81 % of attention and 58 % of working-memory
+  trials were flagged. Near-threshold intervals explain much, but not all, of the flagging there.
+
+**M2: at ≈ 60 Hz the long intervals are rare but sit at the reaction-time onset** (reaction time).
+- Fact: the long-interval share is 0.006–0.008, and a long interval there is at least about 31 ms.
+  Independent long intervals would flag about 5 % of trials. 30 of 65 reaction-time trials (46 %)
+  were flagged.
+- Fact: processing speed runs at the same rate and has 0 of 41 trials flagged.
+- Inference: the long intervals in reaction time are locked to the stimulus event, which follows a
+  static wait of 1–4 s. In processing speed the screen changes every few hundred milliseconds.
+  The cause is unresolved. Candidates: the first render after an idle period, a display or refresh
+  transition, garbage collection or other work at that moment. The export holds no frame series,
+  so D1 cannot separate them.
+
+### 10.3 Other observations (fact)
+
+- **An anticipation recorded as a hit.** Dec 18, reaction time, trial 12: RT 0.42 ms, flagged,
+  outcome hit. The response was handled 0.42 ms after the stimulus was emitted, so the touch
+  physically preceded any possible presentation. Under the runner's safeguard, a fast response
+  on a flagged trial is not made a false start. The trial is excluded from RT (flagged), but the
+  false-start count is one too low. No change is authorised.
+- **A reason message that hides false starts.** Dec 19: 6 of 15 trials were false starts (0.40,
+  above the 0.30 limit), which alone invalidates the session. The message shown first was the
+  timing one, because the flagged share was at least 0.25. The stored reasons are complete; only
+  their order of presentation misleads. No change is authorised.
+- **Working memory, Dec 21, trials 29–37.** Responses 31–116 ms after the onset timestamp, mostly
+  false alarms (rapid repeated "match"). This is response behaviour, not timing. The outcomes do
+  not depend on the flags (§4).
+- **Flagged versus unflagged hit RT** (descriptive only). Flagged hits were slower by about 14 ms in
+  reaction time (29 vs 26 trials) and about 19 ms in attention (80 vs 14). The rough standard error
+  is about 20 ms, the data are pooled across days and the trials are not comparable (different
+  positions and anchors). This neither shows nor excludes a bias, and no conclusion is drawn.
+
+### 10.4 What R1 changes for R2 and the criteria
+
+- **R1 cannot say whether the flags are right.** D1 shows *which* criterion fired. It does not show
+  whether the onset or response timestamps are wrong. That needs the external reference in R2.
+- **AC3's flag-rate clause will fail for the current pipeline on this device.** The flag rate in
+  normal use is 40–83 % (reaction time 46 %), far above 10 %. R2 would still decide between two
+  readings:
+  - (i) the timestamps meet AC1/AC2/AC4, so the flags are mostly false positives, and the remedy
+    lies in the flag rule (C2, not authorised);
+  - (ii) the timestamps fail, so the flags track real error, and R3 applies.
+- **The sparse-data rule should not bind.** At the observed rate, about 120 reaction-time trials
+  give about 55 flagged and 65 unflagged trials.
+- **R2 measures reaction time only.** The attention and working-memory tasks run at the other loop
+  rate, and their P − O is not covered. Extending R2 to them would be a scope change for the
+  owner to decide; it is not proposed here.

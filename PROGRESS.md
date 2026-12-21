@@ -125,9 +125,17 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
 - **D-064 provisionally accepted (2026-12-21).** D1 and C4 accepted; C1 feasibility only. AC1–AC5
   revised at review (finding §8; thresholds are provisional engineering tolerances); AC6 accepted.
 
-**Next up:** R1, running D1 on the owner's export (the file is needed; it stays outside the
-repository). Then owner approval of the revised AC1–AC5 before R2, the 240 fps video measurement of
-the current pipeline. No implementation change authorised; C2 and C3 not authorised. Other S4-A
+- **F-S4A-1 R1 done (rev. 2.2, 2026-12-21; finding §10).** D1 on the owner's export: 278 scored
+  trials, 0 impossible estimates. Of 159 flagged, criterion (b) excluded on 141 and (a) proven on 22.
+  M1: at the ≈ 120 Hz loop (attention, working memory) 2 × median lies below P95. M2: in reaction
+  time, long intervals are rare but locked to the onset (46 % flagged against ≈ 5 % expected;
+  symbol match 0 of 41). Cause unresolved. Recorded without change: an anticipation (0.42 ms) counted
+  as a hit, and a reason order that shows timing before a false-start invalidation. Tool fix: false
+  starts get no onset estimate. AC3's flag-rate clause will fail for the current pipeline; R2 still
+  decides between false-positive flags (C2 territory) and real timestamp error (R3).
+
+**Next up:** owner approval of the revised AC1–AC5 (finding §8, with the R1 notes in §10.4), then
+R2, the 240 fps video measurement of the current pipeline (a second device is needed). No implementation change authorised; C2 and C3 not authorised. Other S4-A
 checks continue. Results go to `docs/TESTING.md`. Owner decides on the security plan items (SEC-1 first).
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 

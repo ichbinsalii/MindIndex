@@ -49,7 +49,7 @@ export interface TrialEstimate {
   anchor: Anchor;
   /** True only when the anchor is a stored response time (no unknown timer lateness in it). */
   anchorExact: boolean;
-  /** Upper bound of the onset lag d2 (ms); null for the first scored trial. */
+  /** Upper bound of the onset lag d2 (ms); null for the first scored trial and for false starts. */
   estUpperMs: number | null;
   /** est ≤ 50 ms + tolerance: criterion (b) cannot have fired. */
   bExcluded: boolean;
@@ -110,7 +110,11 @@ export function reconstructSession(session: D1Session): ReconstructionResult {
         anchorMs = prev.onsetMs + plan.trials[prev.index]!.responseWindowMs;
       }
     }
-    const est = anchorMs === null ? null : Math.round((t.onsetMs - (anchorMs + planned.foreperiodMs)) * 100) / 100;
+    // A false start has no onset: its stored onsetMs is the scheduled onset (runner.ts, `record`).
+    const est =
+      anchorMs === null || t.outcome === 'false_start'
+        ? null
+        : Math.round((t.onsetMs - (anchorMs + planned.foreperiodMs)) * 100) / 100;
     if (est !== null && est < -TOLERANCE_MS) negative += 1;
     const bExcluded = est !== null && est <= ONSET_LAG_LIMIT_MS + TOLERANCE_MS;
     const flagged = t.flags.includes('timing_unstable');
@@ -154,7 +158,7 @@ export function summarize(r: ReconstructionResult, responseWindowMs?: number): s
   const est = (ts: TrialEstimate[], exact: boolean) =>
     ts.filter((t) => t.estUpperMs !== null && t.anchorExact === exact).map((t) => t.estUpperMs as number);
   const lines = [
-    `${r.assessmentId} ${r.sessionId}: ${r.trials.length} scored, ${flagged.length} flagged timing_unstable`,
+    `${r.assessmentId} ${r.sessionId}: ${r.trials.length} scored, ${flagged.length} flagged timing_unstable, ${r.trials.filter((t) => t.outcome === 'false_start').length} false starts (no onset)`,
     `  impossible (negative) estimates: ${r.negativeEstimates}`,
     `  flagged with (b) excluded: ${flagged.filter((t) => t.bExcluded).length}; (b) possible: ${flagged.filter((t) => !t.bExcluded).length}`,
     `  flagged, no response, only (a) remains: ${flagged.filter((t) => t.aProven).length}`,

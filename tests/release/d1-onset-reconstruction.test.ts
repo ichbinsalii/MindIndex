@@ -172,6 +172,16 @@ describe('D1 reconstruction: what it recovers (synthetic, known delays)', () => 
     }
   });
 
+  it('gives no estimate for a false start, whose stored onset is only the scheduled time', () => {
+    const session = simulate('reaction_time', 7, 'daily', base);
+    const trials = session.trials.map((t, k) =>
+      k === 4 ? { ...t, outcome: 'false_start' as const, rtMs: -500, responseMs: t.onsetMs - 500 } : t,
+    );
+    const r = reconstructSession({ ...session, trials });
+    expect(r.trials[4]!.estUpperMs).toBeNull();
+    expect(r.trials[5]!.anchor).toBe('feedback_end');
+  });
+
   it('rejects a session whose plan cannot be rebuilt (wrong version or seed)', () => {
     const session = simulate('sustained_attention', 5, 'daily', base);
     expect(reconstructSession({ ...session, assessmentVersion: '0.9.0' }).problem).toBe('version_mismatch');
@@ -211,14 +221,24 @@ const exportPath = process.env.D1_EXPORT;
 (exportPath ? it : it.skip)('D1 report for an owner export (local only)', () => {
   const data = JSON.parse(fs.readFileSync(exportPath!, 'utf8')) as { sessions: (D1Session & { status?: string })[] };
   const wanted = (process.env.D1_SESSIONS ?? '').split(',').filter(Boolean);
-  const report = data.sessions
-    .filter((s) => s.assessmentId === 'reaction_time' || s.assessmentId === 'sustained_attention' || s.assessmentId === 'working_memory_nback')
-    .filter((s) => wanted.length === 0 || wanted.includes(s.id))
-    .map((s) => {
+  const sessions = data.sessions.filter((s) => wanted.length === 0 || wanted.includes(s.id));
+  const results = sessions.map((s) => ({ s, r: reconstructSession(s) }));
+  const report = results
+    .map(({ s, r }) => {
       const window = TASKS[s.assessmentId].buildPlan(s.seed, s.mode).trials[0]?.responseWindowMs;
-      return summarize(reconstructSession(s), s.assessmentId === 'reaction_time' ? undefined : window);
+      return summarize(r, s.assessmentId === 'reaction_time' || s.assessmentId === 'symbol_match' ? undefined : window);
     })
     .join('\n\n');
   if (process.env.D1_OUT) fs.writeFileSync(process.env.D1_OUT, report);
+  // Optional per-trial table (personal data: write outside the repository only).
+  if (process.env.D1_TRIALS_OUT) {
+    const rows = ['session,assessment,index,flagged,responded,outcome,rtMs,anchor,anchorExact,estUpperMs,bExcluded,aProven'];
+    for (const { r } of results) {
+      for (const t of r.trials) {
+        rows.push([r.sessionId, r.assessmentId, t.index, t.flagged, t.responded, t.outcome, t.rtMs ?? '', t.anchor, t.anchorExact, t.estUpperMs ?? '', t.bExcluded, t.aProven].join(','));
+      }
+    }
+    fs.writeFileSync(process.env.D1_TRIALS_OUT, rows.join('\n'));
+  }
   console.log(report);
 });
