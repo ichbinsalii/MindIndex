@@ -1,0 +1,47 @@
+A/B. False-pass probability at R exactly u = 0.1 (must be <= 0.05); equal cell weights, 40,000 simulations (SE <= 0.0011 at 0.05)
+   design                                                       R      mean displays  v0.1 pooled CP   e-value
+   homogeneous: 16 cells, d 0.15, p 0.10                      0.100       480       0.0441          0.0018
+   8 cells d 0.30 p 0; 8 cells d 0.05 p 0.70                  0.100       560       0.0382          0.0016
+   15 cells d 0.10 p 0; 1 cell d 0.20 p 0.85                  0.100       340       0.0296          0.0008
+   8 cells d 0.02 p 1; 8 cells d 0.18 p 0                     0.100       320       0.0372          0.0015
+   4 cells d 0.90 p 0; 4 cells d 0.10 p 1                     0.100       800       0.0300          0.0006
+   The i.i.d. argument of v0.1 is wrong across heterogeneous cells, but the pooled rule did not exceed 0.05 in these cases.
+   Reason (equal weights): with W = V - u, Var(sum W) = u(1-u) sum d_k - sum (f_k - u d_k)^2 when sum f_k = u sum d_k,
+   so heterogeneity can only lower the variance below the binomial value. Check on case 2:
+      simulated variance 47.52; identity 47.52; binomial value 50.40
+
+   Search for a counterexample: 400 random designs with R = 0.10 exactly (2-16 cells, 20-200 datasets per cell), 4,000 simulations each,
+   then the 10 largest again with 200,000 new simulations
+      pooled CP: largest first-pass 0.0452; re-evaluated top 10: max 0.0410 (SE 0.0005)
+      e-value:   largest first-pass 0.0065
+
+   Unequal weights (mixture metric): 8 null-type cells (weight 1, d 0.02, p 1) and 8 effect cells (weight 0.111, d 1, p p2), R = 200, ratio 0.10 exactly
+      ratio 0.100: e-value false-pass 0.0022; unweighted pooled CP is not defined for this weighting
+
+   Minimum displays for a PASS with zero false displays: e-value 42; Clopper-Pearson 29
+
+C. P(upper bound < u) when the true ratio is acceptable (16 effect cells x 200 datasets)
+   d      p = P(false | display)   mean displays   pooled CP   e-value
+   0.05   0.01                         160        1.000       0.998
+   0.05   0.03                         160        0.974       0.794
+   0.05   0.05                         160        0.720       0.308
+   0.1    0.01                         320        1.000       1.000
+   0.1    0.03                         320        1.000       0.991
+   0.1    0.05                         320        0.959       0.685
+   0.15   0.01                         480        1.000       1.000
+   0.15   0.03                         480        1.000       1.000
+   0.15   0.05                         480        0.996       0.892
+   0.3    0.01                         960        1.000       1.000
+   0.3    0.03                         960        1.000       1.000
+   0.3    0.05                         960        1.000       0.998
+   0.5    0.01                        1600        1.000       1.000
+   0.5    0.03                        1600        1.000       1.000
+   0.5    0.05                        1600        1.000       1.000
+
+D. Union of cellwise one-sided Clopper-Pearson upper bounds at 0.05/16, equal weights: best case, zero false displays
+    10 displays per cell: every cell bound = 0.438; the weighted average has the same bound
+    30 displays per cell: every cell bound = 0.175; the weighted average has the same bound
+    60 displays per cell: every cell bound = 0.092; the weighted average has the same bound
+   100 displays per cell: every cell bound = 0.056; the weighted average has the same bound
+   180 displays per cell: every cell bound = 0.032; the weighted average has the same bound
+   A PASS (< 0.1) needs at least 55 displays in every cell with zero errors.

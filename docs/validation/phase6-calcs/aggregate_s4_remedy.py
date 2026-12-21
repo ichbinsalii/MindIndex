@@ -20,7 +20,7 @@ manifest = json.loads((ROOT / 'docs/phase6/target-manifest-v0.2.json').read_text
 CELL = {c['id']: c['cell'] for c in manifest['cells']}
 truth_file = ROOT / 'docs/validation/phase6-targets-v0.2/truth-v0.2.json'
 truth = json.loads(truth_file.read_text()) if truth_file.exists() else None
-files = sorted(glob.glob(str(ROOT / f'docs/validation/phase6-exploratory/remedy{CHECK}-p6dev-shard*.jsonl')))
+files = sorted(glob.glob(str(ROOT / f'validation-runs/phase6/s4/remedy{CHECK}-p6dev-shard*.jsonl')))
 recs = [json.loads(x) for f in files for x in open(f) if x.strip()]
 assert recs and all(r['stage'] == 'p6dev' for r in recs)
 print(f"Check {CHECK}: {len(recs)} datasets, code commit(s) {sorted({r['commit'] for r in recs})}, {sum(r['ms'] for r in recs) / 60000:.1f} CPU-min")
