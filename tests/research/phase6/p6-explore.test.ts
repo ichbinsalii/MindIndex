@@ -2,15 +2,18 @@
  * Phase 6 exploratory checks (research only; docs/phase6/05_SIMULATION_PROTOCOL_v0.md §9).
  *
  * The guard tests always run. The simulation runs only when P6_EXPLORE is set:
- *   P6_EXPLORE=<h1|h2|h2b|s5|bench|tbench|wvp> P6_STAGE=<p6smoke|p6dev> P6_REPS=<n> P6_SHARD=<k>/<n> P6_OUT=<dir> P6_COMMIT=<sha> \
+ *   P6_EXPLORE=<h1|h2|h2b|s5|bench|tbench|wvp|remedy4a|remedy4b> P6_STAGE=<p6smoke|p6dev> P6_REPS=<n> P6_SHARD=<k>/<n> P6_OUT=<dir> P6_COMMIT=<sha> \
  *     npx jest tests/research/phase6/p6-explore.test.ts --runInBand -t 'phase 6 exploratory shard'
  * Each job appends one JSON line to <dir>/<check>-<stage>-shard<k>of<n>.jsonl. Jobs already present are skipped,
  * so a run can be resumed with the same code commit.
+ * remedy4a / remedy4b (session 4, EXPLORATORY_S4_PLAN.md) take their cells and datasets from REMEDY_PLAN and the manifest;
+ * P6_REPS must then be 1. Optional P6_WALL_MIN: a shard starts no new job after that many wall-clock minutes.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BENCH_CELLS, runBench, runTargetBench, runWaldProfile, WVP_CELLS } from '../../helpers/p6/bench';
+import { BENCH_CELLS, REMEDY_PLAN, runBench, runRemedy, runTargetBench, runWaldProfile, WVP_CELLS } from '../../helpers/p6/bench';
+import type { TargetManifest } from '../../helpers/p6/targetRun';
 import { H1_CONDITIONS, h1Key, P6_EXPLORE_VERSION, p6Seed, runH1, runH2, runH2b, runS5, simulateH1 } from '../../helpers/p6Explore';
 
 describe('phase 6 seed guard', () => {
@@ -38,7 +41,23 @@ describe('phase 6 seed guard', () => {
 });
 
 const CHECK = process.env.P6_EXPLORE;
-const run = ['h1', 'h2', 'h2b', 's5', 'bench', 'tbench', 'wvp'].includes(CHECK ?? '') ? describe : describe.skip;
+const run = ['h1', 'h2', 'h2b', 's5', 'bench', 'tbench', 'wvp', 'remedy4a', 'remedy4b'].includes(CHECK ?? '') ? describe : describe.skip;
+
+function remedyJobs(check: 'remedy4a' | 'remedy4b', stage: 'p6dev' | 'p6smoke'): { id: string; work: () => unknown }[] {
+  const manifest = JSON.parse(readFileSync(join(__dirname, '../../../docs/phase6/target-manifest-v0.2.json'), 'utf8')) as TargetManifest;
+  const plan = REMEDY_PLAN[check];
+  const maxReps = Math.max(...plan.map((p) => p.reps));
+  const jobs: { id: string; work: () => unknown }[] = [];
+  // Interleaved by dataset index, so a wall-clock stop leaves the cells balanced.
+  for (let r = 0; r < maxReps; r++)
+    for (const p of plan) {
+      if (r >= p.reps) continue;
+      const cell = manifest.cells.find((c) => c.id === p.id)?.cell;
+      if (!cell) throw new Error(`no manifest cell ${p.id}`);
+      jobs.push({ id: `${check}|${p.id}|${r}`, work: () => runRemedy(cell, p.id, r, stage, r < p.profileReps) });
+    }
+  return jobs;
+}
 
 run('phase 6 exploratory run', () => {
   it(
@@ -49,7 +68,7 @@ run('phase 6 exploratory run', () => {
       const commit = process.env.P6_COMMIT ?? '';
       if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('P6_COMMIT must be the full code commit');
       const reps = Number(process.env.P6_REPS);
-      const maxReps = CHECK === 'h2b' ? 20000 : 2000;
+      const maxReps = CHECK === 'h2b' ? 20000 : CHECK === 'remedy4a' || CHECK === 'remedy4b' ? 1 : 2000;
       if (!Number.isInteger(reps) || reps < 1 || reps > maxReps) throw new Error(`P6_REPS must be an integer in 1..${maxReps}`);
       const [k, n] = (process.env.P6_SHARD ?? '0/1').split('/').map(Number) as [number, number];
       const outDir = process.env.P6_OUT ?? '';
@@ -66,7 +85,9 @@ run('phase 6 exploratory run', () => {
         }
       }
       const jobs: { id: string; work: () => unknown }[] =
-        CHECK === 'h1'
+        CHECK === 'remedy4a' || CHECK === 'remedy4b'
+          ? remedyJobs(CHECK, stage)
+          : CHECK === 'h1'
           ? H1_CONDITIONS.flatMap((c) => Array.from({ length: reps }, (_, r) => ({ id: `${h1Key(c)}|${r}`, work: () => runH1(c, r, stage) })))
           : CHECK === 'h2'
             ? Array.from({ length: reps }, (_, r) => ({ id: `h2|${r}`, work: () => runH2(r, stage) }))
@@ -79,8 +100,11 @@ run('phase 6 exploratory run', () => {
                   : CHECK === 'wvp'
                     ? WVP_CELLS.flatMap((c, ci) => Array.from({ length: reps }, (_, r) => ({ id: `wvp|${c.name}|${r}`, work: () => runWaldProfile(ci, r, stage) })))
                   : Array.from({ length: reps }, (_, r) => ({ id: `s5|${r}`, work: () => runS5(r, stage) }));
+      const wallMin = process.env.P6_WALL_MIN ? Number(process.env.P6_WALL_MIN) : Infinity;
+      const start = performance.now();
       jobs.forEach((job, i) => {
         if (i % n !== k || done.has(job.id)) return;
+        if ((performance.now() - start) / 60000 >= wallMin) return;
         const t0 = performance.now();
         const record = job.work();
         const ms = Math.round(performance.now() - t0);

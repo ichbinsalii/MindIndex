@@ -1,0 +1,713 @@
+{
+ "manifest": "p6-target-manifest-0.2",
+ "protocol": "Phase 6 protocol v0.2 target run (TARGET_RUN_SPEC_v0.2.md)",
+ "generator": "p6-generator-3.0",
+ "seedPattern": "p6target|v0.2|",
+ "looks": [
+  30,
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360
+ ],
+ "specs": [
+  {
+   "name": "m1",
+   "conditioning": "m1"
+  },
+  {
+   "name": "v0",
+   "conditioning": "v0"
+  },
+  {
+   "name": "dyn",
+   "conditioning": "m1",
+   "laggedOutcome": true
+  }
+ ],
+ "primarySpec": "m1",
+ "mcseSpecs": [
+  "m1",
+  "v0"
+ ],
+ "batches": 20,
+ "blockSize": 50,
+ "stage1Datasets": 1000,
+ "maxDatasets": 4000,
+ "datasetUnit": 1000,
+ "mcseTarget": 0.005,
+ "mcseLooksFrom": 120,
+ "sesoi": 0.1,
+ "analysedLooksFrom": 60,
+ "signC": 3.883,
+ "designNullAlpha": 0.01,
+ "designNullC": 6.539,
+ "designNullCount": 3432,
+ "cells": [
+  {
+   "id": "C01",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C02",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C03",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C04",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C05",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C06",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C07",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C08",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C09",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C10",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C11",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C12",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C13",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C14",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C15",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C16",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C17",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C18",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C19",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C20",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C21",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C22",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.3,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C23",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "C24",
+   "role": "core",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "S01",
+   "role": "stress: confound-weak",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "confound-weak"
+   }
+  },
+  {
+   "id": "S02",
+   "role": "stress: confound-strong",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "confound-strong"
+   }
+  },
+  {
+   "id": "S03",
+   "role": "stress: feedback",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "feedback"
+   }
+  },
+  {
+   "id": "S04",
+   "role": "stress: mnar",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "informative",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "S05",
+   "role": "stress: slip",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "slip"
+   }
+  },
+  {
+   "id": "S06",
+   "role": "stress: level-shift",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "level-shift"
+   }
+  },
+  {
+   "id": "S07",
+   "role": "stress: report-0.5",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.5,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "S08",
+   "role": "stress: t5",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "t5"
+   }
+  },
+  {
+   "id": "S09",
+   "role": "stress: confound-weak",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "confound-weak"
+   }
+  },
+  {
+   "id": "S10",
+   "role": "stress: confound-strong",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "confound-strong"
+   }
+  },
+  {
+   "id": "S11",
+   "role": "stress: feedback",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "feedback"
+   }
+  },
+  {
+   "id": "S12",
+   "role": "stress: mnar",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "informative",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "S13",
+   "role": "stress: slip",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "slip"
+   }
+  },
+  {
+   "id": "S14",
+   "role": "stress: level-shift",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "level-shift"
+   }
+  },
+  {
+   "id": "S15",
+   "role": "stress: report-0.5",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.5,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "S16",
+   "role": "stress: t5",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.1,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "t5"
+   }
+  },
+  {
+   "id": "B01",
+   "role": "equivalence near-boundary (beta 0.16, theta_E3 about 1.3 x SESOI by the attenuation derivation)",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.3,
+    "beta": 0.16,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "B02",
+   "role": "equivalence near-boundary (beta 0.16, theta_E3 about 1.3 x SESOI by the attenuation derivation)",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.5,
+    "rhoX": 0.9,
+    "beta": 0.16,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "B03",
+   "role": "equivalence near-boundary (beta 0.16, theta_E3 about 1.3 x SESOI by the attenuation derivation)",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.3,
+    "beta": 0.16,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "B04",
+   "role": "equivalence near-boundary (beta 0.16, theta_E3 about 1.3 x SESOI by the attenuation derivation)",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.16,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "D01",
+   "role": "boundary diagnostic: r = 1 (q = 1), null",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 1,
+    "rhoX": 0.9,
+    "beta": 0,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "D02",
+   "role": "boundary diagnostic: r = 1 (q = 1), effect",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 1,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0.2,
+    "stress": "none"
+   }
+  },
+  {
+   "id": "R01",
+   "role": "remedy check: no reporting error (15-minute rounding only)",
+   "cell": {
+    "days": 365,
+    "psi": 0.8,
+    "reliability": 0.8,
+    "rhoX": 0.9,
+    "beta": 0.2,
+    "missing": "mcar",
+    "reportRatio": 0,
+    "stress": "none"
+   }
+  }
+ ]
+}

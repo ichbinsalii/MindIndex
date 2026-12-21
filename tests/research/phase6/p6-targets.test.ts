@@ -14,7 +14,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { simulateP6 } from '../../helpers/p6/generatorV3';
+import { accumulateTargetBlocks, finalizeTargets } from '../../helpers/p6/target';
 import { runTargetCell, validateManifest, type TargetManifest } from '../../helpers/p6/targetRun';
+import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 
 const MANIFEST_PATH = join(__dirname, '../../../docs/phase6/target-manifest-v0.2.json');
 const manifestBytes = readFileSync(MANIFEST_PATH);
@@ -31,6 +33,37 @@ describe('phase 6 target manifest', () => {
     expect(() => validateManifest({ ...manifest, seedPattern: 'p6dev|x|' })).toThrow(/seed pattern/);
     expect(() => validateManifest({ ...manifest, cells: [...manifest.cells, manifest.cells[0]!] })).toThrow(/duplicate/);
     expect(() => validateManifest({ ...manifest, stage1Datasets: 990 })).toThrow(/whole batches/);
+  });
+
+  it('has its cut-offs filled by target_manifest_v02.py and 47 cells', () => {
+    expect(manifest.signC).toBe(3.883);
+    expect(manifest.designNullCount).toBe(3432);
+    expect(manifest.designNullC).toBeGreaterThan(6);
+    expect(manifest.cells).toHaveLength(47);
+  });
+
+  it('runs one cell in two stages on smoke seeds: stage 2 extends stage 1 with the same seeds', () => {
+    const mini: TargetManifest = {
+      ...manifest,
+      looks: [120, 360],
+      batches: 2,
+      blockSize: 5,
+      stage1Datasets: 10,
+      datasetUnit: 10,
+      maxDatasets: 20,
+      mcseTarget: 1e-6,
+      cells: [manifest.cells[0]!],
+    };
+    const root = 'p6smoke|target-unit|';
+    const rec = runTargetCell(mini, 0, root);
+    expect(rec.stage1).toBe(10);
+    expect(rec.datasets).toBe(20);
+    expect(rec.targets).toHaveLength(3 * 2 * 4);
+    const domains = DOMAIN_IDS as readonly DomainId[];
+    const cell = mini.cells[0]!.cell;
+    const blocks = accumulateTargetBlocks(cell, mini.specs, mini.looks, domains, `${root}${rec.key}|ds`, 0, 20, 5);
+    const direct = finalizeTargets(cell, blocks, mini.specs, mini.looks, domains, 2);
+    direct.forEach((e, i) => expect(rec.targets[i]![3]).toBeCloseTo(e.theta, 12));
   });
 
   it('the generator refuses the sealed confirmation namespace', () => {

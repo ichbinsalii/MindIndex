@@ -15,6 +15,8 @@ export interface TargetManifest {
   looks: number[];
   specs: TargetSpec[];
   primarySpec: string;
+  /** Specs whose MCSE drives the stage-2 size. */
+  mcseSpecs: string[];
   batches: number;
   blockSize: number;
   stage1Datasets: number;
@@ -22,7 +24,14 @@ export interface TargetManifest {
   datasetUnit: number;
   mcseTarget: number;
   mcseLooksFrom: number;
-  designNullStopZ: number;
+  sesoi: number;
+  analysedLooksFrom: number;
+  /** t(19) cut-off of the sign and equivalence rule (two-sided 0.001). */
+  signC: number;
+  designNullAlpha: number;
+  /** Bonferroni t(19) cut-off over every design-null target at analysed looks, all specs. */
+  designNullC: number;
+  designNullCount: number;
   cells: { id: string; role: string; cell: P6Cell }[];
 }
 
@@ -36,6 +45,8 @@ export function validateManifest(m: TargetManifest): void {
   if (m.datasetUnit % (m.batches * m.blockSize) !== 0) throw new Error('the dataset unit must fill whole batches of blocks');
   if (m.maxDatasets % m.datasetUnit !== 0) throw new Error('the cap must be a multiple of the dataset unit');
   if (!m.specs.some((s) => s.name === m.primarySpec)) throw new Error('primary spec missing');
+  if (!m.mcseSpecs.every((n) => m.specs.some((s) => s.name === n))) throw new Error('unknown MCSE spec');
+  if (!(m.signC > 3) || !(m.designNullC > m.signC) || !(m.designNullCount > 0)) throw new Error('cut-offs not set');
   const ids = new Set<string>();
   const keys = new Set<string>();
   for (const c of m.cells) {
@@ -57,8 +68,10 @@ export interface TargetCellRecord {
   datasets: number;
   mcseMaxStage1: number;
   mcseMaxFinal: number;
+  /** max |θ̂| / MCSE over the cell's design-null targets at analysed looks (all specs). */
   designNullMaxAbsZ: number;
-  designNullStop: boolean;
+  /** designNullMaxAbsZ ≥ designNullC: the cell is not scored until the cause is found (spec §4). */
+  designNullFlag: boolean;
   ms: number;
   /** [spec, look, domain index, θ̂, MCSE, mean rows, design null 0/1] */
   targets: [string, number, number, number, number, number, number][];
@@ -68,7 +81,7 @@ export interface TargetCellRecord {
 function primaryMcseMax(est: readonly MultiTargetEstimate[], m: TargetManifest): number {
   let mx = 0;
   for (const e of est) {
-    if (e.spec !== m.primarySpec || e.look < m.mcseLooksFrom) continue;
+    if (!m.mcseSpecs.includes(e.spec) || e.look < m.mcseLooksFrom) continue;
     if (!Number.isFinite(e.mcse)) return NaN;
     mx = Math.max(mx, e.mcse);
   }
@@ -91,7 +104,11 @@ export function runTargetCell(m: TargetManifest, index: number, seedRoot = m.see
   }
   const est = total > m.stage1Datasets ? finalizeTargets(entry.cell, blocks, m.specs, m.looks, domains, m.batches) : est1;
   let maxZ = 0;
-  for (const e of est) if (e.designNull) maxZ = Math.max(maxZ, Math.abs(e.theta) / e.mcse);
+  for (const e of est) {
+    if (!e.designNull || e.look < m.analysedLooksFrom) continue;
+    const z = Math.abs(e.theta) / e.mcse;
+    maxZ = Number.isFinite(z) ? Math.max(maxZ, z) : Infinity;
+  }
   const batchThetas: Record<string, number[]> = {};
   for (const e of est) batchThetas[`${e.spec}|${e.look}|${e.domain}`] = e.batchThetas;
   return {
@@ -103,7 +120,7 @@ export function runTargetCell(m: TargetManifest, index: number, seedRoot = m.see
     mcseMaxStage1: mcse1,
     mcseMaxFinal: primaryMcseMax(est, m),
     designNullMaxAbsZ: maxZ,
-    designNullStop: !(maxZ < m.designNullStopZ),
+    designNullFlag: !(maxZ < m.designNullC),
     ms: Date.now() - t0,
     targets: est.map((e) => [e.spec, e.look, DOMAIN_IDS.indexOf(e.domain), e.theta, e.mcse, e.meanRows, e.designNull ? 1 : 0]),
     batchThetas,

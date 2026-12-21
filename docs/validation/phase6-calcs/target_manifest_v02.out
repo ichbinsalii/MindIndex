@@ -1,0 +1,26 @@
+A. Sign and equivalence rule for non-design targets: |theta_hat| >= c * MCSE, MCSE from 20 batch means, t(19)
+   c with two-sided tail 0.001 under t(19): 3.883  (check: tail at c = 0.00100; tail at 3 = 0.0074)
+
+B. Design-null check (family of every design-null target at analysed looks, all specs; Bonferroni)
+   design-null cell x domain pairs: 104; x 11 looks x 3 specs = 3432 targets
+   family alpha 0.01: per-target two-sided 2.91e-06; c = 6.539 under t(19)
+
+C. Attenuation of theta_E3 relative to beta [D, approximate]: lambda_OLS = s2 / (s2 + su2)
+   reportRatio 0.0: su2 = 0.0208, lambda_OLS = 0.980; theta at beta 0.10 / 0.16 / 0.20 = 0.098 / 0.157 / 0.196
+   reportRatio 0.2: su2 = 0.2310, lambda_OLS = 0.812; theta at beta 0.10 / 0.16 / 0.20 = 0.081 / 0.130 / 0.162
+   reportRatio 0.5: su2 = 0.5463, lambda_OLS = 0.647; theta at beta 0.10 / 0.16 / 0.20 = 0.065 / 0.103 / 0.129
+   Ignores the clamp of the true exposure at 0 (about 7% of days) and the second-order terms; the target run measures it.
+   Proposition 4 (AR(1) working GLS with coefficient phi): lambda_GLS = s2(1 + phi^2 - 2 phi rho) / [s2(1 + phi^2 - 2 phi rho) + su2(1 + phi^2)]
+   psi 0.8, r 0.5 (phi* = r psi = 0.40), rho_x 0.3: lambda_GLS = 0.774 vs lambda_OLS 0.812
+   psi 0.8, r 0.5 (phi* = r psi = 0.40), rho_x 0.9: lambda_GLS = 0.621 vs lambda_OLS 0.812
+   psi 0.8, r 0.8 (phi* = r psi = 0.64), rho_x 0.3: lambda_GLS = 0.759 vs lambda_OLS 0.812
+   psi 0.8, r 0.8 (phi* = r psi = 0.64), rho_x 0.9: lambda_GLS = 0.442 vs lambda_OLS 0.812
+   psi 0.3, r 0.8 (phi* = r psi = 0.24), rho_x 0.3: lambda_GLS = 0.789 vs lambda_OLS 0.812
+   psi 0.3, r 0.8 (phi* = r psi = 0.24), rho_x 0.9: lambda_GLS = 0.719 vs lambda_OLS 0.812
+   Illustration only: P7 fits state + noise, not AR(1); its effective filter differs, so these values are indicative [D, approximate].
+
+D. Cost projection (p6smoke timing, cost only: 21.5 CPU-s per 1,000 datasets per cell for the three specs)
+   every cell at M = 1000: 16.8 CPU-min
+   every cell at M = 2000: 33.7 CPU-min
+   every cell at M = 3000: 50.5 CPU-min
+   every cell at M = 4000: 67.4 CPU-min

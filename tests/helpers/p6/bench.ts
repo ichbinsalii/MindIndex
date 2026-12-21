@@ -9,7 +9,7 @@
  */
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 import { hashStringToSeed } from '@/core/statistics';
-import { p2FixedB, p3Sandwich, p7StateSpace, type Estimate } from './estimators';
+import { p2FixedB, p3Reml, p3Sandwich, p7StateSpace, type Estimate } from './estimators';
 import { simulateP6, type P6Cell, p6CellKey } from './generatorV3';
 import { b1Prequential, buildIttRows, r1Randomization } from './prototypes';
 import { buildE3Rows, type Conditioning } from './rows';
@@ -174,3 +174,84 @@ export function runWaldProfile(cellIndex: number, rep: number, stage: 'p6dev' | 
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------------------ session 4: P7 remedy checks
+
+/** Remedy-check looks (docs/phase6/EXPLORATORY_S4_PLAN.md). */
+export const REMEDY_LOOKS = [60, 120, 240, 360] as const;
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/**
+ * Check 4 job: one dataset of `cell`, at every remedy look and domain (m1 rows, fine grid):
+ * [look, domain index, n, k,
+ *  P3: ok, est, se,
+ *  P3R: ok, est, se, ψ̂, q̂, flatQ,
+ *  P7-REML (same fit as P3R): glsEst, glsSeDf,
+ *  P7-ML: ok, est, se (ML scale, Wald normal), seDf, ψ̂, q̂, flatQ,
+ *  profile (ML, only if `profile`): lo95, hi95, ok,
+ *  ms P3, ms P3R, ms P7-ML, ms profile].
+ */
+export function runRemedy(cell: P6Cell, cellId: string, rep: number, stage: 'p6dev' | 'p6smoke', profile: boolean): unknown[] {
+  const ds = simulateP6(cell, `${stage}|remedy|${cellId}|${p6CellKey(cell)}|${rep}`);
+  const out: unknown[] = [];
+  for (const look of REMEDY_LOOKS) {
+    DOMAIN_IDS.forEach((domain, di) => {
+      const rows = buildE3Rows(ds.days, domain, { conditioning: 'm1', windowDays: look });
+      const [p3, t3] = timed(() => p3Sandwich(rows, 'fine'));
+      const [p3r, t3r] = timed(() => p3Reml(rows, 'fine'));
+      const [p7, t7] = timed(() => p7StateSpace(rows, { likelihood: 'ml', grid: 'fine' }));
+      let prof: (number | null)[] = [null, null, null];
+      let tp = 0;
+      if (profile && p7.status === 'ok') {
+        const [pp, t] = timed(() => p7StateSpace(rows, { likelihood: 'ml', grid: 'fine', profile: true }));
+        tp = t;
+        if (pp.status === 'ok') prof = [num(pp.info.profileLo95), num(pp.info.profileHi95), pp.info.profileOk ? 1 : 0];
+      }
+      const ok = (e: Estimate) => (e.status === 'ok' ? 1 : 0);
+      out.push([
+        look,
+        di,
+        rows.y.length,
+        rows.Z.length,
+        ok(p3),
+        p3.status === 'ok' ? p3.estimate : null,
+        p3.status === 'ok' ? p3.se : null,
+        ok(p3r),
+        p3r.status === 'ok' ? p3r.estimate : null,
+        p3r.status === 'ok' ? p3r.se : null,
+        num(info(p3r, 'psi')),
+        num(info(p3r, 'q')),
+        p3r.status === 'ok' && p3r.info.flatQ ? 1 : 0,
+        num(info(p3r, 'glsEstimate')),
+        num(info(p3r, 'glsSeDf')),
+        ok(p7),
+        p7.status === 'ok' ? p7.estimate : null,
+        p7.status === 'ok' ? p7.se : null,
+        num(info(p7, 'seDf')),
+        num(info(p7, 'psi')),
+        num(info(p7, 'q')),
+        p7.status === 'ok' && p7.info.flatQ ? 1 : 0,
+        ...prof,
+        ms(t3),
+        ms(t3r),
+        ms(t7),
+        ms(tp),
+      ]);
+    });
+  }
+  return out;
+}
+
+/** Check 4 plan (docs/phase6/EXPLORATORY_S4_PLAN.md): manifest cell ids, datasets, and datasets with the profile subset. */
+export const REMEDY_PLAN: Record<'remedy4a' | 'remedy4b', { id: string; reps: number; profileReps: number }[]> = {
+  remedy4a: [
+    { id: 'C04', reps: 150, profileReps: 10 },
+    { id: 'D01', reps: 150, profileReps: 10 },
+  ],
+  remedy4b: [
+    { id: 'C24', reps: 160, profileReps: 0 },
+    { id: 'R01', reps: 160, profileReps: 0 },
+    { id: 'D02', reps: 90, profileReps: 0 },
+  ],
+};
