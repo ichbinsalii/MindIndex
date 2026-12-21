@@ -180,16 +180,42 @@ export function isMateriallyRelevant(summary: ImpactSummary | null): boolean {
   );
 }
 
-/** A stored summary, validated; anything else reads as not yet computed. */
+type Fields = Record<string, unknown>;
+const isObj = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const counts = (v: unknown, keys: readonly string[]): v is Fields => isObj(v) && keys.every((k) => isCount(v[k]));
+const RECORD_KEYS = ['total', 'qualified', 'excluded', 'version', 'malformed', 'mismatch'] as const;
+const CHANGE_KEYS = ['engineChanged', 'displayedChanged', 'lost', 'gained'] as const;
+const UNDETERMINED_REASONS: readonly unknown[] = ['attribution', 'changed_since_event', 'failed'];
+const BASES: readonly unknown[] = ['full', 'no_excluded_at_event'];
+const isRecordCounts = (v: unknown): v is Fields => counts(v, RECORD_KEYS);
+
+/**
+ * A stored summary, validated field by field against the `ImpactSummary` shape (every count a
+ * non-negative integer, `referenceChanged` known task ids); anything else reads as not yet
+ * computed. A partial object would otherwise reach `isMateriallyRelevant` and the notice text.
+ */
 export function parseImpactSummary(value: unknown): ImpactSummary | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const v = value as Record<string, unknown>;
-  if (v.v !== 1) return null;
-  if (v.status === 'undetermined' && (v.reason === 'attribution' || v.reason === 'changed_since_event' || v.reason === 'failed')) {
-    return value as ImpactSummary;
+  if (!isObj(value) || value.v !== 1) return null;
+  const eventDate = value.eventDate;
+  if (value.status === 'undetermined') {
+    const ok =
+      UNDETERMINED_REASONS.includes(value.reason) &&
+      (eventDate === undefined || typeof eventDate === 'string') &&
+      (value.event === undefined || isRecordCounts(value.event));
+    return ok ? (value as ImpactSummary) : null;
   }
-  if (v.status === 'determined' && typeof v.event === 'object' && v.event !== null && typeof v.task === 'object' && typeof v.composite === 'object') {
-    return value as ImpactSummary;
-  }
-  return null;
+  if (value.status !== 'determined') return null;
+  const event = value.event;
+  const ok =
+    BASES.includes(value.basis) &&
+    typeof eventDate === 'string' &&
+    isRecordCounts(event) &&
+    (event.otherwiseEligible === null || isCount(event.otherwiseEligible)) &&
+    Array.isArray(value.referenceChanged) &&
+    value.referenceChanged.every((id) => (BATTERY_ORDER as readonly unknown[]).includes(id)) &&
+    counts(value.task, CHANGE_KEYS) &&
+    counts(value.composite, CHANGE_KEYS) &&
+    counts(value.comparisons, ['lost', 'gained']);
+  return ok ? (value as ImpactSummary) : null;
 }

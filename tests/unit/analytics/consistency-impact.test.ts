@@ -140,6 +140,43 @@ describe('summary parsing and materiality', () => {
     expect(parseImpactSummary({ v: 1, status: 'undetermined', reason: 'other' })).toBeNull();
     expect(parseImpactSummary('x')).toBeNull();
   });
+
+  // GPT review defect: incomplete or malformed objects were accepted and could crash
+  // isMateriallyRelevant or the notice text.
+  const determined = {
+    v: 1, status: 'determined', basis: 'full', eventDate: '2026-12-14',
+    event: { total: 3, qualified: 2, excluded: 1, version: 0, malformed: 0, mismatch: 1, otherwiseEligible: 1 },
+    referenceChanged: ['reaction_time'],
+    task: { engineChanged: 1, displayedChanged: 1, lost: 0, gained: 0 },
+    composite: { engineChanged: 0, displayedChanged: 0, lost: 0, gained: 0 },
+    comparisons: { lost: 0, gained: 0 },
+  };
+
+  it('accepts every form the app writes, including what measureConsistencyImpact returns', () => {
+    expect(parseImpactSummary(determined)).toEqual(determined);
+    expect(parseImpactSummary({ ...determined, basis: 'no_excluded_at_event', event: { ...determined.event, otherwiseEligible: null } })).not.toBeNull();
+    expect(parseImpactSummary({ v: 1, status: 'undetermined', reason: 'changed_since_event', eventDate: '2026-12-14', event: determined.event })).not.toBeNull();
+    const measured = measure(personal());
+    expect(parseImpactSummary(JSON.parse(JSON.stringify(measured)))).toEqual(measured);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['empty nested objects', { ...determined, event: {}, task: {}, composite: {} }],
+    ['a null task', { ...determined, task: null }],
+    ['a missing referenceChanged', { ...determined, referenceChanged: undefined }],
+    ['an unknown task id', { ...determined, referenceChanged: ['not_a_task'] }],
+    ['a missing comparisons block', { ...determined, comparisons: undefined }],
+    ['a negative count', { ...determined, task: { ...determined.task, lost: -1 } }],
+    ['a fractional count', { ...determined, event: { ...determined.event, total: 2.5 } }],
+    ['a string count', { ...determined, composite: { ...determined.composite, gained: '1' } }],
+    ['an unknown basis', { ...determined, basis: 'partial' }],
+    ['a missing event date', { ...determined, eventDate: undefined }],
+    ['a malformed undetermined event', { v: 1, status: 'undetermined', reason: 'failed', event: { total: 'x' } }],
+    ['an array', [] as unknown as Record<string, unknown>],
+  ])('rejects %s, so materiality never reads a partial summary', (_name, value) => {
+    expect(parseImpactSummary(value)).toBeNull();
+    expect(() => isMateriallyRelevant(parseImpactSummary(value))).not.toThrow();
+  });
 });
 
 describe('otherwiseEligible follows the scoring selection exactly (review R2)', () => {
