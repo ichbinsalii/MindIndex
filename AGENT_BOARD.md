@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | SEC-1 correction (UTC `Z` only), finalization doc corrections | src/features/backup/parseExport.ts, tests/security/import-validation.test.ts, tests/unit/backup/restore.test.ts, docs/**, PROGRESS.md, CHANGELOG.md | claude/phase5-w1 | 2026-12-21 |
 
 ## Messages
 
