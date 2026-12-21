@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | F-S4A-1 rev. 2.3 (R1 review: AC revision, A/WM supplement, separate issues) | docs/release/S4A_FINDING_RT_TIMING.md, docs/KNOWN_ISSUES.md, docs/TESTING.md, docs/release/DEVICE_VALIDATION_MATRIX.md, docs/DECISIONS.md, PROGRESS.md | claude/phase5-w1 | 2026-12-21 |
 
 ## Messages
 
