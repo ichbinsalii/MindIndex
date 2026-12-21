@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Phase 6: statistical inference engine research (2026-12-21, branch claude/sleepy-dijkstra-63zq4h, research track, docs and closed-form checks only)
+## Phase 6: statistical inference engine research (2026-12-21, branch claude/sleepy-dijkstra-63zq4h, research track; docs, research code under tests/ and exploratory runs only)
 
 Owner directive of 2026-12-21, recorded as D-P6-01. It is an independent research track: Phase 5
 stays open (state on `claude/phase5-w1`, `294d84a`), and no gate is closed. Production integration
@@ -15,8 +15,17 @@ exact next task).
   protocol v0 draft, not frozen (`05_SIMULATION_PROTOCOL_v0.md`) with three-zone gates and a
   budget of about 60–70 CPU-hours; exploratory checks on `p6dev|` seeds (Proposition 5, H-1, S5
   replication); review package S2.
-- **Next up:** independent review of the revised design and the budget (`REVIEW_PACKAGE_S2.md`).
-  No freeze and no expensive run before it.
+- Review S2: conditional approval for session 3 (D-P6-03).
+- Session 3: done.
+  - Generator v3 with continuity tests.
+  - Experimental P2, P3 and P7, plus B1 and R1 prototypes (`tests/helpers/p6/`, 92 unit tests).
+  - H-2 checks: unresolved for W; excess excluded for HC3.
+  - Measured budget: V2 about 91 CPU-hours; v0's 60–70 was an underestimate.
+  - P7 Wald versus profile: unresolved.
+  - Protocol v0.1 draft, not frozen (`05_SIMULATION_PROTOCOL_v0.1.md`).
+  - Review package S3.
+- **Next up:** independent review of protocol v0.1 and the measured budget
+  (`REVIEW_PACKAGE_S3.md`). No freeze, target run or expensive run before it.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

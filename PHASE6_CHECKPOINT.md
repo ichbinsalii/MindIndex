@@ -3,10 +3,11 @@
 Resume file for Phase 6. Read `AGENTS.md`, then this file, then `PROGRESS.md`. Technical
 documentation is in English; checkpoint reports to the owner are in Turkish.
 
-## Status (end of session 2, 2026-12-21)
+## Status (end of session 3, 2026-12-21)
 
 - **Track:** independent research track authorised by the owner's Phase 6 directive (2026-12-21),
-  recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02).
+  recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02);
+  review S2 gave conditional approval for session 3 (D-P6-03).
 - **Session 1:** root-cause analysis and identification, with no simulation.
 - **Session 2:**
   - errata on recorded covariates;
@@ -16,6 +17,16 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   - exploratory checks on `p6dev|` seeds only (59.6 CPU-minutes): Proposition 5, H-1, S5
     replication;
   - review package S2.
+- **Session 3:**
+  - generator v3 with continuity tests (bit-for-bit equal to generator 2 without session error);
+  - experimental P2, P3 and P7, plus B1 and R1 prototypes, as research code in
+    `tests/helpers/p6/`, with 92 unit tests;
+  - H-2 Checks 1 and 1b;
+  - Check 2: the cost benchmark and P7 Wald versus profile;
+  - gate, multiplicity and usefulness calculations;
+  - protocol v0.1 (not frozen);
+  - review package S3.
+  - CPU time in exploratory runs: 15.1 + 15.7 + 8.4 + 20.0 minutes, each check under 30.
 - No production code, scoring, analytics, configuration or user data was changed. No confirmation
   seed was used.
 - **Phase gates:** Phase 5 stays open (its state is on `claude/phase5-w1`, tip `294d84a`, decisions
@@ -28,15 +39,16 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   | 1 | Failure analysis | Draft, reviewed (S1); errata applied |
   | 2 | Formulation | Draft, reviewed (S1); errata applied |
   | 3 | Literature | Partial |
-  | 4 | Method comparison | Draft (S2) |
-  | 6 | Protocol | v0 draft (S2) |
-  | 8 | Validation results | Exploratory only (S2) |
-  | 9 | Computational feasibility | Budget estimate in protocol §10 |
-  | 13 | Review packages | S1 and S2 |
-  | 5, 7, 10, 11, 12 | — | Not started |
+  | 4 | Method comparison | Draft (S2), §7 added (S3) |
+  | 6 | Protocol | v0 (S2, historical); v0.1 draft (S3) |
+  | 7 | Implementation | Research code (S3): generator v3, P2, P3, P7, targets, B1/R1 prototypes |
+  | 8 | Validation results | Exploratory only (S2, S3) |
+  | 9 | Computational feasibility | Measured budget in protocol v0.1 §10 |
+  | 13 | Review packages | S1, S2 and S3 |
+  | 5, 10, 11, 12 | — | Not started |
 
-- **Waiting for:** independent review of the revised design and the budget (`REVIEW_PACKAGE_S2.md`).
-  No freeze and no expensive run before it.
+- **Waiting for:** independent review of protocol v0.1 and the measured budget
+  (`REVIEW_PACKAGE_S3.md`). No freeze, target run or expensive run before it.
 
 ## Branch and commits
 
@@ -50,6 +62,12 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
 | Session 2 runner and Proposition 5 check | `7b8fcb3` |
 | Exploratory plan, committed before the runs | `a9147b3` (also the code commit of the runs) |
 | Session 2 results and documents | the commit after `a9147b3` (see `git log`) |
+| Session 3 board claim | `f34158f` |
+| Session 3 review record, H-2 job and plan | `7d3843c` |
+| H-2 result, Check 1b plan, generator v3 | `692da22` |
+| Estimators, targets, prototypes; Check 2 plan (code commit of Check 2) | `0f526ba` |
+| Check 2 results and calculations | `0e5bc57` |
+| Protocol v0.1, response, review package S3 | the commit after `0e5bc57` (see `git log`) |
 | Production baseline | `origin/main` `49d6ddf` (PR stack #14–#17 unmerged) |
 | Phase 5 reference | `claude/phase5-w1` `294d84a` (read-only reference; not merged here) |
 
@@ -81,11 +99,20 @@ code off the Phase 5 branch. Phase 5 decisions D-056 to D-066 are not on this br
 | `docs/validation/phase6-calcs/aggregate_s2.py` (+`.out`) | H-1 and S5 replication aggregated against the pre-written rules |
 | `tests/helpers/p6Explore.ts`, `tests/research/phase6/p6-explore.test.ts` | Opt-in exploratory runner (`P6_EXPLORE`); refuses every namespace except `p6dev|`, `p6smoke|` |
 | `validation-runs/phase6/smoke/`, `validation-runs/phase6/s2/` | Raw records of the smoke and session 2 runs (commit `7b8fcb3` and `a9147b3`) |
+| `docs/phase6/reviews/S2-review.md`, `S2-response.md` | Review S2 verbatim; response with classified critique and self-critique |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.1.md` | Revised draft protocol (not frozen); §0 maps review S2 items, §12 open decisions, §13 corrections to v0 |
+| `docs/phase6/EXPLORATORY_S3_PLAN.md` | Plans written before each session 3 run; results appended after |
+| `docs/phase6/REVIEW_PACKAGE_S3.md` | Package for the next independent review, with a critique of review S2 |
+| `tests/helpers/p6/` | Generator v3, row builder, estimators P2/P3/P7, targets, B1/R1 prototypes, benchmark jobs |
+| `tests/research/phase6/p6-generator.test.ts`, `p6-estimators.test.ts` | 69 + 23 unit tests |
+| `docs/validation/phase6-calcs/aggregate_s3_h2*.py`, `aggregate_s3_check2.py`, `gate_design_v01.py`, `boundary_check_v01.py`, `usefulness_projection_s3.py`, `budget_v01.py` (+`.out`) | Session 3 aggregations and calculations; all reproduce their committed outputs |
+| `docs/validation/phase6-calcs/crossref_2026-12-21_s3.tsv` | 10 DOIs resolved in session 3; Holm (1979) not registered |
+| `validation-runs/phase6/s3/` | Raw records and manifests of the session 3 runs |
 
 The closed-form scripts are deterministic and run in seconds: `python3 -I <script> <repo root>`.
 `prop5_check.py` uses seeded Monte Carlo and takes about 1.5 minutes.
 
-## Key findings (labels as in the documents: [F] fact from the record, [M] mathematical implication, [D] derivation, [H] hypothesis, [J] engineering judgment)
+## Key findings (labels as in the documents: [F] fact from the record, [M] mathematical implication, [D] derivation, [E] exploratory result, [P] planning approximation, [S] smoke-seed observation, [H] hypothesis, [J] engineering judgment)
 
 1. **The decisive limitation is identification, not estimation [D].** From passive MindIndex data
    the observational within-person effect (E5) is not point-identified: illness, load beyond hours
@@ -116,20 +143,36 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
      and near 0.05 when AR(1) holds.
    - New H-2: an unpredicted 0.090 at T = 365 with ρ_x 0.3.
 8. **S5 not replicated (session 2) [E].** On new development seeds, 25/400 = 0.0625
-   [0.043, 0.091]. Primary-only analysis reproduces the pilot records exactly. Chance in one cell
-   plus a near-unpassable rule is the best explanation. D-050 stands.
+   [0.043, 0.091]. Primary-only analysis reproduces the pilot records exactly. *Corrected in
+   session 3 (review S2 item 7):* this is exploratory evidence that the pilot's excess did not
+   recur in one new sample. It is not a retrospective validation of Phase 3.1, and it does not
+   establish why the pilot exceeded. (The session 2 wording, "chance … is the best explanation",
+   went beyond the evidence.) D-050 stands.
 9. **Gates (session 2) [M].** Three-zone exact rule. A calibrated method passes the α = 0.05 size
    gate with probability 0.90 at R = 860 (a = 0.06, u = 0.075), and the q = 0.10 family gate at
    R = 410.
 7. **Architecture [J].** Two axes instead of one ladder: A (causal evidence: abstain, descriptive,
    temporal association, adjusted association with sensitivity, randomized ITT, IV dose) and
    B (predictive value: prequential gain). Abstention is the default.
+10. **Session 3 [E][M][P].**
+    - H-2 is unresolved for W (0.061, R = 1,000). Material excess is excluded for HC3 on W's fit
+      (0.0534 [0.0504, 0.0566], R = 20,000).
+    - The P7 Wald and profile intervals are both anti-conservative at about 70 rows (0.08–0.11);
+      their comparison is unresolved.
+    - Measured budget: V2 91 CPU-hours (v0: 60–70, an underestimate).
+    - Unadjusted monthly testing has a path-wise error of 0.208. Pocock-type constant 3.03 with
+      Bonferroni over 4 domains.
+    - C-WA among displayed is prior-dependent (Bayes), so G5 is redefined on effect analyses.
+    - Usefulness projection [P]: for θ_E3 = 0.2 by day 360, 0.15 at reliability 0.5 and 0.82 at
+      reliability 1. Reliability dominates.
 
 ## Decisions
 
 - D-P6-01 (`docs/DECISIONS.md`): research track established on this branch; research only;
   Phase 6 seed namespaces; no production change.
 - D-P6-02: review S1 conditional approval; session 2 scope; errata; disclosed budget deviation.
+- D-P6-03: review S2 conditional approval; session 3 scope; protocol v0.1; disclosed smoke-seed
+  deviation.
 - Accepted by review S1: two axes; no observational causal claims.
 - Superseded in session 2 (review item 5): the session 1 idea of scoring wrong assertions against
   the structural truth. Statements are now scored against their own estimand. Structural
@@ -140,6 +183,11 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
   - gate values;
   - look schedule;
   - budget of ≈ 60–70 CPU-hours.
+- Adopted from review S2 (D-P6-03): θ_E3 primary, θ_dyn secondary, SESOI 0.10 (provisional), G4
+  0.02/0.05, G5 0.05/0.10, monthly looks, the full r × ψ grid, W as historical benchmark.
+- Proposed in protocol v0.1, pending review (§12): m1 conditioning; G4 unit and G5 definition;
+  Bonferroni × Pocock multiplicity; no precision gate and no magnitude bands; P2 as a two-look
+  comparator; budget V2 with staged approvals.
 
 ## Open questions
 
@@ -147,20 +195,28 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
    The review accepted "no" in substance; recorded covariates do not change it.
 2. θ_E3 (OLS metric) or θ_dyn as the primary estimand? Proposed θ_E3; reviewer decision.
 3. H-2: does W over-reject beyond the whitening variance ratio at long T under session error?
+   Unresolved for W; excluded for HC3 (session 3). Closing it for W needs a direct measurement
+   (R ≈ 4,000–5,000, about 60–75 CPU-minutes, which needs approval).
 4. Why did Phase 2 HAC over-reject at small n? (Deferred; not needed for the current design.)
 5. Owner values: SESOI, the U-WA and C-WA tolerances, the usefulness floor, the look schedule.
-6. Is P7 (state-space) weakly identified at T ≤ 120 to the point of frequent abstention?
+6. Is P7 (state-space) weakly identified at T ≤ 120 to the point of frequent abstention? Session 3:
+   no refusals, but intervals are anti-conservative at about 70 rows; a small-sample remedy is open.
+7. What is the real share of null exposure-domain associations (π₀)? It drives C-WA among
+   displayed statements [U].
 
-## Exact next task (session 3)
+## Exact next task (session 4)
 
-1. Obtain the independent review of the revised design and budget (`docs/phase6/REVIEW_PACKAGE_S2.md`);
-   record it verbatim under `docs/phase6/reviews/` and respond point by point.
-2. Get the owner's values for protocol §12 decisions 1–3 and 6.
-3. If the review allows development work: build generator v3 (session error default) with the v2
-   continuity check; implement P2, P3 and P7 as research code (not in `src/core` production paths,
-   or in `src/core/statistics` as unwired prototypes like W, after the owner's go-ahead); measure
-   their costs; run the H-2 check (≤ 30 CPU-minutes each, `p6dev|` only).
-4. Revise the protocol to v0.1 from the review. Freeze v1 only after a further review.
+1. Obtain the independent review of protocol v0.1 and the measured budget
+   (`docs/phase6/REVIEW_PACKAGE_S3.md`); record it verbatim under `docs/phase6/reviews/` and respond
+   point by point, with a classified critique.
+2. Get the owner's decisions in v0.1 §12: U1 (x, y), the product's number of exposures E, the
+   budget variant, and staged approvals.
+3. Only within what the review authorises:
+   - the P7 small-sample remedy, explored under the 30-CPU-minute rule;
+   - wiring P1, or dropping it;
+   - the target run (`p6target|`, about 1 CPU-hour), only once approved;
+   - the development pilot (about 19 CPU-hours for V2), only once approved.
+4. Revise the protocol to v0.2 or freeze v1 only after review.
 
 ## Constraints that carry over
 

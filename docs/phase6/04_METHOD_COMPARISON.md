@@ -1,6 +1,6 @@
 # Phase 6, deliverable 4: method comparison
 
-**Status:** draft for independent review (session 2, 2026-12-21). Research only; nothing here is
+**Status:** draft for independent review (session 2, 2026-12-21; §7 added in session 3). Research only; nothing here is
 wired into production.
 
 **Evidence labels:**
@@ -181,8 +181,39 @@ Results:
 - **H-2 [E], new.** An unpredicted excess (0.090) at T = 365 with low exposure persistence.
   Unresolved; protocol §9.
 - **S5 replication [E].** Not replicated: 0.0625 on new development seeds, against the pilot's
-  0.145.
+  0.145. *Wording corrected in session 3 (review S2 item 7):* exploratory evidence that the excess
+  did not recur in one new sample. It is not a retrospective validation of Phase 3.1 or W.
 - This supports P5's ✗ under K2 and keeps W as a benchmark only.
+
+## 7. Session 3 evidence and changes (protocol v0.1)
+
+Details: `05_SIMULATION_PROTOCOL_v0.1.md` §6 and §11, `EXPLORATORY_S3_PLAN.md`.
+- **Implemented [F].** P2, P3 and P7 are implemented in `tests/helpers/p6/estimators.ts` and
+  checked against dense-matrix oracles (23 tests). B1 and R1 exist as prototypes.
+- **H-2 [E].** Unresolved for W by its pre-written rule (0.061, R = 1,000). For the analytic HC3
+  test on W's fit, material excess is excluded (0.0534 [0.0504, 0.0566], R = 20,000).
+- **P2.** Its bootstrap cannot reach multiplicity-adjusted levels at an affordable B (measured
+  cost). **v0.1 demotes P2 to a comparator at looks 120 and 360.** A smoke-seed observation [S,
+  not a result] adds that at 200 rows its HAC SE was less than half the spread of the OLS
+  estimates, with the fixed-b critical value (≈ 4.3) compensating, and its intervals the widest;
+  to be measured on development seeds.
+- **P3 [E].** Cheapest model-based candidate (3.1 s per dataset for 12 looks × 4 domains). Its
+  calibration has not been measured yet.
+- **P7 [E].** At about 70 rows the Wald and profile intervals were anti-conservative
+  (non-coverage 0.08–0.11, development seeds). A small-sample remedy is open. Smoke-seed
+  observation [S]: its estimates varied less than OLS and its SE matched their spread at 200 rows.
+- **K7 (cost) row, now measured:** P2 4.3 s, P3 3.1 s, P7 5.1 s, B1 0.13 s and R1 4.0 s per
+  dataset (12 looks × 4 domains, MCAR); targets 14 ms.
+- **Changes to §4:**
+  - P0 is dropped;
+  - P1 is to be wired or dropped;
+  - P8 uses the P3 sandwich instead of P2's bootstrap;
+  - P6 is dropped.
+- **Consequence of honest multiplicity control [P].** With a Pocock-type boundary over monthly
+  looks and Bonferroni over four domains, P7's projected probability of a correct directional
+  statement by day 360 is 0.15 for θ_E3 = 0.2 at reliability 0.5, and 0.82 at reliability 1.
+  Reliability, not the choice among P3 and P7, is the main driver of usefulness. Protocol v0.1
+  §11.4.
 
 ## References
 

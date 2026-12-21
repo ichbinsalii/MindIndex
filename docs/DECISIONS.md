@@ -672,3 +672,34 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
 - **Deviation, disclosed:** the exploratory envelope was about 45 CPU-minutes, against the "few
   CPU-minutes" in the session 1 checkpoint. The plan was committed before the runs
   (`docs/phase6/EXPLORATORY_S2_PLAN.md`).
+
+## D-P6-03 Phase 6 review S2: conditional approval; session 3 scope and protocol v0.1 (2026-12-21, independent review relayed by the owner)
+
+- **Review.** Conditional approval for session 3. Recorded verbatim in
+  `docs/phase6/reviews/S2-review.md`; response in `reviews/S2-response.md`.
+- **Provisional decisions adopted from the review:**
+  - θ_E3 as the primary passive estimand, θ_dyn as a secondary one;
+  - SESOI 0.10 SD per 30 minutes, as a provisional research threshold;
+  - G4 tolerance 0.02 and unacceptable rate 0.05; G5 0.05 and 0.10;
+  - monthly product looks;
+  - the full reliability and persistence grid;
+  - W as a historical benchmark only;
+  - Wald intervals in development, compared with profile intervals on a subset.
+- **Done under the session 3 authorisation:**
+  - generator v3 with continuity tests;
+  - experimental P2, P3 and P7, plus B1 and R1 prototypes, in `tests/helpers/p6/`;
+  - the targeted H-2 checks;
+  - small benchmarks, each check under 30 CPU-minutes;
+  - protocol v0.1 (`docs/phase6/05_SIMULATION_PROTOCOL_v0.1.md`), with v0 kept unchanged.
+- **Proposed in v0.1, pending review:**
+  - m1 conditioning set primary;
+  - G4 unit and G5 definition (§8.3);
+  - Bonferroni × Pocock-type multiplicity;
+  - removal of the precision gate and of magnitude bands;
+  - P2 demoted to a two-look comparator;
+  - budget variant V2 (about 91 CPU-hours) with staged approvals.
+- **Still not authorised:** the full simulation budget, the target run, protocol freeze,
+  confirmation seeds, production integration, and closing any phase.
+- **Deviation, disclosed:** smoke-seed by-products of the cost benchmark are cited as labelled
+  design observations ([S]), against the seed registry's rule that smoke output is never reported
+  (v0.1 §9).

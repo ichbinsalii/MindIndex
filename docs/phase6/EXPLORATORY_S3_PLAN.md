@@ -198,7 +198,10 @@ seconds per dataset (8 datasets per cell):
   (99th percentile 0.004) on flat likelihood ridges. The rule was joint, so it fails as a whole.
 - No refusals in the 1,020 analyses with ≥ 30 rows. The v0 conditioning set (stress and work at
   t − 2) keeps 142 rows at look 360 under MCAR against 201 for the m1 set (−29%).
-- Not planned, read after the run (descriptive, 16 null-domain estimates per cell × look): P2's
+- Not planned, read after the run (descriptive, 16 null-domain estimates per cell × look).
+  *Added later in session 3:* these come from smoke seeds, whose output the registry says is never
+  reported as a result. They are kept as design observations only, labelled [S] in protocol v0.1,
+  and are to be measured on development seeds. Recorded as a deviation (v0.1 §9). P2's
   HAC SE is far below the empirical spread of the OLS estimate (look 360, B-mcar-m1: median SE
   0.061 against SD 0.134), and its fixed-b bootstrap critical value (≈ 4.3) compensates. P2's
   intervals are the widest of the three (half-width 0.263 against P3 0.224 and P7 0.197).

@@ -37,3 +37,19 @@ namespaces before any Phase 6 simulation exists.
    (to be implemented with the first Phase 6 runner).
 3. Changing a protocol after any `p6confirm|` result creates a new protocol version with new seeds.
 4. No Phase 6 run exists at the time of writing (session 1 ran closed-form calculations only).
+
+## Use log
+
+| Session | Namespace and pattern | Purpose | Records |
+|---|---|---|---|
+| 2 | `p6dev\|h1\|…`, `p6dev\|s5\|…` | Exploratory: Proposition 5 / H-1, S5 replication | `validation-runs/phase6/s2/` |
+| 3 | `p6dev\|h2\|…` (R = 1,000), `p6dev\|h2b\|…` (R = 20,000) | Exploratory: H-2 Checks 1 and 1b | `validation-runs/phase6/s3/h2*` |
+| 3 | `p6dev\|wvp\|<cell>\|<rep>` (3 × 90) | Exploratory: P7 Wald versus profile | `validation-runs/phase6/s3/wvp*` |
+| 3 | `p6smoke\|bench\|…`, `p6smoke\|target-bench\|…` | Cost benchmark only; estimates never reported as results | `validation-runs/phase6/s3/bench*`, `tbench*` |
+| 3 | unit tests: `p6smoke\|gen…`, `p6smoke\|est…`, `p6smoke\|target-test…` and similar literals in `tests/research/phase6/` | Unit tests of generator v3, estimators, targets | — |
+
+- Session 3 computed no targets: no target values exist yet. The only `p6target|` string used is
+  the namespace-guard test's `p6target|a` (one 30-day dataset, discarded). It is outside the
+  target pattern `p6target|<protocol-version>|…` and cannot collide with it.
+- `p6confirm|` remains unused and sealed. The generator v3 guard (`assertP6Namespace`) refuses it.
+- Rule 4 above described session 1 and is superseded by this log.

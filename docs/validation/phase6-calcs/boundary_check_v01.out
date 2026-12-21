@@ -1,0 +1,12 @@
+case                                                   alpha c, h = 0.02 c, h = 0.01 MC (gate_design_v01)
+K = 1 (must equal 1.960)                              0.0500      1.9650      1.9575                    -
+K = 2 equal increments                                0.0500      2.1750      2.1775                    -
+K = 12 equal increments                               0.0500      2.5859      2.5894                2.588
+K = 12 equal increments                               0.1000      2.3036      2.3050                2.304
+row-based, 11 analysed looks                          0.0500      2.5357      2.5346                2.535
+row-based, 11 analysed looks                          0.1000      2.2469      2.2449                2.247
+row-based, 11 looks, D = 4 (alpha 0.0125)             0.0125      3.0325      3.0308                3.026
+row-based, 11 looks, D = 4, E = 3 (alpha 0.05/12)     0.0042      3.3750      3.3733                 3.37
+row-based, 11 looks, equivalence TOST, D = 4 (2 x 0.0125)  0.0250      2.7982      2.7936                    -
+row-based, 11 looks, equivalence TOST, D = 4, E = 3   0.0083      3.1632      3.1625                    -
+(single test at 0.05: 1.9600)

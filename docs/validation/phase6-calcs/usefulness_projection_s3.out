@@ -18,3 +18,29 @@ W-psi0.3-r0.5 look 360: median rows 204, median P7 SE 0.108
    Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.275 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.05  theta 0.2: 0.25  theta 0.3: 0.59
    + Bonferroni D=4                       c 3.026: half-width 0.328 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.02  theta 0.2: 0.12  theta 0.3: 0.40
    + Bonferroni D=4, E=3                  c 3.370: half-width 0.365 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.06  theta 0.3: 0.27
+W-psi0.8-r1 look 120: median rows 68, median P7 SE 0.088
+   unadjusted 95%                         c 1.960: half-width 0.172 (gate <= SESOI not met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.21  theta 0.2: 0.63  theta 0.3: 0.93
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.222 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.08  theta 0.2: 0.40  theta 0.3: 0.81
+   + Bonferroni D=4                       c 3.026: half-width 0.265 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.03  theta 0.2: 0.23  theta 0.3: 0.65
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.295 (gate <= SESOI not met; <= 2 SESOI not met);  P(correct directional) theta 0.1: 0.01  theta 0.2: 0.14  theta 0.3: 0.52
+W-psi0.8-r1 look 360: median rows 204, median P7 SE 0.051
+   unadjusted 95%                         c 1.960: half-width 0.099 (gate <= SESOI met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.50  theta 0.2: 0.98  theta 0.3: 1.00
+   Pocock 12 looks, alpha 0.05 per path   c 2.535: half-width 0.129 (gate <= SESOI not met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.29  theta 0.2: 0.92  theta 0.3: 1.00
+   + Bonferroni D=4                       c 3.026: half-width 0.154 (gate <= SESOI not met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.15  theta 0.2: 0.82  theta 0.3: 1.00
+   + Bonferroni D=4, E=3                  c 3.370: half-width 0.171 (gate <= SESOI not met; <= 2 SESOI met);  P(correct directional) theta 0.1: 0.08  theta 0.2: 0.72  theta 0.3: 0.99
+
+C-WA among displayed statements on a mixture (Bayes identity, mathematical implication, not a simulation):
+C-WA = pi0 * a_s / (pi0 * a_s + (1 - pi0) * w), pi0 = share of null analyses, a_s = probability a null analysis shows a
+(false) directional statement, w = probability a non-null analysis shows a correct one; wrong-sign errors ignored.
+  a_s = 0.0125 (Bonferroni D = 4, path-wise per domain (upper bound))
+    w 0.05:  pi0 0.25: 0.077  pi0 0.50: 0.200  pi0 0.75: 0.429  pi0 0.90: 0.692
+    w 0.15:  pi0 0.25: 0.027  pi0 0.50: 0.077  pi0 0.75: 0.200  pi0 0.90: 0.429
+    w 0.30:  pi0 0.25: 0.014  pi0 0.50: 0.040  pi0 0.75: 0.111  pi0 0.90: 0.273
+    w 0.50:  pi0 0.25: 0.008  pi0 0.50: 0.024  pi0 0.75: 0.070  pi0 0.90: 0.184
+  a_s = 0.05 (per-path control only)
+    w 0.05:  pi0 0.25: 0.250  pi0 0.50: 0.500  pi0 0.75: 0.750  pi0 0.90: 0.900
+    w 0.15:  pi0 0.25: 0.100  pi0 0.50: 0.250  pi0 0.75: 0.500  pi0 0.90: 0.750
+    w 0.30:  pi0 0.25: 0.053  pi0 0.50: 0.143  pi0 0.75: 0.333  pi0 0.90: 0.600
+    w 0.50:  pi0 0.25: 0.032  pi0 0.50: 0.091  pi0 0.75: 0.231  pi0 0.90: 0.474
+The core grid of protocol v0 has 1/3 null cells and 2 of 4 null domains in every effect cell: pi0 = 2/3 of
+domain analyses by cell count, 0.75 by dataset count (null cells R = 400, effect cells R = 200).

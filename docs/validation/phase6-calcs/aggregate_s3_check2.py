@@ -131,6 +131,24 @@ for label, cc in (('MCAR (core default)', c), ('no missingness (upper bound)', c
 W3 = 3 * 4.0
 print(f'W at three looks (assumption from session 2 records, about 4 s per look at T = 365, less at early looks): <= {W3:.0f} s per dataset')
 
+# ------------------------------------------------------------------------------------------------ 2a post hoc
+# Not planned before the run (descriptive only; 16 null-domain estimates per cell x look, 8 datasets x 2 domains,
+# correlated within a dataset): model SE against the empirical spread of the point estimate.
+print()
+print('Post hoc, descriptive (not in the plan): median SE, median 95% half-width and the empirical SD of the estimates')
+print('in the null domains (attention, processing_speed; 16 per cell x look, too few to judge calibration)')
+benchrecs = [o['record'] for o in bench]
+for cell in ('B-mcar-v0', 'B-mcar-m1', 'B-none-m1'):
+    R = [r for r in benchrecs if r['cell'] == cell]
+    for look in (180, 360):
+        A = [a for r in R for a in r['analyses'] if a[0] == look]
+        parts = []
+        for name, i in (('P2', 10), ('P3 fine', 11), ('P7 fine', 13)):
+            ok = [a[i] for a in A if a[i][0] == 1]
+            null_est = [a[i][1] for a in A if a[i][0] == 1 and a[1] in (1, 3)]
+            parts.append(f'{name}: SE {st.median(e[2] for e in ok):.3f}, half-width {st.median((e[5] - e[4]) / 2 for e in ok):.3f}, SD {st.stdev(null_est):.3f}')
+        print(f'  {cell} look {look}: ' + '; '.join(parts))
+
 # ------------------------------------------------------------------------------------------------ 2b
 wvp = load('wvp-p6dev-shard*of2.jsonl')
 print('\n' + '=' * 100)

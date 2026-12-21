@@ -1,0 +1,21 @@
+Measured seconds per dataset (4 domains), B-mcar-m1:
+  P2: all 12 looks 4.34; look 120 0.23; look 360 0.71
+  P3: all 12 looks 3.07; look 120 0.16; look 360 0.48
+  P7: all 12 looks 5.06; look 120 0.32; look 360 0.72
+  B1: all 12 looks 0.13; look 120 0.00; look 360 0.03
+  R1: all 12 looks 4.00; look 120 0.22; look 360 0.62
+
+Design: 40 cells; confirmation 11200 datasets (6400 in null cells); development 3360 (30%).
+variant                                                                                s/dataset   conf    dev targets    R1 profile total CPU-h wall h, 4 cores
+V1 full: P3, P7, B1, P8 at 12 looks; P2 at 12 looks (B 499, unadjusted); W at 120, 360      21.0   65.3   19.6     0.7   6.9    12.0       104.4            26.1
+V2 recommended: P3, P7, B1, P8 at 12 looks; P2 and W at looks 120 and 360                   17.6   54.7   16.4     0.7   6.9    12.0        90.7            22.7
+V3 minimal: P3, P7, B1 at 12 looks; P2 at looks 120 and 360; no P8, no W                     9.2   28.6    8.6     0.7   6.9    12.0        56.8            14.2
+
+Assumptions: W per-look times from session 2 records, look 120 scaled by rows [J]; P8 costs as P3 [J];
+profile intervals at looks 120 and 360 in null cells, confirmation and development (factor 5.0, Check 2b) [E];
+R1 grid 8 cells x 500 datasets at the final look with 9,999 redraws [J]; targets 4,600 datasets per cell [E].
+Measured on 4 single-threaded jobs sharing 4 cores; wall time assumes the same load and no other work.
+Not included and not affordable: P2 with bootstrap critical values at multiplicity-adjusted levels. With a Pocock
+boundary and Bonferroni over 4 domains the per-look two-sided level is about 0.0025; resolving that tail needs
+B of the order of 8,000 replicates (about 16x the measured P2 cost, +65 s per dataset at 12 looks,
+about 202 CPU-hours for the confirmation run alone).

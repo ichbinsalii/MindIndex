@@ -86,6 +86,15 @@ MCAR (core default): P2 + P3 + P7 + B1 per dataset, all 12 looks x 4 domains: co
 no missingness (upper bound): P2 + P3 + P7 + B1 per dataset, all 12 looks x 4 domains: coarse grid 10.3 s, fine grid 17.7 s; P8 (theta_dyn) assumed = P2: +7.6 s
 W at three looks (assumption from session 2 records, about 4 s per look at T = 365, less at early looks): <= 12 s per dataset
 
+Post hoc, descriptive (not in the plan): median SE, median 95% half-width and the empirical SD of the estimates
+in the null domains (attention, processing_speed; 16 per cell x look, too few to judge calibration)
+  B-mcar-v0 look 180: P2: SE 0.106, half-width 0.549, SD 0.180; P3 fine: SE 0.178, half-width 0.355, SD 0.180; P7 fine: SE 0.165, half-width 0.322, SD 0.175
+  B-mcar-v0 look 360: P2: SE 0.077, half-width 0.355, SD 0.103; P3 fine: SE 0.130, half-width 0.258, SD 0.103; P7 fine: SE 0.121, half-width 0.236, SD 0.095
+  B-mcar-m1 look 180: P2: SE 0.086, half-width 0.377, SD 0.178; P3 fine: SE 0.152, half-width 0.302, SD 0.178; P7 fine: SE 0.141, half-width 0.276, SD 0.140
+  B-mcar-m1 look 360: P2: SE 0.061, half-width 0.263, SD 0.134; P3 fine: SE 0.113, half-width 0.224, SD 0.134; P7 fine: SE 0.101, half-width 0.197, SD 0.103
+  B-none-m1 look 180: P2: SE 0.081, half-width 0.384, SD 0.143; P3 fine: SE 0.129, half-width 0.254, SD 0.143; P7 fine: SE 0.111, half-width 0.217, SD 0.103
+  B-none-m1 look 360: P2: SE 0.068, half-width 0.284, SD 0.119; P3 fine: SE 0.097, half-width 0.190, SD 0.119; P7 fine: SE 0.078, half-width 0.153, SD 0.102
+
 ====================================================================================================
 2b. P7 Wald versus profile 95% intervals at the design null theta_E3 = 0: 270 datasets (development seeds; exploratory)
 ====================================================================================================
