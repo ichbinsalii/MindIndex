@@ -202,8 +202,8 @@ describe('validation gaps F-05 and F-06 (closed by SEC-1)', () => {
     for (const utcOffsetMin of [-1e9, 841, -841, 60.5]) expect(verdict(withSession({ utcOffsetMin }))).toBe('invalid_records');
   });
 
-  it('F-06: rejects timestamps that are not ISO-8601 instants', () => {
-    for (const startedAtUtc of ['yesterday-ish', '2026-12-14', '2026-12-14T09:00:00', '2026-13-40T09:00:00Z']) {
+  it('F-06: rejects timestamps that are not ISO-8601 UTC instants (an offset form would be ordered wrongly as text)', () => {
+    for (const startedAtUtc of ['yesterday-ish', '2026-12-14', '2026-12-14T09:00:00', '2026-13-40T09:00:00Z', '2026-12-14T10:00:00+01:00']) {
       expect(verdict(withSession({ startedAtUtc }))).toBe('invalid_records');
     }
     expect(verdict(withSession({ endedAtUtc: 'later' }))).toBe('invalid_records');
@@ -225,12 +225,13 @@ describe('validation gaps F-05 and F-06 (closed by SEC-1)', () => {
     expect(verdict(withSession({ device: { ...device, osVersion: '15', platform: 'symbian' } }))).toBe('unsupported_records');
   });
 
-  it('F-06: keeps valid historical forms (offset timestamps, null labels) and drops unknown device keys', () => {
+  it('F-06: keeps valid historical forms (UTC with or without milliseconds, null labels) and drops unknown device keys', () => {
     const device = { platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i', extra: 'x' };
-    const r = parseExport(withSession({ startedAtUtc: '2026-12-14T10:00:00+01:00', endedAtUtc: null, device }));
+    expect(verdict(withSession({ startedAtUtc: '2026-12-14T09:00:00.123Z' }))).toBe('ok');
+    const r = parseExport(withSession({ startedAtUtc: '2026-12-14T09:00:00Z', endedAtUtc: null, device }));
     if (!r.ok) throw new Error(r.error);
     const s = r.data.sessions[0]!;
-    expect(s.startedAtUtc).toBe('2026-12-14T10:00:00+01:00');
+    expect(s.startedAtUtc).toBe('2026-12-14T09:00:00Z');
     expect(s.device).toEqual({ platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i' });
   });
 });

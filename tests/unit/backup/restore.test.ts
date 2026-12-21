@@ -347,6 +347,7 @@ describe('direct restore calls re-check imported context fields (SEC-1)', () => 
   const cases: [string, (d: RestoreData) => void][] = [
     ['a free-text research question', (d) => { d.researchQuestion = 'written by someone else'; }],
     ['a non-ISO session timestamp', (d) => { d.sessions[0] = { ...d.sessions[0]!, startedAtUtc: 'yesterday-ish' }; }],
+    ['a session timestamp with an offset instead of UTC', (d) => { d.sessions[0] = { ...d.sessions[0]!, startedAtUtc: '2026-12-14T10:00:00+01:00' }; }],
     ['an out-of-range local hour', (d) => { d.sessions[0] = { ...d.sessions[0]!, localHour: 1e9 }; }],
     ['an out-of-range UTC offset', (d) => { d.sessions[0] = { ...d.sessions[0]!, utcOffsetMin: -1e9 }; }],
     ['an impossible local date', (d) => { d.sessions[0] = { ...d.sessions[0]!, localDate: '2026-02-30' }; }],
@@ -362,14 +363,13 @@ describe('direct restore calls re-check imported context fields (SEC-1)', () => 
     expect(await exportAll()).toEqual(before);
   });
 
-  it('still restores a valid file that uses the retired question id and offset timestamps', async () => {
+  it('still restores a valid file that uses the retired question id', async () => {
     await seed();
     const data = parsed(await fileFrom());
     data.researchQuestion = 'activity';
-    data.sessions[0] = { ...data.sessions[0]!, startedAtUtc: '2026-12-14T10:00:00+01:00' };
     await restoreFromExport(data);
     expect(await questionRepo.get()).toBe('activity');
-    expect((await sessionsRepo.list({ isDemo: false })).some((s) => s.startedAtUtc === '2026-12-14T10:00:00+01:00')).toBe(true);
+    expect(await sessionsRepo.list({ isDemo: false })).toHaveLength(data.sessions.length);
   });
 });
 

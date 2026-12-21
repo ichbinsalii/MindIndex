@@ -131,10 +131,14 @@ function date(o: Obj, k: string, at: string): string {
   if (!DATE.test(v) || !isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
-/** An instant scoring can read (`parseUtc`); anything else would silently drop the record from it. */
+/**
+ * An instant scoring can read (`parseUtc`), in UTC with `Z`, the only form any build has written
+ * (`toISOString()`). An offset form would parse, but same-day ordering compares these strings as
+ * text (`buildAnalytics`, SQL `ORDER BY`), so it could pick the wrong first session of a day.
+ */
 function instant(o: Obj, k: string, at: string): string {
   const v = str(o, k, at);
-  if (parseUtc(v) === null) throw new Invalid('invalid_records', `${at}.${k}`);
+  if (!v.endsWith('Z') || parseUtc(v) === null) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
 function instantOrNull(o: Obj, k: string, at: string): string | null {
