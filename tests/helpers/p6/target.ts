@@ -1,0 +1,174 @@
+/**
+ * Phase 6 numerical targets for θ_E3 (and θ_dyn) at every look (docs/phase6/05_SIMULATION_PROTOCOL_v0.1.md §4).
+ * Research only.
+ *
+ * θ_E3(look) = e_x' [Σ_datasets Σ_rows z zᵀ]⁻¹ Σ_datasets Σ_rows z y, pooled over M generated datasets of the cell,
+ * rows built exactly as the analysis builds them (rows.ts). Looks share the window start, so the rows of a look are
+ * a prefix of the full rows and one pass fills every look.
+ * Monte Carlo error: batch means over `batches` equal groups of datasets, MCSE = sd(θ_b) / √batches.
+ *
+ * Null rule (explicit, review S2 item 5). A target is an EXACT null only by design: the domain's structural β is 0,
+ * the cell has no common cause of X and Y (no confounding stress), no feedback, and missingness that does not depend
+ * on the outcome (none or MCAR). Then Y ⟂ (X, C) and E[X_{t−1} | t] is linear in (1, weekend(t − 1)), so the X
+ * coefficient of the population projection is exactly 0. The MC estimate is then only a check (|θ̂| < 4·MCSE).
+ * Any other target is never treated as an exact null.
+ */
+import type { DomainId } from '@/core/assessment-engine/types';
+import { buildE3Rows, type Conditioning } from './rows';
+import { simulateP6, type P6Cell } from './generatorV3';
+
+export interface TargetOptions {
+  looks: readonly number[];
+  domains: readonly DomainId[];
+  conditioning: Conditioning;
+  laggedOutcome?: boolean;
+  datasets: number;
+  batches: number;
+  /** Seed prefix, e.g. 'p6target|v0.1|<cell>' or 'p6smoke|bench|<cell>'. */
+  seedPrefix: string;
+}
+
+export interface TargetEstimate {
+  look: number;
+  domain: DomainId;
+  theta: number;
+  mcse: number;
+  /** Mean complete-case rows per dataset at this look. */
+  meanRows: number;
+  designNull: boolean;
+}
+
+export function isDesignNull(cell: P6Cell, beta: number): boolean {
+  return beta === 0 && !['confound-weak', 'confound-strong', 'feedback'].includes(cell.stress) && cell.missing !== 'informative';
+}
+
+function solveSym(A: Float64Array, b: Float64Array, k: number): Float64Array | null {
+  // Gaussian elimination with partial pivoting on a copy (k ≤ 11).
+  const M = new Float64Array(k * (k + 1));
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) M[i * (k + 1) + j] = A[i * k + j] as number;
+    M[i * (k + 1) + k] = b[i] as number;
+  }
+  for (let c = 0; c < k; c++) {
+    let p = c;
+    for (let r = c + 1; r < k; r++) if (Math.abs(M[r * (k + 1) + c] as number) > Math.abs(M[p * (k + 1) + c] as number)) p = r;
+    if (Math.abs(M[p * (k + 1) + c] as number) < 1e-12) return null;
+    if (p !== c) for (let j = 0; j <= k; j++) [M[c * (k + 1) + j], M[p * (k + 1) + j]] = [M[p * (k + 1) + j] as number, M[c * (k + 1) + j] as number];
+    for (let r = c + 1; r < k; r++) {
+      const f = (M[r * (k + 1) + c] as number) / (M[c * (k + 1) + c] as number);
+      for (let j = c; j <= k; j++) M[r * (k + 1) + j] = (M[r * (k + 1) + j] as number) - f * (M[c * (k + 1) + j] as number);
+    }
+  }
+  const x = new Float64Array(k);
+  for (let r = k - 1; r >= 0; r--) {
+    let s = M[r * (k + 1) + k] as number;
+    for (let j = r + 1; j < k; j++) s -= (M[r * (k + 1) + j] as number) * (x[j] as number);
+    x[r] = s / (M[r * (k + 1) + r] as number);
+  }
+  return x;
+}
+
+export function estimateTargets(cell: P6Cell, options: TargetOptions): TargetEstimate[] {
+  const { looks, domains, batches, datasets } = options;
+  const sortedLooks = [...looks].sort((a, b) => a - b);
+  if (datasets % batches !== 0) throw new Error('datasets must be a multiple of batches');
+  const perBatch = datasets / batches;
+  // Moment sums per batch × look × domain.
+  let k = 0;
+  let xIndex = 3;
+  const sums = new Map<string, { A: Float64Array; b: Float64Array; rows: number }>();
+  const key = (bi: number, li: number, d: DomainId) => `${bi}|${li}|${d}`;
+  for (let i = 0; i < datasets; i++) {
+    const bi = Math.floor(i / perBatch);
+    const ds = simulateP6(cell, `${options.seedPrefix}|${i}`);
+    for (const domain of domains) {
+      const rows = buildE3Rows(ds.days, domain, {
+        conditioning: options.conditioning,
+        laggedOutcome: options.laggedOutcome,
+      });
+      k = rows.Z.length;
+      xIndex = rows.xIndex;
+      const offsets = rows.offset;
+      let r = 0;
+      const A = new Float64Array(k * k);
+      const b = new Float64Array(k);
+      let count = 0;
+      for (let li = 0; li < sortedLooks.length; li++) {
+        const L = sortedLooks[li] as number;
+        while (r < rows.y.length && (offsets[r] as number) < L) {
+          const y = rows.y[r] as number;
+          for (let p = 0; p < k; p++) {
+            const zp = (rows.Z[p] as number[])[r] as number;
+            b[p] = (b[p] as number) + zp * y;
+            for (let q = p; q < k; q++) A[p * k + q] = (A[p * k + q] as number) + zp * ((rows.Z[q] as number[])[r] as number);
+          }
+          count++;
+          r++;
+        }
+        const kk = key(bi, li, domain);
+        let acc = sums.get(kk);
+        if (!acc) {
+          acc = { A: new Float64Array(k * k), b: new Float64Array(k), rows: 0 };
+          sums.set(kk, acc);
+        }
+        for (let p = 0; p < k * k; p++) acc.A[p] = (acc.A[p] as number) + (A[p] as number);
+        for (let p = 0; p < k; p++) acc.b[p] = (acc.b[p] as number) + (b[p] as number);
+        acc.rows += count;
+      }
+    }
+  }
+  const sym = (A: Float64Array) => {
+    const S = new Float64Array(A);
+    for (let p = 0; p < k; p++) for (let q = 0; q < p; q++) S[p * k + q] = S[q * k + p] as number;
+    return S;
+  };
+  const out: TargetEstimate[] = [];
+  const beta = (d: DomainId) => (['reaction', 'working_memory'].includes(d) ? cell.beta : 0);
+  sortedLooks.forEach((L, li) => {
+    for (const domain of domains) {
+      const totA = new Float64Array(k * k);
+      const totB = new Float64Array(k);
+      let rowsTotal = 0;
+      const thetas: number[] = [];
+      for (let bi = 0; bi < batches; bi++) {
+        const acc = sums.get(key(bi, li, domain));
+        if (!acc) continue;
+        for (let p = 0; p < k * k; p++) totA[p] = (totA[p] as number) + (acc.A[p] as number);
+        for (let p = 0; p < k; p++) totB[p] = (totB[p] as number) + (acc.b[p] as number);
+        rowsTotal += acc.rows;
+        const th = solveSym(sym(acc.A), acc.b, k);
+        if (th) thetas.push(th[xIndex] as number);
+      }
+      const all = solveSym(sym(totA), totB, k);
+      const mean = thetas.reduce((s, v) => s + v, 0) / thetas.length;
+      const sd = Math.sqrt(thetas.reduce((s, v) => s + (v - mean) ** 2, 0) / (thetas.length - 1));
+      out.push({
+        look: L,
+        domain,
+        theta: all ? (all[xIndex] as number) : NaN,
+        mcse: sd / Math.sqrt(thetas.length),
+        meanRows: rowsTotal / datasets,
+        designNull: isDesignNull(cell, beta(domain)),
+      });
+    }
+  });
+  return out;
+}
+
+export type TargetClass = 'design-null' | 'positive' | 'negative' | 'indeterminate';
+
+/** Sign classification of a non-design target: decided only when |θ̂| ≥ 3·MCSE. */
+export function classifyTarget(t: TargetEstimate): TargetClass {
+  if (t.designNull) return 'design-null';
+  if (Math.abs(t.theta) < 3 * t.mcse) return 'indeterminate';
+  return t.theta > 0 ? 'positive' : 'negative';
+}
+
+/** Equivalence classification against ±SESOI: inside/outside only when θ̂ ± 3·MCSE is on one side of the bound. */
+export function equivalenceTruth(t: TargetEstimate, sesoi: number): 'inside' | 'outside' | 'indeterminate' {
+  if (t.designNull) return 'inside';
+  const a = Math.abs(t.theta);
+  if (a + 3 * t.mcse < sesoi) return 'inside';
+  if (a - 3 * t.mcse > sesoi) return 'outside';
+  return 'indeterminate';
+}

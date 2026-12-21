@@ -119,8 +119,34 @@ describe('generator v3 new sources change only their own fields', () => {
   });
 
   it('rejects a reliability outside (0, 1]', () => {
-    expect(() => simulateP6(base({ reliability: 0 }), 'x')).toThrow();
-    expect(() => simulateP6(base({ reliability: 1.2 }), 'x')).toThrow();
+    expect(() => simulateP6(base({ reliability: 0 }), 'p6smoke|x')).toThrow(/reliability/);
+    expect(() => simulateP6(base({ reliability: 1.2 }), 'p6smoke|x')).toThrow(/reliability/);
+  });
+
+  it('accepts only the Phase 6 development, smoke and target namespaces (p6confirm| sealed)', () => {
+    for (const ok of ['p6dev|a', 'p6smoke|a', 'p6target|a']) expect(() => simulateP6(base({ days: 30 }), ok)).not.toThrow();
+    for (const bad of ['p6confirm|a', 'p3v2dev|a', 'p3v2confirm|a', 'dev|a', 'x']) expect(() => simulateP6(base({ days: 30 }), bad)).toThrow(/not allowed/);
+  });
+
+  it('randomized assignment changes the exposure, and the outcome only through β', () => {
+    const c0 = base({ days: 200, beta: 0 });
+    const a0 = simulateP6(c0, 'p6smoke|gen|assign');
+    const r0 = simulateP6({ ...c0, assignment: { p: 0.5, shiftMin: 30 } }, 'p6smoke|gen|assign');
+    expect(a0.assignment).toBeUndefined();
+    expect(r0.assignment).toHaveLength(200);
+    const share = r0.assignment!.reduce((s, v) => s + v, 0) / 200;
+    expect(share).toBeGreaterThan(0.35);
+    expect(share).toBeLessThan(0.65);
+    // β = 0: scores identical, recorded video lower on assigned days.
+    expect(r0.days.map((d) => d.domainZ)).toEqual(a0.days.map((d) => d.domainZ));
+    const lower = r0.days.filter((d, i) => r0.assignment![i] === 1 && (d.lifestyle.shortVideoMin as number) < (a0.days[i]!.lifestyle.shortVideoMin as number)).length;
+    expect(lower).toBeGreaterThan(50);
+    // β ≠ 0: scores move in the effect domains only.
+    const c1 = base({ days: 200, beta: 0.3 });
+    const r1 = simulateP6({ ...c1, assignment: { p: 0.5, shiftMin: 30 } }, 'p6smoke|gen|assign');
+    const a1 = simulateP6(c1, 'p6smoke|gen|assign');
+    expect(r1.days.map((d) => d.domainZ.reaction)).not.toEqual(a1.days.map((d) => d.domainZ.reaction));
+    expect(r1.days.map((d) => d.domainZ.attention)).toEqual(a1.days.map((d) => d.domainZ.attention));
   });
 
   it('t(5) innovations keep unit variance of the persistent state (rough check)', () => {

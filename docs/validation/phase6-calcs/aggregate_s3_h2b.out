@@ -1,0 +1,8 @@
+records 20000, ok 20000
+HC3 t(n-2)          1068/20000 = 0.0534  Wilson95 [0.0504, 0.0566]
+GLS model t(n-2)    1056/20000 = 0.0528  Wilson95 [0.0498, 0.0560]
+Primary rule (HC3, threshold 0.065): material excess excluded
+Secondary: lower bound > 0.05? True
+Difference from NumPy 0.0535 (n 4000): -0.0001, z = -0.03
+phi-hat mean 0.3874; model/HC3 SE median 0.9984
+ms per dataset mean 47.0; total CPU-min 15.7

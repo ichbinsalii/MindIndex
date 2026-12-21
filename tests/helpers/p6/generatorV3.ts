@@ -39,6 +39,11 @@ export interface P6Cell {
   /** Var(reporting error) / Var(true exposure). 0 = none (v2). */
   reportRatio: number;
   stress: P6Stress;
+  /**
+   * Randomized design (R1/R2 prototypes): each kept day is assigned A_t ~ Bernoulli(p) from its own stream; an
+   * assigned day lowers the true exposure by `shiftMin` minutes (x̃ −= shiftMin / 30). Absent = observational (v2).
+   */
+  assignment?: { p: number; shiftMin: number };
 }
 
 export const EFFECT_DOMAINS: readonly DomainId[] = ['reaction', 'working_memory'];
@@ -88,11 +93,19 @@ const VX = 1 + 0.25 * (2 / 7) * (5 / 7);
 export interface P6Dataset {
   days: AssociationDay[];
   beta: Record<DomainId, number>;
+  /** A_t for each kept day (same order as `days`), only for a randomized cell. */
+  assignment?: number[];
+}
+
+/** Seed namespaces the generator accepts (docs/phase6/SEED_REGISTRY.md); p6confirm| stays sealed. */
+export function assertP6Namespace(label: string): void {
+  if (!/^p6(dev|smoke|target)\|/.test(label)) throw new Error(`seed namespace not allowed: ${label.split('|')[0]}|`);
 }
 
 /** One dataset of `cell.days` calendar days ending on P6_TODAY. */
 export function simulateP6(cell: P6Cell, seedLabel: string): P6Dataset {
   const { days: D, psi, missing, stress } = cell;
+  assertP6Namespace(seedLabel);
   if (!(cell.reliability > 0 && cell.reliability <= 1)) throw new Error('reliability must be in (0, 1]');
   const burn = 60;
   const total = D + burn;
@@ -109,6 +122,8 @@ export function simulateP6(cell: P6Cell, seedLabel: string): P6Dataset {
   const sessionNormal = gaussian(mulberry32(hashStringToSeed(`${seedLabel}|v3-session`)));
   const reportNormal = gaussian(mulberry32(hashStringToSeed(`${seedLabel}|v3-report`)));
   const shiftRand = mulberry32(hashStringToSeed(`${seedLabel}|v3-shift`));
+  const assignRand = cell.assignment ? mulberry32(hashStringToSeed(`${seedLabel}|v3-assign`)) : null;
+  const assignment: number[] = [];
   const sigmaM = Math.sqrt((1 - cell.reliability) / cell.reliability);
   const sigmaU = 30 * Math.sqrt(cell.reportRatio * VX);
 
@@ -168,6 +183,11 @@ export function simulateP6(cell: P6Cell, seedLabel: string): P6Dataset {
     let xt = 0.5 * (weekend - 2 / 7) + nu.next();
     if (kappa) xt += kappa.x * u;
     else if (stress === 'feedback') xt += -0.4 * obsMean;
+    let assigned = 0;
+    if (assignRand && cell.assignment && d >= 0) {
+      assigned = assignRand() < cell.assignment.p ? 1 : 0;
+      xt -= (assigned * cell.assignment.shiftMin) / 30;
+    }
     const xTrue = Math.max(0, 45 + 30 * xt);
 
     if (d >= 0) {
@@ -200,9 +220,10 @@ export function simulateP6(cell: P6Cell, seedLabel: string): P6Dataset {
         domainZ[k] = testPresent ? Math.round(clip(y[j] as number, -4, 4) * 100) / 100 : null;
       });
       out.push({ localDate: date, lifestyle, domainZ });
+      if (assignRand) assignment.push(assigned);
     }
     prevXt = xt;
     prevXTrue = xTrue;
   }
-  return { days: out, beta };
+  return assignRand ? { days: out, beta, assignment } : { days: out, beta };
 }

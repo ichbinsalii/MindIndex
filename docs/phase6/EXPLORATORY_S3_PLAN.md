@@ -93,6 +93,84 @@ a small excess over 0.05 possible. If the result is "confirmed", the cause is in
 studentization or whitening shared by W and HC3 (not in the bootstrap), and the next step is a
 moment check of `simulateH1` against the NumPy generator.
 
-## Check 2. Development benchmarks and the Wald versus profile comparison
+### Check 1b result (run 2026-12-21, commit 692da22, written after the run)
 
-Planned separately once generator v3 and P2, P3 and P7 exist. Section added before that run.
+Records `validation-runs/phase6/s3/h2b-p6dev-shard{0,1}of2.jsonl`; aggregation
+`docs/validation/phase6-calcs/aggregate_s3_h2b.py` → `.out`. 20,000/20,000 datasets, 15.7
+CPU-minutes.
+
+| Test | Rejections at 0.05 | Rate | Wilson 95% |
+|---|---|---|---|
+| HC3 t(n − 2), W's fit | 1,068/20,000 | 0.0534 | [0.0504, 0.0566] |
+| GLS model t(n − 2), same fit | 1,056/20,000 | 0.0528 | [0.0498, 0.0560] |
+
+- **Primary rule: material excess excluded** (upper bound 0.0566 < 0.065).
+- Secondary: the lower bound 0.0504 is just above 0.05. A small excess over nominal remains,
+  consistent with Proposition 5's variance ratio 1.0048 at this condition (predicted 0.051) plus
+  the estimation of φ. The difference from the NumPy value is −0.0001 (z = −0.03).
+- The expectation (0.054–0.058) held for the verdict; the point estimate fell just below the
+  stated range.
+- Check 1's 0.061 was about one standard error above this rate. Session 2's 0.090 (W) and 0.077
+  (HC3) were the observations that raised H-2 (selection) and look like chance excesses.
+- **For W this is an inference, not a measurement:** in Check 1, W and HC3 agreed on 998 of
+  1,000 paired datasets, so W's rate at this condition is within about 0.002 of the HC3 rate,
+  under the assumption that the agreement measured at R = 1,000 holds.
+- **H-2 status:** for the analytic HC3 test, closed (material excess excluded). For W, the direct
+  measurement (Check 1) is unresolved and the exclusion rests on the paired agreement. The
+  reviewer decides whether that suffices. The session 2 records are unchanged.
+
+## Check 2. Development benchmarks and the Wald versus profile comparison (written before the runs)
+
+Code: `tests/helpers/p6/` (generator v3, rows, estimators P2/P3/P7, targets, B1/R1 prototypes,
+`bench.ts`), unit tests `tests/research/phase6/p6-generator.test.ts` and `p6-estimators.test.ts`.
+Both parts run at the same time on the 4-core container (2 + 2 shards). Timings are wall time
+of single-threaded jobs under that load, recorded as such.
+
+**What a smoke timing already showed (1 dataset per cell, before this section; not a result).**
+A full set of analyses of one 365-day dataset (12 monthly looks × 4 domains) took 17–26 s,
+mostly P2's 499 bootstrap refits, P7's 1,780-point (ψ, q) grid, P3's grid and R1's redraws.
+That is well above what protocol v0 §10 assumed. Two changes followed before this section was
+written. Both are tested to give the same results:
+- P2 computes the calendar HAC on days already sorted, without `calendarHacSlope`'s validation
+  and sort (equal to it to 10 digits in the unit test);
+- P3 and P7 accept a coarse ψ grid (step 0.05, 37 values) followed by the same pattern search.
+  On the unit-test dataset it reached the fine-grid optimum to 1e-3 log-likelihood units with
+  one third of the evaluations or fewer.
+
+### 2a. Cost benchmark (smoke seeds; cost only, never a statistical result)
+
+- Jobs `bench`: cells B-mcar-v0, B-mcar-m1, B-none-m1 (T = 365, ψ 0.8, r 0.5, ρ_x 0.5, β 0.3),
+  8 datasets each, seeds `p6smoke|bench|<cell>|<rep>`. Each dataset: every look × domain, P2
+  (B = 499), P3 fine and coarse, P7 Wald fine and coarse, B1, and R1 (999 redraws) on a
+  randomized twin (A_t ~ Bernoulli(0.5), 30-minute shift).
+- Jobs `tbench`: pooled-moment targets at all looks and domains, 400 datasets per cell
+  (20 batches), seeds `p6smoke|target-bench|…`.
+- Estimated cost ≈ 24 × 25 s + 3 × 400 × 0.03 s ≈ 11 CPU-minutes.
+- **Reported:** ms per analysis by method and number of rows; per-dataset totals; target cost per
+  dataset and MCSE (extrapolated as 1/√M); complete-case rows under v0 versus m1 conditioning;
+  coarse-versus-fine agreement.
+- **Rule for the grid (written now):** the coarse grid is proposed for v0.1 only if, over every
+  bench analysis, the coarse optimum is never more than 0.01 log-likelihood units below the fine
+  one and |Δθ̂| / SE < 0.01 for P7 and |SE ratio − 1| < 0.01 for P3. Otherwise the fine grid stays.
+
+### 2b. P7 Wald versus profile-likelihood intervals (development seeds; exploratory)
+
+- Jobs `wvp`: three design-null cells, where θ_E3 = 0 exactly in every domain (target rule in
+  `target.ts`): ψ 0.8 r 0.5; ψ 0.8 r 1 (q on the boundary); ψ 0.3 r 0.5; all ρ_x 0.5, MCAR,
+  m1 conditioning. 90 datasets per cell, seeds `p6dev|wvp|<cell>|<rep>`. Looks 120 and 360,
+  4 domains, P7 coarse grid, ML.
+- Estimated cost: 270 × 5 s ≈ 22 CPU-minutes.
+- **Measures, per cell × look:** non-coverage of 0 by the Wald and the profile 95% interval
+  (= rejection rate at the null), with the dataset as the replicate unit (the 4 domains of a
+  dataset are correlated, so the SE uses per-dataset counts); paired discordance with an exact
+  McNemar test as a description; mean width ratio profile / Wald; profile failures.
+- **Reading rules (written now):**
+  - Wald is kept as the development interval if Wald and profile non-coverage differ by less
+    than 0.01 in every cell × look;
+  - the profile interval becomes a required P7 sensitivity analysis in v0.1 if, in some cell ×
+    look, profile non-coverage is closer to 0.05 than Wald's by ≥ 0.02 and the paired McNemar
+    p < 0.05;
+  - otherwise unresolved: both intervals go into the pilot.
+- **Expectation written before the run:** Wald somewhat anti-conservative at look 120
+  (n ≈ 70 rows; non-coverage 0.06–0.08), profile closer to 0.05 (0.055–0.07); both 0.05–0.06 at
+  look 360. The boundary cell (r 1) may differ most.
