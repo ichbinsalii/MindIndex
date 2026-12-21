@@ -75,6 +75,24 @@ export function runH1(c: H1Condition, rep: number, stage: 'p6dev' | 'p6smoke'): 
   return [1, r.p, r.beta, r.hc3Se, r.interval?.critical95 ?? NaN, r.phi];
 }
 
+/** [ok, beta, hc3Se, modelSe, phi, p HC3 t(n−2), p model t(n−2)]; Check 1b of EXPLORATORY_S3_PLAN.md (no bootstrap). */
+export type H2bRecord = [number, number, number, number, number, number, number];
+
+export function runH2b(rep: number, stage: 'p6dev' | 'p6smoke'): H2bRecord {
+  const c = H2_CONDITION;
+  const label = `${stage}|h2b|${h1Key(c)}|${rep}`;
+  const { t, x, y } = simulateH1(c, label);
+  const ones = t.map(() => 1);
+  const full = createCalendarWildFitter([ones, x], t, 1, { phiMin: RUN_V2.phiMin, phiMax: RUN_V2.phiMax });
+  const fit = full?.fit(y) ?? null;
+  if (!fit || fit.hc3Var === null) return [0, NaN, NaN, NaN, NaN, NaN, NaN];
+  const beta = fit.beta[1] as number;
+  const hc3Se = Math.sqrt(fit.hc3Var);
+  const modelSe = Math.sqrt(fit.modelVar);
+  const df = c.T - 2;
+  return [1, beta, hc3Se, modelSe, fit.phi, studentTTwoSidedP(beta / hc3Se, df) ?? NaN, studentTTwoSidedP(beta / modelSe, df) ?? NaN];
+}
+
 export const S5_CELL: P3Cell = { scenario: 'P-null', days: 365, phi: 0.3, missing: 'mcar' };
 
 /** Per domain: [status 0 computed / 1 refused, n, p]. */

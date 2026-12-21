@@ -1,0 +1,10 @@
+records 1000, ok 1000, refused 0
+W bootstrap          61/1000 = 0.0610  Wilson95 [0.0478, 0.0776]  P(X>=61|0.05) = 0.0671
+HC3 t(n-2)           61/1000 = 0.0610  Wilson95 [0.0478, 0.0776]  P(X>=61|0.05) = 0.0671
+GLS model t(n-2)     62/1000 = 0.0620  Wilson95 [0.0487, 0.0787]  P(X>=62|0.05) = 0.0511
+Primary rule (W, threshold 0.065): unresolved
+W/HC3 pairs: both 60, W only 1, HC3 only 1; exact McNemar p = 1.0000 (attribution read only if confirmed)
+phi-hat: mean 0.3916, median 0.3900 (rψ = 0.40 at r 0.5, ψ 0.8)
+W critical95: median 1.9678, mean 1.9698
+model SE / HC3 SE: median 0.9984
+ms per dataset: mean 904, total CPU-min 15.1
