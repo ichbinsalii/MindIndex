@@ -142,7 +142,7 @@ Statements about device behaviour are marked as unverified.
 | Item | Status |
 |---|---|
 | H-05 import contract (integrity) | Resolved by SEC-1 (Phase 5 finalization) on the parse path and direct restore calls; local tests only |
-| H-15 red security gate | Before release: the gate must be green to mean anything |
+| H-15 red security gate | Green on this branch (CI-1); `main` after a merge |
 | H-12 permissions, H-10 (i) ignore rules, H-16/H-17 settings | Before release |
 | H-04, H-09, H-10 (ii) | Owner decisions before release |
 | H-11, H-14, release-manifest inspection | Device checks, pending (S4) |
@@ -190,7 +190,7 @@ Actions run on this branch; **device** = a physical-device check. Nothing below 
 
 | Item | Status | Evidence |
 |---|---|---|
-| CI-1 (H-15) | `.gitleaksignore` with the one reviewed fingerprint; a test pins the one-fingerprint-per-line format | local; CI run pending |
+| CI-1 (H-15) | `.gitleaksignore` with the one reviewed fingerprint; a test pins the one-fingerprint-per-line format | local and CI (Security run 50889936941: 294 commits scanned, only that fingerprint skipped); `main` stays red until a merge |
 | REPO-1 (H-10 i) | `.gitignore` covers exports, APK/AAB/IPA, keystores, `credentials.json`; a test checks with `git check-ignore` | local |
 | SET-1 (H-16, H-17) | **Open, owner only** (GitHub settings are not changed by agents) | – |
 | SEC-1 (H-05) | Done: parse path and direct `restoreFromExport` calls; historical-compatibility tests | local |

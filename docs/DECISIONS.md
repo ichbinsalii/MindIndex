@@ -1139,6 +1139,7 @@ change a contract and are recorded here.
    part of a backup would be a rewrite the user is not told about. The accepted set is every id a
    build has ever stored, including the retired `activity`, so valid historical backups restore.
    Unknown device keys are dropped, because device metadata is context, never a measurement.
+   Instants must be UTC with `Z`, the only form any build has written.
 2. **SEC-1 applies to new imports only.** Rows already stored are not re-validated, rewritten or
    re-scored. The one consequence: a row that entered through a malformed import before this change
    would make a later export of that device fail to import.

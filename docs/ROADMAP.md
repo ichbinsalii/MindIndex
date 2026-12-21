@@ -29,8 +29,10 @@ verified at the stated evidence level; deferred validation is not successful val
 | 8 | Revenue model | ⬜ |
 | 9 | Beta and launch | ⬜ |
 
-**Release blockers (unchanged):** timing validation (F-S4A-1, D-065); the P0-4 owner gate on
-C6, C7, C9 (D-059, D-060); iOS device validation (D-063); remaining Android device checks.
+**Release blockers (unchanged):** timing validation (F-S4A-1, D-065); native-device verification,
+including the remaining Android checks; the remaining security remediation (plan §3); final owner
+approval (D-059, D-060). An iOS release is also blocked until iOS device validation (D-063). The
+C6, C7 and C9 exceedances of P0-4 are recorded and conditionally accepted (D-060), not an open gate.
 
 ## Built before and during phase A (original milestones)
 

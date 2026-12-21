@@ -166,14 +166,18 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
 
 - **Phase 5 finalization (2026-12-21, owner authorisation "Phase 5 Finalization & Commercial
   Readiness").** Each item verified against the code first, committed on its own, `npm run check`
-  green after each (local evidence only; no device run, CI on this branch not yet observed):
-  - CI-1 ab4d127: `.gitleaksignore`, one reviewed fingerprint.
+  green after each code change (no device run):
+  - CI-1 ab4d127: `.gitleaksignore`, one reviewed fingerprint. Confirmed on GitHub: Security run
+    50889936941 (manual dispatch, bbbfae0) is green; gitleaks scanned 294 commits and skipped
+    exactly that fingerprint. `main` stays red on its weekly run until this branch is merged.
   - REPO-1 7af6f35: ignore rules for exports, APK/AAB/IPA, keystores, `credentials.json`; tested.
   - DEP-1 0998eee: `eslint-config-expo` in `devDependencies`, no version change.
   - DEP-2 2bff020: Dependabot ignores every update of SDK-managed packages.
   - SEC-1 b3fb65e: import and direct restore reject free-text questions, non-ISO instants,
     impossible dates, out-of-range hour/offset and malformed device objects (F-05, F-06 closed).
-    Historical forms (retired `activity` id, offset timestamps, null device labels) still accepted.
+    Historical forms (retired `activity` id, null device labels) still accepted. Corrected after a
+    self-review: b3fb65e also accepted offset timestamps, which no build ever wrote and which text
+    ordering would misplace; only UTC `Z` is accepted now.
     Stored rows are not re-validated, rewritten or re-scored.
   - INT-1 daf4652: `exportAll` reads one snapshot inside the write queue.
   - TMP-1 a890d04: stale export/report share files removed at start; iOS picker Inbox copy noted.
@@ -181,23 +185,23 @@ destructive key changes, merges, GitHub settings changes. Phase 3 stays closed.
   - GPT defect 2, 645f6b4: one `addDays` implementation; invalid dates rejected consistently;
     valid dates unchanged (exhaustive 1999–2031 test).
   - Production-unused modules listed in `docs/KNOWN_ISSUES.md`, none deleted.
-  - Final `npm run check`: 87 suites passed (3 skipped); 1,752 tests (1,746 passed, 6 skipped).
+  - Final `npm run check`: 87 suites passed (3 skipped); 1,753 tests (1,747 passed, 6 skipped).
 
 **Still open (not done, not waived):** R2 and R2-S (deferred, D-065); F-S4A-1, F-S4A-2, F-S4A-3;
 physical iOS validation (D-063); remaining Android device checks (matrix D-rows, H-11, H-14,
 D11); SEC-2 until the next APK; SET-1 and DEC-1 (owner); DEP-3; major dependency upgrades;
 destructive key-management changes; W2 E0 specifications (S5, existing authorisation, docs only);
-S6 scope report. Release blockers unchanged: timing validation, P0-4 owner gate (D-059, D-060),
-iOS (D-063).
+S6 scope report. Release blockers unchanged: timing validation, native-device verification,
+remaining security remediation and final owner approval (D-059, D-060, D-065); iOS (D-063).
 
-**Checkpoint (2026-12-21): stopped here at the owner's request.** Every code item is committed and
-pushed. Not yet done: the consolidated checkpoint report (7 sections: changes and hashes, tests and
-CI, blockers, new defects, phase status, critique of GPT and self-critique, next action), and the
-check that the Security workflow is green on a GitHub run of this branch.
+**CI coverage on this branch:** the Security workflow only (secret scan, security tests and lint,
+npm audit, CodeQL; dependency review is skipped outside pull requests). The CI workflow (typecheck
+and full unit tests) runs only on `main` and pull requests, so those results are local.
 
 **Next up:** owner review of the finalization checkpoint. Then, in this order: SET-1 (owner
-settings, makes dependency review meaningful); confirm the Security workflow is green on a run of
-this branch; the remaining Android D-rows; R2/R2-S when equipment allows. Phase 5.5 market work
+settings, makes dependency review meaningful); SEC-2, then one new APK that also
+contains the finalization changes, and the remaining Android D-rows on that APK (the installed build
+predates them); R2/R2-S when equipment allows. Phase 5.5 market work
 (desk research and interviews) can be authorised in parallel, since it needs no code.
 Production release stays blocked (D-059, D-060); iOS release additionally blocked (D-063).
 
