@@ -19,7 +19,7 @@ import { quantile } from '@/core/statistics/descriptive';
 import { mulberry32, randInt } from '@/core/statistics';
 import type { E3Rows } from './rows';
 
-export const P6_ESTIMATORS_VERSION = 'p6-estimators-0.1';
+export const P6_ESTIMATORS_VERSION = 'p6-estimators-0.2';
 
 export type Refusal = 'too_few_rows' | 'singular' | 'leverage' | 'unstable_resamples' | 'no_variation';
 
@@ -538,6 +538,60 @@ export function p3Sandwich(rows: E3Rows, gridChoice: GridChoice = 'fine'): Estim
       boundaryPsi: ss.psi <= P6_DEFAULTS.psiMin + 1e-9 || ss.psi >= P6_DEFAULTS.psiMax - 1e-9,
       flatQ: range < P6_DEFAULTS.flatLogLik,
       pNormal: normalTwoSided(est / se),
+    },
+  };
+}
+
+/**
+ * P3R (session 4; review S3 items 6 and 8): P7's likelihood adapted to the θ_E3 target. The point estimate is OLS, which
+ * is consistent for the OLS projection θ_E3 under any error model. Its variance is x̃'Σ̂x̃ / (x̃'x̃)², with Σ̂ from the
+ * state + noise regression fitted jointly by REML, the residual-df scale σ̂² = RSS_GLS / (n − k), and a t(n − k)
+ * reference. The same REML fit also gives P7's GLS point estimate with its df-scaled SE (info.glsEstimate,
+ * info.glsSeDf): a diagnostic, because the GLS coefficient is not θ_E3 when the exposure is reported with error.
+ */
+export function p3Reml(rows: E3Rows, gridChoice: GridChoice = 'fine'): Estimate {
+  const s = screen(rows, P6_DEFAULTS.minRows);
+  if (!('ols' in s)) return s;
+  const { ols } = s;
+  const n = rows.y.length;
+  const k = rows.Z.length;
+  const ss = fitStateSpace(rows.t, rows.y, rows.Z, rows.xIndex, 'reml', gridChoice);
+  if (!ss) return { status: 'refused', reason: 'singular', n };
+  const df = n - k;
+  const sigma2 = ss.fit.rss / df;
+  const x = ols.xTilde;
+  let S = 0;
+  let quad = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const g = (rows.t[i] as number) - (rows.t[i - 1] as number);
+      S = Math.pow(ss.psi, g) * (S + (x[i - 1] as number));
+    }
+    quad += (x[i] as number) * (x[i] as number) + 2 * (x[i] as number) * S;
+  }
+  const se = Math.sqrt((sigma2 * (ss.q * quad + (1 - ss.q) * ols.sxx)) / (ols.sxx * ols.sxx));
+  const est = ols.beta[rows.xIndex] as number;
+  const c95 = studentTQuantile(0.975, df);
+  const c90 = studentTQuantile(0.95, df);
+  const range = Math.max(...ss.logLikByQ) - Math.min(...ss.logLikByQ.filter(Number.isFinite));
+  return {
+    status: 'ok',
+    estimate: est,
+    se,
+    p: studentTTwoSidedP(est / se, df) as number,
+    ci95: { lo: est - c95 * se, hi: est + c95 * se },
+    ci90: { lo: est - c90 * se, hi: est + c90 * se },
+    n,
+    info: {
+      psi: ss.psi,
+      q: ss.q,
+      sigma2,
+      boundaryQ: ss.q >= 0.999,
+      boundaryPsi: ss.psi <= P6_DEFAULTS.psiMin + 1e-9 || ss.psi >= P6_DEFAULTS.psiMax - 1e-9,
+      flatQ: range < P6_DEFAULTS.flatLogLik,
+      glsEstimate: ss.fit.beta[rows.xIndex] as number,
+      glsSeDf: Math.sqrt(sigma2 * ss.fit.vxx),
+      evals: ss.evals,
     },
   };
 }

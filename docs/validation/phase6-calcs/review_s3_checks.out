@@ -1,0 +1,16 @@
+A. H-2 post hoc union bound (review S3): p_W <= p_HC3 + P(W rejects and HC3 does not)
+   one-sided 97.5% exact upper bounds: HC3 1068/20000 -> 0.05661; W-only 1/1000 -> 0.00556; sum 0.06217
+   Bonferroni over the two bounds gives joint coverage >= 95%; the two samples are different seed sets of the same condition.
+
+B. Unadjusted repeated testing at 1.96, path-wise error (Brownian reference, exact recursion, h = 0.01)
+   12 equal looks: 0.208; 11 row-based analysed looks: 0.183
+
+C. Per-cell screen at R = 400 (exact lower bound at level 0.05/K exceeds a = 0.06): flag probability at p = u = 0.075
+   K = 12: flagged iff x >= 38; P(flag | p = 0.075) = 0.081
+   K = 16: flagged iff x >= 39; P(flag | p = 0.075) = 0.057
+   K = 24: flagged iff x >= 40; P(flag | p = 0.075) = 0.040
+
+D. Target sign rule |theta_hat| >= c * MCSE with MCSE from 20 batch means (t, 19 df)
+   c = 3: two-sided tail under t(19) 0.0074; under the normal 0.0027
+   c giving two-sided 0.0027 under t(19): 3.447
+   c giving two-sided 0.001 under t(19): 3.883

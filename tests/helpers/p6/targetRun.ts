@@ -1,0 +1,111 @@
+/**
+ * Phase 6 target run (manifest docs/phase6/target-manifest-v0.2.json; spec docs/phase6/TARGET_RUN_SPEC_v0.2.md).
+ * Research only. The manifest lists every cell; this module turns it into P6Cells and runs one cell with the
+ * two-stage size rule. The opt-in runner is tests/research/phase6/p6-targets.test.ts.
+ */
+import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
+import { p6CellKey, type P6Cell, type P6Missing, type P6Stress } from './generatorV3';
+import { accumulateTargetBlocks, finalizeTargets, stageTwoDatasets, type MultiTargetEstimate, type TargetSpec } from './target';
+
+export interface TargetManifest {
+  manifest: string;
+  protocol: string;
+  generator: string;
+  seedPattern: string;
+  looks: number[];
+  specs: TargetSpec[];
+  primarySpec: string;
+  batches: number;
+  blockSize: number;
+  stage1Datasets: number;
+  maxDatasets: number;
+  datasetUnit: number;
+  mcseTarget: number;
+  mcseLooksFrom: number;
+  designNullStopZ: number;
+  cells: { id: string; role: string; cell: P6Cell }[];
+}
+
+const STRESSES: readonly P6Stress[] = ['none', 'confound-weak', 'confound-strong', 'feedback', 'slip', 'level-shift', 't5'];
+const MISSING: readonly P6Missing[] = ['none', 'mcar', 'informative'];
+
+export function validateManifest(m: TargetManifest): void {
+  if (m.manifest !== 'p6-target-manifest-0.2') throw new Error('unknown manifest version');
+  if (!m.seedPattern.startsWith('p6target|v0.2|')) throw new Error('seed pattern must be p6target|v0.2|…');
+  if (m.stage1Datasets % (m.batches * m.blockSize) !== 0) throw new Error('stage 1 must fill whole batches of blocks');
+  if (m.datasetUnit % (m.batches * m.blockSize) !== 0) throw new Error('the dataset unit must fill whole batches of blocks');
+  if (m.maxDatasets % m.datasetUnit !== 0) throw new Error('the cap must be a multiple of the dataset unit');
+  if (!m.specs.some((s) => s.name === m.primarySpec)) throw new Error('primary spec missing');
+  const ids = new Set<string>();
+  const keys = new Set<string>();
+  for (const c of m.cells) {
+    if (ids.has(c.id)) throw new Error(`duplicate cell id ${c.id}`);
+    ids.add(c.id);
+    const key = p6CellKey(c.cell);
+    if (keys.has(key)) throw new Error(`duplicate cell ${key}`);
+    keys.add(key);
+    if (!STRESSES.includes(c.cell.stress) || !MISSING.includes(c.cell.missing)) throw new Error(`bad cell ${c.id}`);
+    if (c.cell.assignment) throw new Error('targets are for observational cells only');
+  }
+}
+
+export interface TargetCellRecord {
+  id: string;
+  role: string;
+  key: string;
+  stage1: number;
+  datasets: number;
+  mcseMaxStage1: number;
+  mcseMaxFinal: number;
+  designNullMaxAbsZ: number;
+  designNullStop: boolean;
+  ms: number;
+  /** [spec, look, domain index, θ̂, MCSE, mean rows, design null 0/1] */
+  targets: [string, number, number, number, number, number, number][];
+  batchThetas: Record<string, number[]>;
+}
+
+function primaryMcseMax(est: readonly MultiTargetEstimate[], m: TargetManifest): number {
+  let mx = 0;
+  for (const e of est) {
+    if (e.spec !== m.primarySpec || e.look < m.mcseLooksFrom) continue;
+    if (!Number.isFinite(e.mcse)) return NaN;
+    mx = Math.max(mx, e.mcse);
+  }
+  return mx;
+}
+
+/** Runs one manifest cell: stage 1, the size rule, stage 2, then the design-null check. Seeds `${seedPattern}<cell key>|ds|<i>`. */
+export function runTargetCell(m: TargetManifest, index: number, seedRoot = m.seedPattern): TargetCellRecord {
+  const entry = m.cells[index];
+  if (!entry) throw new Error(`no cell ${index}`);
+  const domains = DOMAIN_IDS as readonly DomainId[];
+  const prefix = `${seedRoot}${p6CellKey(entry.cell)}|ds`;
+  const t0 = Date.now();
+  const blocks = accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, 0, m.stage1Datasets, m.blockSize);
+  const est1 = finalizeTargets(entry.cell, blocks, m.specs, m.looks, domains, m.batches);
+  const mcse1 = primaryMcseMax(est1, m);
+  const total = stageTwoDatasets(m.stage1Datasets, mcse1, m.mcseTarget, m.datasetUnit, m.maxDatasets);
+  if (total > m.stage1Datasets) {
+    blocks.push(...accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, m.stage1Datasets, total, m.blockSize));
+  }
+  const est = total > m.stage1Datasets ? finalizeTargets(entry.cell, blocks, m.specs, m.looks, domains, m.batches) : est1;
+  let maxZ = 0;
+  for (const e of est) if (e.designNull) maxZ = Math.max(maxZ, Math.abs(e.theta) / e.mcse);
+  const batchThetas: Record<string, number[]> = {};
+  for (const e of est) batchThetas[`${e.spec}|${e.look}|${e.domain}`] = e.batchThetas;
+  return {
+    id: entry.id,
+    role: entry.role,
+    key: p6CellKey(entry.cell),
+    stage1: m.stage1Datasets,
+    datasets: total,
+    mcseMaxStage1: mcse1,
+    mcseMaxFinal: primaryMcseMax(est, m),
+    designNullMaxAbsZ: maxZ,
+    designNullStop: !(maxZ < m.designNullStopZ),
+    ms: Date.now() - t0,
+    targets: est.map((e) => [e.spec, e.look, DOMAIN_IDS.indexOf(e.domain), e.theta, e.mcse, e.meanRows, e.designNull ? 1 : 0]),
+    batchThetas,
+  };
+}

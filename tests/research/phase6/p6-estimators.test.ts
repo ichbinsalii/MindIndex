@@ -14,6 +14,7 @@ import {
   kalmanCross,
   olsFit,
   p2FixedB,
+  p3Reml,
   p3Sandwich,
   p7StateSpace,
   type EstimateOk,
@@ -21,7 +22,15 @@ import {
 import { buildE3Rows } from '../../helpers/p6/rows';
 import { simulateP6 } from '../../helpers/p6/generatorV3';
 import { b1Prequential, buildIttRows, r1Randomization } from '../../helpers/p6/prototypes';
-import { classifyTarget, equivalenceTruth, estimateTargets, isDesignNull } from '../../helpers/p6/target';
+import {
+  accumulateTargetBlocks,
+  classifyTarget,
+  equivalenceTruth,
+  estimateTargets,
+  finalizeTargets,
+  isDesignNull,
+  stageTwoDatasets,
+} from '../../helpers/p6/target';
 
 function randomCase(seed: number, n: number, k: number) {
   const normal = normalGenerator(mulberry32(seed));
@@ -262,6 +271,33 @@ describe('P2, P3, P7 on a generated dataset', () => {
     }
   });
 
+  it('P3R: OLS point, REML-fitted Σ with residual-df scale, t reference; GLS-REML point in info (dense check)', () => {
+    const e = p3Reml(rows) as EstimateOk;
+    const ols = olsFit(rows.Z, rows.y, rows.xIndex)!;
+    expect(e.status).toBe('ok');
+    expect(e.estimate).toBeCloseTo(ols.beta[rows.xIndex] as number, 12);
+    const psi = e.info.psi as number;
+    const q = e.info.q as number;
+    const n = rows.y.length;
+    const k = rows.Z.length;
+    // σ̂² is the REML scale at (ψ̂, q̂): dense generalized RSS / (n − k).
+    const dense = denseGls(rows.t, rows.y, rows.Z, psi, q);
+    expect(e.info.sigma2 as number).toBeCloseTo(dense.rss / (n - k), 8);
+    expect(e.info.glsEstimate as number).toBeCloseTo(dense.beta[rows.xIndex] as number, 8);
+    // Variance x̃'Σ̂x̃ / (x̃'x̃)² with the dense quadratic form x̃'[qR(ψ) + (1 − q)I]x̃.
+    const quad = denseQuadratic(rows.t, ols.xTilde, psi, q);
+    const sxx = ols.xTilde.reduce((s, v) => s + v * v, 0);
+    const v = ((e.info.sigma2 as number) * quad) / (sxx * sxx);
+    expect(e.se).toBeCloseTo(Math.sqrt(v), 10);
+    // t(n − k) interval; the REML fit is the one P7 makes with likelihood 'reml'.
+    const t975 = (e.ci95.hi - e.estimate) / e.se;
+    expect(t975).toBeGreaterThan(1.96);
+    expect(t975).toBeLessThan(2.0);
+    const p7r = p7StateSpace(rows, { likelihood: 'reml' }) as EstimateOk;
+    expect(e.info.glsEstimate as number).toBeCloseTo(p7r.estimate, 10);
+    expect(e.info.glsSeDf as number).toBeCloseTo(p7r.info.seDf as number, 10);
+  });
+
   it('refuses below 30 rows', () => {
     const short = buildE3Rows(ds.days, 'reaction', {
       conditioning: 'm1',
@@ -333,6 +369,57 @@ describe('θ_E3 targets (pooled moments, batch-means MCSE)', () => {
     expect(classifyTarget(reaction)).toBe('positive');
     expect(equivalenceTruth(reaction, 0.1)).toBe('outside');
     expect(attention.designNull).toBe(true);
+  });
+
+  it('multi-spec block targets: one spec equals estimateTargets; batching by blocks; stage-2 rule', () => {
+    const cell = {
+      days: 365,
+      psi: 0.6,
+      reliability: 0.7,
+      rhoX: 0.5,
+      beta: 0.2,
+      missing: 'mcar' as const,
+      reportRatio: 0.2,
+      stress: 'none' as const,
+    };
+    const specs = [
+      { name: 'm1', conditioning: 'm1' as const },
+      { name: 'v0', conditioning: 'v0' as const },
+      { name: 'dyn', conditioning: 'm1' as const, laggedOutcome: true },
+    ];
+    const prefix = 'p6smoke|target-test|multi';
+    const blocks = accumulateTargetBlocks(cell, specs, [120, 365], common.domains, prefix, 0, 60, 6);
+    expect(blocks).toHaveLength(10);
+    const multi = finalizeTargets(cell, blocks, specs, [120, 365], common.domains, 10);
+    expect(multi).toHaveLength(3 * 2 * 2);
+    for (const spec of specs) {
+      const single = estimateTargets(cell, {
+        looks: [120, 365],
+        domains: common.domains,
+        conditioning: spec.conditioning,
+        laggedOutcome: spec.laggedOutcome,
+        datasets: 60,
+        batches: 10,
+        seedPrefix: prefix,
+      });
+      for (const e of single) {
+        const m = multi.find((x) => x.spec === spec.name && x.look === e.look && x.domain === e.domain)!;
+        expect(m.theta).toBeCloseTo(e.theta, 12);
+        expect(m.mcse).toBeCloseTo(e.mcse, 12);
+        expect(m.meanRows).toBeCloseTo(e.meanRows, 12);
+        expect(m.batchThetas).toHaveLength(10);
+      }
+    }
+    // Extending the run: blocks of later datasets append; 5 batches of 2 blocks give the same pooled θ.
+    const more = accumulateTargetBlocks(cell, specs, [120, 365], common.domains, prefix, 60, 120, 6);
+    const pooled = finalizeTargets(cell, [...blocks, ...more], specs, [120, 365], common.domains, 5);
+    const pooled20 = finalizeTargets(cell, [...blocks, ...more], specs, [120, 365], common.domains, 20);
+    pooled.forEach((e, i) => expect(e.theta).toBeCloseTo((pooled20[i] as typeof e).theta, 12));
+    expect(() => finalizeTargets(cell, blocks, specs, [365], common.domains, 3)).toThrow(/multiple/);
+    expect(stageTwoDatasets(1000, 0.004, 0.005, 1000, 8000)).toBe(1000);
+    expect(stageTwoDatasets(1000, 0.011, 0.005, 1000, 8000)).toBe(5000);
+    expect(stageTwoDatasets(1000, 0.05, 0.005, 1000, 8000)).toBe(8000);
+    expect(stageTwoDatasets(1000, NaN, 0.005, 1000, 8000)).toBe(8000);
   });
 
   it('confounding is never a design null, even with β = 0', () => {

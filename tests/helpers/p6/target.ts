@@ -172,3 +172,158 @@ export function equivalenceTruth(t: TargetEstimate, sesoi: number): 'inside' | '
   if (a - 3 * t.mcse > sesoi) return 'outside';
   return 'indeterminate';
 }
+
+// ------------------------------------------------------------------------------- session 4: target run (manifest v0.2)
+
+/** One row specification: θ_E3 (m1 or v0 conditioning) or θ_dyn (laggedOutcome). */
+export interface TargetSpec {
+  name: string;
+  conditioning: Conditioning;
+  laggedOutcome?: boolean;
+}
+
+/** Moment sums of one block of consecutive datasets, per spec × look × domain (cumulative over looks). */
+export interface TargetBlock {
+  datasets: number;
+  /** key `${spec}|${look}|${domain}` → [A (k×k, upper triangle filled), b (k), rows]. */
+  sums: Map<string, { A: Float64Array; b: Float64Array; rows: number; k: number; xIndex: number }>;
+}
+
+/**
+ * Simulates datasets [from, to) of a cell once and fills the moment sums of every spec from the same rows, in blocks of
+ * `blockSize` consecutive datasets. Seeds: `${seedPrefix}|${i}`. Blocks can later be grouped into equal batches.
+ */
+export function accumulateTargetBlocks(
+  cell: P6Cell,
+  specs: readonly TargetSpec[],
+  looks: readonly number[],
+  domains: readonly DomainId[],
+  seedPrefix: string,
+  from: number,
+  to: number,
+  blockSize: number,
+): TargetBlock[] {
+  if ((to - from) % blockSize !== 0) throw new Error('the dataset range must be a multiple of the block size');
+  const sortedLooks = [...looks].sort((a, b) => a - b);
+  const blocks: TargetBlock[] = [];
+  let block: TargetBlock | null = null;
+  for (let i = from; i < to; i++) {
+    if ((i - from) % blockSize === 0) {
+      block = { datasets: 0, sums: new Map() };
+      blocks.push(block);
+    }
+    const cur = block as TargetBlock;
+    cur.datasets++;
+    const ds = simulateP6(cell, `${seedPrefix}|${i}`);
+    for (const spec of specs) {
+      for (const domain of domains) {
+        const rows = buildE3Rows(ds.days, domain, { conditioning: spec.conditioning, laggedOutcome: spec.laggedOutcome });
+        const k = rows.Z.length;
+        const A = new Float64Array(k * k);
+        const b = new Float64Array(k);
+        let r = 0;
+        let count = 0;
+        for (const L of sortedLooks) {
+          while (r < rows.y.length && (rows.offset[r] as number) < L) {
+            const y = rows.y[r] as number;
+            for (let p = 0; p < k; p++) {
+              const zp = (rows.Z[p] as number[])[r] as number;
+              b[p] = (b[p] as number) + zp * y;
+              for (let q = p; q < k; q++) A[p * k + q] = (A[p * k + q] as number) + zp * ((rows.Z[q] as number[])[r] as number);
+            }
+            count++;
+            r++;
+          }
+          const key = `${spec.name}|${L}|${domain}`;
+          let acc = cur.sums.get(key);
+          if (!acc) {
+            acc = { A: new Float64Array(k * k), b: new Float64Array(k), rows: 0, k, xIndex: rows.xIndex };
+            cur.sums.set(key, acc);
+          }
+          for (let p = 0; p < k * k; p++) acc.A[p] = (acc.A[p] as number) + (A[p] as number);
+          for (let p = 0; p < k; p++) acc.b[p] = (acc.b[p] as number) + (b[p] as number);
+          acc.rows += count;
+        }
+      }
+    }
+  }
+  return blocks;
+}
+
+export interface MultiTargetEstimate extends TargetEstimate {
+  spec: string;
+  /** θ of each batch (for the record; MCSE = sd / √batches). */
+  batchThetas: number[];
+}
+
+/** Groups consecutive blocks into `batches` equal batches and returns pooled θ and batch-means MCSE per spec × look × domain. */
+export function finalizeTargets(
+  cell: P6Cell,
+  blocks: readonly TargetBlock[],
+  specs: readonly TargetSpec[],
+  looks: readonly number[],
+  domains: readonly DomainId[],
+  batches: number,
+): MultiTargetEstimate[] {
+  if (blocks.length % batches !== 0) throw new Error('the number of blocks must be a multiple of the number of batches');
+  const perBatch = blocks.length / batches;
+  const datasets = blocks.reduce((s, b) => s + b.datasets, 0);
+  const beta = (d: DomainId) => (['reaction', 'working_memory'].includes(d) ? cell.beta : 0);
+  const out: MultiTargetEstimate[] = [];
+  const sym = (A: Float64Array, k: number) => {
+    const S = new Float64Array(A);
+    for (let p = 0; p < k; p++) for (let q = 0; q < p; q++) S[p * k + q] = S[q * k + p] as number;
+    return S;
+  };
+  for (const spec of specs) {
+    for (const L of [...looks].sort((a, b) => a - b)) {
+      for (const domain of domains) {
+        const key = `${spec.name}|${L}|${domain}`;
+        const first = blocks[0]?.sums.get(key);
+        if (!first) continue;
+        const { k, xIndex } = first;
+        const totA = new Float64Array(k * k);
+        const totB = new Float64Array(k);
+        let rowsTotal = 0;
+        const thetas: number[] = [];
+        for (let bi = 0; bi < batches; bi++) {
+          const A = new Float64Array(k * k);
+          const b = new Float64Array(k);
+          for (let j = bi * perBatch; j < (bi + 1) * perBatch; j++) {
+            const acc = blocks[j]?.sums.get(key);
+            if (!acc) continue;
+            for (let p = 0; p < k * k; p++) A[p] = (A[p] as number) + (acc.A[p] as number);
+            for (let p = 0; p < k; p++) b[p] = (b[p] as number) + (acc.b[p] as number);
+            rowsTotal += acc.rows;
+          }
+          for (let p = 0; p < k * k; p++) totA[p] = (totA[p] as number) + (A[p] as number);
+          for (let p = 0; p < k; p++) totB[p] = (totB[p] as number) + (b[p] as number);
+          const th = solveSym(sym(A, k), b, k);
+          thetas.push(th ? (th[xIndex] as number) : NaN);
+        }
+        const all = solveSym(sym(totA, k), totB, k);
+        const ok = thetas.filter(Number.isFinite);
+        const mean = ok.reduce((s, v) => s + v, 0) / ok.length;
+        const sd = Math.sqrt(ok.reduce((s, v) => s + (v - mean) ** 2, 0) / (ok.length - 1));
+        out.push({
+          spec: spec.name,
+          look: L,
+          domain,
+          theta: all ? (all[xIndex] as number) : NaN,
+          mcse: ok.length === batches ? sd / Math.sqrt(batches) : NaN,
+          meanRows: rowsTotal / datasets,
+          designNull: isDesignNull(cell, beta(domain)),
+          batchThetas: thetas,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Stage-2 size rule of manifest v0.2: M = min(M_max, max(M1, M1 · (MCSE_max / target)² rounded up to a multiple of `unit`)). */
+export function stageTwoDatasets(stage1: number, mcseMax: number, mcseTarget: number, unit: number, maxDatasets: number): number {
+  if (!Number.isFinite(mcseMax)) return maxDatasets;
+  const need = stage1 * (mcseMax / mcseTarget) ** 2;
+  return Math.min(maxDatasets, Math.max(stage1, Math.ceil(need / unit) * unit));
+}
