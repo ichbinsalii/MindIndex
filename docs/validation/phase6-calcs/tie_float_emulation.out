@@ -1,0 +1,7 @@
+P-null|d365|phi0.3|mcar W:M1 BH: replications with a discovery (adjusted < 0.10, IEEE doubles) = 29/200; adjusted values within 1e-9 of 0.10: 2
+P-null|d365|phi0.3|mcar W:M1 BY: replications with a discovery (adjusted < 0.10, IEEE doubles) = 16/200; adjusted values within 1e-9 of 0.10: 7
+Examples of BY ties on the 1/500 grid (p, k): adjusted value as computed, and whether it is < 0.10
+  p = 0.012, rank 1: 0.09999999999999999 -> True
+  p = 0.024, rank 2: 0.09999999999999999 -> True
+  p = 0.036, rank 3: 0.09999999999999998 -> True
+  p = 0.048, rank 4: 0.09999999999999999 -> True

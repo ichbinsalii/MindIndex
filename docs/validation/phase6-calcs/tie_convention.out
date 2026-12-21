@@ -1,0 +1,4 @@
+CHANGE P-null|d120|phi0.3|none processing_speed 0.05 6 7 200 pass -> inconclusive
+CHANGE P-effect|d365|phi0.3|none processing_speed 0.05 6 7 200 pass -> inconclusive
+CHANGE R-drift|d365|phi0.3|none attention 0.1 10 11 150 pass -> inconclusive
+verdicts checked 204 changed 3 | share of p exactly 0.05 or 0.10: 0.0035

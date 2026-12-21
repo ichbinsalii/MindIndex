@@ -1,0 +1,40 @@
+#### convention: textbook (<=)
+S5 cell P-null|d365|phi0.3|mcar R 200 BH any-rejection 30 0.15 Wilson (0.107, 0.206)
+  per-domain cond. rejection a=0.05 [0.05, 0.045, 0.085, 0.08]
+  BY any-rejection 16 0.08
+   C2:M1:model_complete BH 27 0.135
+   OLS:M1:model_complete BH 34 0.17
+   P-null|d120|phi0.3|mcar 200 16 0.08 
+   P-null|d120|phi0.3|none 200 16 0.08 
+   P-null|d120|phi0.6|mcar 200 20 0.1 
+   P-null|d120|phi0.6|none 200 22 0.11 
+   P-null|d365|phi0.3|mcar 200 30 0.15 fail
+   P-null|d365|phi0.3|none 200 19 0.095 
+   P-null|d365|phi0.6|mcar 200 14 0.07 
+   P-null|d365|phi0.6|none 200 13 0.065 
+   P-null|d60|phi0.3|mcar 200 17 0.085 
+   P-null|d60|phi0.3|none 200 22 0.11 
+   P-null|d60|phi0.6|mcar 200 16 0.08 
+   P-null|d60|phi0.6|none 200 24 0.12 
+   P-null|d90|phi0.3|none 200 23 0.115 
+pooled P-null (excl c6) BH FDR 252 2600 0.0969
+#### convention: strict (repository aggregator)
+S5 cell P-null|d365|phi0.3|mcar R 200 BH any-rejection 29 0.145 Wilson (0.103, 0.2)
+  per-domain cond. rejection a=0.05 [0.045, 0.045, 0.085, 0.075]
+  BY any-rejection 10 0.05
+   C2:M1:model_complete BH 27 0.135
+   OLS:M1:model_complete BH 34 0.17
+   P-null|d120|phi0.3|mcar 200 16 0.08 
+   P-null|d120|phi0.3|none 200 16 0.08 
+   P-null|d120|phi0.6|mcar 200 19 0.095 
+   P-null|d120|phi0.6|none 200 22 0.11 
+   P-null|d365|phi0.3|mcar 200 29 0.145 fail
+   P-null|d365|phi0.3|none 200 19 0.095 
+   P-null|d365|phi0.6|mcar 200 14 0.07 
+   P-null|d365|phi0.6|none 200 12 0.06 
+   P-null|d60|phi0.3|mcar 200 17 0.085 
+   P-null|d60|phi0.3|none 200 22 0.11 
+   P-null|d60|phi0.6|mcar 200 16 0.08 
+   P-null|d60|phi0.6|none 200 24 0.12 
+   P-null|d90|phi0.3|none 200 23 0.115 
+pooled P-null (excl c6) BH FDR 249 2600 0.0958

@@ -1,0 +1,123 @@
+
+====================================================================================================
+A. Bartlett variance inflation for a sample correlation of two independent series
+====================================================================================================
+exposure                          outcome noise      inflation f    rejection (nominal 0.05)
+same/previous day (phi=0.0)       AR(1) phi=0.0            1.000                       0.050
+prior-3-day mean (phi=0.0)        AR(1) phi=0.0            1.000                       0.050
+prior-7-day mean (phi=0.0)        AR(1) phi=0.0            1.000                       0.050
+same/previous day (phi=0.3)       AR(1) phi=0.3            1.198                       0.073
+prior-3-day mean (phi=0.3)        AR(1) phi=0.3            1.554                       0.116
+prior-7-day mean (phi=0.3)        AR(1) phi=0.3            1.733                       0.137
+same/previous day (phi=0.5)       AR(1) phi=0.5            1.667                       0.129
+prior-3-day mean (phi=0.5)        AR(1) phi=0.5            2.212                       0.188
+prior-7-day mean (phi=0.5)        AR(1) phi=0.5            2.624                       0.226
+same/previous day (phi=0.6)       AR(1) phi=0.6            2.125                       0.179
+prior-3-day mean (phi=0.6)        AR(1) phi=0.6            2.752                       0.237
+prior-7-day mean (phi=0.6)        AR(1) phi=0.6            3.323                       0.282
+same/previous day (phi=0.8)       AR(1) phi=0.8            4.556                       0.358
+prior-3-day mean (phi=0.8)        AR(1) phi=0.8            5.326                       0.396
+prior-7-day mean (phi=0.8)        AR(1) phi=0.8            6.283                       0.434
+Repository claim to check: production same-day independence p-values reject a true null at
+up to 0.195 at phi = 0.6 (series with >= 60 pairs; Spec section 3.5). Large-n Bartlett value: see the
+phi = 0.6 same-day row. Agreement within a few points is expected; finite-n detrending and ranks
+add to it.
+
+====================================================================================================
+B. Wilson verdict rules: false-fail and pass probabilities (exact binomial)
+====================================================================================================
+ true rate  bound T      R   P(fail)   P(pass)  P(inconcl.)
+     0.050    0.065    200    0.0027    0.1237       0.8736
+     0.050    0.065    500    0.0003    0.2409       0.7588
+     0.050    0.065   2000    0.0000    0.8095       0.1905
+     0.060    0.065    200    0.0179    0.0413       0.9408
+     0.065    0.065    200    0.0373    0.0225       0.9402
+     0.100    0.100    200    0.0271    0.0168       0.9561
+     0.100    0.100   1000    0.0278    0.0231       0.9491
+Independent-cell illustration: P(at least one false fail) = 1 - (1 - P(fail))^K
+  T = 0.10, truth = 0.10, R = 200, K =  13: 0.300
+  T = 0.10, truth = 0.10, R = 200, K =  21: 0.438
+  T = 0.10, truth = 0.10, R = 200, K =  39: 0.657
+  T = 0.10, truth = 0.10, R = 200, K = 100: 0.936
+
+====================================================================================================
+C. Classical measurement error in the exposure: OLS versus calendar-AR(1) GLS
+====================================================================================================
+clean (rounding only)    OLS 0.3*lambda = 0.2939   GLS(phi=0.302) 0.3*lambda = 0.2927   repository tau_O (reaction, P-effect|d120|phi0.3|none) = 0.2909
+E-meas-error             OLS 0.3*lambda = 0.2047   GLS(phi=0.293) 0.3*lambda = 0.1929   repository tau_O (reaction, E-meas-error|d120|phi0.3|none) = 0.1959
+Ignored: clipping at 0 minutes, the 12-hour ceiling, score clamping and rounding.
+Implication: whenever phi * rho_x > 0, GLS attenuates more than OLS (differencing removes slow
+signal but not white error).
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.3, rho_x=0.3: OLS lambda = 0.500, GLS lambda = 0.455
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.3, rho_x=0.6: OLS lambda = 0.500, GLS lambda = 0.401
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.3, rho_x=0.9: OLS lambda = 0.500, GLS lambda = 0.335
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.6, rho_x=0.3: OLS lambda = 0.500, GLS lambda = 0.424
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.6, rho_x=0.6: OLS lambda = 0.500, GLS lambda = 0.320
+  reliability-1 ratio 0.5 (su2 = s2): phi=0.6, rho_x=0.9: OLS lambda = 0.500, GLS lambda = 0.171
+
+====================================================================================================
+D. Omitted-variable bias under GLS quasi-differencing (stationary Gaussian approximation)
+====================================================================================================
+E-stress-confound null domain: phi = 0.0    bias = -0.1600
+E-stress-confound null domain: phi = 0.356  bias = -0.1153
+  repository tau_O (attention, d120): -0.1203 (pseudo-true phi 0.356)
+E-unmeasured null domain:      phi = 0.0    bias = +0.0840
+E-unmeasured null domain:      phi = 0.328  bias = +0.0401
+  repository tau_O (attention, d120): +0.0426 (pseudo-true phi 0.328)
+Ignored: clipping at 0 minutes (about 9% of days here), rounding, clamping, trend.
+
+====================================================================================================
+E. Type S and Type M errors at the precision the Phase 3.1 pilot achieved (Gelman & Carlin 2014)
+====================================================================================================
+Empirical SD of the W:M1 estimate (per 30 min, baseline-scale units), P-effect, phi 0.3, no missingness:
+  60 d: 0.161, 120 d: 0.106, 365 d: 0.052
+ days  true effect   power   Type S  exaggeration
+   60         0.05   0.061    0.190          7.61
+   60         0.10   0.095    0.052          3.89
+   60         0.20   0.237    0.003          2.05
+   60         0.30   0.461    0.000          1.46
+  120         0.05   0.076    0.098          5.05
+  120         0.10   0.157    0.012          2.62
+  120         0.20   0.473    0.000          1.44
+  120         0.30   0.810    0.000          1.12
+  365         0.05   0.162    0.011          2.57
+  365         0.10   0.489    0.000          1.42
+  365         0.20   0.972    0.000          1.02
+  365         0.30   1.000    0.000          1.00
+Interpretation: true effect in baseline-scale units per 30 extra minutes; Y residual SD is about 1
+in the generator, so these are roughly standardized within-person slopes. Plausible MindIndex
+effect sizes are unknown; the rows are conditional illustrations, not predictions.
+
+====================================================================================================
+F. Outcome = AR(1) state + white session error: residual dependence after AR(1) whitening
+====================================================================================================
+  psi  reliab.   phi*  rho_w(1)  rho_w(2)  rho_x      VR
+  0.3      1.0   0.30     0.000     0.000    0.3   1.000
+  0.3      1.0   0.30     0.000     0.000    0.6   1.000
+  0.3      1.0   0.30     0.000     0.000    0.9   1.000
+  0.3      0.7   0.21    -0.004     0.019    0.3   1.000
+  0.3      0.7   0.21    -0.004     0.019    0.6   1.008
+  0.3      0.7   0.21    -0.004     0.019    0.9   1.031
+  0.3      0.5   0.15    -0.003     0.022    0.3   1.001
+  0.3      0.5   0.15    -0.003     0.022    0.6   1.012
+  0.3      0.5   0.15    -0.003     0.022    0.9   1.041
+  0.6      1.0   0.60     0.000     0.000    0.3   1.000
+  0.6      1.0   0.60     0.000     0.000    0.6   1.000
+  0.6      1.0   0.60     0.000     0.000    0.9   1.000
+  0.6      0.7   0.42    -0.039     0.069    0.3   1.003
+  0.6      0.7   0.42    -0.039     0.069    0.6   1.010
+  0.6      0.7   0.42    -0.039     0.069    0.9   1.136
+  0.6      0.5   0.30    -0.030     0.081    0.3   1.000
+  0.6      0.5   0.30    -0.030     0.081    0.6   1.031
+  0.6      0.5   0.30    -0.030     0.081    0.9   1.205
+  0.8      1.0   0.80     0.000     0.000    0.3   1.000
+  0.8      1.0   0.80     0.000     0.000    0.6   1.000
+  0.8      1.0   0.80     0.000     0.000    0.9   1.000
+  0.8      0.7   0.56    -0.110     0.108    0.3   1.030
+  0.8      0.7   0.56    -0.110     0.108    0.6   1.001
+  0.8      0.7   0.56    -0.110     0.108    0.9   1.262
+  0.8      0.5   0.40    -0.076     0.130    0.3   1.005
+  0.8      0.5   0.40    -0.076     0.130    0.6   1.033
+  0.8      0.5   0.40    -0.076     0.130    0.9   1.495
+r = 1 is the Tier P assumption of Phases 3/3.1 (no session error): VR = 1 exactly. Reliability of a
+single MindIndex daily score is unknown (Phase 4 audit, PSY findings); the r < 1 rows are conditional.

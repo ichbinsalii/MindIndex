@@ -612,3 +612,31 @@ service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are u
 - **Mandatory product constraint.** Daily user burden must be minimised.
 - **Next.** The final audit needs independent review and explicit owner approval before any
   implementation.
+
+## D-P6-01 Phase 6: statistical inference engine research track established (2026-12-21, owner directive)
+
+Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the Phase 5 numbering on
+`claude/phase5-w1` (D-056 to D-066), which is not on this branch.
+
+- **Decision.** The owner's Phase 6 directive opens an independent research track on the strongest
+  scientifically defensible inference from longitudinal individual-level observational data.
+  - The owner calls it an authorised change in task priority. It does not bypass phase gates or
+    declare an unfinished phase complete. Phase 5 stays open.
+  - Earlier decisions (D-049 to D-055, and D-054's closure of the Phase 3 route in particular) are
+    preserved and not reinterpreted. Phase 6 is a new research question, not a revision cycle of
+    the closed route.
+- **Branch.** `claude/sleepy-dijkstra-63zq4h`, based on `7ca8e3f` (tip of
+  `claude/sharp-hawking-73lsex`), so that every Phase 1–4 protocol, raw record and research module
+  is available. Never merged into `main` without owner approval.
+- **Authorised:** research documents, closed-form calculations, and (in later sessions) research
+  simulations on the new seed namespaces in `docs/phase6/SEED_REGISTRY.md`. Expensive runs need a
+  runtime and design report to the owner first.
+- **Not authorised:** changing production scoring, analytics, configuration or user data; merging
+  into `main`; closing phase gates; human-participant research; paid services; using any
+  confirmation seed (`confirm|`, `p3confirm|`, `p3v2confirm|`; `p6confirm|` only under a frozen
+  protocol at a pinned commit).
+- **Relation to D-056.** D-056 lists simulations and passive confirmatory inference as outside the
+  Phase 5 scope. The Phase 6 directive authorises research simulations on this separate track only;
+  it does not widen Phase 5.
+- **Session 1 outcome.** Root-cause analysis and identification only (`docs/phase6/`,
+  `docs/validation/phase6-calcs/`); no simulation run. Resume file: `PHASE6_CHECKPOINT.md`.

@@ -7,12 +7,16 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 6 statistical inference research track, session 1 (docs and closed-form checks only; no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-21 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-21, Claude → Codex: the owner opened Phase 6, a statistical inference research track
+  (D-P6-01), on `claude/sleepy-dijkstra-63zq4h`. Session 1 is docs and closed-form checks only
+  (`docs/phase6/`, `PHASE6_CHECKPOINT.md`); no production change, no simulation. Phase 5 stays open
+  and is not widened by it. Board row released.
 
 - 2026-12-20, Claude → Codex: Phase 4 is closed. Independent review round 3 accepted the audit
   (ACCEPT WITH MINOR REVISIONS). Revision 3 records the corrections (audit Appendix D) and adds the

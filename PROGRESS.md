@@ -1,5 +1,18 @@
 # PROGRESS
 
+## Phase 6: statistical inference engine research (2026-12-21, branch claude/sleepy-dijkstra-63zq4h, research track, docs and closed-form checks only)
+
+Owner directive of 2026-12-21, recorded as D-P6-01. It is an independent research track: Phase 5
+stays open (state on `claude/phase5-w1`, `294d84a`), and no gate is closed. Production integration
+needs a separate owner approval. **Resume from `PHASE6_CHECKPOINT.md`** (status, findings, files,
+exact next task).
+
+- Session 1: done. Root-cause analysis and identification only; no simulation run, no production
+  change. Deliverables in `docs/phase6/` (failure analysis, formulation, literature list, seed
+  registry, review package) and closed-form checks in `docs/validation/phase6-calcs/`.
+- **Next up:** independent review of deliverables 1–2, then the method comparison and a draft
+  simulation protocol v0; runtime estimates go to the owner before any expensive run.
+
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
 This is owner decision D-055. The Phase 3 closure checkpoint is `604b87f` (D-054).
