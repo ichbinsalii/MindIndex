@@ -2,8 +2,8 @@
 /**
  * Negative security tests for the backup import path (docs/SECURITY_AUDIT.md, F-05, F-06).
  * An export file is untrusted input: the user can be handed a crafted "backup".
- * Synthetic data only. `it.failing` marks a confirmed gap: it passes while the gap exists and
- * starts failing once production code is fixed, so the marker must then be removed.
+ * Synthetic data only. F-05 and F-06 were closed by SEC-1 (docs/SECURITY_HARDENING_PLAN.md):
+ * the former `it.failing` gap markers are now ordinary passing tests.
  */
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -162,27 +162,29 @@ describe('restore keeps hostile strings as data', () => {
     expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome', flags: [1, null, {}] }] }))).toBe('invalid_records');
   });
 
-  it('a crafted but schema-valid file does not crash analytics on read', async () => {
-    const r = parseExport(withSession({ device: {}, localHour: 1e9, utcOffsetMin: -1e9 }));
+  it('analytics does not crash on a malformed stored row (defence in depth; import now rejects it)', () => {
+    const r = parseExport(withSession({}));
     if (!r.ok) throw new Error(r.error);
-    await restoreFromExport(r.data);
-    const sessions = await sessionsRepo.list({ isDemo: false });
-    expect(() => buildAnalytics(sessions, today)).not.toThrow();
+    const odd = { ...r.data.sessions[0]!, device: {} as never, localHour: 1e9, utcOffsetMin: -1e9 };
+    expect(() => buildAnalytics([odd], today)).not.toThrow();
   });
 });
 
-describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixed', () => {
+describe('validation gaps F-05 and F-06 (closed by SEC-1)', () => {
   // PRIVACY.md: the personal question is "one optional preset id, no free text".
-  it.failing('F-05: rejects a free-text research question from an import file', () => {
-    expect(verdict(file({ researchQuestion: 'Free text written by someone else' }))).not.toBe('ok');
+  it('F-05: rejects a free-text research question from an import file', () => {
+    expect(verdict(file({ researchQuestion: 'Free text written by someone else' }))).toBe('unsupported_records');
   });
 
-  it.failing('F-05: rejects an oversized research question (5 MB string)', async () => {
+  it('F-05: rejects an oversized research question (5 MB string) and writes nothing', async () => {
     const r = parseExport(file({ researchQuestion: 'q'.repeat(5 * 1024 * 1024) }));
-    if (r.ok) {
-      await restoreFromExport(r.data);
-      expect((await questionRepo.get())?.length ?? 0).toBeLessThan(100);
-    }
+    expect(r.ok).toBe(false);
+    expect(await questionRepo.get()).toBeNull();
+  });
+
+  it('F-05: accepts every id a historical build stored, including the retired one', () => {
+    for (const id of ['video', 'sleep', 'stress', 'activity']) expect(verdict(file({ researchQuestion: id }))).toBe('ok');
+    for (const empty of [null, '']) expect(verdict(file({ researchQuestion: empty }))).toBe('ok');
   });
 
   // Fixed by the P0-4 structural check (protocol revision 1 §2.2); classified as
@@ -195,54 +197,40 @@ describe('confirmed validation gaps (F-05, F-06) — remove `.failing` when fixe
     expect(verdict(withSession({ trials: [{ ...trial, flags: [1, null, {}] }] }))).toBe('invalid_records');
   });
 
-  it.failing('F-06: rejects an out-of-range local hour', () => {
-    expect(verdict(withSession({ localHour: 1e9 }))).toBe('invalid_records');
+  it('F-06: rejects an out-of-range or fractional local hour and UTC offset', () => {
+    for (const localHour of [1e9, -1, 24, 7.5]) expect(verdict(withSession({ localHour }))).toBe('invalid_records');
+    for (const utcOffsetMin of [-1e9, 841, -841, 60.5]) expect(verdict(withSession({ utcOffsetMin }))).toBe('invalid_records');
   });
 
-  it.failing('F-06: rejects timestamps that are not ISO-8601', () => {
-    expect(verdict(withSession({ startedAtUtc: 'yesterday-ish' }))).toBe('invalid_records');
+  it('F-06: rejects timestamps that are not ISO-8601 instants', () => {
+    for (const startedAtUtc of ['yesterday-ish', '2026-12-14', '2026-12-14T09:00:00', '2026-13-40T09:00:00Z']) {
+      expect(verdict(withSession({ startedAtUtc }))).toBe('invalid_records');
+    }
+    expect(verdict(withSession({ endedAtUtc: 'later' }))).toBe('invalid_records');
+  });
+
+  it('F-06: rejects an impossible calendar date', () => {
+    expect(verdict(withSession({ localDate: '2026-02-30' }))).toBe('invalid_records');
   });
 
   it('F-06: rejects timing objects without the expected shape', () => {
     expect(verdict(withSession({ timing: { quality: 42 } }))).toBe('invalid_records');
   });
 
-  it.failing('F-06: rejects device objects without the expected shape', () => {
+  it('F-06: rejects device objects without the expected shape', () => {
     expect(verdict(withSession({ device: { installId: { nested: true } } }))).toBe('invalid_records');
+    expect(verdict(withSession({ device: {} }))).toBe('invalid_records');
+    const device = { platform: 'android', osVersion: 'x'.repeat(201), model: null, deviceClass: 'phone', installId: 'i' };
+    expect(verdict(withSession({ device }))).toBe('invalid_records');
+    expect(verdict(withSession({ device: { ...device, osVersion: '15', platform: 'symbian' } }))).toBe('unsupported_records');
   });
-});
 
-/**
- * Downstream consequences of the open F-06 gaps (review round 2, I4). These pin current behaviour,
- * so a future fix shows up as a deliberate test change. Consistency does not cover these fields.
- */
-describe('F-06 open gaps: downstream consequences (characterisation, not endorsement)', () => {
-  const restoredOne = (patch: Record<string, unknown>) => {
-    const r = parseExport(withSession({ mode: 'daily', ...patch }));
+  it('F-06: keeps valid historical forms (offset timestamps, null labels) and drops unknown device keys', () => {
+    const device = { platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i', extra: 'x' };
+    const r = parseExport(withSession({ startedAtUtc: '2026-12-14T10:00:00+01:00', endedAtUtc: null, device }));
     if (!r.ok) throw new Error(r.error);
-    return r.data.sessions[0]!;
-  };
-
-  it('a non-ISO timestamp passes as consistent, is never scored, and is not listed as excluded', () => {
-    const s = restoredOne({ startedAtUtc: 'yesterday-ish' });
-    expect(s.consistency).toBe('consistent');
-    const a = buildAnalytics([s], s.localDate);
-    expect(a.tasks[s.assessmentId].points).toEqual([]);
-    expect(a.unverified).toEqual([]);
-  });
-
-  it('an out-of-range local hour reaches the time-of-day context only, never a score', () => {
-    const good = restoredOne({});
-    const odd = restoredOne({ localHour: 1e9 });
-    const strip = (a: ReturnType<typeof buildAnalytics>) => a.tasks[good.assessmentId].points;
-    expect(strip(buildAnalytics([odd], odd.localDate))).toEqual(strip(buildAnalytics([good], good.localDate)));
-  });
-
-  it('a malformed device object changes no score and does not throw', () => {
-    const good = restoredOne({});
-    const odd = restoredOne({ device: { installId: { nested: true } } });
-    const pts = (a: ReturnType<typeof buildAnalytics>) => a.tasks[good.assessmentId].points.map((p) => p.value);
-    expect(() => buildAnalytics([odd], odd.localDate)).not.toThrow();
-    expect(pts(buildAnalytics([odd], odd.localDate))).toEqual(pts(buildAnalytics([good], good.localDate)));
+    const s = r.data.sessions[0]!;
+    expect(s.startedAtUtc).toBe('2026-12-14T10:00:00+01:00');
+    expect(s.device).toEqual({ platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i' });
   });
 });

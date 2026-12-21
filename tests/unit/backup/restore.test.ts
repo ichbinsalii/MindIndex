@@ -27,7 +27,7 @@ import {
   runChecksRepo,
   sessionsRepo,
 } from '@/services/database/repositories';
-import { RestoreConflictError, currentDataSummary, restoreFromExport } from '@/services/database/restore';
+import { RestoreConflictError, RestoreRejectedError, currentDataSummary, restoreFromExport } from '@/services/database/restore';
 
 import { consistent } from '../../helpers/consistentSessions';
 
@@ -336,6 +336,40 @@ describe('restore from file', () => {
     data.sessions[0] = { ...data.sessions[0]!, id: generateDemo(date, 14).sessions[0]!.id };
     await expect(restoreFromExport(data)).rejects.toBeInstanceOf(RestoreConflictError);
     expect(await exportAll()).toEqual(before);
+  });
+});
+
+/**
+ * SEC-1 (F-05, F-06): restoreFromExport is exported, so it re-checks the fields that consistency
+ * does not cover, with the same rules as parseExport. A caller that skips parseExport cannot write them.
+ */
+describe('direct restore calls re-check imported context fields (SEC-1)', () => {
+  const cases: [string, (d: RestoreData) => void][] = [
+    ['a free-text research question', (d) => { d.researchQuestion = 'written by someone else'; }],
+    ['a non-ISO session timestamp', (d) => { d.sessions[0] = { ...d.sessions[0]!, startedAtUtc: 'yesterday-ish' }; }],
+    ['an out-of-range local hour', (d) => { d.sessions[0] = { ...d.sessions[0]!, localHour: 1e9 }; }],
+    ['an out-of-range UTC offset', (d) => { d.sessions[0] = { ...d.sessions[0]!, utcOffsetMin: -1e9 }; }],
+    ['an impossible local date', (d) => { d.sessions[0] = { ...d.sessions[0]!, localDate: '2026-02-30' }; }],
+    ['a malformed device object', (d) => { d.sessions[0] = { ...d.sessions[0]!, device: { installId: { nested: true } } as never }; }],
+    ['a recalibration without a valid instant', (d) => { d.baselineEvents = [{ ...d.baselineEvents[0]!, atUtc: 'soon' }]; }],
+  ];
+  it.each(cases)('rejects %s without changing anything', async (_name, corrupt) => {
+    await seed();
+    const before = await exportAll();
+    const data = parsed(await fileFrom());
+    corrupt(data);
+    await expect(restoreFromExport(data)).rejects.toBeInstanceOf(RestoreRejectedError);
+    expect(await exportAll()).toEqual(before);
+  });
+
+  it('still restores a valid file that uses the retired question id and offset timestamps', async () => {
+    await seed();
+    const data = parsed(await fileFrom());
+    data.researchQuestion = 'activity';
+    data.sessions[0] = { ...data.sessions[0]!, startedAtUtc: '2026-12-14T10:00:00+01:00' };
+    await restoreFromExport(data);
+    expect(await questionRepo.get()).toBe('activity');
+    expect((await sessionsRepo.list({ isDemo: false })).some((s) => s.startedAtUtc === '2026-12-14T10:00:00+01:00')).toBe(true);
   });
 });
 

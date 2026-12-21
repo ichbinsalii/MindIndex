@@ -1,4 +1,4 @@
-import type { RestoreData } from '@/features/backup/parseExport';
+import { restoreDataProblem, type RestoreData } from '@/features/backup/parseExport';
 
 import { getDb } from './db';
 import { recordRestoreNotice } from './integrity';
@@ -75,6 +75,9 @@ export async function restoreFromExport(data: RestoreData, nowUtc: string = new 
     // refused too, so no record can obtain the demo exemption from consistency.
     const records: readonly { isDemo: boolean }[] = [...data.sessions, ...data.lifestyleLogs, ...data.experiments, ...data.runChecks];
     if (records.some((r) => r.isDemo !== false)) throw new RestoreRejectedError();
+    // The fields consistency does not cover (question id, timestamps, local hour, offset, device;
+    // F-05, F-06) are re-checked with the same rules parseExport applies.
+    if (restoreDataProblem(data) !== null) throw new RestoreRejectedError();
 
     // Labels are decided here, never taken from the data (protocol §4): every restored session is
     // `restored`, with its consistency recomputed on this device. Any inconsistent or malformed

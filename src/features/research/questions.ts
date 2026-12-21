@@ -11,6 +11,13 @@ export const questions = [
 
 export type Question = typeof questions[number];
 
+/**
+ * Every question id any app version has stored: the current ones plus retired 'activity'
+ * (removed 2026-12-16). A backup may hold any of them; an id never written by the app, or free
+ * text, is not one of ours (F-05, PRIVACY.md: "one optional preset id, no free text").
+ */
+export const STORED_QUESTION_IDS: readonly string[] = [...questions.map((q) => q.id), 'activity'];
+
 /** Unknown and retired identifiers have no active selection. Leave storage untouched. */
 export function selectedQuestion(id: string | null | undefined): Question | undefined {
   return questions.find((question) => question.id === id);

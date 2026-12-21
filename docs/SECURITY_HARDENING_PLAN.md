@@ -141,7 +141,7 @@ Statements about device behaviour are marked as unverified.
 
 | Item | Status |
 |---|---|
-| H-05 import contract (integrity) | **Blocker** until SEC-1 is done |
+| H-05 import contract (integrity) | Resolved by SEC-1 (Phase 5 finalization) on the parse path and direct restore calls; local tests only |
 | H-15 red security gate | Before release: the gate must be green to mean anything |
 | H-12 permissions, H-10 (i) ignore rules, H-16/H-17 settings | Before release |
 | H-04, H-09, H-10 (ii) | Owner decisions before release |

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Restoring a backup now checks more of each record before anything changes: the personal
+  question must be one of the app's preset questions (or none), times must be complete
+  date-times, the local hour and time-zone offset must be in range, and device details must have
+  the expected form. A file that fails is refused with the existing messages and nothing on the
+  device changes. Backups made by MindIndex itself, including older versions and the retired
+  activity question, restore as before.
 - After an app update or a backup restore, MindIndex now tells you, once, when its consistency
   check left measurements out of your personal reference. A note on Today offers "See what
   changed" and "Dismiss". The new Data checks screen (also under Profile and on Trends, "Kept,
