@@ -98,7 +98,7 @@ No percentages of confidence, no "margin of error", no interval for the person's
 | Unusual hour, noise, interruption | Note | Nothing; the reader decides |
 | Fewer than 3 days in a period | Number of days | Level 3 |
 | Attempts without a usable result | Shown beside every period: "7 attempts, 5 usable, 1 unfinished, 1 not usable". Only surviving sessions make a history look better than it was | Nothing |
-| Before/after experiments (7 to 28 days, no random order) | Plan, own notes, days followed | **Difference of test scores and "most days were above".** Practice of 0.1 units a day alone gives 1.4 units between two 14-day periods. Owner decision open |
+| Before/after experiments (7 to 28 days, no random order) | Plan, own notes, days followed | **Difference of test scores and "most days were above".** Practice of 0.1 units a day alone gives 1.4 units between two 14-day periods. Removal approved (D-P6-11) |
 | Practice still visible (`settling`, `persisting`) | Note | Level 3 against the reference |
 | Level 4 to 6 | — | Always, for now |
 

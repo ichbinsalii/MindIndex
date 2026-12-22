@@ -416,9 +416,10 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
 
 ## Exact next task
 
-1. Get the four owner decisions at the end of `docs/phase6/reviews/S9-response.md`. The first is the camera timing check.
-2. No further research session is planned before them. App changes belong on a Phase 5 branch and need the owner's approval.
-3. Not authorised: simulation, target runs, pilot, protocol freeze, confirmation seeds, data collection, production change, merge, closing a phase.
+1. The owner decided the four open points on 2026-12-22 (D-P6-11). Research is paused; no further research session is planned.
+2. App work: `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md`, on a new branch from `claude/phase5-w1` once the owner allows it.
+3. Camera check: needs a date, a second phone and the approval of the criteria.
+4. Not authorised: simulation, target runs, pilot, protocol freeze, confirmation seeds, participant data, merge, closing a phase.
 
 ## Constraints that carry over
 

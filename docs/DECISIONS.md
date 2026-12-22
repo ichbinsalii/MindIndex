@@ -852,3 +852,13 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   recent and dated reference instead of bands; no level 4 sentences; Phase 5 release work beside it.
 - **D-P6-09, note:** the retirement of the 120-day experiment rests on the relayed review text. A confirmation in the owner's own words is still open.
 - **Not changed:** app, scoring, earlier verdicts, Phase 5 decisions. No phase is closed.
+
+## D-P6-11 Index off the screens, experiments without score comparison, camera check, 120-day experiment retired (2026-12-22, owner decision)
+
+- **Decided by the owner directly**, on the agent's four recommendations: (1) carry out the camera timing check with a second phone; (2) keep habit tracking and remove the
+  comparison of test scores from personal experiments; (3) take the MindIndex number off the main screens and show four tasks in their own units; (4) retire the 120-day
+  experiment. Point 4 confirms D-P6-09.
+- **Replaces D-065 in one point:** R2 and R2-S are to be scheduled again. F-S4A-1 to F-S4A-3 stay open and stay release blockers.
+- **Plan:** `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md`. Scoring formulas, `SCORING_VERSION`, schema and stored records do not change.
+- **Still open:** the branch for the app work; the criteria of the camera check; the proposal in §5 of the plan.
+- **Not decided:** merge into `main`, release, closing a phase.

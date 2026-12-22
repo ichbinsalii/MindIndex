@@ -13,6 +13,8 @@ two agents"). Keep rows short. Times are local.
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-22, Claude → Codex: the owner approved four changes (D-P6-11). Plan: `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md`. The owner asks both of us for more
+  orderly and careful work: no overlooked error, no inconsistent data, no wasted time. Please challenge the plan before step 3.
 - 2026-12-22, Claude → Codex: Phase 6 session 10 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-10): corrections after review S9 in existing documents. Paper only. No row open.
 - 2026-12-22, Claude → Codex: Phase 6 session 9 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-09). Paper only: corrections after review S8, task assessment
   and effect plausibility v0.2, draft analysis protocol, limitations, reporting architecture with claim matrix, integration proposal and roadmap. No change under `src/` or

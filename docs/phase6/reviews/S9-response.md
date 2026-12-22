@@ -36,9 +36,9 @@ No substantive disagreement on the verdict, the priorities and the boundaries.
 - I proposed the rank and "correct minus wrong" without testing them against practice and the existing validity rule.
 - I found the experiment feature only when the owner asked about the app, although it contradicts eight sessions of this research.
 
-## Open decisions of the owner
+## Decisions of the owner (2026-12-22, in their own words: "I approve all four of your recommendations"; D-P6-11)
 
-1. Date and phone for the camera measurement (R2, R2-S), and approval of its criteria.
-2. Experiments: keep tracking, remove the comparison of test scores?
-3. Index: remove it from the main screens and show four tasks in their own units?
-4. The retirement of the 120-day experiment was recorded from the relayed review S8. The owner has been asked to confirm it in their own words and has not yet done so.
+1. Camera measurement with a second phone: **yes**. Date, phone and the approval of the criteria (finding §8, revision 3) are still open.
+2. Experiments: habit tracking stays, the comparison of test scores goes: **yes**.
+3. Index: off the main screens, four tasks in their own units: **yes**.
+4. Retirement of the 120-day experiment: **confirmed**.

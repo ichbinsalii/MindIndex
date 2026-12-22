@@ -67,7 +67,8 @@ exact next task).
   - Review package S9.
 - Review S9: corrections approved, protocol draft to be revised, Monte Carlo work deferred (D-P6-10).
 - Session 10: done. Short corrective session in the existing documents; record in `docs/phase6/reviews/S9-response.md`.
-- **Next up:** the four owner decisions at the end of `docs/phase6/reviews/S9-response.md`. No new research documents; no production change before a decision.
+- Owner decisions D-P6-11 (2026-12-22): camera check yes; index off the screens; experiments without score comparison; 120-day experiment retired.
+- **Next up:** `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md`, step 0, on a new branch from `claude/phase5-w1` once the owner has allowed that branch. Not on this branch.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

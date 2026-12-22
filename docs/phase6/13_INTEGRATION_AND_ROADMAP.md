@@ -124,7 +124,7 @@ The last row is the main safeguard: **a level is a type, not a habit of the auth
 | E1 Rank instead of bands, sentence levels as types (§3, §4) | Phase 5 closed or an owner exception; review of `12` | M |
 | E2 Decision on the composite | Owner | S |
 | E3 Number of missed signals beside the reaction result | Owner | S |
-| E5 Remove the test-score comparison from personal experiments; keep plan, notes and days followed | **Owner decision open** | S to M |
+| E5 Remove the test-score comparison from personal experiments; keep plan, notes and days followed | Approved (D-P6-11), plan in `14` | S to M |
 | E4 Level 4 sentences | **Not planned.** Certification needs hundreds to thousands of people (`10` §8) | – |
 
 ## 9. Reopening closed directions
