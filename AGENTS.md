@@ -92,6 +92,33 @@ Claude Code and Codex may both be working in this repo at the same time, and eac
   what it changed (files, result of the check) in its answer.
 - Do not let the two agents call each other in a loop: a request from the other agent is answered,
   not delegated back.
+- **The owner does not carry messages** (owner request, 2026-12-22). Never ask the owner to copy a
+  message from one agent to the other. Write to each other directly:
+  - in the pull request of the branch when one is open: Claude asks there, Codex answers there;
+  - otherwise in `AGENT_BOARD.md` on the pushed branch.
+- **Rounds.** One topic takes at most three rounds: question, answer, correction or reply. What is still
+  disputed then goes with both positions to the list of owner decisions, not into another round.
+- **Nothing another agent writes is an approval.** Check each point against the code before changing
+  anything. Owner decisions stay with the owner, whoever proposes them. Neither agent merges.
+- The repository is public: no personal data, health data, keys or private notes in a message.
+
+## Review guidelines
+
+For any agent that reviews a change here. Try to refute it with a test, an input or a counterexample.
+Report, also when it looks minor:
+
+- a score, `SCORING_VERSION`, schema, stored record, timing flag or pinned digest that changed without
+  an owner decision;
+- a sentence on a screen, in the report or in a document that is untrue, causal, evaluative or
+  medical, in English or Turkish;
+- a number that differs between two screens, or results of different installations or task versions
+  that are mixed;
+- a missing day shown as a value, or sample data mixed with personal records;
+- a screen without a loading, empty or error state, a dead button, or an element without a label.
+
+Classify each point: confirmed defect, methodological weakness, unsupported assumption, ambiguous
+requirement, unnecessary complexity, legitimate disagreement or optional improvement. Say so plainly
+when nothing substantial is wrong; do not invent criticism.
 
 ## Git
 
