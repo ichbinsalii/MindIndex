@@ -1,0 +1,19 @@
+A. P3R fit (fine grid; the same fit gives P7-REML-t), ms per analysis: look 60: 49, look 120: 79, look 240: 122, look 360: 164
+   per dataset, 4 domains x 9 looks (120-360): 4.38 s
+
+B. Stage costs (CPU-hours). Datasets: null cells 400, effect cells 200 in confirmation; pilot 30%
+   passive cells 45 (16 with beta 0, 29 with beta > 0): confirmation 12200 datasets, pilot 3660
+   P3R (+ P7-REML-t) + B1                       4.5 s/dataset: pilot   4.6, confirmation  15.4
+   the same + P8 (theta_dyn, P3R-type fit)      8.9 s/dataset: pilot   9.1, confirmation  30.2
+   Not included: R1 randomized-design grid (6.9, unchanged from budget_v01.out), P2 and W comparators, any bootstrap remedy.
+   v0.1 V2 for comparison: pilot 19.2 with its profile share, confirmation and extras 71
+
+C. Check 5 (proposed): non-coverage of the P3R 95% interval at the design null, three-zone rule a 0.06, u 0.075, one-sided 0.05 bounds,
+   per domain x look, datasets pooled over cells
+   N = 900: PASS if x <= 54 (0.0600); lower bound > a from x >= 67; P(PASS) at true 0.05 / 0.055 / 0.06 / 0.075 = 0.924 / 0.771 / 0.536 / 0.047; cost at looks 120, 240, 360: 22 CPU-min
+   N = 1200: PASS if x <= 74 (0.0617); lower bound > a from x >= 87; P(PASS) at true 0.05 / 0.055 / 0.06 / 0.075 = 0.969 / 0.859 / 0.626 / 0.042; cost at looks 120, 240, 360: 29 CPU-min
+   N = 1600: PASS if x <= 102 (0.0638); lower bound > a from x >= 113; P(PASS) at true 0.05 / 0.055 / 0.06 / 0.075 = 0.994 / 0.941 / 0.756 / 0.046; cost at looks 120, 240, 360: 39 CPU-min
+
+D. Parametric bootstrap of the REML fit (the pre-written next step), B = 199 refits, 100 datasets x 4 domains at one look:
+   look 60: 65 CPU-min
+   look 120: 105 CPU-min

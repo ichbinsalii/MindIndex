@@ -24,8 +24,15 @@ exact next task).
   - P7 Wald versus profile: unresolved.
   - Protocol v0.1 draft, not frozen (`05_SIMULATION_PROTOCOL_v0.1.md`).
   - Review package S3.
-- **Next up:** independent review of protocol v0.1 and the measured budget
-  (`REVIEW_PACKAGE_S3.md`). No freeze, target run or expensive run before it.
+- Review S3: conditional approval for the target run and bounded P7 checks; pilot deferred (D-P6-04).
+- Session 4: done.
+  - Target run v0.2 (47 cells; the design-null check passed).
+  - P7 remedy checks: no method passed the pre-written rule. P3 is removed, P7 is limited to design-null
+    calibration, and P3R is the only candidate left (not qualified).
+  - Projected usefulness of the passive engine is low (protocol v0.2 §10).
+  - Protocol v0.2 draft, not frozen; review package S4.
+- **Next up:** the owner's decisions on U1 and the number of exposures, and the independent review of
+  protocol v0.2 (`REVIEW_PACKAGE_S4.md`). No pilot, freeze or further run before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

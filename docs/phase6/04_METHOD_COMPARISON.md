@@ -215,6 +215,24 @@ Details: `05_SIMULATION_PROTOCOL_v0.1.md` §6 and §11, `EXPLORATORY_S3_PLAN.md`
   Reliability, not the choice among P3 and P7, is the main driver of usefulness. Protocol v0.1
   §11.4.
 
+## 8. Session 4 evidence and corrections (2026-12-22)
+
+- **Correction to the last point of §7.** The projections 0.15 and 0.82 are for look 360 alone, not
+  "by day 360". They used P7's SE, which belongs to another coefficient, at ρ_x 0.5. For θ_E3 with a
+  persistent exposure and state, reliability barely changes precision (oracle SE at look 360: 0.146
+  at r 0.5, 0.130 at 0.8, 0.126 at 1). Protocol v0.2 §10.
+- **Correction to §7's cost statement.** On the fine grid the ML profile costs 12–27 times a Wald
+  fit, not 4–6 times.
+- **P3 [E]: removed.** Design-null non-coverage is 0.120 at look 120 and 0.070 at look 360 (pooled,
+  five cells, nominal 0.05).
+- **P3R [E]: new, the only remaining θ_E3 candidate, not qualified.** OLS point with a joint state and
+  noise REML covariance, a residual-df scale and t(n − k). Pooled design-null non-coverage is 0.068,
+  0.054, 0.053 and 0.044 at looks 60, 120, 240 and 360. It narrowly failed the pre-written rule.
+- **P7 [D][E]: design-null calibration only.** Its GLS coefficient differs from θ_E3 in every non-null
+  cell (0.54β against 0.83β in C24 at look 360).
+- **P1:** deferred. **P2 and W:** historical comparators, outside the pilot.
+- Full record: `EXPLORATORY_S4_PLAN.md`; protocol v0.2 §6 and §9.
+
 ## References
 
 DOIs resolved in Crossref on 2026-12-21: `docs/validation/phase6-calcs/crossref_2026-12-21.tsv`,

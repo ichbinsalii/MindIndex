@@ -47,9 +47,16 @@ namespaces before any Phase 6 simulation exists.
 | 3 | `p6dev\|wvp\|<cell>\|<rep>` (3 × 90) | Exploratory: P7 Wald versus profile | `validation-runs/phase6/s3/wvp*` |
 | 3 | `p6smoke\|bench\|…`, `p6smoke\|target-bench\|…` | Cost benchmark only; estimates never reported as results | `validation-runs/phase6/s3/bench*`, `tbench*` |
 | 3 | unit tests: `p6smoke\|gen…`, `p6smoke\|est…`, `p6smoke\|target-test…` and similar literals in `tests/research/phase6/` | Unit tests of generator v3, estimators, targets | — |
+| 4 | `p6target\|v0.2\|<cell key>\|ds\|<i>` (47 cells, 144,000 datasets) | Target run v0.2. Opened after the specification and manifest were committed and pushed (`3b86a83`; manifest SHA-256 `9ebbb754…`) | `docs/validation/phase6-targets-v0.2/` |
+| 4 | `p6dev\|remedy\|…` (289 + 410 datasets) | Exploratory: Checks 4a and 4b, P7 remedy | `validation-runs/phase6/s4/remedy4*` |
+| 4 | `p6dev\|oracle-se\|…` (9 × 100) | Exploratory: Check 4c, oracle precision | `validation-runs/phase6/s4/oracle4c*` |
+| 4 | `p6smoke\|target-timing\|…`, `p6smoke\|oracle-se\|unit\|…` | Cost measurement; unit test | — |
 
-- Session 3 computed no targets: no target values exist yet. The only `p6target|` string used is
-  the namespace-guard test's `p6target|a` (one 30-day dataset, discarded). It is outside the
-  target pattern `p6target|<protocol-version>|…` and cannot collide with it.
+- The `p6target|v0.2|` pattern is spent. New or changed target cells need a new manifest version and
+  its own prefix.
+- Session 3 computed no targets: no target values existed before session 4. The only
+  `p6target|` string used before then is the namespace-guard test's `p6target|a` (one 30-day dataset,
+  discarded). It is outside the target pattern `p6target|<protocol-version>|…` and cannot collide
+  with it.
 - `p6confirm|` remains unused and sealed. The generator v3 guard (`assertP6Namespace`) refuses it.
 - Rule 4 above described session 1 and is superseded by this log.

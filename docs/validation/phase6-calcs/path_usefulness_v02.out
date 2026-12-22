@@ -1,0 +1,45 @@
+A. Median oracle SE of the OLS coefficient (units: SD per 30 minutes)
+   cell  r    psi  rho_x   look 60   120     180     240     360    fitted P3R at 360 (Check 4)
+   C01   0.5  0.3  0.3     0.272   0.184   0.148   0.125   0.100    -
+   C02   0.5  0.3  0.9     0.352   0.223   0.166   0.141   0.113    -
+   C03   0.5  0.8  0.3     0.256   0.182   0.149   0.127   0.104    -
+   C04   0.5  0.8  0.9     0.373   0.270   0.213   0.181   0.146    0.146
+   C05   0.8  0.3  0.3     0.210   0.145   0.117   0.100   0.080    -
+   C06   0.8  0.3  0.9     0.289   0.179   0.137   0.116   0.091    -
+   C07   0.8  0.8  0.3     0.190   0.145   0.120   0.104   0.086    -
+   C08   0.8  0.8  0.9     0.319   0.225   0.184   0.160   0.130    -
+   D01   1    0.8  0.9     0.292   0.218   0.178   0.156   0.126    0.127
+
+B. P(correct directional statement): at look 360 alone | at least once by 360 | at least once by 180.  D = 4, E = 1, looks 120-360, c = 2.948
+   cell  r    psi  rho_x  theta 0.08             0.16                  0.30                  0.50
+   C01   0.5  0.3  0.3    0.02 | 0.03 | 0.01   0.09 | 0.14 | 0.04   0.51 | 0.59 | 0.21   0.98 | 0.98 | 0.70
+   C02   0.5  0.3  0.9    0.01 | 0.03 | 0.01   0.06 | 0.11 | 0.03   0.39 | 0.46 | 0.15   0.93 | 0.95 | 0.56
+   C03   0.5  0.8  0.3    0.01 | 0.03 | 0.01   0.08 | 0.13 | 0.04   0.47 | 0.55 | 0.21   0.97 | 0.98 | 0.69
+   C04   0.5  0.8  0.9    0.01 | 0.02 | 0.01   0.03 | 0.06 | 0.02   0.19 | 0.25 | 0.08   0.68 | 0.74 | 0.31
+   C05   0.8  0.3  0.3    0.03 | 0.05 | 0.02   0.17 | 0.23 | 0.08   0.78 | 0.83 | 0.39   1.00 | 1.00 | 0.92
+   C06   0.8  0.3  0.9    0.02 | 0.04 | 0.01   0.12 | 0.17 | 0.05   0.63 | 0.70 | 0.26   0.99 | 1.00 | 0.78
+   C07   0.8  0.8  0.3    0.02 | 0.04 | 0.02   0.14 | 0.20 | 0.07   0.71 | 0.77 | 0.37   1.00 | 1.00 | 0.90
+   C08   0.8  0.8  0.9    0.01 | 0.02 | 0.01   0.04 | 0.08 | 0.03   0.26 | 0.33 | 0.12   0.81 | 0.85 | 0.45
+   D01   1    0.8  0.9    0.01 | 0.02 | 0.01   0.05 | 0.08 | 0.03   0.28 | 0.36 | 0.13   0.84 | 0.88 | 0.49
+
+C. First analysed look 60 (c 3.032) against 120 (c 2.948), and E = 3 (c 3.297): shown at least once by look 360, theta 0.16 / 0.30
+   C01: first look 60 0.124 / 0.556;  first look 120 0.137 / 0.587;  first look 120, E = 3 0.072 / 0.442
+   C02: first look 60 0.095 / 0.434;  first look 120 0.106 / 0.465;  first look 120, E = 3 0.053 / 0.325
+   C03: first look 60 0.115 / 0.521;  first look 120 0.127 / 0.551;  first look 120, E = 3 0.066 / 0.408
+   C04: first look 60 0.054 / 0.231;  first look 120 0.061 / 0.254;  first look 120, E = 3 0.027 / 0.151
+   C05: first look 60 0.214 / 0.806;  first look 120 0.235 / 0.827;  first look 120, E = 3 0.138 / 0.718
+   C06: first look 60 0.157 / 0.668;  first look 120 0.173 / 0.696;  first look 120, E = 3 0.095 / 0.559
+   C07: first look 60 0.183 / 0.741;  first look 120 0.202 / 0.766;  first look 120, E = 3 0.115 / 0.641
+   C08: first look 60 0.069 / 0.308;  first look 120 0.077 / 0.334;  first look 120, E = 3 0.036 / 0.214
+   D01: first look 60 0.073 / 0.332;  first look 120 0.081 / 0.359;  first look 120, E = 3 0.039 / 0.234
+
+D. theta_E3 with an 80% chance of a correct statement at least once by look 360 (D = 4, E = 1, looks 120-360), and equivalence
+   C01: theta 0.36;  c x SE at look 360 = 0.296 (equivalence needs < 0.10, i.e. about 9 years of data if SE falls as 1/sqrt(rows))
+   C02: theta 0.41;  c x SE at look 360 = 0.333 (equivalence needs < 0.10, i.e. about 11 years of data if SE falls as 1/sqrt(rows))
+   C03: theta 0.38;  c x SE at look 360 = 0.306 (equivalence needs < 0.10, i.e. about 9 years of data if SE falls as 1/sqrt(rows))
+   C04: theta 0.53;  c x SE at look 360 = 0.430 (equivalence needs < 0.10, i.e. about 18 years of data if SE falls as 1/sqrt(rows))
+   C05: theta 0.29;  c x SE at look 360 = 0.237 (equivalence needs < 0.10, i.e. about 6 years of data if SE falls as 1/sqrt(rows))
+   C06: theta 0.33;  c x SE at look 360 = 0.268 (equivalence needs < 0.10, i.e. about 7 years of data if SE falls as 1/sqrt(rows))
+   C07: theta 0.31;  c x SE at look 360 = 0.252 (equivalence needs < 0.10, i.e. about 6 years of data if SE falls as 1/sqrt(rows))
+   C08: theta 0.47;  c x SE at look 360 = 0.384 (equivalence needs < 0.10, i.e. about 15 years of data if SE falls as 1/sqrt(rows))
+   D01: theta 0.46;  c x SE at look 360 = 0.372 (equivalence needs < 0.10, i.e. about 14 years of data if SE falls as 1/sqrt(rows))

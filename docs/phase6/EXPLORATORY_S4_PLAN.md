@@ -188,3 +188,22 @@ method choice depends on it.
 
 **Expectation (written before the run).** At ρ_x 0.9 and ψ 0.8 the SE at look 360 is 0.12–0.15 for
 every r. At ρ_x 0.3 it is lower and depends more on r.
+
+## Check 4c results (added after the run)
+
+Code commit `f4e68af`. One shard, 900 datasets, 1.25 CPU-minutes (the plan said under 1). Raw record:
+`validation-runs/phase6/s4/oracle4c-p6dev-shard0of1.jsonl`. Output: `path_usefulness_v02.out` A.
+
+| Look 360, oracle SE | ψ 0.3, ρ_x 0.3 | ψ 0.3, ρ_x 0.9 | ψ 0.8, ρ_x 0.3 | ψ 0.8, ρ_x 0.9 |
+|---|---|---|---|---|
+| r 0.5 | 0.100 | 0.113 | 0.104 | 0.146 |
+| r 0.8 | 0.080 | 0.091 | 0.086 | 0.130 |
+| r 1 | not run | not run | not run | 0.126 |
+
+- **The written expectation held.** At ρ_x 0.9 and ψ 0.8 the SE is 0.126–0.146. At ρ_x 0.3 it is lower.
+  Going from r 0.5 to 0.8 cuts the SE by 17–20% in three of the four combinations, but by only 11%
+  when exposure and state are both persistent.
+- **Fitted and oracle SEs agree** where both exist (0.146 and 0.146 in C04, 0.127 and 0.126 in D01). So
+  P3R's width is not where the precision is lost.
+- **Consequence.** Session 3's "reliability dominates" does not hold for θ_E3 when exposure and state
+  are both persistent. The usefulness figures are in protocol v0.2 §10.

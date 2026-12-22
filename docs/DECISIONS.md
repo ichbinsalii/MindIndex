@@ -703,3 +703,30 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
 - **Deviation, disclosed:** smoke-seed by-products of the cost benchmark are cited as labelled
   design observations ([S]), against the seed registry's rule that smoke output is never reported
   (v0.1 §9).
+
+## D-P6-04 Phase 6 review S3: conditional approval; session 4 scope and protocol v0.2 (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Conditional approval for a revised target run and bounded P7 checks. The V2 pilot and
+  the direct W run are deferred. Recorded verbatim in `docs/phase6/reviews/S3-review.md`; response in
+  `reviews/S3-response.md`.
+- **Adopted from the review:**
+  - m1 primary, v0 as a prespecified sensitivity;
+  - G4 per path plus a dataset-level family endpoint;
+  - G5 on effect analyses with revised inference; mixture metric at several fixed weights;
+  - one simultaneous interval for both statement types;
+  - no precision gate and no magnitude bands;
+  - P2 and W as historical comparators, P8 secondary, P0 dropped;
+  - usefulness strata on θ_E3.
+- **Decided in session 4, within that scope:**
+  - P7 is used for design-null calibration only, because its coefficient differs from θ_E3 elsewhere;
+  - P3 is removed (clearly anti-conservative);
+  - P3R is the only θ_E3 candidate, and it is **not qualified**: no method passed the pre-written
+    Check 4 rule.
+- **Done under the authorisation:** target run v0.2 (51.7 CPU-min) after its specification and
+  manifest were frozen; Checks 4a, 4b and 4c on development seeds, each under 30 CPU-minutes.
+- **Proposed in v0.2, pending review:** first analysed look 120; t mapping of the boundary; G5 rule;
+  flatQ as a refusal; Check 5; manifest v0.3.
+- **Pending with the owner:** U1, the number of exposures E, and whether to continue the passive engine
+  or start with the randomized design.
+- **Still not authorised:** the pilot, protocol freeze, confirmation seeds, production integration, and
+  closing any phase.

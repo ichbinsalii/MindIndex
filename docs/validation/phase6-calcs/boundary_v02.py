@@ -52,12 +52,12 @@ def t_quant2(a, df):
 
 
 print('A. Two-sided constant c for a family level 0.05 split over D x E paths (common interval for both statement types)')
-print('   first look  looks   D4E1    D4E2    D4E3    per path (0.05)')
+print('   first look  looks   D4E1    D4E2    D4E3    D4E4    per path (0.05)')
 C = {}
 for first in (60, 90, 120):
     days = np.arange(first, 361, 30)
     t = (days - 1) / 359
-    row = [constant(0.05 / k, t) for k in (4, 8, 12, 1)]
+    row = [constant(0.05 / k, t) for k in (4, 8, 12, 16, 1)]
     C[first] = row
     print(f'   {first:>9}  {len(days):>5}   ' + '   '.join(f'{x:.3f}' for x in row))
 print('\nB. The same nominal per-look tail expressed on t(n - k), k = 7')
