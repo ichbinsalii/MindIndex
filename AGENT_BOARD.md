@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Dev tooling: Maestro flows, statsmodels HAC oracle, OSV-Scanner CI | .maestro/, scripts/oracle/, tests/unit/statistics/hac-oracle*, tests/fixtures/oracle/, .github/workflows/security.yml, docs/TESTING.md, docs/DECISIONS.md, PROGRESS.md, CHANGELOG.md, package.json | claude/kind-fermat-xcyl0k | 2026-12-22 |
 
 ## Messages
 
