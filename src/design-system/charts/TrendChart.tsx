@@ -18,10 +18,10 @@ interface TrendChartProps {
   series: ChartSeries;
   cursor?: { index: number; select: (index: number) => void; showAxis: boolean };
   points: readonly TrendPoint[];
-  /** Personal usual range drawn as a band (same units as values). */
-  band?: { lo: number; hi: number; mid: number } | null;
-  /** When false, the y-axis is inverted so that "up" always means better (e.g. reaction time). */
-  higherIsBetter?: boolean;
+  /** Range of recent results drawn as a band (same units as values). */
+  band?: { lo: number; hi: number } | null;
+  /** When false, the y-axis is inverted: smaller values are drawn higher. The screen says so. */
+  highValuesUp?: boolean;
   /** Dates to mark with a thin vertical tick (device change, recalibration...). */
   markers?: readonly string[];
   height?: number;
@@ -86,7 +86,7 @@ export function TrendPlot({
   series,
   points,
   band,
-  higherIsBetter = true,
+  highValuesUp = true,
   markers = [],
   height = 180,
   formatValue,
@@ -132,7 +132,7 @@ export function TrendPlot({
   const y = (v: number) => {
     if (!domain) return height / 2;
     const t = (v - domain.lo) / (domain.hi - domain.lo);
-    const frac = higherIsBetter ? 1 - t : t;
+    const frac = highValuesUp ? 1 - t : t;
     return padY + frac * (height - 2 * padY);
   };
 
@@ -214,7 +214,6 @@ export function TrendPlot({
                 />
                 <Line x1={0} x2={width} y1={y(band.lo)} y2={y(band.lo)} stroke={color.bandEdge} strokeWidth={1} />
                 <Line x1={0} x2={width} y1={y(band.hi)} y2={y(band.hi)} stroke={color.bandEdge} strokeWidth={1} />
-                <Line x1={0} x2={width} y1={y(band.mid)} y2={y(band.mid)} stroke={color.chartReference} strokeDasharray="3 4" strokeWidth={1} />
               </>
             ) : null}
             {Array.from(new Set(markers)).map((m) => {

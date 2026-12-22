@@ -6,8 +6,11 @@ import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { setLanguage, t } from '@/i18n';
+import type { AssessmentId } from '@/core/assessment-engine/types';
 import type { StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+
+import { recordedRun, scoredFields } from '../helpers/consistentSessions';
 
 const today = '2026-12-16';
 const sample = generateDemo(today);
@@ -18,6 +21,7 @@ let mockLogs: LifestyleLog[] | undefined;
 let mockLoading = false;
 let mockError = false;
 let mockDemo = false;
+let mockTrials: StoredSession | null = null;
 const mockLeaveDemo = jest.fn();
 const mockRefetch = jest.fn();
 
@@ -42,6 +46,7 @@ jest.mock('@/features/data/hooks', () => ({
   useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
+  useSessionTrials: (id: string | null) => ({ data: id === null ? undefined : mockTrials, isPending: false }),
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean; setDemoMode: typeof mockLeaveDemo }) => unknown) =>
@@ -92,6 +97,7 @@ beforeEach(() => {
   mockLoading = false;
   mockError = false;
   mockDemo = false;
+  mockTrials = null;
 });
 
 it('shows one daily log line with a hint and opens the daily log', async () => {
@@ -211,15 +217,16 @@ it('does not show a completion time for a partial battery', async () => {
   expect(screen.queryByText(/^\d{2}:\d{2}$/)).toBeNull();
 });
 
-it('keeps calibration, the daily action and the domains disclosure before baseline', async () => {
+it('keeps calibration, the daily action and all four tasks before baseline', async () => {
   await render(<Today />);
   expect(screen.getByText(t('today.establishing'))).toBeTruthy();
   expect(screen.getByText(t('today.calibrationDays', {
     done: mockAnalytics.calibrationDone,
     total: mockAnalytics.calibrationRequired,
   }), { includeHiddenElements: true })).toBeTruthy();
-  // The section label stays; no index figure may appear before the baseline exists.
+  // Each task has its own empty row; no figure may appear without a result.
   expect(screen.queryByText(/^\d{2,3}$/)).toBeNull();
+  expect(screen.getAllByText('—')).toHaveLength(4);
   expect(screen.getByText(t('today.ctaDaily'))).toBeTruthy();
   expect(screen.getByText(t('today.domains'))).toBeTruthy();
   expectRow(EMPTY);
@@ -256,4 +263,60 @@ it('welcomes a returning person only after more than fourteen days', async () =>
   mockLogs.push({ ...log(), energy: 0 });
   await page.rerender(<Today />);
   expect(screen.queryByText(t('today.welcomeBack'))).toBeNull();
+});
+
+describe('task results of today', () => {
+  const at = (id: AssessmentId, change: Partial<StoredSession> = {}) => {
+    mockSessions = [
+      ...sample.sessions.filter((s) => s.localDate < today).map((s) => ({
+        ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
+      })),
+      ...completedBattery('daily').map((s) => (s.assessmentId === id ? { ...s, ...change } : s)),
+    ];
+    mockAnalytics = buildAnalytics(mockSessions, today, []);
+  };
+  const row = (domain: 'reaction' | 'attention' | 'working_memory' | 'processing_speed') =>
+    screen.getByRole('button', { name: new RegExp(`^${t(`domains.${domain}`)}\\. `) }).props.accessibilityLabel as string;
+
+  it('shows every task in its own unit with its counts and earlier results, and no index or band', async () => {
+    const run = scoredFields(recordedRun('rt-usable'));
+    at('reaction_time', run);
+    mockTrials = { ...mockSessions.find((s) => s.assessmentId === 'reaction_time' && s.localDate === today)!, ...run };
+    await render(<Today />);
+    expect(row('reaction')).toMatch(/^Reaction\. \d+ ms\. Missed signals: \d+ of \d+.*\. \d+ of your last 14 results before today: \d+–\d+ ms$/);
+    expect(row('attention')).toMatch(/\. \d+ mistakes?\. Missed circles: \d+ of 48 · Tapped diamonds: \d+ of 12\. \d+ of your last 14 results before today: /);
+    expect(row('working_memory')).toMatch(/\. \d+ mistakes?\. Missed matches: \d+ of 8 · Taps on other letters: \d+ of 18\. /);
+    expect(row('processing_speed')).toMatch(/\. [\d.]+\/min\. /);
+    for (const name of ['MindIndex', 'your usual']) expect(screen.queryByText(new RegExp(name))).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Attention\. / }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'sustained_attention' } });
+  });
+
+  it('keeps the other tasks when one was not scored, and names every reason', async () => {
+    at('sustained_attention', { quality: 'invalid', invalidReasons: ['too_many_false_starts', 'interrupted'] });
+    await render(<Today />);
+    const label = row('attention');
+    expect(label).toContain(t('result.invalidTask'));
+    expect(label).toContain(t('result.invalidReason.too_many_false_starts').replace(/\.$/, ''));
+    expect(label).toContain(t('result.invalidReason.interrupted').replace(/\.$/, ''));
+    expect(label).not.toMatch(/before today/);
+    expect(row('working_memory')).toMatch(/mistakes?\. Missed matches/);
+    expect(row('processing_speed')).toMatch(/\/min/);
+  });
+
+  it('leaves only the missing task empty and still names its earlier results', async () => {
+    at('symbol_match');
+    mockSessions = mockSessions.filter((s) => !(s.assessmentId === 'symbol_match' && s.localDate === today));
+    mockAnalytics = buildAnalytics(mockSessions, today, []);
+    await render(<Today />);
+    expect(row('processing_speed')).toContain(`${t('spoken.noValue')}. `);
+    expect(row('processing_speed')).toMatch(/of your last 14 results before today/);
+    expect(screen.getAllByText('—')).toHaveLength(1);
+  });
+
+  it('says so when the trials of a reaction run cannot be read', async () => {
+    at('reaction_time');
+    await render(<Today />);
+    expect(row('reaction')).toContain(t('results.noSignals').replace(/\.$/, ''));
+  });
 });

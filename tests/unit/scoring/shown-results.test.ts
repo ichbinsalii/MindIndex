@@ -5,6 +5,7 @@ import {
   RECENT_WINDOW,
   SHOWN_RESULTS_VERSION,
   addDays,
+  answerCounts,
   computeSessionMetrics,
   recentResults,
   resultCounts,
@@ -65,6 +66,27 @@ describe('shown quantity', () => {
         }
       }
     }
+  });
+
+  it('gives back the exact answers of every plausible symbol run', () => {
+    const timing = { clock: 'performance.now', frameIntervalMedianMs: 16.7, frameIntervalP95Ms: 18, longFrameRatio: 0, quality: 'good' } as const;
+    for (const timeLimitMs of [45_000, 60_000, 90_000]) {
+      for (let correct = 1; correct <= 70; correct++) {
+        for (let wrong = 0; wrong <= correct; wrong += 3) {
+          const trials = Array.from({ length: correct + wrong }, (_, i): TrialRecord => ({
+            index: i, practice: false, stimulus: 'x', expectsResponse: null, response: 'yes', onsetMs: i * 600,
+            responseMs: i * 600 + 500, rtMs: 500, outcome: i < correct ? 'correct' : 'incorrect', flags: [],
+          }));
+          const { metrics } = computeSessionMetrics({ assessmentId: 'symbol_match', trials, timeLimitMs, timing, interruptionCount: 0, status: 'completed' });
+          expect(answerCounts({ assessmentId: 'symbol_match', mode: 'daily', metrics, timeLimitMs })).toEqual({ correct, wrong, seconds: timeLimitMs / 1000 });
+        }
+      }
+    }
+    const metrics = { correct_per_min: 40, error_rate: 0 };
+    expect(answerCounts({ assessmentId: 'symbol_match', mode: 'daily', metrics, timeLimitMs: null })).toBeNull();
+    expect(answerCounts({ assessmentId: 'symbol_match', mode: 'daily', metrics: { correct_per_min: 40 }, timeLimitMs: 45_000 })).toBeNull();
+    expect(answerCounts({ assessmentId: 'symbol_match', mode: 'daily', metrics: { ...metrics, correct_per_min: 40.4 }, timeLimitMs: 45_000 })).toBeNull();
+    expect(answerCounts({ assessmentId: 'reaction_time', mode: 'daily', metrics, timeLimitMs: 45_000 })).toBeNull();
   });
 
   it('states mistakes per daily run length, so a longer run stays comparable', () => {

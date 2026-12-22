@@ -67,6 +67,20 @@ export function resultCounts({ assessmentId, mode, metrics }: ShownSession): Res
   return missed === null || tapped === null ? null : { ...design, missed, tapped };
 }
 
+/**
+ * Correct and wrong answers of a timed symbol run, from the stored rate, error share and time
+ * limit. Null when they do not come back as whole numbers.
+ */
+export function answerCounts(session: ShownSession & { timeLimitMs: number | null }): { correct: number; wrong: number; seconds: number } | null {
+  const { assessmentId, metrics, timeLimitMs } = session;
+  const { correct_per_min: rate, error_rate: errors } = metrics;
+  if (assessmentId !== 'symbol_match' || !timeLimitMs || timeLimitMs < 0 || rate === undefined || errors === undefined || !(errors < 1)) return null;
+  const correct = Math.round((rate * timeLimitMs) / 60_000);
+  const wrong = Math.round((correct * errors) / (1 - errors));
+  const exact = Math.abs((rate * timeLimitMs) / 60_000 - correct) < 1e-6 && Math.abs(errors * (correct + wrong) - wrong) < 1e-6;
+  return exact && correct >= 0 && wrong >= 0 ? { correct, wrong, seconds: timeLimitMs / 1000 } : null;
+}
+
 /** Decimals a shown value is rounded to, before anything is counted or compared with it. */
 const SHOWN_DECIMALS: Record<AssessmentId, number> = {
   reaction_time: 0,

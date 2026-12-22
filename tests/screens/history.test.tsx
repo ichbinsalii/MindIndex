@@ -215,25 +215,25 @@ async function openTrends() {
   );
 }
 
-it('shows one shared usual-range legend and keeps day history closed', async () => {
+it('shows one shared legend for the recent results, no index chart, and keeps day history closed', async () => {
   mockIsDemo = true;
   mockSessions = demo.sessions;
   mockLogs = demo.logs;
   await openTrends();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
-  expect(screen.getAllByText(t('trends.usualRange'))).toHaveLength(1);
-  expect(screen.getByText(t('today.indexLabel'))).toBeTruthy();
+  expect(screen.getAllByText(t('trends.recentLegend'), { exact: false })).toHaveLength(1);
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(screen.getByText(t('history.title'))).toBeTruthy();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
 });
 
-it('keeps each task calibration marker and hides the composite and legend before calibration', async () => {
+it('keeps each task calibration marker and hides the legend while no range exists', async () => {
   mockSessions = demo.sessions.slice(-4).map((s) => ({
     ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, batteryId: 'first', localDate: today,
   }));
   await openTrends();
   expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
-  expect(screen.queryByText(t('trends.usualRange'))).toBeNull();
+  expect(screen.queryByText(t('trends.recentLegend'), { exact: false })).toBeNull();
   expect(screen.getAllByText(t('quality.calibrating'))).toHaveLength(4);
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ it('selects the latest shared day, preserving demo labels and independent values
   expect(screen.getByText(formatDate(dates.at(-1)!, { day: 'numeric', month: 'long', year: 'numeric' }))).toBeTruthy();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: t('trends.charts') }));
-  expect(screen.getByText(t('trends.usualRange'))).toBeTruthy();
+  expect(screen.getByText(t('trends.recentLegend'), { exact: false })).toBeTruthy();
 });
 
 it('keeps the inspected day when either measure changes and announces each arrow step', async () => {

@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { MAX_SERIES_DAYS, TASK_SCORING, buildDailySeries, isValidLocalDate } from '@/core/scoring-engine';
+import type { AssessmentId } from '@/core/assessment-engine/types';
+import { MAX_SERIES_DAYS, buildDailySeries, isValidLocalDate, type RecentResults } from '@/core/scoring-engine';
 import {
   EmptyState,
   ErrorState,
@@ -22,8 +23,10 @@ import { Comparison } from '@/features/analytics/Comparison';
 import { DayHistory } from '@/features/history/DayHistory';
 import { ExcludedHistory } from '@/features/history/ExcludedHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
-import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
-import { formatDate, formatNumber, t, tPlural } from '@/i18n';
+import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
+import { latestShown, recentBefore } from '@/features/analytics/buildAnalytics';
+import { formatShown, highValuesUp } from '@/features/analytics/results';
+import { formatDate, t, tPlural } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
 
@@ -62,22 +65,14 @@ export default function Trends() {
     );
   }
 
+  const ranges = Object.fromEntries(BATTERY_ORDER.map((id) => {
+    const setup = latestShown(a, id);
+    return [id, setup ? recentBefore(a, id, { ...setup, localDate: a.today }).range : null];
+  })) as Record<AssessmentId, RecentResults['range']>;
+  const anyRange = BATTERY_ORDER.some((id) => ranges[id] !== null);
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
   const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates, ...a.restoreDates];
-  const compositeSeries = buildDailySeries(
-    a.composites
-      .filter((c) => c.composite.status === 'ok')
-      .map((c) => ({
-        sessionId: c.date,
-        startedAtUtc: `${c.date}T12:00:00Z`,
-        localDate: c.date,
-        value: c.composite.status === 'ok' ? c.composite.index : 0,
-        quality: 'usable' as const,
-      })),
-    start,
-    a.today,
-  );
   const sessionsInRange = new Set(
     BATTERY_ORDER.flatMap((id) => a.tasks[id].points
       .filter((p) => p.localDate >= start && p.localDate <= a.today)
@@ -125,46 +120,28 @@ export default function Trends() {
                 {`${tPlural('trends.sessionsInRange', sessionsInRange)} · ${t('trends.gapNote')}`}
               </Text>
 
-              {a.overallBaselineStatus !== 'calibrating' ? (
-                <Section title={t('today.indexLabel')}>
-                  <TrendChart
-                    series="composite"
-                    points={compositeSeries}
-                    band={{ lo: 90, hi: 110, mid: 100 }}
-                    markers={markers}
-                    formatValue={(v) => formatNumber(v, 0)}
-                    formatDate={fmtDate}
-                    accessibilityLabel={tPlural('spoken.indexChart', compositeSeries.filter((p) => p.value !== null).length, { label: t('today.indexLabel') })}
-                    emptyLabel={t('trends.inspectEmpty')}
-                  />
-                </Section>
-              ) : null}
-
-              {order.some((id) => a.tasks[id].baseline.status !== 'calibrating') ? (
-                <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
-                  {t('trends.usualRange')}
-                </Text>
-              ) : null}
+              <Text variant="caption" tone="tertiary" style={{ marginTop: space.xxs }}>
+                {[t('trends.reactionHint'), t('trends.mistakesHint'), anyRange && t('trends.recentLegend')].filter(Boolean).join(' ')}
+              </Text>
 
               {order.map((id) => {
                 const task = a.tasks[id];
-                const series = buildDailySeries(task.points, start, a.today);
-                const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
+                const series = buildDailySeries(task.shown, start, a.today);
                 return (
                   <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
                     <TrendChart
                       series={id}
                       points={series}
-                      band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
-                      higherIsBetter={TASK_SCORING[id].higherIsBetter}
+                      band={ranges[id]}
+                      highValuesUp={highValuesUp(id)}
                       markers={markers}
                       height={140}
-                      formatValue={(v) => formatTaskValue(id, v)}
+                      formatValue={(v) => formatShown(id, v)}
                       formatDate={fmtDate}
                       accessibilityLabel={tPlural('spoken.taskChart', series.filter((p) => p.value !== null).length, { label: t(`domains.${task.domain}`) })}
                       emptyLabel={t('trends.inspectEmpty')}
                     />
-                    {!ref ? (
+                    {task.baseline.status === 'calibrating' ? (
                       <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
                         {t('quality.calibrating')}
                       </Text>

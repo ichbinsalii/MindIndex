@@ -76,6 +76,7 @@ export {
   RECENT_MINIMUM,
   RECENT_WINDOW,
   SHOWN_RESULTS_VERSION,
+  answerCounts,
   dailyTrials,
   recentResults,
   resultCounts,
