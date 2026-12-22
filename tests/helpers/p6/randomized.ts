@@ -11,6 +11,9 @@
  * Reference: the whole assignment sequence is redrawn from the design that generated it (daily Bernoulli or paired
  * blocks), B times; p = (1 + #{|S*| ≥ |S|}) / (1 + B).
  * Missing outcomes: complete cases. The test is exact only if missingness is unaffected by the assignment.
+ * Sign: every statistic is the coefficient of A_{t−1}, that is assigned minus not assigned (A4_DESIGN_SPEC_v0.3.md §2). The
+ * first stage has the same sign, so a reduction is negative there.
+ * Session 6: the primary estimate, test and interval are in randomizedPrimary.ts. The GLS statistic here is secondary.
  */
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { mulberry32 } from '@/core/statistics';
@@ -150,8 +153,8 @@ export interface A4Analysis {
   /** Achieved mean true exposure difference is reported by the caller from the latent series. */
 }
 
-/** Every horizon and domain of one randomized dataset. `seed` drives the redraws. */
-export function analyseRandomized(ds: P6Dataset, design: P6Assignment, horizons: readonly number[], seed: number, B: number): A4Analysis[] {
+/** Rows, working covariance (fitted without the assignment) and redraws of one randomized dataset; shared by both analyses. */
+export function prepareRandomized(ds: P6Dataset, design: P6Assignment, horizons: readonly number[], seed: number, B: number) {
   const A = ds.assignment as number[];
   const days = ds.days;
   const keep: number[] = [];
@@ -172,6 +175,15 @@ export function analyseRandomized(ds: P6Dataset, design: P6Assignment, horizons:
     for (let i = 0; i < keep.length; i++) x[i] = full[(keep[i] as number) - 1] as number;
     redraws.push(x);
   }
+  return { keep, Z, ys, prefixes, shapes, lagged, redraws };
+}
+
+/** Every horizon and domain of one randomized dataset. `seed` drives the redraws. */
+export function analyseRandomized(ds: P6Dataset, design: P6Assignment, horizons: readonly number[], seed: number, B: number): A4Analysis[] {
+  const A = ds.assignment as number[];
+  const days = ds.days;
+  const T = days.length;
+  const { keep, Z, ys, prefixes, shapes, lagged, redraws } = prepareRandomized(ds, design, horizons, seed, B);
   return horizons.map((H, h) => {
     const n = prefixes[h] as number;
     const tn = keep.slice(0, n);
