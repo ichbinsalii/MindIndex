@@ -842,3 +842,13 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   - no estimator, test or interval of Phase 6 goes into the app;
   - a new text of the research conclusion (`docs/phase6/12_REPORTING_AND_CLAIMS.md` §10).
 - **Not changed:** production scoring, analytics, app, protocols, earlier verdicts, D-056 to D-066. No phase is closed.
+
+## D-P6-10 Phase 6 review S9: corrections in place; end of the statistical research cycle recommended (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Corrections approved with minor changes; protocol draft needs revision; reporting and roadmap conditionally approved; further Monte Carlo work deferred. Verbatim:
+  `docs/phase6/reviews/S9-review.md`; correction record: `reviews/S9-response.md`.
+- **Done in session 10:** corrections in the existing documents only. No simulation, no seed, no change under `src/` or `tests/`.
+- **Recommended by reviewer and agent, not decided by the owner:** camera timing check first; no cognitive-effect summary in personal experiments; index off the main screens;
+  recent and dated reference instead of bands; no level 4 sentences; Phase 5 release work beside it.
+- **D-P6-09, note:** the retirement of the 120-day experiment rests on the relayed review text. A confirmation in the owner's own words is still open.
+- **Not changed:** app, scoring, earlier verdicts, Phase 5 decisions. No phase is closed.

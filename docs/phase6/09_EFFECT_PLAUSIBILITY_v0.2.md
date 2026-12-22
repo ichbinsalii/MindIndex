@@ -1,5 +1,7 @@
 # Phase 6: is the effect we would need plausible? (v0.2)
 
+> **Amended in session 10 (2026-12-22, review S9):** Tu et al. order groups, status of the standardized interval. Record: `reviews/S9-response.md`.
+
 **Status.** Session 9, 2026-12-22, after review S8. **Replaces** `09_EFFECT_PLAUSIBILITY.md` (v0.1), which stays unchanged as a record. Tables A to C and the sleep rows of v0.1 §2 stay valid unless corrected here.
 **Not a systematic review:** 39 + 46 PubMed queries and 4 + 3 web searches in two sessions, by one agent, no second screener, English and abstracts first. Labels: [L] source, [M] calculation (`corrections_s9.out`), [P] planning approximation, [J] judgment, [U] unknown.
 
@@ -10,7 +12,7 @@
 | | SDs of one daily score within a person |
 |---|---|
 | Needed for 80% power in 120 days, level 0.05 / 0.01 | 0.63 / 0.78 [P] |
-| Two weeks without mobile internet, sustained attention, **randomized contrast** | 0.42 (0.07 to 0.78) **if** effects are equal and the two test errors are uncorrelated; 0.30 (0.05 to 0.55) if they correlate 0.5 [L][M] |
+| Two weeks without mobile internet, sustained attention, **randomized contrast** (conditional, approximate) | 0.42 (0.07 to 0.78) **if** effects are equal and the two test errors are uncorrelated; 0.30 (0.05 to 0.55) if they correlate 0.5 [L][M] |
 | One night without the phone in bed, next afternoon, 2-back family (Tu et al. 2023) | Improvement reported. **Size not accessible** [U] |
 | One day without short videos, tested the next day | No study found [U] |
 
@@ -37,8 +39,8 @@ R = randomized, W = within person, B = between groups. "Next day" means tested o
 
 | Study | Design | Time scale | Tested cognition | Result | Limits |
 |---|---|---|---|---|---|
-| **Tu et al. (2023)** abstract | W, order and randomization not stated in the abstract. 156 students with problematic use; 3 nights without, 2 with the phone in bed | **Next day** | n-back every afternoon | "Improved next-day working memory" | Selected sample, all bedtime use and not short video. **Order, practice, contrast, effect size and uncertainty not accessible.** With 5 tests in 6 days practice can imitate an effect if conditions were not balanced |
-| **He et al. (2020)** full text | R, B, 38 poor sleepers, no phone 30 min before bed | 4 weeks | 0-, 1-, 2-back: accuracy and speed | Group × time: F(1,36) 0.09, 0.60, 0.26 (accuracy), 2.59, **4.89**, 0.20 (speed). One of six is nominally significant, no correction for six tests. **2-back: none** | The abstract's "improved working memory" rests on changes inside the group. The control group got faster too (815 → 731 ms): practice |
+| **Tu et al. (2023)** abstract | W, order and randomization not stated in the abstract. 156 students with problematic use; 3 nights without, 2 with the phone in bed | **Next day** | n-back every afternoon | "Improved next-day working memory" | Selected sample, all bedtime use and not short video. **Contrast, effect size, uncertainty, method of assignment and carryover not accessible.** The reviewer of session 9 read on the publisher's page that 78 people began with each condition; I cannot open it. With 5 tests in 6 days practice can imitate an effect if conditions were not balanced |
+| **He et al. (2020)** full text | R, B, 38 poor sleepers, no phone 30 min before bed | 4 weeks | 0-, 1-, 2-back: accuracy and speed | Group × time: F(1,36) 0.09, 0.60, 0.26 (accuracy), 2.59, **4.89**, 0.20 (speed). One of six is nominally significant (p about 0.033; the limit for six tests is 0.0083). **2-back: none** | The abstract's "improved working memory" rests on changes inside the group. The control group got faster too (815 → 731 ms): practice |
 | **Hartmann et al. (2019)** full text | W, 18 men, 5 h shooter game against Monopoly, order nearly balanced (10 / 8) | Next morning | Word list, reaction time, pupil | Recall 9.6 against 11.8 words (p 0.005). **Recall was lower before sleep already** (10.6 against 12.2, p 0.016). Reaction time p 0.65 | Extreme dose. The memory difference exists before the night |
 | **Höhn et al. (2024)** full text | W, 68 males, 90 min reading on a phone with or without filter, or in a book | Next morning | Memory consolidation | Melatonin lower, **consolidation unchanged** (F(2,116) 0.71, p 0.50) | Reading, not videos; phone away 50 min before sleep |
 | **Harris et al. (2015)** abstract | R, B, 85 athletes, no media after 22:00 | 4 weeks | Reaction time, accuracy | No improvement of sleep, tests or mood | Good sleepers |

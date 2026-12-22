@@ -3,7 +3,7 @@
 Resume file for Phase 6. Read `AGENTS.md`, then this file, then `PROGRESS.md`. Technical
 documentation is in English; checkpoint reports to the owner are in Turkish.
 
-## Status (end of session 9, 2026-12-22)
+## Status (end of session 10, 2026-12-22)
 
 - **Track:** independent research track authorised by the owner's Phase 6 directive (2026-12-21),
   recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02);
@@ -75,6 +75,7 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   - `10_FIRST_DATA_PROTOCOL_v0.1.md` (draft, not frozen, no data);
   - `11_LIMITATIONS_AND_NEGATIVE_FINDINGS.md`, `12_REPORTING_AND_CLAIMS.md`, `13_INTEGRATION_AND_ROADMAP.md`;
   - response to review S8, review package S9.
+- **Session 10** (paper only): corrections after review S9 in the existing documents (D-P6-10); record `reviews/S9-response.md`, calculations `corrections_s10.py`.
 - No production code, scoring, analytics, configuration or user data was changed. No confirmation
   seed was used.
 - **Phase gates:** Phase 5 stays open (its state is on `claude/phase5-w1`, tip `294d84a`, decisions
@@ -97,8 +98,7 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   | 5 | Architecture that describes and abstains, claim matrix | Draft `12` (S9), awaiting review |
   | 11, 12 | Integration proposal, roadmap | Draft `13` (S9), awaiting review; nothing implemented |
 
-- **Waiting for:** the owner's decisions (`reviews/S8-response.md` §6) and the independent review of session 9
-  (`REVIEW_PACKAGE_S9.md`). No simulation, freeze, data collection or production change before them.
+- **Waiting for:** the owner's decisions (end of `reviews/S9-response.md`). No simulation, freeze, data collection or production change before them.
 
 ## Branch and commits
 
@@ -414,13 +414,11 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
 10. Which effect sizes, reliabilities and persistence do real users have? They decide the usefulness of both engines, and no simulation can
     answer it. [U]
 
-## Exact next task (session 10)
+## Exact next task
 
-1. Get the owner's decisions (`docs/phase6/reviews/S8-response.md` §6), first of all whether the timing measurement of Phase 5 (R2, R2-S; D-065) can take place.
-2. Obtain the independent review of session 9 (`docs/phase6/REVIEW_PACKAGE_S9.md`). Record it verbatim under `docs/phase6/reviews/` and respond point by point, with a classified critique.
-3. Correct the existing documents where the review finds errors. No new document is planned.
-4. Needs its own approval: analysis code for `10_FIRST_DATA_PROTOCOL_v0.1.md` on constructed examples (synthetic data); every change of wording, score or task in the app; any contact with participants.
-5. Not authorised: any simulation, Check 10 or 12, target run v0.3, pilot, protocol freeze, confirmation seeds, data collection, production change, closing a phase.
+1. Get the four owner decisions at the end of `docs/phase6/reviews/S9-response.md`. The first is the camera timing check.
+2. No further research session is planned before them. App changes belong on a Phase 5 branch and need the owner's approval.
+3. Not authorised: simulation, target runs, pilot, protocol freeze, confirmation seeds, data collection, production change, merge, closing a phase.
 
 ## Constraints that carry over
 

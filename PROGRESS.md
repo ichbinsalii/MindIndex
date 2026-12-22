@@ -65,8 +65,9 @@ exact next task).
     matrix; integration proposal and roadmap.
   - New: the reaction score ignores missed signals; "below your usual" follows two rules (task and index); Phase 5's timing finding is the first blocker.
   - Review package S9.
-- **Next up:** the owner's decisions in `docs/phase6/reviews/S8-response.md` §6, and the independent review of session 9
-  (`REVIEW_PACKAGE_S9.md`). No simulation, freeze, data collection or production change before them.
+- Review S9: corrections approved, protocol draft to be revised, Monte Carlo work deferred (D-P6-10).
+- Session 10: done. Short corrective session in the existing documents; record in `docs/phase6/reviews/S9-response.md`.
+- **Next up:** the four owner decisions at the end of `docs/phase6/reviews/S9-response.md`. No new research documents; no production change before a decision.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

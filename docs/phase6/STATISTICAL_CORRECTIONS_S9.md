@@ -1,5 +1,7 @@
 # Phase 6: corrections of session 9 (D1 to D6 of review S8)
 
+> **Amended in session 10 (2026-12-22, review S9):** sign mapping, test convention, simpler clock step and the approximation argument in §3. Record: `reviews/S9-response.md`.
+
 **Status.** 2026-12-22, after review S8. **Amends** `STATISTICAL_CORRECTIONS_S8.md` §1 and §2, `08_TASK_MEASUREMENT_PRECISION.md` (replaced by `08_TASK_MEASUREMENT_v0.2.md`) and `09_EFFECT_PLAUSIBILITY.md` (replaced by `09_EFFECT_PLAUSIBILITY_v0.2.md`). The old files stay as records.
 Exact enumeration, integration and formulas only: `docs/validation/phase6-calcs/corrections_s9.py`, `.out` (letters below are its sections). No simulation, no seed, no data from people.
 Labels: [M] calculation, [D] derivation, [L] source, [E] exploratory, [P] planning approximation, [J] judgment, [U] unknown.
@@ -59,23 +61,24 @@ Labels: [M] calculation, [D] derivation, [L] source, [E] exploratory, [P] planni
 - **It does not refute** the limit statement. One step carries 1/6 of V. If every observation is split into 4, 16 or 64 smaller ones, the size is 0.046, 0.047, 0.047 [M].
 - Its rule needs a design in which the *size* of the residual reacts to earlier assignments. Under the sharp null this cannot happen, and the redraw test stays exact.
 
-**The statement that replaces S8 §2** [D]. Let S = Σ s_t b_t with fair signs s_t, independent of the past, and b_t ≥ 0 fixed by the past. (For PRED: s_t = 2h_t, b_t = |μ_t|/2; no lag-1 effect on any day; predictions use earlier days only; whether a day is observed does not depend on that day's assignment.) Assume
+**The statement that replaces S8 §2** [D]. Let S = Σ s_t b_t with fair signs s_t, independent of the past, and b_t ≥ 0 fixed by the past. (For PRED: s_t = 2h_t · sign(μ_t), b_t = |μ_t|/2, with sign(0) = 1; multiplying a fair sign by a sign fixed by the past leaves it fair and independent of the past; no lag-1 effect on any day; predictions use earlier days only; whether a day is observed does not depend on that day's assignment.) Assume
 
 1. 0 < v₀ ≤ V ≤ ρ v₀ on every path, with v₀ not depending on the assignments;
 2. max b_t² ≤ δ v₀ on every path.
 
 Then for every e in (0, ½) the size at level α is at most
 
-P( |B_v| ≥ c\* √v for some v between 1 − e and ρ + e ) + 2δρ / (3e²), with c\* = Φ⁻¹(1 − (α + 1.12√δ)/2) · √((1 − 2e)/(1 − e)).
+P( |B_v| ≥ c\* √v for some v between 1 − e and ρ + e ) + 2δρ / (3e²), with c\* = Φ⁻¹(1 − (α + 1.12√δ)/2) / √(1 + e).
+The test: full enumeration of all sign patterns with the b_t held fixed, two-sided, p = share of patterns with a statistic **at least as large** in absolute value (ties count), rejection if p ≤ α. With a finite number of random redraws, p = (1 + count)/(1 + redraws), and its extra random error is not part of the bound.
 
 *Proof.*
 - **Embedding.** Take a Brownian motion B and let T_t be the first time after T_{t−1} at which B has moved by b_t. The exits give fair independent signs, so S = B_T in law. The exit time has conditional mean b_t² and conditional variance 2b_t⁴/3.
 - **Clock.** T − V is a martingale with Var ≤ ⅔ E Σ b_t⁴ ≤ ⅔ δρ v₀². By Chebyshev P(|T − V| > e v₀) ≤ 2δρ/(3e²).
 - **Critical value.** The redraw distribution is a sum of independent signs with fixed sizes. By Berry–Esseen it differs from the normal one by at most 0.56 · max b/√V ≤ 0.56√δ, so its critical value is at least Φ⁻¹(1 − (α + 1.12√δ)/2)·√V.
-- **Together.** If the test rejects and |T − V| ≤ e v₀, then |B_T| ≥ c\*√T with T/v₀ between 1 − e and ρ + e. ∎
+- **Together.** If |T − V| ≤ e v₀, then T ≤ V + e v₀ ≤ (1 + e)V. If the test also rejects, |B_T| ≥ c\*√T with T/v₀ between 1 − e and ρ + e. ∎ (Session 9 used the weaker factor √((1 − 2e)/(1 − e)). Its bound was valid and slightly larger; the figures below still use it.)
 
 - **Uniform, not only pointwise:** the bound depends on ρ and δ alone. With δ → 0 and e = δ^¼ it tends to the table value for ρ.
-- **Extremality in the limit** [D]. Rejection at the final V implies a crossing between v₀ and ρv₀, so no process exceeds the table. The process that stops at its first crossing reaches it. **So "worst case" is justified for the limit class (conditions 1 and 2, δ → 0) and for nothing else.** For finite samples no worst case is known.
+- **Extremality in the limit** [D]. Rejection at the final V implies a crossing between v₀ and ρv₀, so no process exceeds the table. It is approached as follows: on a grid of equal steps, stop collecting information at the first grid point where the path is above c + η (η > 0), so that the final test still rejects in the limit. With finer steps the size tends to the crossing probability for c + η, and η → 0 gives the table value, because that probability is continuous in the boundary. **So "worst case" is justified for the limit class (conditions 1 and 2, δ → 0) and for nothing else.** For finite samples no worst case is known.
 - **The finite-sample version is useless at our sizes** [M]. At ρ = 1 it gives 0.64 for δ = 0.01 and 0.07 only for δ = 10⁻⁶. With 90 to 120 days δ is about 0.05 to 0.1 for normal residuals.
 - **Correction to S8 §1:** the column "worst case" is the process that stops at its first significant day from day 10. It is one bad process and not a proven maximum at 120 days.
 

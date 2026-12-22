@@ -1,0 +1,28 @@
+A. Relative SE of the pooled SEM: session 9 formula -> with E[v^2] = (1 + c^2) E[v]^2 (review F6)
+   10 x 12: c 0: 6.5% -> 6.5%   c 0.5: 10.2% -> 10.7%   c 1: 17.1% -> 18.3%
+   20 x 12: c 0: 4.6% -> 4.6%   c 0.5: 7.2% -> 7.6%   c 1: 12.1% -> 12.9%
+   30 x 6: c 0: 5.3% -> 5.3%   c 0.5: 7.0% -> 7.5%   c 1: 10.5% -> 11.8%
+   30 x 12: c 0: 3.7% -> 3.7%   c 0.5: 5.9% -> 6.2%   c 1: 9.9% -> 10.5%
+   60 x 6: c 0: 3.7% -> 3.7%   c 0.5: 4.9% -> 5.3%   c 1: 7.5% -> 8.3%
+   60 x 12: c 0: 2.6% -> 2.6%   c 0.5: 4.2% -> 4.4%   c 1: 7.0% -> 7.5%
+   95% half-width 30 x 12, c 1: 20.7%; fewest people for +-20% with c 1: 41 with 6 pairs, 33 with 12 pairs
+
+B. Certifying an exceedance rate <= p with one-sided 95% exact bound, independent people (review F7)
+   p 5.00%: zero exceedances need n >= 59. A method whose true rate is exactly p passes with probability 4.8%, one with p/2 with 22%; 80% chance to pass at a true p/2 needs about 386
+   p 1.00%: zero exceedances need n >= 299. A method whose true rate is exactly p passes with probability 5.0%, one with p/2 with 22%; 80% chance to pass at a true p/2 needs about 1949
+   p 0.83%: zero exceedances need n >= 358. A method whose true rate is exactly p passes with probability 5.0%, one with p/2 with 22%; 80% chance to pass at a true p/2 needs about 2338
+   pooled 5% limit, own variance 0.5 x pooled: exceeded in 0.56%
+   pooled 5% limit, own variance 1.5 x pooled: exceeded in 10.95%
+
+C. Symbol match, 90 independent coin flips in 45 s, session kept if errors <= 50%
+   kept 54.19%; kept sessions: correct per min 64.64 (score today), (correct - wrong) per min 9.29
+   without the error rule: 60 and 0. Honest example of session 8 (1.6 s, 95% correct): about 35.6 and 33.8
+   error limit 40% instead: kept 3.63%
+   error limit 30% instead: kept 0.01%
+
+D. Others
+   Frozen reference, n 14: 95th percentile of the share of later days below the minimum 0.1926
+   Index with z = (0,0,0,2): 105.0; without the first task: 106.7
+   Reaction, 9 x 300 ms and 6 missed: median with misses slowest 300 ms (8th of 15); mean 1/RT 2.00 per s against 3.33
+   F(1,36) = 4.89: p 0.033; Bonferroni limit for six tests 0.0083
+   Clock factor: 1/sqrt(1+e) against sqrt((1-2e)/(1-e)): e 0.05: 0.976 / 0.973, e 0.1: 0.953 / 0.943, e 0.2: 0.913 / 0.866

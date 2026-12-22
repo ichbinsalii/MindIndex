@@ -1,12 +1,14 @@
 # Phase 6: what do the four tasks measure, and how precisely? (v0.2)
 
+> **Amended in session 10 (2026-12-22, review S9):** §2 is a reference model and no strict lower limit. Record: `reviews/S9-response.md`.
+
 **Status.** Session 9, 2026-12-22, after review S8 §4, §7. **Replaces** `08_TASK_MEASUREMENT_PRECISION.md` (v0.1), which stays as a record; its §3 (longer tests) stays valid as a scenario, its §6 moved to `10_FIRST_DATA_PROTOCOL_v0.1.md`, its §7 to `09_EFFECT_PLAUSIBILITY_v0.2.md` §1.
 Source of truth for the tasks: `src/core/assessment-engine/tasks/*.ts`, `src/core/scoring-engine/session-metrics.ts`, `baseline.ts`, `scores.ts` on this branch. **Paper only.**
 Labels: [F] read in the code, [M] calculation (`corrections_s9.out`, `measurement_s8.out`), [D] derivation, [L] literature **about other tasks or samples**, [J] judgment, [U] unknown. "True" rates and response times are illustrative. **MindIndex has measured none of them.**
 
 ## 1. Result in short
 
-1. **For MindIndex itself every psychometric property is unknown:** reliability within a person, reliability of change, sensitivity to ordinary days, validity. Calculations give a lower limit of the error, and the literature is about other tasks.
+1. **For MindIndex itself every psychometric property is unknown:** reliability within a person, reliability of change, sensitivity to ordinary days, validity. Calculations give a reference value of the error under independent trials, and the literature is about other tasks.
 2. **Two single sessions of an unchanged person can differ a lot** through trial sampling alone: 1.3 to 1.6 units of d′, 31 to 78 ms, 8 correct answers per minute in 95 of 100 pairs [M].
 3. **Changes are seen badly, improvements near the ceiling hardly at all** [M].
 4. **On the only phone tested so far, the reaction task has not given one valid result** (Phase 5, F-S4A-1). §3.
@@ -15,7 +17,7 @@ Labels: [F] read in the code, [M] calculation (`corrections_s9.out`, `measuremen
 
 ## 2. Error of one session from trial sampling (corrected)
 
-Independent trials. A lower limit: form, device, setting and inattention come on top.
+Reference model: independent trials. Positive dependence, form, device and setting add to it; some forms of negative dependence would reduce it. It is no strict lower limit.
 
 | Task, daily form | Illustrative person | SD of the score | 95% of unchanged pairs differ by at most | Full form |
 |---|---|---|---|---|

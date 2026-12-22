@@ -1,5 +1,7 @@
 # Phase 6: integration proposal and roadmap (v0.1)
 
+> **Amended in session 10 (2026-12-22, review S9):** release work, experiments, level 4 (§7, §8). Where Part 1 says "rank", read `12` §3. Record: `reviews/S9-response.md`.
+
 **Status.** Session 9, 2026-12-22, for independent review. **Architecture and order of work only.** No code was changed. Every step below "needs" its own approval by the owner. Phase 5 decisions (D-056 to D-066) and its open release blockers stay as they are.
 Read in the code of `origin/claude/phase5-w1` (tip `294d84a`), which is ahead of this branch.
 Labels: [F] code or recorded decision, [M] calculation, [J] judgment, [U] unknown. Effort is an estimate [J]: S = up to 2 working days, M = up to 2 weeks, L = more.
@@ -73,6 +75,7 @@ The last row is the main safeguard: **a level is a type, not a habit of the auth
 3. **Balanced task forms**, then freeze them.
 4. **Reliability study with consenting adults**, only if the owner wants more than description.
 5. No further statistical research until 4 has data.
+6. **Release work of Phase 5** (device storage tests, security plan, one release candidate) runs beside 1 and 2 and stays a gate (review S9 §10).
 
 **Best next investment: step 1** [J]. It needs a second phone, one filming session and hand coding of about 260 trials, and no participants. It is deferred because equipment and time were missing (D-065), and it can change the plan more than anything else: if the times are wrong, reaction time has to be rebuilt or dropped, and if they are right, a flag throws away half of the good data.
 
@@ -101,8 +104,8 @@ The last row is the main safeguard: **a level is a type, not a habit of the auth
 
 | Task | Value | Information | Effort | Depends on | Risk | Decision it could change |
 |---|---|---|---|---|---|---|
-| C1 Reliability study P1-R (`10`) | Very high | Session error, daily variation, practice, best score per task | L; planning example 30 people with 12 repeated sessions [M] | B1, A3, ethics, consent, owner, budget | Daily variation may not exceed the error. Then daily views end | Daily or weekly view, level 4, Version B |
-| C2 Independent check P1-V | High | Whether C1 holds in other people | L | C1 | As C1 | Release of level 4 |
+| C1 Reliability study P1-R (`10`) | Very high | Session error, daily variation, practice, best score per task | L; planning example 33 people with 12 repeated sessions [M] | B1, A3, ethics, consent, owner, budget | Daily variation may not exceed the error. Then daily views end | Daily or weekly view, level 4, Version B |
+| C2 Independent check P1-V | High | Whether C1 holds in other people | L | C1 | As C1 | Final choice of the score per task (no level 4) |
 | C3 Comparison with established tests | High | Whether names like "attention" are deserved | L | C1; specialist; test licences | Low agreement | Names of the tasks |
 | C4 Reading test of the words | Middle | Do people read a rank as a verdict? | S to M | Consent; draft texts | – | Wording |
 
@@ -121,7 +124,8 @@ The last row is the main safeguard: **a level is a type, not a habit of the auth
 | E1 Rank instead of bands, sentence levels as types (§3, §4) | Phase 5 closed or an owner exception; review of `12` | M |
 | E2 Decision on the composite | Owner | S |
 | E3 Number of missed signals beside the reaction result | Owner | S |
-| E4 Level 4 sentences | C2 | M |
+| E5 Remove the test-score comparison from personal experiments; keep plan, notes and days followed | **Owner decision open** | S to M |
+| E4 Level 4 sentences | **Not planned.** Certification needs hundreds to thousands of people (`10` §8) | – |
 
 ## 9. Reopening closed directions
 

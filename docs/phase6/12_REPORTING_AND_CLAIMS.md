@@ -1,5 +1,7 @@
 # Phase 6: descriptive reporting, abstention and the claim matrix (proposal v0.1)
 
+> **Amended in session 10 (2026-12-22, review S9):** two references and wording (§3), index defect (§3), attempts and experiments (§6), conclusion text (§10). Record: `reviews/S9-response.md`.
+
 **Status.** Session 9, 2026-12-22, for independent review. **Architecture on paper. Nothing is implemented, and every change of the app needs its own owner decision.** It builds on `compare-1.0.0` and the descriptive Insights of Phase 5 (D-057, branch `claude/phase5-w1`).
 Labels: [F] code, [M] calculation (`corrections_s9.out` H), [D] derivation, [J] judgment, [U] unknown.
 
@@ -30,11 +32,23 @@ Labels: [F] code, [M] calculation (`corrections_s9.out` H), [D] derivation, [J] 
 
 - **No scale, no floor, no normal distribution.** It works for coarse and for capped scores: at the ceiling it says "as on 9 of your 14 days".
 - **Known meaning** [D]: if today is exchangeable with the reference days, it is worse than all 14 with probability at most 1/15 = 6.7%; with 30 reference days 3.2%.
+- **The 1/15 is an average over possible references.** For one person with *their* frozen reference it can be much larger: even without any change, 5% of the references leave 19% or more of all later days below their lowest day [M]. So a rank never triggers a message.
+- **Practice breaks it too** [M]: a rise of 0.5 SD after the reference puts a day above at least 11 of 14 days in 44% instead of 27% of the cases.
+- **Two references for two questions** (review S9 §6):
+
+| Reference | Question | Conceals |
+|---|---|---|
+| **Recent: the last 14 usable days, without today.** Default | How does today compare with lately? | Slow lasting change |
+| **Dated: a fixed earlier period.** Only on the history screen, always with its dates | How does this compare with March? | Practice, unless said |
+
+  Both only within the same task version, scoring version and phone.
+- **Words:** no "usual range". The middle half leaves out about half of all ordinary days. Instead: "Middle half of your last 14 recorded results: 280 to 315 ms." / "Son 14 kaydının ortadaki yarısı: 280–315 ms." No colour, arrow or alert outside it.
 - **Limit** [M]: slow waves in the real level break this. In an unfavourable example the 6.7% become 8%, 12% or 17% if 10, 30 or 50% of the daily variance is persistent. So "the lowest so far" is a fact about the list of days and **not** a signal of change.
 - It is checkable by hand and needs no unit. The difference in the task's own unit stands beside it.
 - **Price:** size is lost in the rank, steps are coarse, and a frozen reference grows old (practice). The date of the reference is shown.
 - With four tasks "worst of 15" can still appear about 8 times a month in somebody unchanged. So it is stated quietly, without colour or notification.
 
+**The index has one more defect** (review S9 §9.2, confirmed in `scores.ts`): it accepts three tasks. With results 0, 0, 0 and +2 it is 105; if the first task is missing the next day and nothing else changes, it is 107.
 The ±1 band labels, the shaded "usual range" and the caption "10 points is about one typical swing" would go. **The composite index gains nothing from this and stays experimental or is dropped** (AN-7) [J].
 
 ## 4. Averages
@@ -83,6 +97,8 @@ No percentages of confidence, no "margin of error", no interval for the person's
 | New phone, system version or task version | Marker; new series | Comparisons across the marker |
 | Unusual hour, noise, interruption | Note | Nothing; the reader decides |
 | Fewer than 3 days in a period | Number of days | Level 3 |
+| Attempts without a usable result | Shown beside every period: "7 attempts, 5 usable, 1 unfinished, 1 not usable". Only surviving sessions make a history look better than it was | Nothing |
+| Before/after experiments (7 to 28 days, no random order) | Plan, own notes, days followed | **Difference of test scores and "most days were above".** Practice of 0.1 units a day alone gives 1.4 units between two 14-day periods. Owner decision open |
 | Practice still visible (`settling`, `persisting`) | Note | Level 3 against the reference |
 | Level 4 to 6 | — | Always, for now |
 
@@ -141,13 +157,15 @@ Status: **A** allowed as a description, **C** conditional on future validation, 
 - Too strong: "appropriately qualified changes over time" sounds as if changes can already be qualified. Beyond description that needs the session error, which is unknown.
 - Missing: that it speaks about individuals and passive or 120-day designs, that validity of the tasks is open, and that absence of proof is no proof of absence.
 
-**Proposed text:**
+**Proposed text (wording of review S9 §14, adopted):**
 
-> With the current MindIndex tasks, schedules and evidence, no method studied has shown that it can tell one person in which direction a habitual exposure changes their next-day test performance. For passive data the effect is not identified. For the randomized 120-day design the precision is insufficient unless the effect is about 0.6 to 0.8 standard deviations of a daily score, which no study found has shown. This does not show that such effects are absent or small.
+> Under the MindIndex tasks, observation schedules and evidence examined so far, no studied method has demonstrated sufficiently reliable individual-level directional inference about the next-day cognitive consequences of habitual exposures.
 >
-> What can be defended today is the description of observed performance: results with their conditions, their place among the person's own reference days, and differences between periods, stated as observations. Whether a difference exceeds measurement variability, and whether the tasks measure the abilities they are named after, has not been tested in people.
+> Passive causal effects are not identified under the available observation design without additional defensible assumptions. The proposed 120-day randomized design has limited power for small individual effects, and the effect sizes required by its planning scenarios have not been established by directly comparable studies.
 >
-> Directional statements about exposures are withheld until a separately validated design supports them.
+> The currently defensible product scope is descriptive reporting of technically usable observed task performance and comparable historical observations. The measurement reliability, responsiveness and construct validity of the implemented tasks remain to be established.
+>
+> Directional exposure-effect claims remain excluded until an independently validated design supports them.
 
 It is a proposal for a research conclusion and closes nothing.
 
