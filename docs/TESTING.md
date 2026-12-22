@@ -33,6 +33,27 @@
 - On both native platforms, check cold starts, lock/unlock, sharing cancellation and retry.
   Use disposable test data only. Do not clear a user's key or database.
 
+## Reference oracle
+
+`tests/unit/statistics/oracle.test.ts` compares `src/core/statistics` with statsmodels, SciPy and
+NumPy: calendar HAC slope (with gaps and fractional bandwidths), ranks, correlations and their
+p-values, normal and t distributions, BH/BY, quantiles, Mann–Whitney, Theil–Sen and d′. The expected
+values are committed in `tests/fixtures/oracle/statistics.json`, so `npm run check` needs no Python.
+The fixed-b table, block bootstrap, shift test and effective sample size have no reference here.
+Agreement shows that a formula is implemented correctly, not that the method is valid for our data.
+
+To regenerate, follow the header of `scripts/oracle/generate_fixtures.py` and review the diff.
+
+## Maestro
+
+`.maestro/smoke.yaml` walks onboarding and opens Assess, Trends, Insights and Profile, in either app
+language. It starts no task. `clearState` deletes the app's data on that device: use a simulator.
+
+- Install the [Maestro CLI](https://github.com/mobile-dev-inc/maestro) (2.14.0 was used; needs Java 17+).
+- `npm run e2e` needs a simulator or emulator with a build installed. **Not yet run on either.**
+- `npm run e2e:web` needs `npm run web -- --port 8081` and Chrome. It passed on 2026-12-22 (English).
+- `tests/unit/e2e/maestro-strings.test.ts` fails when a selector no longer matches `src/i18n`.
+
 ## Manual / exploratory (web preview)
 
 `npx expo start --web`, mobile viewport. A browser-console bot (pointer events) was used to drive a

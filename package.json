@@ -65,7 +65,9 @@
     "scan:secrets": "node scripts/security/scan-secrets.mjs && node scripts/security/scan-secrets.mjs --history",
     "audit:prod": "npm audit --package-lock-only --omit=dev --audit-level=high",
     "check": "npm run typecheck && npm run lint && npm test -- --ci && npm run test:bridge && npm run test:security",
-    "lint:unused": "knip"
+    "lint:unused": "knip",
+    "e2e": "MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/smoke.yaml",
+    "e2e:web": "MAESTRO_CLI_NO_ANALYTICS=1 maestro test --headless .maestro/smoke-web.yaml"
   },
   "private": true,
   "jest": {

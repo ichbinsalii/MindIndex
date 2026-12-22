@@ -381,3 +381,14 @@ or service imports (isolation test).
   - Any changed parameter, refusal rule or method is a new version and needs fresh `confirm|…`
     seeds after review.
 
+## D-068 External checking tools: statsmodels oracle, Maestro, OSV-Scanner (2026-12-22, owner request)
+
+(D-048 to D-067 are used on branches that are not merged yet.)
+- **statsmodels / SciPy** produce committed reference values for `src/core/statistics`. Python is
+  never needed by the app or by CI. The first run found one error: `normCdf` returned 0 beyond
+  |x| = 37, so `invNormCdf` was off by 0.018 near p = 1e-300. The cut is now 37.5. d′ cannot reach
+  such p, and Mann–Whitney p changes only from 0 to below 1e-299, so `SCORING_VERSION` stays.
+- **Maestro** is a CLI on the developer's machine, not a dependency. Flows are in `.maestro/`.
+- **OSV-Scanner** runs in the Security workflow. It gates the Python packages only; for npm it
+  reports, because `npm audit` is already the gate there. The action is pinned by commit, but it
+  pulls its Docker image by version tag, which the pin does not cover.

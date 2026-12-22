@@ -1,0 +1,33 @@
+# Shared steps: onboarding, then every tab opens. No task is started and no result is recorded.
+# Selectors are on-screen text (Maestro matches the whole string as a regular expression) in both
+# app languages. tests/unit/e2e/maestro-strings.test.ts fails when one no longer matches src/i18n.
+# On iOS the tab bar announces "Trends, tab, 3 of 5", hence the optional suffix.
+appId: app.mindindex.client
+---
+- extendedWaitUntil:
+    visible: "You track your sleep, calories and steps\\.|Uykunu, kalorini ve adımlarını takip ediyorsun\\."
+    timeout: 90000
+- tapOn: "Continue|Devam"
+- assertVisible: "A few minutes of short tasks\\.|Birkaç dakikalık kısa görevler\\."
+- tapOn: "Continue|Devam"
+- assertVisible: "Your habits, beside your results\\.|Alışkanlıkların, sonuçlarının yanında\\."
+- tapOn: "Continue|Devam"
+- assertVisible: "What brings you here\\?|Seni buraya ne getirdi\\?"
+- tapOn: "Skip|Atla"
+- assertVisible: "Same time, every day|Her gün aynı saatte"
+- tapOn: "Continue|Devam"
+- assertVisible: "First, we learn your normal\\.|Önce senin olağanını öğreniyoruz\\."
+- tapOn: "Continue|Devam"
+- assertVisible: "Ready for your first session\\?|İlk oturumuna hazır mısın\\?"
+- tapOn: "Explore first|Önce keşfet"
+- extendedWaitUntil:
+    visible: "(Assess|Ölç)(, tab.*)?"
+    timeout: 15000
+- tapOn: "(Assess|Ölç)(, tab.*)?"
+- assertVisible: "Single tasks|Tekli görevler"
+- tapOn: "(Trends|Trendler)(, tab.*)?"
+- assertVisible: "Your trends appear after your first sessions\\.|Trendlerin ilk oturumlarından sonra görünür\\."
+- tapOn: "(Insights|İçgörüler)(, tab.*)?"
+- assertVisible: "No lifestyle logs yet|Henüz yaşam tarzı kaydın yok"
+- tapOn: "(Profile|Profil)(, tab.*)?"
+- assertVisible: "Appearance|Görünüm"

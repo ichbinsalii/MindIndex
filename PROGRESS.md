@@ -1,5 +1,14 @@
 # PROGRESS
 
+## External checking tools (2026-12-22, branch claude/kind-fermat-xcyl0k, from main)
+
+statsmodels oracle, Maestro smoke flow and OSV-Scanner job added (D-068, docs/TESTING.md).
+
+**Next up for this branch**
+- Run `npm run e2e` on the iOS simulator and an Android emulator.
+- The npm audit gate was already red on main: `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through
+  expo-sharing → @expo/config-plugins → xcode → simple-plist. Not changed here.
+
 ## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
 
 Review conditions applied before merge:
