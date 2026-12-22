@@ -211,6 +211,8 @@ export function accumulateTargetBlocks(
   from: number,
   to: number,
   blockSize: number,
+  /** Called before every dataset; may throw to stop the accumulation (CPU limit of the target run v0.3). */
+  tick: () => void = () => undefined,
 ): TargetBlock[] {
   if ((to - from) % blockSize !== 0) throw new Error('the dataset range must be a multiple of the block size');
   const sortedLooks = [...looks].sort((a, b) => a - b);
@@ -221,6 +223,7 @@ export function accumulateTargetBlocks(
       block = { datasets: 0, sums: new Map() };
       blocks.push(block);
     }
+    tick();
     const cur = block as TargetBlock;
     cur.datasets++;
     const ds = simulateP6(cell, `${seedPrefix}|${i}`);

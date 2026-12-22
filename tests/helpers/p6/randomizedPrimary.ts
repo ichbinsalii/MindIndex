@@ -1,5 +1,5 @@
 /**
- * Randomized personal experiment: one estimator with its own test and interval (docs/phase6/A4_DESIGN_SPEC_v0.3.md).
+ * Randomized personal experiment: one estimator with its own test and interval (docs/phase6/A4_DESIGN_SPEC_v0.4.md).
  * Research only: no human-participant experiment is authorised, and nothing in production imports this file.
  *
  * Model of the statistic. F is a lower-triangular filter with unit diagonal that depends only on the days and on weights
@@ -9,9 +9,9 @@
  *   test      |a_b'P(Fy)| / a_b'Pa_b over redraws a_b of the design
  *   interval  every τ₀ that the test of "constant effect τ₀" (same statistic on y − τ₀a) does not reject.
  * F = I gives ordinary least squares ('ols'). F from the REML working covariance gives the forward-filtered estimator ('fwd').
- * The filter looks back only. With independent daily assignment, a_{t−1} is independent of everything that enters the prediction
- * of y_t, so carryover from older assignments adds noise and no bias. GLS also filters the regressor over both directions
- * and does not have this property.
+ * Neither estimator is exactly unbiased for the lag-1 effect when older assignments matter: the trend is projected out over the
+ * whole period and the denominator is random (A4_DESIGN_SPEC_v0.4.md §4, fwd_bias_s7.out). An earlier version of this comment
+ * said that carryover "adds noise and no bias"; that was wrong (review S6, D3).
  * Exactness: the test of "no effect" is exact under the sharp null, because (ψ, q) is fitted without the assignment. For
  * τ₀ ≠ 0 the weights are not refitted and a constant effect is assumed, so the interval is approximate.
  */
@@ -51,21 +51,79 @@ const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   return s;
 };
 
+export type Interval = readonly [number, number];
+
+/**
+ * All τ₀ with |ub − τ₀·wb| ≥ |u − τ₀·w|, w > 0: the constant effects that one redraw does not count against. The inequality is
+ * ((w − wb)τ₀ − (u − ub)) · ((u + ub) − (w + wb)τ₀) ≥ 0, so the set is an interval if |wb| < w, two half-lines if |wb| > w, one
+ * half-line if |wb| = w, and the whole line if the redraw ties with the data for every τ₀. Differences
+ * below 1e-12 of `scale` count as ties (rounding in the projections).
+ */
+export function redrawAcceptance(u: number, w: number, ub: number, wb: number, scale = 0): Interval[] {
+  const tolU = 1e-12 * max(abs(u), abs(ub), scale);
+  const clean = (x: number, tol: number) => (abs(x) <= tol ? 0 : x);
+  const dm = clean(w - wb, 1e-12 * w);
+  const dp = clean(w + wb, 1e-12 * w);
+  const nm = clean(u - ub, tolU);
+  const np = clean(u + ub, tolU);
+  const line: Interval[] = [[-Infinity, Infinity]];
+  if (dm === 0) return nm === 0 ? line : nm > 0 ? [[np / dp, Infinity]] : [[-Infinity, np / dp]];
+  if (dp === 0) return np === 0 ? line : np > 0 ? [[nm / dm, Infinity]] : [[-Infinity, nm / dm]];
+  const lo = Math.min(nm / dm, np / dp);
+  const hi = max(nm / dm, np / dp);
+  if (dm > 0 && dp > 0) return [[lo, hi]];
+  return hi > lo ? [[-Infinity, lo], [hi, Infinity]] : line;
+}
+
+/** All points that lie in at least `m` of the closed intervals, as disjoint closed intervals in increasing order. */
+export function coveredAtLeast(sets: readonly Interval[], m: number): Interval[] {
+  const starts = Float64Array.from(sets, (s) => s[0]).sort();
+  const ends = Float64Array.from(sets, (s) => s[1]).sort();
+  const points = [...new Set([...starts, ...ends])].filter(Number.isFinite).sort((a, b) => a - b);
+  const out: [number, number][] = [];
+  let i = 0;
+  let j = 0;
+  while (i < starts.length && starts[i] === -Infinity) i++;
+  let open: number | null = i >= m ? -Infinity : null;
+  for (const v of points) {
+    while (i < starts.length && (starts[i] as number) <= v) i++;
+    // At v itself every interval that ends at v still counts.
+    if (open === null && i - j >= m) open = v;
+    while (j < ends.length && (ends[j] as number) <= v) j++;
+    if (open !== null && i - j < m) {
+      out.push([open, v]);
+      open = null;
+    }
+  }
+  if (open !== null) out.push([open, Infinity]);
+  // Gaps of rounding size are not gaps.
+  return out.reduce<[number, number][]>((acc, [lo, hi]) => {
+    const last = acc[acc.length - 1];
+    if (last && lo - last[1] <= 1e-10 * max(1, abs(lo))) last[1] = hi;
+    else acc.push([lo, hi]);
+    return acc;
+  }, []);
+}
+
 export interface EffectResult {
   n: number;
   /** Assigned minus not assigned. */
   est: number;
-  /** Randomization p-value of the sharp null. */
+  /** Randomization p-value of the sharp null, (1 + exceed) / (1 + B). */
   p: number;
-  /** 95% interval by inverting the test; it excludes 0 exactly when p ≤ 0.05. */
+  /** Redraws at least as extreme as the data. The decision about 0 is p ≤ alpha; it is never read from rounded limits. */
+  exceed: number;
+  /** Every constant effect that the test does not reject at `alpha`. It can be unbounded or, rarely, have a gap. */
+  region: readonly Interval[];
+  /** Hull of `region`. With a gap it can contain 0 although the test rejects 0 (spec v0.4 §5 says what is reported then). */
   lo: number;
   hi: number;
   /** HC2 standard error; the outcome errors need not be independent when the assignment is (daily design). */
   se: number;
 }
 
-/** Estimate, randomization test and inverted interval at level 0.05. B + 1 must be a multiple of 20. */
-export function assignmentEffect(y: readonly number[], a: Uint8Array, Z: readonly (readonly number[])[], filter: (c: ArrayLike<number>) => Float64Array, redraws: readonly Uint8Array[]): EffectResult {
+/** Estimate, randomization test and the inverted test at level `alpha`; alpha·(B + 1) must be a whole number. */
+export function assignmentEffect(y: readonly number[], a: Uint8Array, Z: readonly (readonly number[])[], filter: (c: ArrayLike<number>) => Float64Array, redraws: readonly Uint8Array[], alpha = 0.05): EffectResult {
   const n = y.length;
   const k = Z.length;
   const Q = Z.map((c) => filter(c));
@@ -107,36 +165,23 @@ export function assignmentEffect(y: readonly number[], a: Uint8Array, Z: readonl
     return den > 1e-9 ? [sy / den, sa / den, den] : [0, 0, den];
   };
   const [u, w, den] = stat(a);
-  if (!(den > 1e-9) || !(w > 1e-9)) return { n, est: NaN, p: NaN, lo: NaN, hi: NaN, se: NaN };
+  if (!(den > 1e-9) || !(w > 1e-9)) return { n, est: NaN, p: NaN, exceed: 0, region: [], lo: NaN, hi: NaN, se: NaN };
   const est = u / w;
   let exceed = 0;
-  const lows: number[] = [];
-  const highs: number[] = [];
+  const sets: Interval[] = [];
+  const scale = sqrt(dot(py, py) / den);
   for (const x of redraws) {
     const [ub, wb] = stat(x);
-    if (abs(ub) >= abs(u) - 1e-12) exceed++;
-    // {τ₀ : |ub − τ₀wb| ≥ |u − τ₀w|} contains est; it is an interval when |wb| < w and unbounded otherwise.
-    if (abs(wb) < w - 1e-12) {
-      const r1 = (u - ub) / (w - wb);
-      const r2 = (u + ub) / (w + wb);
-      lows.push(Math.min(r1, r2));
-      highs.push(max(r1, r2));
-    } else {
-      lows.push(-Infinity);
-      highs.push(Infinity);
-    }
+    if (abs(ub) >= abs(u) - 1e-12 * max(1, scale)) exceed++;
+    sets.push(...redrawAcceptance(u, w, ub, wb, scale));
   }
   const B = redraws.length;
-  let lo = NaN;
-  let hi = NaN;
+  let region: Interval[] = [];
   if (B > 0) {
-    if ((B + 1) % 20 !== 0) throw new Error('B + 1 must be a multiple of 20');
-    // τ₀ is kept when 1 + #{covering redraws} > 0.05(B + 1).
-    const m = (B + 1) / 20;
-    lows.sort((p, q) => p - q);
-    highs.sort((p, q) => q - p);
-    lo = lows[m - 1] as number;
-    hi = highs[m - 1] as number;
+    const m = Math.round(alpha * (B + 1));
+    if (m < 1 || abs(m - alpha * (B + 1)) > 1e-9) throw new Error('alpha·(B + 1) must be a whole number');
+    // τ₀ is kept when 1 + #{redraws that accept it} > m. The two half-lines of one redraw never overlap, so sets count redraws.
+    region = coveredAtLeast(sets, m);
   }
   const ra = residual(Float64Array.from(a));
   let v = 0;
@@ -146,7 +191,7 @@ export function assignmentEffect(y: readonly number[], a: Uint8Array, Z: readonl
     const r = (py[i] as number) - est * (pa[i] as number);
     v += ((ra[i] as number) * r) ** 2 / max(1e-6, 1 - lev);
   }
-  return { n, est, p: (1 + exceed) / (1 + B), lo, hi, se: sqrt(v) / (w * den) };
+  return { n, est, p: (1 + exceed) / (1 + B), exceed, region, lo: region[0]?.[0] ?? NaN, hi: region[region.length - 1]?.[1] ?? NaN, se: sqrt(v) / (w * den) };
 }
 
 export interface PrimaryAnalysis {

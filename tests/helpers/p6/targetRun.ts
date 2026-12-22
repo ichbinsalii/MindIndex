@@ -95,18 +95,18 @@ function primaryMcseMax(est: readonly MultiTargetEstimate[], m: TargetManifest):
 }
 
 /** Runs one manifest cell: stage 1, the size rule, stage 2, then the design-null check. Seeds `${seedPattern}<cell key>|ds|<i>`. */
-export function runTargetCell(m: TargetManifest, index: number, seedRoot = m.seedPattern): TargetCellRecord {
+export function runTargetCell(m: TargetManifest, index: number, seedRoot = m.seedPattern, tick?: () => void): TargetCellRecord {
   const entry = m.cells[index];
   if (!entry) throw new Error(`no cell ${index}`);
   const domains = DOMAIN_IDS as readonly DomainId[];
   const prefix = `${seedRoot}${p6CellKey(entry.cell)}|ds`;
   const t0 = Date.now();
-  const blocks = accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, 0, m.stage1Datasets, m.blockSize);
+  const blocks = accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, 0, m.stage1Datasets, m.blockSize, tick);
   const est1 = finalizeTargets(entry.cell, blocks, m.specs, m.looks, domains, m.batches);
   const mcse1 = primaryMcseMax(est1, m);
   const total = stageTwoDatasets(m.stage1Datasets, mcse1, m.mcseTarget, m.datasetUnit, m.maxDatasets);
   if (total > m.stage1Datasets) {
-    blocks.push(...accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, m.stage1Datasets, total, m.blockSize));
+    blocks.push(...accumulateTargetBlocks(entry.cell, m.specs, m.looks, domains, prefix, m.stage1Datasets, total, m.blockSize, tick));
   }
   const est = total > m.stage1Datasets ? finalizeTargets(entry.cell, blocks, m.specs, m.looks, domains, m.batches) : est1;
   let maxZ = 0;

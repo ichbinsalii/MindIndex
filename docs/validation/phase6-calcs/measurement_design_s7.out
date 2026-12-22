@@ -1,0 +1,65 @@
+A. One session a day: people needed for a 95% half-width of 0.10 for q and of 0.15 for psi. vC cannot be told from vE and does not
+   have to be: only q and psi enter the precision of the daily experiment.
+   q    psi | 30 days: q     psi  | 60 days: q     psi  | 90 days: q     psi
+   0.3   0.3 |     1936     848  |      859     347  |      553     218
+   0.3   0.6 |      107     163  |       50      53  |       33      32
+   0.3   0.8 |       51      82  |       18      17  |       12       9
+   0.3  0.95 |     3998     150  |      179      10  |       47       3
+   0.5   0.3 |     1883     317  |      836     130  |      538      82
+   0.5   0.6 |       97      68  |       45      23  |       30      14
+   0.5   0.8 |       44      36  |       17       9  |       11       5
+   0.5  0.95 |     2199      56  |      153       5  |       49       2
+   0.7   0.3 |     1805     165  |      800      69  |      515      43
+   0.7   0.6 |       80      38  |       37      13  |       24       8
+   0.7   0.8 |       27      21  |       11       6  |        7       3
+   0.7  0.95 |      802      27  |       79       3  |       29       2
+
+B. Two sessions a day, 20 consecutive days, total variance 1. People needed for +-0.10
+   ICC = (vS + vC) / total: agreement of two sessions on one day. q = vS / total. "vC = 0" is the usual replicate analysis.
+   vS   vC   psi | ICC     q if vC = 0 is assumed   the value it then claims   q with vC estimated
+    0.5    0 0.3  |      14              14                 0.50 (true 0.50)           1745
+    0.5    0 0.8  |     109              79                 0.50 (true 0.50)             80
+    0.4  0.1 0.3  |      14              14                 0.50 (true 0.40)           1800
+    0.4  0.1 0.8  |      98              79                 0.50 (true 0.40)             99
+   0.25 0.25 0.3  |      13              14                 0.50 (true 0.25)           1864
+   0.25 0.25 0.8  |      81              79                 0.50 (true 0.25)            116
+    0.7    0 0.3  |       7               7                 0.70 (true 0.70)           2150
+    0.7    0 0.8  |      55              42                 0.70 (true 0.70)             42
+    0.5  0.2 0.3  |       7               7                 0.70 (true 0.50)           2286
+    0.5  0.2 0.8  |      46              42                 0.70 (true 0.50)             91
+   psi = 0: S and C are the same thing. The information matrix is singular: True
+
+C. Raw replicate days against the planning formula SE = (1 - r^2)/sqrt(k): the k that gives the large-sample SE of r (vC = 0)
+   people x days    r    psi  | raw replicate days   formula k implied   ratio
+    30 x  7         0.5  0.001  |    210                  171             0.82
+    30 x  7         0.5    0.8  |    210                    1             0.01
+    30 x  7         0.7    0.8  |    210                    2             0.01
+    30 x  7         0.5   0.95  |    210                    0             0.00
+    20 x 10         0.5  0.001  |    200                  176             0.88
+    20 x 10         0.5    0.8  |    200                    4             0.02
+    20 x 10         0.7    0.8  |    200                    6             0.03
+    20 x 10         0.5   0.95  |    200                    0             0.00
+    10 x 20         0.5  0.001  |    200                  189             0.95
+    10 x 20         0.5    0.8  |    200                   27             0.14
+    10 x 20         0.7    0.8  |    200                   24             0.12
+    10 x 20         0.5   0.95  |    200                    0             0.00
+
+D. A daily score and a change are different things: reliability of the difference between two days, r (1 - psi^l) / (r (1 - psi^l) + 1 - r)
+   r    psi | next day   7 days   30 days
+   0.5   0.3 | 0.41       0.50     0.50
+   0.5   0.8 | 0.17       0.44     0.50
+   0.5  0.95 | 0.05       0.23     0.44
+   0.7   0.3 | 0.62       0.70     0.70
+   0.7   0.8 | 0.32       0.65     0.70
+   0.7  0.95 | 0.10       0.41     0.65
+   0.8   0.3 | 0.74       0.80     0.80
+   0.8   0.8 | 0.44       0.76     0.80
+   0.8  0.95 | 0.17       0.55     0.76
+   0.9   0.3 | 0.86       0.90     0.90
+   0.9   0.8 | 0.64       0.88     0.90
+   0.9  0.95 | 0.31       0.73     0.88
+
+E. Mean of two sessions, error correlation rho between them (rho = vC / (vC + vE) if the shared part counts as error):
+   r 0.3: rho 0: 0.462, rho 0.1: 0.438, rho 0.3: 0.397, rho 0.5: 0.364, rho 1: 0.300
+   r 0.5: rho 0: 0.667, rho 0.1: 0.645, rho 0.3: 0.606, rho 0.5: 0.571, rho 1: 0.500
+   r 0.7: rho 0: 0.824, rho 0.1: 0.809, rho 0.3: 0.782, rho 0.5: 0.757, rho 1: 0.700

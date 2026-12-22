@@ -45,8 +45,13 @@ exact next task).
   - Check 11 (10.9 CPU-minutes, no new seed): one estimator for estimate, test and interval of the randomized design.
   - Measurement strategy (paper only), linked to the Phase 4 reliability study P1-R.
   - Protocol v0.4 draft, not frozen; review package S6.
-- **Next up:** the owner's decisions listed in protocol v0.4 §11, and the independent review of v0.4
-  (`REVIEW_PACKAGE_S6.md`). No pilot, target run, freeze or further run before them.
+- Session 7: done. No simulation, no development seed.
+  - Review S6 defects corrected: interval inversion, one estimator definition for code and calculations, bias claim withdrawn, target-run limits.
+  - OLS is the provisional reference of the randomized design. Filtered estimators need the day's test before the day's assignment.
+  - 120 days need an effect of 0.63 to 0.78 SD of the daily score for 80% power.
+  - Certification rule for display reliability (future runs only), protocol v0.5 draft, measurement analysis specification, review package S7.
+- **Next up:** the owner's decisions listed in protocol v0.5 §11, and the independent review of v0.5
+  (`REVIEW_PACKAGE_S7.md`). No pilot, target run, freeze or further run before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

@@ -1,19 +1,20 @@
 /**
- * Target run v0.3: guard tests (always) and the opt-in runner (docs/phase6/TARGET_RUN_SPEC_v0.3.1.md). Research only.
+ * Target run v0.3: guard tests (always) and the opt-in runner (docs/phase6/TARGET_RUN_SPEC_v0.3.2.md). Research only.
  * The stage p6target is refused while V03_EXECUTION_APPROVED is false.
  *
  *   P6_TARGETS03=run P6_STAGE=<p6smoke|p6target> P6_COMMIT=<sha> P6_SHARD=<k>/<n> P6_OUT=<dir> [P6_SMOKE_M=<datasets>] \
  *   npx jest tests/research/phase6/p6-targets-v03.test.ts --runInBand -t 'phase 6 target v0.3 shard'
  *
- * CPU: every shard gets 30/n minutes of whole-process CPU (jest start-up included) and starts a cell only if the largest cell cost
- * so far still fits. A last line records the CPU used; joinTargets refuses a table whose shards used more than 30 minutes together.
+ * CPU: every shard gets 30/n minutes of whole-process CPU (jest start-up included). It starts a cell only if the largest cell cost
+ * so far still fits, and checks the limit again before every dataset: a cell that reaches it is stopped, leaves no record, and the
+ * shard ends. A last line records the CPU used; joinTargets refuses a table with a shard or a total above its limit.
  */
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { runTargetCell, type TargetManifest } from '../../helpers/p6/targetRun';
-import { approvedCellIndex, joinTargets, loadV03, mayStartCell, V03_DESIGN_NULL_C, V03_EXECUTION_APPROVED, V03_MANIFEST_SHA256, V03_NEW_CELLS, V03_TOTAL_CPU_MIN, type TargetEnd, type TargetLine } from '../../helpers/p6/targetRunV03';
+import { approvedCellIndex, cpuGuard, CpuLimitError, joinTargets, loadV03, mayStartCell, V03_CPU_RESERVE_MIN, V03_DESIGN_NULL_C, V03_EXECUTION_APPROVED, V03_MANIFEST_SHA256, V03_NEW_CELLS, V03_TOTAL_CPU_MIN, type TargetEnd, type TargetLine } from '../../helpers/p6/targetRunV03';
 import { p6CellKey } from '../../helpers/p6/generatorV3';
 
 const ROOT = join(__dirname, '../../..');
@@ -61,6 +62,17 @@ describe('target run v0.3 safeguards', () => {
     expect(mayStartCell(6.1, 7.5, 1.5)).toBe(false);
   });
 
+  it('stops inside a cell when the limit is reached', () => {
+    const mini = { ...m, looks: [120], batches: 2, blockSize: 5, stage1Datasets: 10, maxDatasets: 10, datasetUnit: 10 };
+    let calls = 0;
+    // A fake clock: 1 minute per dataset, limit 4 minutes, so datasets 0 to 3 run and the guard stops before the next one.
+    const guard = cpuGuard(() => calls++, 4);
+    expect(() => runTargetCell(mini, approvedCellIndex(m, 'U02'), 'p6smoke|target-v0.3|unit|', guard)).toThrow(CpuLimitError);
+    expect(calls).toBe(5);
+    expect(() => cpuGuard(() => 4 - V03_CPU_RESERVE_MIN - 1e-9, 4)()).not.toThrow();
+    expect(() => cpuGuard(() => NaN, 4)()).toThrow(CpuLimitError);
+  });
+
   it('joins both runs into one complete table and refuses every kind of mismatch', () => {
     const old = oldRun();
     const commit = 'a'.repeat(40);
@@ -70,8 +82,8 @@ describe('target run v0.3 safeguards', () => {
       const targets = m.specs.flatMap((s) => m.looks.flatMap((L) => [0, 1, 2, 3].map((d) => [s.name, L, d, 0, 1, 1, 0] as [string, number, number, number, number, number, number])));
       return { id, stage: 'p6target', commit, manifestSha256: sha, status: 'ok', record: { id, role: 'x', key, stage1: 4000, datasets: 4000, mcseMaxStage1: 0, mcseMaxFinal: 0, designNullMaxAbsZ: 0, designNullFlag: false, ms: 0, targets, batchThetas: {} } };
     });
-    const ends: TargetEnd[] = [0, 1].map((k) => ({ end: true, shard: `${k}/2`, cpuMin: 9, commit }));
-    const good = { sha256: sha, lines, ends };
+    const ends: TargetEnd[] = [0, 1].map((k) => ({ end: true, shard: `${k}/2`, cpuMin: 9, cpuLimitMin: 15, commit }));
+    const good = { sha256: sha, lines, ends, commit };
     expect(joinTargets(m, old, good).size).toBe(60);
     const edit = (i: number, change: (l: TargetLine) => TargetLine) => ({ ...good, lines: lines.map((l, j) => (j === i ? change(l) : l)) });
     const bad: [RegExp, typeof good][] = [
@@ -86,9 +98,18 @@ describe('target run v0.3 safeguards', () => {
       [/1000 datasets/, edit(1, (l) => ({ ...l, record: { ...l.record!, datasets: 1000 } }))],
       [/missing or doubled/, edit(1, (l) => ({ ...l, record: { ...l.record!, targets: l.record!.targets.slice(1) } }))],
       [/missing or doubled/, edit(1, (l) => ({ ...l, record: { ...l.record!, targets: [...l.record!.targets.slice(1), l.record!.targets[1]!] } }))],
-      [/more than one commit/, edit(1, (l) => ({ ...l, commit: 'b'.repeat(40) }))],
-      [/no end line/, { ...good, ends: ends.slice(1) }],
-      [/above the limit/, { ...good, ends: ends.map((e) => ({ ...e, cpuMin: 16 })) }],
+      [/approved commit/, edit(1, (l) => ({ ...l, commit: 'b'.repeat(40) }))],
+      [/approved commit/, { ...good, commit: 'b'.repeat(40) }],
+      [/exactly the shards/, { ...good, ends: ends.slice(1) }],
+      [/exactly the shards/, { ...good, ends: [] }],
+      [/exactly the shards/, { ...good, ends: [ends[0]!, ends[0]!] }],
+      // The case of review S6 D4: as many distinct labels as shards, one index out of range.
+      [/exactly the shards/, { ...good, ends: [ends[0]!, { ...ends[1]!, shard: '2/2' }] }],
+      [/exactly the shards/, { ...good, ends: [ends[0]!, { ...ends[1]!, shard: '1/3' }] }],
+      [/invalid CPU/, { ...good, ends: [ends[0]!, { ...ends[1]!, cpuMin: -9 }] }],
+      [/invalid CPU/, { ...good, ends: [ends[0]!, { ...ends[1]!, cpuMin: NaN }] }],
+      [/wrong CPU limit/, { ...good, ends: ends.map((e) => ({ ...e, cpuLimitMin: 30 })) }],
+      [/above its limit/, { ...good, ends: [{ ...ends[0]!, cpuMin: 1 }, { ...ends[1]!, cpuMin: 16 }] }],
     ];
     bad.forEach(([message, fresh]) => expect(() => joinTargets(m, old, fresh)).toThrow(message));
   });
@@ -136,18 +157,21 @@ run('phase 6 target run v0.3', () => {
       };
       const limit = V03_TOTAL_CPU_MIN / n;
       let largest = stage === 'p6target' ? PRIOR_CELL_MIN : 0;
+      const guard = cpuGuard(cpuMin, limit);
       const skipped: string[] = [];
+      let stopped = false;
       V03_NEW_CELLS.forEach((id, i) => {
         if (i % n !== k) return;
-        if (!mayStartCell(cpuMin(), limit, largest)) {
+        if (stopped || !mayStartCell(cpuMin(), limit, largest)) {
           skipped.push(id);
           return;
         }
         const before = cpuMin();
         let line: Record<string, unknown>;
         try {
-          line = { id, stage, commit, manifestSha256: sha, status: 'ok', record: runTargetCell(m, approvedCellIndex(m, id), root) };
+          line = { id, stage, commit, manifestSha256: sha, status: 'ok', record: runTargetCell(m, approvedCellIndex(m, id), root, guard) };
         } catch (err) {
+          stopped = err instanceof CpuLimitError;
           line = { id, stage, commit, manifestSha256: sha, status: 'error', error: String(err) };
         }
         appendFileSync(file, `${JSON.stringify(line)}\n`);

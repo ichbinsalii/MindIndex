@@ -1,6 +1,6 @@
 /**
- * Target run v0.3: the safeguards that review S5 §7 requires before any target seed may be opened
- * (docs/phase6/TARGET_RUN_SPEC_v0.3.1.md). Research only.
+ * Target run v0.3: the safeguards that reviews S5 §7 and S6 §2 D4 require before any target seed may be opened
+ * (docs/phase6/TARGET_RUN_SPEC_v0.3.2.md). Research only.
  *
  * EXECUTION IS NOT APPROVED. `V03_EXECUTION_APPROVED` is false, so the runner refuses the stage p6target. Changing it needs the
  * owner's approval, and it is a commit of its own.
@@ -39,9 +39,20 @@ export function approvedCellIndex(m: TargetManifest, id: string): number {
 
 /**
  * May this process start another cell? `limitMin` is this shard's part of the total. The largest cell cost seen so far (or the
- * prior estimate) is reserved in advance, because a cell is not interrupted.
+ * prior estimate) is reserved in advance, so that a cell is rarely started only to be stopped. The limit itself is `cpuGuard`.
  */
 export const mayStartCell = (usedMin: number, limitMin: number, largestCellMin: number) => usedMin + largestCellMin <= limitMin;
+
+export class CpuLimitError extends Error {}
+
+/** Part of a shard's limit that is kept for the work after the last dataset: final solve, writing, jest teardown. */
+export const V03_CPU_RESERVE_MIN = 0.1;
+
+/** Hard limit inside a cell: throws before the next dataset once `used()` has reached the limit minus the reserve. */
+export const cpuGuard = (used: () => number, limitMin: number) => () => {
+  const u = used();
+  if (!(u < limitMin - V03_CPU_RESERVE_MIN)) throw new CpuLimitError(`stopped at ${u.toFixed(2)} of ${limitMin} CPU minutes`);
+};
 
 export interface TargetLine {
   id: string;
@@ -55,15 +66,17 @@ export interface TargetEnd {
   end: true;
   shard: string;
   cpuMin: number;
+  cpuLimitMin: number;
   commit: string;
 }
 
 /**
  * One table with exactly one record per manifest cell: 47 from v0.2, 13 from v0.3. Throws on a duplicate, missing or unknown
  * cell, a cell in the wrong run, an error line, a key that is not the key of the manifest cell, a wrong stage, manifest or number of
- * datasets, a missing, doubled or unexpected target, mixed commits within v0.3, a missing shard, or a CPU total above the limit.
+ * datasets, a missing, doubled or unexpected target, a line that is not from `commit`, a set of shards that is not exactly
+ * 0/n … (n−1)/n, a CPU figure that is not a positive finite number, or a shard or total above its limit.
  */
-export function joinTargets(m: TargetManifest, old: { sha256: string; lines: readonly TargetLine[] }, fresh: { sha256: string; lines: readonly TargetLine[]; ends: readonly TargetEnd[] }): Map<string, TargetCellRecord> {
+export function joinTargets(m: TargetManifest, old: { sha256: string; lines: readonly TargetLine[] }, fresh: { sha256: string; lines: readonly TargetLine[]; ends: readonly TargetEnd[]; commit: string }): Map<string, TargetCellRecord> {
   const byId = new Map(m.cells.map((c) => [c.id, c]));
   const out = new Map<string, TargetCellRecord>();
   const expected = m.specs.length * m.looks.length * 4;
@@ -87,11 +100,17 @@ export function joinTargets(m: TargetManifest, old: { sha256: string; lines: rea
   fresh.lines.forEach((l) => add(l, fresh.sha256, true));
   const missing = m.cells.filter((c) => !out.has(c.id)).map((c) => c.id);
   if (missing.length) throw new Error(`missing cells ${missing.join(', ')}`);
-  if (new Set([...fresh.lines.map((l) => l.commit), ...fresh.ends.map((e) => e.commit)]).size !== 1) throw new Error('v0.3 lines from more than one commit');
-  const n = Number(fresh.ends[0]?.shard.split('/')[1]);
-  const shards = new Set(fresh.ends.map((e) => e.shard));
-  if (!Number.isInteger(n) || shards.size !== n || fresh.ends.length !== n) throw new Error('a shard has no end line, or more than one');
-  const cpu = fresh.ends.reduce((s, e) => s + e.cpuMin, 0);
+  if (!/^[0-9a-f]{40}$/.test(fresh.commit)) throw new Error('the approved code commit is missing');
+  if ([...fresh.lines, ...fresh.ends].some((l) => l.commit !== fresh.commit)) throw new Error('a v0.3 line is not from the approved commit');
+  const n = fresh.ends.length;
+  const labels = new Set(fresh.ends.map((e) => e.shard));
+  if (n < 1 || labels.size !== n || fresh.ends.some((_, k) => !labels.has(`${k}/${n}`))) throw new Error('the end lines are not exactly the shards 0/n to (n-1)/n');
+  for (const e of fresh.ends) {
+    if (e.end !== true || !Number.isFinite(e.cpuMin) || !(e.cpuMin > 0)) throw new Error(`shard ${e.shard}: invalid CPU figure`);
+    if (Math.abs(e.cpuLimitMin - V03_TOTAL_CPU_MIN / n) > 1e-9) throw new Error(`shard ${e.shard}: wrong CPU limit`);
+    if (e.cpuMin > e.cpuLimitMin) throw new Error(`shard ${e.shard}: ${e.cpuMin.toFixed(2)} min is above its limit`);
+  }
+  const cpu = fresh.ends.reduce((t, e) => t + e.cpuMin, 0);
   if (!(cpu <= V03_TOTAL_CPU_MIN)) throw new Error(`total process CPU ${cpu.toFixed(1)} min is above the limit`);
   return out;
 }

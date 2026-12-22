@@ -778,3 +778,29 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   wrong statements, U1, and the requests to the reliability study P1-R.
 - **Still not authorised:** the pilot, Check 10 without the owner's decision to keep the passive layer, the target run v0.3, the full A-4 grid, protocol
   freeze, confirmation seeds, human-participant work, production integration, and closing any phase.
+
+## D-P6-07 Phase 6 review S6: corrective development; session 7 scope and protocol v0.5 (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Conditional approval for corrective development; major revision before any validation of the randomized design. Recorded verbatim in
+  `docs/phase6/reviews/S6-review.md`; response in `reviews/S6-response.md`. Session 7 opened no development seed and ran no simulation.
+- **Adopted from the review:**
+  - OLS is the provisional reference analysis of the randomized design; the forward-filtered estimator (FWD) of D-P6-06 is **not** primary;
+  - corrected interval inversion, one definition of each estimator for all calculations, and the withdrawal of "carryover adds no bias";
+  - sharp and weak null hypotheses are evaluated separately;
+  - Check 10 is no longer planned;
+  - display reliability is **certified** against one maximum share (provisionally 10%), separate from the design aim (5%) and the certification error
+    (5%). This relaxes the earlier rule after results were seen, so it applies to future runs only. The FAIL verdicts on session 5 records stand;
+  - w* is reported with a lower confidence bound; sentence and interval use one level (candidate 0.01);
+  - hard CPU limits and exact shard checks in the target runner, whose execution stays off.
+- **Results (calculations and existing records, exploratory):**
+  - in the review's own enumeration OLS has a larger finite-sample bias than FWD. A form without projection (PRED) is exactly unbiased;
+  - filtered estimators need the day's test **before** the day's assignment is known; otherwise they are off by up to 0.41 of the same-day effect;
+  - state-dependent missing scores bias OLS measurably in a null configuration (−0.033, SE 0.006);
+  - 120 days need an effect of 0.63 (level 0.05) or 0.78 (level 0.01) standard deviations of the daily score for 80% power (OLS);
+  - r cannot be identified from same-day replicates without strong assumptions and is replaced by the observable SD of the daily score for planning.
+- **Proposed in v0.5, pending review:** PRED as the candidate, the certification rule, the measurement analysis specification. `PROPOSAL_CHECK12.md` is written and
+  **not** recommended now.
+- **Pending with the owner:** passive statements yes or no; "no short video on random days" with the test before the instruction; the maximum share of people with a wrong statement;
+  the smallest effect that would matter to a user.
+- **Still not authorised:** Check 10, Check 12, the target run v0.3, the pilot, the full A-4 grid, protocol freeze, confirmation seeds, human-participant work,
+  production integration, and closing any phase.

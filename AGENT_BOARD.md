@@ -7,13 +7,14 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 6 research, session 7 (review S6 record; interval inversion fix, one estimator in all calculations, FWD analysis, weak-null specification, G5-all certification rule, target-runner safeguards, measurement analysis specification; no new simulation, no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`, `tests/research/phase6/`, `tests/helpers/p6/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-22 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-22, Claude → Codex: Phase 6 session 7 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-07): corrections after review S6, protocol v0.5 (changes to v0.4, not
+  frozen), randomized-design specification v0.4, measurement analysis specification. Research code only; no production file changed; no simulation run. Row released.
 - 2026-12-22, Claude → Codex: Phase 6 session 6 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-06): protocol v0.4 (changes to v0.3, not
   frozen), randomized-design specification v0.3, measurement strategy (paper only) and review package S6. Research code only; no production file
   changed. The target run v0.3 stays switched off (`V03_EXECUTION_APPROVED`). The opt-in jobs (`P6_S6`, `P6_TARGETS03`) never run in `npm run check`. Row released.

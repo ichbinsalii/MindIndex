@@ -1,0 +1,27 @@
+A. Mean estimate over all assignments; true lag-1 effect 1, carryover 0.5, r 0.8, psi 0.8, known working covariance
+   carryover 0.5
+   n                 OLS                FWD        FWD centred  fixed denominator      no projection               PRED
+    8             0.8230             0.9411             0.9411             0.9145             1.0034             1.0051
+   10             0.8595             0.9640             0.9640             0.9406             1.0009             1.0014
+   12             0.8826             0.9748             0.9748             0.9550             1.0002             1.0004
+   14             0.8990             0.9809             0.9809             0.9640             1.0001             1.0001
+   16             0.9114             0.9847             0.9847             0.9701             1.0000             1.0000
+   carryover 0
+   n                 OLS                FWD        FWD centred  fixed denominator      no projection               PRED
+    8             1.0000             1.0000             1.0000             1.0000             1.0049             1.0061
+   10             1.0000             1.0000             1.0000             1.0000             1.0013             1.0016
+   12             1.0000             1.0000             1.0000             1.0000             1.0003             1.0004
+   14             1.0000             1.0000             1.0000             1.0000             1.0001             1.0001
+   16             1.0000             1.0000             1.0000             1.0000             1.0000             1.0000
+   The table leaves out the two constant assignments, for which the ratio estimators do not exist. That alone moves the last two
+   columns away from 1:
+   over all 1024 assignments of n = 10: no projection 1.000000000000, PRED 1.000000000000
+
+B. Exact rejection rate of the randomization test (all 2^n redraws), n = 12, level 0.05, by complete enumeration.
+   Outcomes: 40 fixed noise paths (seed 11, AR state psi 0.8 + error, r 0.8); effects as named. Mean over the paths of P(reject),
+   its standard error over the paths, and the share of the rejections that point to a positive effect.
+   scenario                                                OLS                   FWD                  PRED                   GLS
+   sharp null                             0.050 (0.000), 0.50  0.050 (0.000), 0.50  0.050 (0.000), 0.50  0.050 (0.000), 0.50
+   effects +-1.5 by day, average 0        0.045 (0.002), 0.57  0.050 (0.002), 0.60  0.040 (0.001), 0.45  0.044 (0.002), 0.56
+   effect follows the state, average 0    0.063 (0.001), 0.52  0.064 (0.001), 0.50  0.044 (0.001), 0.52  0.068 (0.001), 0.52
+   lag-1 zero, carryover 1.5              0.058 (0.001), 0.13  0.047 (0.001), 0.36  0.049 (0.000), 0.52  0.061 (0.001), 0.09

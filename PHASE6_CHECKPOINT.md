@@ -3,14 +3,14 @@
 Resume file for Phase 6. Read `AGENTS.md`, then this file, then `PROGRESS.md`. Technical
 documentation is in English; checkpoint reports to the owner are in Turkish.
 
-## Status (end of session 6, 2026-12-22)
+## Status (end of session 7, 2026-12-22)
 
 - **Track:** independent research track authorised by the owner's Phase 6 directive (2026-12-21),
   recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02);
   review S2 gave conditional approval for session 3 (D-P6-03); review S3 gave conditional approval
   for the target run and bounded P7 checks, and deferred the pilot (D-P6-04); review S4 gave conditional
   approval for session 5 and put the randomized design before the pilot (D-P6-05); review S5 gave conditional approval for limited
-  development and dropped the pilot (D-P6-06).
+  development and dropped the pilot (D-P6-06); review S6 gave conditional approval for corrective development (D-P6-07).
 - **Session 1:** root-cause analysis and identification, with no simulation.
 - **Session 2:**
   - errata on recorded covariates;
@@ -55,6 +55,12 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   - randomized-design specification v0.3; target-run amendment v0.3.1 with execution switched off in the code;
   - measurement strategy (paper only);
   - protocol v0.4 (changes to v0.3, not frozen), response to review S5, review package S6.
+- **Session 7** (no simulation, no development seed):
+  - defects D1 to D4 of review S6 confirmed and corrected, with regression tests;
+  - finite-sample bias traced by complete enumeration; weak null defined; randomized-design specification v0.4;
+  - certification rule and lower bound for w* (protocol v0.5, changes to v0.4);
+  - measurement analysis specification; proposal for a Check 12 (not authorised, not recommended now);
+  - response to review S6, review package S7.
 - No production code, scoring, analytics, configuration or user data was changed. No confirmation
   seed was used.
 - **Phase gates:** Phase 5 stays open (its state is on `claude/phase5-w1`, tip `294d84a`, decisions
@@ -68,15 +74,15 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   | 2 | Formulation | Draft, reviewed (S1); errata applied |
   | 3 | Literature | Partial |
   | 4 | Method comparison | Draft (S2), §7 added (S3), §8 added with corrections (S4) |
-  | 6 | Protocol | v0 to v0.2, historical; v0.3 (S5) with the changes of v0.4 (S6), draft |
-  | 7 | Implementation | Research code: generator v3, P2, P3, P7, targets, B1/R1 prototypes (S3); P3R, target runner, remedy jobs (S4); fast engine, generator 3.1, randomized analysis (S5); coherent randomized analysis, target-run safeguards (S6) |
+  | 6 | Protocol | v0 to v0.2, historical; v0.3 (S5) with the changes of v0.4 (S6) and v0.5 (S7), draft |
+  | 7 | Implementation | Research code: generator v3, P2, P3, P7, targets, B1/R1 prototypes (S3); P3R, target runner, remedy jobs (S4); fast engine, generator 3.1, randomized analysis (S5); coherent randomized analysis, target-run safeguards (S6); corrected inversion, hard run limits (S7) |
   | 8 | Validation results | Targets v0.2 (S4). Everything else is exploratory (S2–S6) |
   | 9 | Computational feasibility | Measured budget, updated in protocol v0.3 §11 |
-  | 13 | Review packages | S1 to S6 |
+  | 13 | Review packages | S1 to S7 |
   | 5, 10, 11, 12 | — | Not started |
 
-- **Waiting for:** the owner's decisions (protocol v0.4 §11) and the independent review of protocol v0.4
-  (`REVIEW_PACKAGE_S6.md`). No pilot, target run, freeze or further run before them.
+- **Waiting for:** the owner's decisions (protocol v0.5 §11) and the independent review of protocol v0.5
+  (`REVIEW_PACKAGE_S7.md`). No pilot, target run, freeze or further run before them.
 
 ## Branch and commits
 
@@ -110,7 +116,9 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
 | Protocol v0.3, response, review package S5 | the commit after `8e9bdb1` (see `git log`) |
 | Session 6 board claim, review S5 record | `6fb4309` |
 | Check 11 plan and code (code commit of the run) | `913a709` |
-| Check 11 results, protocol v0.4, response, review package S6 | the commit after `913a709` (see `git log`) |
+| Check 11 results, protocol v0.4, response, review package S6 | `3241eb1` |
+| Session 7 board claim, review S6 record | `0783d9e` |
+| Session 7 corrections, protocol v0.5, response, review package S7 | the commit after `0783d9e` (see `git log`) |
 | Production baseline | `origin/main` `49d6ddf` (PR stack #14–#17 unmerged) |
 | Phase 5 reference | `claude/phase5-w1` `294d84a` (read-only reference; not merged here) |
 
@@ -164,16 +172,22 @@ code off the Phase 5 branch. Phase 5 decisions D-056 to D-066 are not on this br
 | `docs/phase6/EXPLORATORY_S5_PLAN.md` | Plan and rules for Checks 5–9, with results appended |
 | `docs/phase6/A4_DESIGN_SPEC_v0.1.md`, `A4_DESIGN_SPEC_v0.2.md` | Randomized design before and after its benchmark |
 | `docs/phase6/TARGET_RUN_SPEC_v0.3.md`, `target-manifest-v0.3.json` | **Draft, not executed.** Early-saving mechanism, 13 new cells |
-| `docs/phase6/05_SIMULATION_PROTOCOL_v0.3.md` | Draft protocol (not frozen), **still the base text**; read it together with v0.4 |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.3.md` | Draft protocol (not frozen), **still the base text**; read it together with v0.4 and v0.5 |
 | `docs/phase6/REVIEW_PACKAGE_S5.md` | Package for the next independent review |
 | `tests/helpers/p6/fast.ts`, `randomized.ts`, `checks5.ts`; `tests/research/phase6/p6-session5.test.ts`, `p6-checks-s5.test.ts` | Session 5 research code, unit tests and opt-in runner (`P6_S5`) |
 | `docs/validation/phase6-calcs/s5_common.py`, `aggregate_s5_check5..9.py`, `check5_oc_s5.py`, `a4_precision_s5.py`, `review_s4_checks.py`, `gate_design_v03.py`, `target_manifest_v03.py`, `posthoc_s5.py`, `posthoc_s5b.py`, `budget_v03.py` (+`.out`) | Session 5 aggregations and calculations |
 | `validation-runs/phase6/s5/` | Raw records of Checks 5–9 (gzip) and the fast-engine comparison |
-| `docs/phase6/05_SIMULATION_PROTOCOL_v0.4.md` | **Current draft:** changes to v0.3; §0 maps review S5, §8.4 joint requirement, §11 decisions, §12 corrections |
-| `docs/phase6/A4_DESIGN_SPEC_v0.3.md` | **Current randomized-design specification;** replaces v0.1 and v0.2 |
-| `docs/phase6/06_MEASUREMENT_STRATEGY.md` | What the inference layers need from the reliability study P1-R. Paper only |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.5.md` | **Current draft:** changes to v0.4; §8.3 certification, §8.4 w* with uncertainty, §11 decisions, §12 corrections |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.4.md` | Changes to v0.3, still valid where v0.5 is silent; §0 maps review S5, §8.4 joint requirement, §11 decisions, §12 corrections |
+| `docs/phase6/A4_DESIGN_SPEC_v0.4.md` | **Current randomized-design specification;** replaces v0.1 to v0.3 |
+| `docs/phase6/07_MEASUREMENT_ANALYSIS_SPEC.md` | **Current.** What can be identified, effective sizes, requests to P1-R, decision table. Paper only |
+| `docs/phase6/06_MEASUREMENT_STRATEGY.md` | First draft; §2 (first table), §3 and §4 are replaced by `07` |
+| `docs/phase6/PROPOSAL_CHECK12.md` | Weak-null comparison OLS / PRED. **Not authorised, not run** |
+| `docs/phase6/reviews/S6-review.md`, `S6-response.md`; `docs/phase6/REVIEW_PACKAGE_S7.md` | Review S6 verbatim, response, next package |
+| `tests/research/phase6/p6-session7.test.ts` | Inversion against its definition, common test cases with Python |
+| `docs/validation/phase6-calcs/estimators_s7.py` (+`.json`), `review_s6_checks.py`, `fwd_bias_s7.py`, `planning_s7.py`, `certification_s7.py`, `measurement_design_s7.py` (+`.out`) | Session 7 calculations. They replace `a4_estimators_s6.py` and `measurement_requirements_s6.py`, which evaluated other estimators |
 | `docs/phase6/EXPLORATORY_S6_PLAN.md` | Check 11: plan and rules before the run, results after |
-| `docs/phase6/TARGET_RUN_SPEC_v0.3.1.md` | Safeguards for the target run v0.3. **Not executed** |
+| `docs/phase6/TARGET_RUN_SPEC_v0.3.1.md`, `v0.3.2.md` | Safeguards for the target run v0.3. **Not executed** |
 | `docs/phase6/reviews/S5-review.md`, `S5-response.md`; `docs/phase6/REVIEW_PACKAGE_S6.md` | Review S5 verbatim, response, next package |
 | `tests/helpers/p6/randomizedPrimary.ts`, `checks6.ts`, `targetRunV03.ts`; `tests/research/phase6/p6-checks-s6.test.ts`, `p6-targets-v03.test.ts` | Session 6 research code, unit tests, opt-in runners (`P6_S6`, `P6_TARGETS03`) |
 | `docs/validation/phase6-calcs/review_s5_checks.py`, `a4_estimators_s6.py`, `aggregate_s6_check11.py`, `posthoc_s6.py`, `joint_requirements_v04.py`, `measurement_requirements_s6.py` (+`.out`) | Session 6 calculations |
@@ -274,6 +288,13 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
       test of the sharp null. "Test from GLS, estimate from OLS" in item 12 is withdrawn.
     - GLS loses the lag-1 target because it compares each day with later days; a known covariance already gives 0.85 [M].
     - **More reliable daily scores help the randomized design, not the passive engine** (0.079 against 0.081 when state and habit persist).
+14. **Session 7 [M][E].**
+    - **The randomized design needs large effects:** 80% power in 120 days takes 0.63 (level 0.05) or 0.78 (level 0.01) SD of the daily score with OLS. In that unit the precision hardly depends on r.
+    - **Finite-sample bias comes from projecting the trend over the whole period.** It is larger for OLS than for FWD. A purely predictable form is exactly unbiased.
+    - **Filters need the test before the assignment of the same day.** Otherwise they are off by up to 0.41 of the same-day effect. OLS is not.
+    - **State-dependent missing scores bias OLS measurably** (−0.033, SE 0.006, in a null configuration). "Size held" had hidden it.
+    - Same-day replicates do not separate a daily state from error shared by the day. With a persistent state, short runs of days say almost nothing about r.
+    - Item 13 is corrected in two points: the "power" figures belong to a test of the sharp null, and "keeps the target" is not a proven property.
 
 ## Decisions
 
@@ -288,7 +309,9 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
   daily assignment as the reference randomized design.
 - D-P6-06: review S5, limited development; session 6 scope; protocol v0.4; G5-all as a primary research gate; one estimator for the randomized design;
   no passive pilot.
-- Proposed in protocol v0.4, pending review (§11): the forward-filtered estimator as primary, the w* rule, no Check 10 under the present limits,
+- D-P6-07: review S6, corrective development; OLS as the provisional reference; certification rule for future runs only; Check 10 dropped.
+- Proposed in protocol v0.5, pending review (§11): PRED as the candidate, the certification rule, the measurement analysis specification.
+- Proposed in protocol v0.4; answered by review S6 (`reviews/S6-review.md`): the forward-filtered estimator as primary, the w* rule, no Check 10 under the present limits,
   level 0.01 for the directional sentence, no passive inferential statements.
 - Proposed in protocol v0.3; answered by review S5 (`reviews/S5-review.md`): first look 180 (Check 10), G4F-cell, G5-all, 60 eligible rows, no passive pilot.
 - Accepted by review S1: two axes; no observational causal claims.
@@ -332,17 +355,16 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
 10. Which effect sizes, reliabilities and persistence do real users have? They decide the usefulness of both engines, and no simulation can
     answer it. [U]
 
-## Exact next task (session 7)
+## Exact next task (session 8)
 
-1. Get the owner's decisions (protocol v0.4 §11): whether passive inferential statements stop, whether "no short video on random days" is acceptable, the
-   tolerated share of wrong statements together with U1, and the requests to P1-R.
-2. Obtain the independent review of protocol v0.4 (`docs/phase6/REVIEW_PACKAGE_S6.md`). Record it verbatim under `docs/phase6/reviews/` and respond
-   point by point, with a classified critique.
-3. Work that needs no further approval inside the research track (`06_MEASUREMENT_STRATEGY.md` §6): analysis code for r and ψ, tested on
-   synthetic data with known values; a trial-level error calculation per task.
-4. Only if authorised: Check 10 or the cells with β 0.40 (if the passive layer is kept), the target run v0.3, a randomized-design configuration with a direct path
-   from the assignment to missing scores.
-5. Not started: deliverables 5, 10, 11 and 12 (architecture, limitations, integration proposal, roadmap).
+1. Get the owner's decisions (protocol v0.5 §11): passive statements yes or no; "no short video on random days" with the test before the instruction; the maximum share of people
+   with a wrong statement; the smallest effect that would matter.
+2. Obtain the independent review of protocol v0.5 (`docs/phase6/REVIEW_PACKAGE_S7.md`). Record it verbatim under `docs/phase6/reviews/` and respond point by point, with a classified critique.
+3. Work that needs no further approval inside the research track (`07_MEASUREMENT_ANALYSIS_SPEC.md` §10): analysis code for the observable quantities, checked on synthetic
+   data including cases where it must answer "not identified"; sampling error of trials per task from the task specifications.
+4. Only if authorised: Check 12, the cells with β 0.40 of the passive engine, the target run v0.3.
+5. Before any freeze: one complete protocol text instead of v0.3 + v0.4 + v0.5.
+6. Not started: deliverables 5, 10, 11 and 12 (architecture, limitations, integration proposal, roadmap).
 
 ## Constraints that carry over
 

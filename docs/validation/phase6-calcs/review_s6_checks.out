@@ -1,0 +1,39 @@
+D2. T 120, r 0.8, psi 0.8, carryover 0.5: same draws as a4_estimators_s6.py (its random stream replayed up to this row)
+   ols   SD 0.22460, multiple of the lag-1 effect 0.97875 (MCSE 0.00348)
+   gls   SD 0.16548, multiple of the lag-1 effect 0.84765 (MCSE 0.00303)
+   fwd   SD 0.19484, multiple of the lag-1 effect 0.98910 (MCSE 0.00390)
+   past  SD 0.18581, multiple of the lag-1 effect 0.94717 (MCSE 0.00378)
+   pred  SD 0.19088, multiple of the lag-1 effect 0.99212 (MCSE 0.00398)
+
+M1. Carryover rule of Check 11 with the normal and the Student multiplier
+   ratio 0.97607514, SE 0.01328539; lower limit 0.95003577 (1.96), 0.94998353 (t 1.9639)
+
+M3. Coverage in the primary domain only, 20 configuration x day combinations
+   OLS: min 0.9267 ('E0.4-dailyzero-adh70', 60), max 0.9683 ('E0.4-dailyzero', 120); mean 0.9495; SD between combinations 0.0104 (binomial SD 0.0089)
+       chance that the smallest of 20 independent values is at most 0.9267 if every interval covers exactly 0.95: 0.151
+       significance and stored zero exclusion differ in 3: p 0.05, limits -1.0719, 0.0000; p 0.05, limits -0.8334, 0.0000; p 0.05, limits -1.2665, 0.0000
+   FWD: min 0.9400 ('E0.2-dailyzero', 60), max 0.9800 ('E0.4-dailyzero', 120); mean 0.9506; SD between combinations 0.0086 (binomial SD 0.0089)
+       chance that the smallest of 20 independent values is at most 0.9400 if every interval covers exactly 0.95: 0.963
+       significance and stored zero exclusion differ in 2: p 0.05, limits 0.0000, 0.9436; p 0.05, limits -0.9718, 0.0000
+
+4.2, 5.2. w* = (uD - F) / (uD - F + (1 - u) f0); standard error of R(0.5) by strata (delta method)
+   c 2.948: w* 0.065;  R(0.5) 0.2248, SE 0.0084, upper 0.05 bound 0.239
+   c 3.1: w* 0.205;  R(0.5) 0.1881, SE 0.0090, upper 0.05 bound 0.203
+   c 4.0: w* 0.581;  R(0.5) 0.0833, SE 0.0174, upper 0.05 bound 0.112
+   c 4.5: w* 0.621;  R(0.5) 0.0685, SE 0.0296, upper 0.05 bound 0.117
+
+5.1. Turning points of the two betting grids, and the failure count at 2,000 displays
+   lower test 0.06390924, upper test 0.07844898
+   2,000 displays: FAIL from 138 wrong; probability at a true 0.08: 0.9703
+
+7. Selection through missing tests in the generator (Z-daily60-mnar): state part by quadrature
+   missing without / with the assignment 0.2589 / 0.0885; difference in the expected state of observed days -0.0419; -s dm V = -0.0486
+   (s = -0.6 is the change in the log-odds of a MISSING test per unit of the state; assigned minus not assigned)
+
+8.2. Reliability of the mean of two sessions with error correlation rho_e, r = 0.5: 0: 0.667, 0.3: 0.606, 0.5: 0.571, 1: 0.500
+
+7b. The same selection in the records of Check 11 (Z-daily60-mnar, no effect of the assignment): mean estimate over 600 people
+   day 60 OLS: -0.0213 (SE 0.0075), four domains averaged; without state-dependent missingness -0.0043 (SE 0.0075)
+   day 60 FWD: -0.0032 (SE 0.0066), four domains averaged; without state-dependent missingness +0.0045 (SE 0.0071)
+   day 120 OLS: -0.0328 (SE 0.0056), four domains averaged; without state-dependent missingness -0.0044 (SE 0.0056)
+   day 120 FWD: -0.0077 (SE 0.0045), four domains averaged; without state-dependent missingness +0.0014 (SE 0.0050)

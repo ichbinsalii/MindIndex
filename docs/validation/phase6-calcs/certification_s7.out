@@ -1,0 +1,47 @@
+A. People with a display that are needed to certify "at most 10% see something wrong" (w = 0, error 0.05)
+   true share   betting: power 0.8, 0.9     exact binomial, fixed n: 0.8, 0.9
+   0.02             106     124                   70      80
+   0.03             140     187                   90     120
+   0.05             341     434                  210     270
+   0.06             574     734                  300     430
+   0.08            2592    3291                 1350    1830
+   Chance of a certificate if the true share is exactly 0.10 (limit 0.05): after 200: 0.0205, after 500: 0.0269, after 1000: 0.0304, after 2000: 0.0332
+   Largest true share that is certified in an unlimited sample with this grid: 0.0977 (u = 0.10; the grid of v0.3 stops at 0.0784)
+   With the promise "at most 5%" (u = 0.05), true share 0.03: power 0.8: 1210, power 0.9: 1556
+
+B. Recorded policies (exploratory, limits and boundaries chosen after these data; no correction for looking at several rows)
+   null cells C02-C08; associated: all eight mixed cells, then only the four with the same persistence as the null cells
+   policy                        blocks  f0      D       F       w* plug-in  certified up to  refuted from  (normal lower bound)
+   Original (120, 2.948)  all      1000  0.0607  0.2680  0.0280   none        none             0.060         none 
+   Original (120, 2.948)  matched  1000  0.0607  0.2170  0.0340   none        none             0.000         none 
+   A (180, 2.948)         all      1000  0.0438  0.2499  0.0222   0.065       none             0.140         0.000
+   A (180, 2.948)         matched  1000  0.0438  0.1985  0.0257   none        none             0.000         none 
+   A, 60 rows             all      1000  0.0438  0.2499  0.0222   0.065       none             0.140         0.000
+   A, 60 rows             matched  1000  0.0438  0.1985  0.0257   none        none             0.000         none 
+   B (120, 3.10), 60 rows all      1000  0.0396  0.2086  0.0170   0.098       none             0.180         0.040
+   B (120, 3.10), 60 rows matched  1000  0.0396  0.1653  0.0210   none        none             0.000         none 
+   B, no minimum          all      1000  0.0401  0.2087  0.0171   0.094       none             0.180         0.030
+   B, no minimum          matched  1000  0.0401  0.1655  0.0213   none        none             0.000         none 
+   first look 180, c 3.5  all      1000  0.0088  0.0931  0.0039   0.408       0.060            0.520         0.330
+   first look 180, c 3.5  matched  1000  0.0088  0.0640  0.0045   0.194       none             0.380         0.010
+   first look 180, c 4.0  all      1000  0.0015  0.0300  0.0011   0.581       none             0.820         0.440
+   first look 180, c 4.0  matched  1000  0.0015  0.0183  0.0013   0.299       none             0.720         none 
+   first look 180, c 4.5  all      1000  0.0005  0.0086  0.0001   0.621       none             none          0.430
+   first look 180, c 4.5  matched  1000  0.0005  0.0057  0.0003   0.419       none             none          none 
+
+C. Randomized design, Check 11 records, day 120, primary domain, "no short video". f0 measured in the two null configurations
+   estimator, level, beta        f0      D       F       w* plug-in  certified up to  refuted from  (normal lower bound)
+   OLS 0.05  beta 0.2             0.0475  0.2850  0.0017   0.386       0.250            0.500         0.320
+   OLS 0.05  beta 0.4             0.0475  0.7350  0.0000   0.632       0.540            0.710         0.580
+   OLS 0.01  beta 0.2             0.0117  0.1283  0.0000   0.550       0.210            0.730         0.440
+   OLS 0.01  beta 0.4             0.0117  0.5150  0.0000   0.831       0.690            0.920         0.770
+   FWD 0.05  beta 0.2             0.0500  0.3600  0.0000   0.444       0.330            0.540         0.390
+   FWD 0.05  beta 0.4             0.0500  0.8050  0.0000   0.641       0.550            0.710         0.590
+   FWD 0.01  beta 0.2             0.0117  0.1567  0.0000   0.599       0.290            0.720         0.490
+   FWD 0.01  beta 0.4             0.0117  0.6183  0.0000   0.855       0.730            0.910         0.800
+   f0 over all four domains of both null configurations: OLS level 0.05: 0.0508, OLS level 0.01: 0.0108, FWD level 0.05: 0.0515, FWD level 0.01: 0.0108 (4,800 tests, 1,200 people)
+
+D. Display probability D that associated people need so that R(w) = 0.10, no wrong signs: D = w (1-u) f0 / (u (1-w))
+   f0 0.05  w 0.5: 0.45, w 0.75: 1.35, w 0.8: 1.80, w 0.9: 4.05
+   f0 0.01  w 0.5: 0.09, w 0.75: 0.27, w 0.8: 0.36, w 0.9: 0.81
+   f0 0.005 w 0.5: 0.05, w 0.75: 0.14, w 0.8: 0.18, w 0.9: 0.41
