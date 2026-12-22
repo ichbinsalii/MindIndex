@@ -59,7 +59,7 @@ Every point was reproduced as a failing test before anything was changed
 | 1a | Equal costs: fewer mistakes need not mean better discrimination | Methodological weakness, accepted | Both counts already stand beside a single run; the limit is now stated on the task pages and in SCORING_SPEC §9.11 |
 | 1b | A run with another number of targets got false counts | Confirmed defect | Counts must reproduce the stored d′. One case passes: the same share of both kinds wrong, where the total is still right |
 | 2 | With ties the sentence "half lie outside" is false | Confirmed defect in the text | Text changed; "usable results" |
-| 3a | Day comparisons mix phones and versions without saying so | Confirmed defect | Now stated beside the difference. Leaving such days out changes the method: owner list, 8 |
+| 3a | Day comparisons mix phones and versions without saying so | Confirmed defect | Now stated beside the difference, judged by the days in the two groups and the baselines behind them. Codex would withhold the difference instead; that changes the method: owner list, 8 |
 | 3b | Familiarisation, shading over older results, row without a run today | Ambiguous requirement | Specified in §9.11; Trends says what the shading uses |
 | 4 | Missed signals and "limited" missing in history, charts, task page, report | Confirmed defect | Corrected, also for runs stored as `invalid` |
 | 4b | Range beside a limited run | Legitimate disagreement, Codex is right | Range withheld |
@@ -110,4 +110,5 @@ Nothing on this list has been built.
    column. For plans stopped before, the date stays uncertain by one day.
 8. **Comparisons across phones.** Should day comparisons leave out days from another phone,
    installation or task version, as medians and ranges do? It would need a new comparison version, and
-   fewer comparisons would reach 7 days per group. Can be decided together with 4.
+   fewer comparisons would reach 7 days per group. Can be decided together with 4. Codex
+   recommends withholding; Claude recommends the same, but as a new version, not as a silent change.

@@ -9,7 +9,7 @@ import { taskPeriods } from '@/features/analytics/weeklySummary';
 import { bannerLines } from '@/features/data/IntegrityNotice';
 import { buildReportHtml, escapeHtml, reportReactionRuns } from '@/features/report/buildReport';
 import { setLanguage, t } from '@/i18n';
-import { emptyLog } from '@/types/lifestyle';
+import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
 import { countMetrics, countRun, countTrials, reactionRun } from '../../helpers/countRuns';
 
@@ -48,20 +48,40 @@ describe('3: a change of phone inside a day comparison', () => {
     expect(report(runs('A'))).not.toContain(note);
   });
 
-  it('is found in the days of the window, in the baseline behind them and in the task version', () => {
-    const mixed = (sessions: ReturnType<typeof runs>, at = today) => {
-      const source = comparisonSource(buildAnalytics(sessions, at, []), logs);
-      return mixedSetups(source, 'attention', domainComparison(source, 'shortVideoMin', 'attention')!);
+  it('is found in the installation and in the task version', () => {
+    const mixed = (sessions: ReturnType<typeof runs>) => {
+      const source = comparisonSource(buildAnalytics(sessions, today, []), logs);
+      return mixedSetups(source, 'shortVideoMin', 'attention', domainComparison(source, 'shortVideoMin', 'attention')!);
     };
     expect(mixed(runs('A'))).toBe(false);
     expect(mixed(runs('B'))).toBe(true);
-    // 100 days later every day in the window is from B, but its baseline still comes from A.
-    const later = [...runs('B'), ...dates('2027-03-20', 10).map((date) => countRun(id, date, 4, 1, { install: 'B' }))];
-    expect(mixed(later, '2027-04-01')).toBe(true);
     expect(mixed(runs('A').map((s, i) => (i < 15 ? s : { ...s, assessmentVersion: '9.9.9' })))).toBe(true);
-    // A log pair has no task result, so there is nothing to mix.
+  });
+
+  it('is judged by the days in the two groups and the baselines behind them only', () => {
+    const mixed = (sessions: ReturnType<typeof runs>, kept: readonly LifestyleLog[], at: string) => {
+      const source = comparisonSource(buildAnalytics(sessions, at, []), kept);
+      const comparison = domainComparison(source, 'shortVideoMin', 'attention')!;
+      expect(comparison.status).toBe('ok');
+      return mixedSetups(source, 'shortVideoMin', 'attention', comparison);
+    };
+    // The only run from B falls on a day between the two bands, so no value of it is in the difference.
+    const days = dates('2026-12-01', 30);
+    const lastFromB = days.map((date, i) => countRun(id, date, 2 + (i % 3), 1, { install: i < 29 ? 'A' : 'B' }));
+    const video = (last: number | null) => days.map((date, i) => ({ ...emptyLog(date, ''), shortVideoMin: i < 29 ? (i % 2 ? 10 : 70) : last }));
+    expect(mixed(lastFromB, video(45), '2026-12-31')).toBe(false);
+    expect(mixed(lastFromB, video(null), '2026-12-31')).toBe(false);
+    expect(mixed(lastFromB, video(70), '2026-12-31')).toBe(true);
+    // Codex's second case: every logged day is from B, but the points still refer to A's baseline.
+    const both = dates('2026-12-01', 29).map((date, i) => countRun(id, date, i < 15 ? 2 : 6, 1, { install: i < 15 ? 'A' : 'B' }));
+    const onlyB = dates('2026-12-16', 14).map((date, i) => ({ ...emptyLog(date, ''), shortVideoMin: i % 2 ? 10 : 70 }));
+    expect(mixed(both, onlyB, '2026-12-30')).toBe(true);
+  });
+
+  it('has nothing to say for a task without results', () => {
+
     const source = comparisonSource(buildAnalytics(runs('B'), today, []), logs);
-    expect(mixedSetups(source, 'reaction', domainComparison(source, 'shortVideoMin', 'reaction')!)).toBe(false);
+    expect(mixedSetups(source, 'shortVideoMin', 'reaction', domainComparison(source, 'shortVideoMin', 'reaction')!)).toBe(false);
   });
 });
 

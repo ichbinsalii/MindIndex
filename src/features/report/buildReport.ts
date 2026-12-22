@@ -210,7 +210,7 @@ export function buildReportHtml(input: ReportInput): string {
         comparison,
         variable: q.variable,
         outcome: { kind: 'task', label: t(`domains.${q.domain}`) } as const,
-        mixed: comparison !== null && mixedSetups(source, q.domain, comparison),
+        mixed: comparison !== null && mixedSetups(source, q.variable, q.domain, comparison),
       };
     }),
     ...logPairComparisons(source).map((p) => ({

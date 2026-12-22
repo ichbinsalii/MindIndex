@@ -3,6 +3,7 @@ import { ASSESSMENT_DOMAIN, type DomainId } from '@/core/assessment-engine/types
 import {
   COMPARISON_BANDS,
   LIFESTYLE_PAIRS,
+  bandOf,
   compareDays,
   type DayComparison,
   type ExposureEntry,
@@ -99,14 +100,24 @@ export function domainComparison(
 }
 
 /**
- * Whether the task results in the window of `comparison`, or the baselines behind their points,
+ * Whether the task results in the two groups of `comparison`, or the baselines behind their points,
  * come from more than one installation or task version. The comparison still counts those days
- * (`compare-1.0.0`), so the screens and the report have to say it.
+ * (`compare-1.0.0`), so the screens and the report have to say it. Days between the bands and days
+ * without a log are in neither group and say nothing about the difference.
  */
-export function mixedSetups(source: ComparisonSource, domain: DomainId, comparison: DayComparison): boolean {
+export function mixedSetups(
+  source: ComparisonSource,
+  variable: ActiveLifestyleVariable,
+  domain: DomainId,
+  comparison: DayComparison,
+): boolean {
+  const exposure = exposureMap(source, variable);
   const all = new Set<string>();
   for (const [date, setups] of source.setups.get(domain) ?? []) {
-    if (date >= comparison.windowStart && date <= comparison.windowEnd) for (const setup of setups) all.add(setup);
+    if (date < comparison.windowStart || date > comparison.windowEnd) continue;
+    const value = exposure.get(date)?.value ?? null;
+    if (value === null || bandOf(value, COMPARISON_BANDS[variable]) === 'middle') continue;
+    for (const setup of setups) all.add(setup);
   }
   return all.size > 1;
 }
@@ -128,7 +139,7 @@ export function logComparison(
 export function domainComparisons(source: ComparisonSource, variable: ActiveLifestyleVariable) {
   return COMPARISON_DOMAINS.map((domain) => {
     const comparison = domainComparison(source, variable, domain);
-    return { domain, comparison, mixed: comparison !== null && mixedSetups(source, domain, comparison) };
+    return { domain, comparison, mixed: comparison !== null && mixedSetups(source, variable, domain, comparison) };
   });
 }
 

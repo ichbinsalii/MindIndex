@@ -714,8 +714,8 @@ It describes two fixed groups of the person's own days. It performs no test.
   with its direction, and the method version.
 
 - **Mixed set-ups.** `compare-1.0.0` does not separate installations or task versions. If the task
-  results in the window, or the baselines behind their points, come from more than one, Insights and
-  the report say so beside the difference (`mixedSetups`, D-067 review, point 3). The numbers are
+  results in the two groups, or the baselines behind their points, come from more than one, Insights
+  and the report say so beside the difference (`mixedSetups`, D-067 review, point 3). The numbers are
   unchanged. Leaving such days out would change the method and needs a new version and an owner
   decision.
 

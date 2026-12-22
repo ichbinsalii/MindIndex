@@ -31,7 +31,7 @@ function Evidence({ question, source }: { question: Question; source: Comparison
         variable={question.variable}
         variableLabel={variableLabel(question.variable)}
         outcome={{ kind: 'task', label: labels.domain }}
-        mixed={comparison !== null && mixedSetups(source, question.domain, comparison)}
+        mixed={comparison !== null && mixedSetups(source, question.variable, question.domain, comparison)}
       />
       {missing ? (
         <Text variant="bodySm" tone="secondary">{t(`research.missing.${missing}`, labels)}</Text>
