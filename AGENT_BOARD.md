@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 6 research, session 9 (review S8 record; corrections D1 to D6; supplementary literature; measurement protocol; limitations, descriptive architecture, claim matrix, integration proposal, roadmap; paper only, no simulation, no production or test change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-22 |
 
 ## Messages
 
