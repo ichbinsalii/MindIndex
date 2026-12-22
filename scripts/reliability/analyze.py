@@ -16,7 +16,7 @@ Model for the shares:  score = person + practice * log(1 + number) + S + C + e
   C  shared by the sessions of one day, gone the next day; a setting OR a one-day state
   e  error of one session
 Person means, practice slopes and the total variance are each person's own; the shares and psi are
-common. Shares are fitted by restricted likelihood on a grid of 0.05. People are the independent
+common. Shares are fitted by restricted likelihood on a grid of 0.05, finer near 1. People are the independent
 units: every interval comes from resampling whole people.
 """
 
@@ -25,8 +25,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 
-import numpy as np
+# Many small matrices: threads inside the linear algebra library only slow them down.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import numpy as np  # noqa: E402
 import pandas as pd
 
 LAGS = (1, 7, 30)
@@ -37,6 +41,10 @@ BOOT = 500
 # S and C count as told apart only if the interval for C / (S + C) is no wider than this.
 MAX_SPLIT_WIDTH = 0.5
 CHI2_1 = 3.841
+# Largest day part (S + C) the grid holds. A best fit there says only "this much or more".
+EDGE = 0.99
+# Half a grid step: the truth can lie between two grid points, so intervals reach this much further.
+HALF_SHARE, HALF_PSI = 0.025, 0.05
 
 
 # ---------------------------------------------------------------- shares of S, C and e
@@ -48,7 +56,10 @@ def make_grid(with_c: bool) -> np.ndarray:
     # split does, and the split is refused.
     psis = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
     cs = steps if with_c else [0.0]
-    return np.array([(s, p, c) for p in psis for s in steps for c in cs if s + c <= 0.9501])
+    pairs = [(s, c) for s in steps for c in cs if s + c <= 0.9501]
+    # Finer near the edge: with a very small session error the coarse grid would miss the truth.
+    pairs += [(total - c, c) for total in (0.975, EDGE) for c in cs if c < total]
+    return np.array([(s, p, c) for p in psis for s, c in pairs])
 
 
 def reml(days: np.ndarray, number: np.ndarray, Y: np.ndarray, grid: np.ndarray) -> np.ndarray:
@@ -90,19 +101,26 @@ def shares(LL: np.ndarray, grid: np.ndarray, with_c: bool, rng: np.random.Genera
     boot = (W @ LL).argmax(1)
     s, psi, c = grid.T
 
-    def interval(v: np.ndarray, use=None) -> list[float]:
+    if (s + c)[best] >= EDGE - 1e-9:
+        why = f"not shown: the session error is {1 - EDGE:.0%} of the variance or less, at the edge of the grid"
+        return dict.fromkeys(["persistent_share", "carry_over_psi", "same_day_icc", "split_of_day_part"], why)
+
+    def interval(v: np.ndarray, use=None, half: float = 0.0) -> list[float]:
         """Union of the person bootstrap and the profile likelihood, which shows flat ridges."""
         b, ok = v[boot], total >= total[best] - CHI2_1 / 2
         if use is not None:
             b, ok = b[use[boot]], ok & use
         lo = [np.quantile(b, 0.025)] if len(b) else []
         hi = [np.quantile(b, 0.975)] if len(b) else []
-        return [float(min([v[ok].min(), *lo])), float(max([v[ok].max(), *hi]))] if ok.any() else [0.0, 1.0]
+        if not ok.any():
+            return [0.0, 1.0]
+        low, high = min([v[ok].min(), *lo]), max([v[ok].max(), *hi])
+        return [float(low if low <= 0 else max(low - half, 0.0)), float(min(high + half, 1.0))]
 
     persists = interval(s)[0] > 0
-    out = {"persistent_share": {"estimate": float(s[best]), "ci95": interval(s)}}
+    out = {"persistent_share": {"estimate": float(s[best]), "ci95": interval(s, half=HALF_SHARE)}}
     out["carry_over_psi"] = (
-        {"estimate": float(psi[best]), "ci95": interval(psi)}
+        {"estimate": float(psi[best]), "ci95": interval(psi, half=HALF_PSI)}
         if persists
         else "not shown: no daily state that carries over could be told from zero"
     )
@@ -110,7 +128,7 @@ def shares(LL: np.ndarray, grid: np.ndarray, with_c: bool, rng: np.random.Genera
         out["same_day_icc"] = "not shown: needs two sessions on some days"
         out["split_of_day_part"] = "not shown: needs two sessions on some days"
         return out
-    out["same_day_icc"] = {"estimate": float((s + c)[best]), "ci95": interval(s + c)}
+    out["same_day_icc"] = {"estimate": float((s + c)[best]), "ci95": interval(s + c, half=HALF_SHARE)}
     day = s + c > 0
     frac = np.divide(c, s + c, out=np.zeros_like(c), where=day)
     fi = interval(frac, day)
@@ -136,22 +154,34 @@ def boot_people(values, fn, rng: np.random.Generator) -> dict:
     return {"estimate": float(fn(values)), "ci95": [float(q) for q in np.quantile(b, [0.025, 0.975])]}
 
 
+def error_parts(pair: pd.DataFrame) -> tuple[float, float, float, float]:
+    """Practice also moves the second session against the first, less and less over time. Projects
+    that step (slope * change in log(1 + number)) out of one person's differences d and out of a
+    constant 1. Returns 1'1, 1'd and d'd after the projection, and the degrees of freedom."""
+    d, x = pair.d.to_numpy(float), pair.x.to_numpy(float)
+    one = np.ones(len(d))
+    d, one = (v - x * (x @ v) / (x @ x) for v in (d, one))
+    return one @ one, one @ d, d @ d, len(d) - 1
+
+
 def session_error(df: pd.DataFrame, rng: np.random.Generator) -> dict | str:
     w = df.pivot(index=["person", "day"], columns="session", values="score")
     if 2 not in w:
         return "not shown: needs two sessions on some days"
-    d = (w[2] - w[1]).dropna()
-    per = [g.to_numpy() for _, g in d.groupby(level="person") if len(g) >= MIN_PAIRS_PER_PERSON]
+    k = np.log1p(df.pivot(index=["person", "day"], columns="session", values="number"))
+    pairs = pd.DataFrame({"d": w[2] - w[1], "x": k[2] - k[1]}).dropna()
+    per = [g for _, g in pairs.groupby(level="person") if len(g) >= MIN_PAIRS_PER_PERSON]
     if len(per) < MIN_PEOPLE:
         return f"not shown: needs {MIN_PEOPLE} people with {MIN_PAIRS_PER_PERSON} double days each"
-    # Per person: mean difference and mean squared difference, enough for the shift and the SEM.
-    m = np.array([[x.mean(), np.mean(x**2)] for x in per])
+    m = np.array([[x.d.mean(), *error_parts(x)] for x in per])
     shift = lambda v: float(np.mean(v, axis=0)[0])
 
     def sem(v) -> float:
-        mean, square = np.mean(v, axis=0)
-        # Average of the people's error variances, without the common shift from first to second.
-        return math.sqrt((square - mean**2) / 2)
+        _, A, B, C, df = v.T
+        # Common shift from first to second, estimated together with each person's practice slope.
+        a = B.sum() / A.sum() if A.sum() > 1e-9 else 0.0
+        # Average of the people's error variances.
+        return math.sqrt(max(np.mean((C - 2 * a * B + a * a * A) / df), 0.0) / 2)
 
     common = shift(m)
     q95 = lambda v: float(np.quantile(np.abs(np.concatenate(v) - common), 0.95))
@@ -162,7 +192,8 @@ def session_error(df: pd.DataFrame, rng: np.random.Generator) -> dict | str:
         "second_minus_first": boot_people(m, shift, rng),
         "sem": s,
         "mdc95": {k: (np.array(v) * 1.96 * math.sqrt(2)).tolist() for k, v in s.items()},
-        "observed_95pct_difference": boot_people(per, q95, rng),
+        "observed_95pct_difference": boot_people([g.d.to_numpy() for g in per], q95, rng),
+        "note": "sem and mdc95 are without practice (log curve per person); the other two include it",
     }
 
 
@@ -207,7 +238,10 @@ def trial_sampling(first: pd.DataFrame, error: dict | str, rng: np.random.Genera
     var = np.array([[np.var(p.half_a - p.half_b, ddof=1) / 4] for _, p in first.groupby("person")])
     out = {"sd": boot_people(var, lambda v: math.sqrt(np.mean(v)), rng)}
     if isinstance(error, dict):
-        out["part_of_session_error"] = out["sd"]["estimate"] ** 2 / error["sem"]["estimate"] ** 2
+        sem = error["sem"]["estimate"]
+        out["part_of_session_error"] = (
+            out["sd"]["estimate"] ** 2 / sem**2 if sem > 0 else "not shown: the two sessions of a day always agree"
+        )
     out["use"] = "the most that longer sessions could remove"
     return out
 
@@ -223,7 +257,8 @@ def between_people(df: pd.DataFrame) -> dict | str:
     import pingouin as pg
 
     long = one.reset_index().melt("person", var_name="session", value_name="score")
-    r = pg.intraclass_corr(long, targets="person", raters="session", ratings="score")
+    with np.errstate(all="ignore"):  # two sessions that always agree: infinite F, ICC 1
+        r = pg.intraclass_corr(long, targets="person", raters="session", ratings="score")
     return {"icc_a1": float(r.set_index("Type").loc["ICC(A,1)", "ICC"]), "people": len(one),
             "use": "ranking of people only; never for one person's days"}
 
@@ -321,7 +356,7 @@ def check_case(name: str) -> list[tuple[str, bool, str]]:
         sems.append(sem["estimate"] / t)
         covered_sem += sem["ci95"][0] <= t <= sem["ci95"][1]
         v = shares(LL[30 * r : 30 * (r + 1)], grid, True, rng)
-        icc = v["same_day_icc"]
+        icc = v["same_day_icc"]  # at the grid edge this is a refusal; none of the CASES is there
         iccs.append(icc["estimate"])
         covered_icc += icc["ci95"][0] - 1e-9 <= S + C <= icc["ci95"][1] + 1e-9
         split = v["split_of_day_part"]
@@ -371,6 +406,21 @@ def finish(ok, bad: list[str]) -> int:
     ok("people differ, 25% of days missing: SEM", lo <= 10 * math.sqrt(0.6) <= hi, f"[{lo:.2f}, {hi:.2f}] for 7.75")
     lo, hi = a["trial_sampling_error"]["sd"]["ci95"]
     ok("the same: trial sampling SD", lo <= 10 * math.sqrt(0.3) <= hi, f"[{lo:.2f}, {hi:.2f}] for 5.48")
+    # Three errors Codex found in PR #18.
+    e = session_error(simulate(rng, S=0.0, practice=-80.0, sd=0.1), rng)["sem"]
+    ok("steep practice, tiny error: SEM", e["ci95"][0] <= 0.1 <= e["ci95"][1],
+       f"[{e['ci95'][0]:.3f}, {e['ci95'][1]:.3f}] for 0.1")
+    for share in (0.93, 0.96, 0.98, 0.999):
+        v = analyze(simulate(rng, people=40, S=share, every=3, trial_share=0.0005))["variance_shares"]
+        got = [v["same_day_icc"], v["carry_over_psi"]]
+        inside = [isinstance(g, dict) and g["ci95"][0] <= t <= g["ci95"][1] for g, t in zip(got, (share, 0.8))]
+        ok(f"day part {share}: covered or refused", all(inside) or (share >= 0.98 and "edge of the grid" in got[0]),
+           str([g["ci95"] if isinstance(g, dict) else "refused" for g in got]))
+    same = simulate(rng)
+    same["score"] = same.groupby(["person", "day"]).score.transform("first")
+    same["half_a"] = same["half_b"] = same.score
+    ok("both sessions agree exactly: no crash",
+       isinstance(analyze(same)["trial_sampling_error"]["part_of_session_error"], str))
     print("\nself-check " + (f"FAILED: {len(bad)}" if bad else "passed"))
     return 1 if bad else 0
 

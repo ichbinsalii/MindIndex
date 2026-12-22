@@ -48,9 +48,12 @@ To regenerate, follow the header of `scripts/oracle/generate_fixtures.py` and re
 
 `npm run mutation` (Stryker) changes `src/core` in about 3,500 small ways and reports the changes that
 no test notices. It takes many minutes, so it is not part of `npm run check` or CI. One file:
-`npx stryker run --mutate src/core/scoring-engine/baseline.ts`. The report stays in `reports/`.
+`npx stryker run --mutate src/core/scoring-engine/baseline.ts`. The report stays in `reports/`, and
+a second run only repeats what changed.
 
 - A surviving change is a question, not a defect: some changes do not alter behaviour.
+- `ignoreStatic` skips code that runs only once at import, such as thresholds in a constant: each of
+  those needs every test. Pass `--ignoreStatic false` to include them.
 - The research prototypes (`temporal-*`, `dependent.ts`) and tests that need React Native are left out.
 
 ## Reliability analysis (research tooling, synthetic data only)

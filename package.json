@@ -75,6 +75,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.stryker-tmp/"
+    ],
     "testMatch": [
       "<rootDir>/tests/**/*.test.ts?(x)",
       "<rootDir>/src/**/*.test.ts?(x)"

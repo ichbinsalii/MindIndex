@@ -34,5 +34,8 @@
     "/dist",
     "/reports",
     "/coverage"
-  ]
+  ],
+  "ignoreStatic": true,
+  "incremental": true,
+  "incrementalFile": "reports/mutation/incremental.json"
 }
