@@ -1,0 +1,31 @@
+A. Boundary c = 2.948: two-sided nominal tail per look 0.00320 (review: 0.00320); c = 3.032: 0.00243
+   P3R exceedances at the design null (review: 11/1976, 2/1976, 4/1976): look 120: 11/1976; look 240: 2/1976; look 360: 4/1976
+
+B. Any false displayed statement over looks 120, 240, 360, dataset as the unit (review: C04 6/3, D01 2/2, C24 1/1, D02 1/1, R01 6/4)
+   C04: 140 datasets; any false 6; with flatQ refusal 3
+   D01: 149 datasets; any false 2; with flatQ refusal 2
+   C24: 160 datasets; any false 1; with flatQ refusal 1
+   D02: 90 datasets; any false 1; with flatQ refusal 1
+   R01: 160 datasets; any false 6; with flatQ refusal 4
+
+C. flatQ at look 120, design null (review: 4a 23/265 and 37/891, 264 of 265 flags from C04; 4b 11/59 and 36/761)
+   remedy4a: flagged 23/265, not flagged 37/891; flags by cell {'D01': 1, 'C04': 264}
+   remedy4b: flagged 11/59, not flagged 36/761; flags by cell {'C24': 24, 'R01': 34, 'D02': 1}
+   Within C04 alone: flagged 23/264 = 0.087, not flagged 12/296 = 0.041
+
+D. Joint pass of 12 independent comparisons (review: 0.689, 0.160, 0.0036)
+   true 0.05: one 0.96947, all twelve 0.6893
+   true 0.055: one 0.85859, all twelve 0.1605
+   true 0.06: one 0.62552, all twelve 0.0036
+   true 0.075: one 0.04172, all twelve 0.0000
+
+E. Achieved exposure reduction with a floor at 0 (review: 24.78 and 39.76 minutes)
+   mean exposure without assignment 45.97 min
+   assigned   30 min: achieved 24.78 min
+   assigned   60 min: achieved 39.76 min
+   assigned  120 min: achieved 45.89 min
+   assigned 1000 min: achieved 45.97 min
+
+F. Equivalence display with probability 0.80 at theta 0, single look (review: about 11 to 38 years)
+   C05: SE at look 360 0.0804; needed 0.0236; 11.4 years
+   C04: SE at look 360 0.1458; needed 0.0236; 37.5 years
