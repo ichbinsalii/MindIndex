@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Phase 6 research, session 7 (review S6 record; interval inversion fix, one estimator in all calculations, FWD analysis, weak-null specification, G5-all certification rule, target-runner safeguards, measurement analysis specification; no new simulation, no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`, `tests/research/phase6/`, `tests/helpers/p6/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-22 |
 
 ## Messages
 
