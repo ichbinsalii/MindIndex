@@ -6,8 +6,11 @@ statsmodels oracle, Maestro smoke flow and OSV-Scanner job added (D-068, docs/TE
 
 **Next up for this branch**
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
-- The npm audit gate was already red on main: `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through
-  expo-sharing → @expo/config-plugins → xcode → simple-plist. Not changed here.
+- The npm audit gate fails since 2026-12-22 with an unchanged lockfile (it passed on main on
+  2026-12-21): `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through expo-sharing →
+  @expo/config-plugins → xcode → simple-plist. Not changed here.
+- gitleaks fails on main too: one finding in `tests/native/cipher.c`, commit ee051a3, the string of
+  hexadecimal digits passed to `strspn`. It is not a key. Not changed here.
 
 ## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
 
