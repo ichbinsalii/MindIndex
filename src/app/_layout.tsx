@@ -77,7 +77,7 @@ function Navigator() {
           <Stack.Screen name="result/[batteryId]" options={{ animation: fade }} />
           <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: slide }} />
           <Stack.Screen name="about" options={{ presentation: "modal", animation: slide }} />
-          <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="change" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="task/[id]" />
           <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />

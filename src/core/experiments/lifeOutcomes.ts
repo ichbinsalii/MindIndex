@@ -1,13 +1,13 @@
 /**
- * Everyday measures of a habit plan: day counts and medians before and during it.
+ * Everyday measures around a change marker: day counts and medians before and after it.
  * No test and no sentence about a direction. Never used in performance scoring.
  * See SCORING_SPEC §9.7.
  */
 import { isCurrentRating } from '../lifestyle/eligibility';
 import { isFiniteNumber, median } from '../statistics';
-import type { ExperimentRecord } from './index';
+import type { ChangePeriods } from './index';
 
-/** Logged days the reference period needs for a plan to start at once, and each period for a median. */
+/** Logged days each side of a marker needs for a median. */
 export const MIN_LOGGED_DAYS = 5;
 
 export type LifeMetric =
@@ -22,17 +22,17 @@ export type LifeDay = {
 
 type LifeOutcome = {
   preN: number;
-  duringN: number;
+  afterN: number;
 } & (
   | {
       status: 'ok';
       preMedian: number;
-      duringMedian: number;
+      afterMedian: number;
     }
   | {
       status: 'insufficient';
       preMedian: null;
-      duringMedian: null;
+      afterMedian: null;
     }
 );
 
@@ -60,7 +60,7 @@ function compareMetric(
 ): LifeOutcome {
   const { min, max, scale } = CONFIG[metric];
   const pre: number[] = [];
-  const during: number[] = [];
+  const after: number[] = [];
 
   for (const day of days) {
     const value = day[metric];
@@ -69,39 +69,42 @@ function compareMetric(
 
     if (day.localDate < startDate) {
       pre.push(value);
-    } else {
-      during.push(value);
+    } else if (day.localDate > startDate) {
+      after.push(value);
     }
   }
 
-  const counts = { preN: pre.length, duringN: during.length };
+  const counts = { preN: pre.length, afterN: after.length };
 
   const insufficient: LifeOutcome = {
     ...counts,
     status: 'insufficient',
     preMedian: null,
-    duringMedian: null,
+    afterMedian: null,
   };
 
-  if (pre.length < required || during.length < required) {
+  if (pre.length < required || after.length < required) {
     return insufficient;
   }
 
   const preMedian = median(pre);
-  const duringMedian = median(during);
+  const afterMedian = median(after);
 
-  if (!isFiniteNumber(preMedian) || !isFiniteNumber(duringMedian)) return insufficient;
+  if (!isFiniteNumber(preMedian) || !isFiniteNumber(afterMedian)) return insufficient;
 
   return {
     ...counts,
     status: 'ok',
     preMedian: Math.round(preMedian * scale) / scale,
-    duringMedian: Math.round(duringMedian * scale) / scale,
+    afterMedian: Math.round(afterMedian * scale) / scale,
   };
 }
 
 /**
- * Describe daily observations in the plan's local-date windows.
+ * Describe daily observations on both sides of a marker.
+ *
+ * The marked day counts on neither side: part of it lies before the change, and the sleep
+ * logged on it is the night before.
  *
  * Input dates are canonical YYYY-MM-DD strings.
  * The last row for each local date replaces the entire earlier row,
@@ -112,7 +115,7 @@ function compareMetric(
  */
 export function compareLifeOutcomes(
   daily: readonly LifeDay[],
-  plan: Pick<ExperimentRecord, 'referenceStart' | 'startDate' | 'endDate'>,
+  periods: ChangePeriods,
   minPerPeriod: number = MIN_LOGGED_DAYS,
 ): LifeOutcomes {
   const required = isFiniteNumber(minPerPeriod)
@@ -122,7 +125,7 @@ export function compareLifeOutcomes(
   const byDate = new Map<string, LifeDay>();
 
   for (const day of daily) {
-    if (day.localDate < plan.referenceStart || day.localDate > plan.endDate) {
+    if (day.localDate < periods.referenceStart || day.localDate > periods.endDate) {
       continue;
     }
     byDate.set(day.localDate, day);
@@ -131,9 +134,9 @@ export function compareLifeOutcomes(
   const days = Array.from(byDate.values());
 
   return {
-    sleepHours: compareMetric(days, plan.startDate, 'sleepHours', required),
-    focus: compareMetric(days, plan.startDate, 'focus', required),
-    screenTimeMin: compareMetric(days, plan.startDate, 'screenTimeMin', required),
-    shortVideoMin: compareMetric(days, plan.startDate, 'shortVideoMin', required),
+    sleepHours: compareMetric(days, periods.startDate, 'sleepHours', required),
+    focus: compareMetric(days, periods.startDate, 'focus', required),
+    screenTimeMin: compareMetric(days, periods.startDate, 'screenTimeMin', required),
+    shortVideoMin: compareMetric(days, periods.startDate, 'shortVideoMin', required),
   };
 }

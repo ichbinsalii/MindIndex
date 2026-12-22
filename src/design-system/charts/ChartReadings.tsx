@@ -15,13 +15,14 @@ interface Props {
   formatValue: (value: number) => string;
   band?: { lo: number; hi: number } | null;
   markers?: readonly string[];
+  changes?: readonly string[];
 }
 
 const date = (day: string) => formatDate(day, { day: 'numeric', month: 'short', year: 'numeric' });
 const pageSize = 7;
 
 /** A touch-independent alternative. Bound the mounted rows even for an all-time chart. */
-export function ChartReadings({ points, formatValue, label, markers, band, children }: PropsWithChildren<Props>) {
+export function ChartReadings({ points, formatValue, label, markers, changes, band, children }: PropsWithChildren<Props>) {
   const { color } = useTheme();
   const [list, setList] = useState(false);
   const [page, setPage] = useState(0);
@@ -74,7 +75,8 @@ export function ChartReadings({ points, formatValue, label, markers, band, child
           {rows.map((p) => {
             const value = p.value === null ? t('chartText.gap') : formatValue(p.value);
             const day = date(p.date);
-            const marker = markers?.includes(p.date) ? t('chartText.marker') : '';
+            const marker = [changes?.includes(p.date) && t('chartText.change'), markers?.includes(p.date) && t('chartText.marker')]
+              .filter(Boolean).join('. ');
             return (
               <View key={p.date}>
                 <Divider />

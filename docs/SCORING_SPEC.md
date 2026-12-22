@@ -475,24 +475,31 @@ to…", "more observations are needed").
 - The method uses Spearman on linear residuals, which is a pragmatic hybrid. Non-linear trends are
   not removed.
 
-### 9.3 Habit plans (`planExperiment`, stored as "experiments")
+### 9.3 Change markers (`markerPeriods`, `changePeriods`, stored as "experiments")
 
-A plan is one habit, a duration, an optional if–then sentence and a daily note whether the plan was
-kept (yes / partly / no). **Test results are not compared between its periods (D-067).** Practice,
-the season and ordinary day-to-day movement change them without random order of the days, so 7 to 28
-days cannot show what the habit does. The former comparison (`compareExperimentPeriods`: medians of
-z, Mann–Whitney, rank-biserial r) is no longer part of the app. It lives in
-`tests/helpers/experimentAnalysis.ts` for the acceptance checks of the demo generator.
+A marker is one habit and one day: "from today on". It has no duration, no daily note and no goal
+(D-073). **Test results are not compared between its two sides (D-067).** Practice, the season and
+ordinary day-to-day movement change them without random order of the days, so a few weeks cannot show
+what the habit does. The former comparison (`compareExperimentPeriods`: medians of z, Mann–Whitney,
+rank-biserial r) is no longer part of the app. It lives in `tests/helpers/experimentAnalysis.ts` for
+the acceptance checks of the demo generator.
 
-- **Windows.** `planExperiment` uses the `durationDays` before today as the reference period when it
-  already holds at least `MIN_LOGGED_DAYS` (5) days with an entry in the daily log. Otherwise a
-  reference period of `durationDays` starts today and the plan follows it. Reference =
-  `[referenceStart, startDate − 1]`, plan = `[startDate, last day]`, all inclusive local dates. The
-  windows never depend on a test result.
-- **Last day (`lastPlanDay`).** The planned end, or the local date on which the plan was stopped if
-  that is earlier. Records after a stop do not count. A plan stopped before its first day shows no
-  measures.
-- **Kept days (`summarizeAdherence`).** Counts of yes, partly and no, and of the plan days so far.
+- **Placing.** Only on the current local day, one marker a day. It cannot be moved. It can be taken
+  back only while its day has not passed. Otherwise the day could be chosen after seeing the values.
+- **Periods.** Fixed when the marker is placed: `MARKER_WINDOW_DAYS` = **28** days on each side.
+  Before = `[day − 28, day − 1]`, after = `[day + 1, day + 28]`, inclusive local dates, up to today.
+  The marked day itself counts on neither side: part of it lies before the change, and the sleep
+  logged on it is the night before. 28 days hold four of each weekday. The number is an engineering
+  assumption.
+- **Other markers.** A marker that lies inside these periods is named, because it moved the same
+  measures. Its days are not removed.
+- **Plans of earlier versions** are the same records. Each is shown as a marker on its first day and
+  keeps its own reference period and its own last day. A plan stopped early ends on the local date on
+  which it was stopped. A plan stopped on or before its first day has no day after it and is not shown.
+  The if–then sentence, the set-up steps and the daily notes stay stored, exported and restored, but no
+  screen shows them.
+- **In the charts** the marked day is a dashed vertical line. Technical markers (device, task version,
+  recalibration, consistency check, restore) are dotted.
 
 ### 9.4 Guide suggestion: removed
 
@@ -537,14 +544,14 @@ null change. The 7-day windows and 3-day minimum are **engineering assumptions**
 
 Stress and focus use only eligible 0–10 ratings. Calculate each metric's valid count independently within each seven-day window. A week containing fewer than three eligible observations for that metric produces an insufficient comparison. Historical duration observations remain eligible across the scale transition.
 
-### 9.7 Everyday measures of a habit plan (`compareLifeOutcomes`, since `score-1.4.0`)
+### 9.7 Everyday measures around a marker (`compareLifeOutcomes`, since `score-1.4.0`)
 
-**Purpose.** State the recorded everyday measures before and during a plan: day
+**Purpose.** State the recorded everyday measures before and after a marked day: day
 counts and medians, nothing else. These are descriptive observations in everyday units.
 They never enter task scores, calibration, baseline selection or the composite.
 
-**Inputs.** `compareLifeOutcomes(daily, plan, minPerPeriod = 5)` accepts daily
-observations with canonical local dates (`YYYY-MM-DD`) and the plan's
+**Inputs.** `compareLifeOutcomes(daily, periods, minPerPeriod = 5)` accepts daily
+observations with canonical local dates (`YYYY-MM-DD`) and the marker's
 `referenceStart`, `startDate` and last day (§9.3). The caller supplies one isolated
 data set and only observations available at the time of the report.
 
@@ -555,9 +562,10 @@ data set and only observations available at the time of the report.
 | `screenTimeMin` | 0–1440 | 1 minute | minutes |
 | `shortVideoMin` | 0–1440 | 1 minute | minutes |
 
-**Windows.** Use the local-date windows from §9.3. Reference covers
-`[referenceStart, startDate − 1 day]`. The plan covers `[startDate, last day]`.
-Both windows include their endpoints. Ignore dates outside them.
+**Windows.** Use the local-date windows from §9.3. Before covers
+`[referenceStart, startDate − 1 day]`. After covers `[startDate + 1 day, last day]`.
+Both windows include their endpoints. Ignore `startDate` and dates outside the windows. Until D-073
+the first day of a plan counted as a day of the plan.
 
 **Duplicate dates.** The last input row for a local date wins. It replaces the
 entire earlier row, including null fields. There is no field-by-field merge.
@@ -574,11 +582,11 @@ each period. The default is 5. Round a finite override up to an integer, with
 a floor of 3. A non-finite override
 uses 5. These minimums are engineering assumptions, pending validation.
 
-**Output.** Return all four metrics, each with `preN` and `duringN`.
+**Output.** Return all four metrics, each with `preN` and `afterN`.
 
-- `insufficient` when either period has too few observations. Both medians are null. Counts remain
+- `insufficient` when either side has too few observations. Both medians are null. Counts remain
   available, including zero for an entirely missing period.
-- `ok` when both periods qualify. Return `preMedian` and `duringMedian`.
+- `ok` when both sides qualify. Return `preMedian` and `afterMedian`.
 
 There is no test, no effect size and no sentence about a direction. Until D-067 a rank-biserial r
 chose between "most days were above", "below" and "overlap". The ±0.5 thresholds behind that had no

@@ -96,6 +96,11 @@ Not covered: a real phone, largest text sizes, screen readers, native gestures, 
 
 Nothing on this list has been built, except 9.
 
+**Since D-073 (2026-12-22) change markers replace the habit plans.** That settles 2: a marker can be
+placed without earlier logs, and its "before" stays empty until there are 5 logged days on both sides.
+7 concerns only plans of earlier versions that were stopped early. 1 is still open and would apply to a
+marker. The tables above describe the state before D-073.
+
 1. **Personal limit.** Should a plan have a number set by the person ("at most 30 min of short video")
    shown beside the person's own record, with one weekly question? It would need a new database column.
 2. **Start of a plan.** May a plan start at once even without earlier logs? It would then show no

@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
-import { planExperiment } from '@/core/experiments';
 import { isCurrentRating } from '@/core/lifestyle/eligibility';
 import { resultCounts } from '@/core/scoring-engine';
 import { dPrime, spearman } from '@/core/statistics';
@@ -319,7 +318,7 @@ describe('temporal ordering of causes (counterfactual adherence)', () => {
 });
 
 describe('experiment coherence', () => {
-  it('places a finished 14-day experiment with its reference window as planExperiment would', () => {
+  it('places a finished 14-day experiment after an equally long reference window', () => {
     fc.assert(
       fc.property(dateArb, seedArb, (date, seed) => {
         const d = generateDemo(date, DEMO_DAYS, { seed });
@@ -333,8 +332,6 @@ describe('experiment coherence', () => {
         expect(scored.filter((x) => x >= e.referenceStart && x < e.startDate).length).toBeGreaterThanOrEqual(5);
         expect(scored.filter((x) => x >= e.startDate && x <= e.endDate).length).toBeGreaterThanOrEqual(5);
         expect(d.experimentDays.length).toBeGreaterThan(0);
-        const plan = planExperiment(e.startDate, 14, scored);
-        expect(plan).toMatchObject({ startsNow: true, referenceStart: e.referenceStart, endDate: e.endDate });
         // Created on its first day, before that day's battery; ended after its last day.
         expect(local(e.createdAtUtc, 0).date).toBe(e.startDate);
         const firstRun = d.sessions.find((s) => s.localDate === e.startDate);

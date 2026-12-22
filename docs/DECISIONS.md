@@ -1230,3 +1230,27 @@ allow without participants. Nothing in the app uses it, and no threshold or scor
   hash from before shows that histories of Daily runs alone keep every number.
 - The second half of this decision, experiments that wait for an established baseline, ended with
   D-067: test results are no longer compared between two periods at all.
+
+## D-073 Change markers instead of habit plans (2026-12-22, owner decision)
+
+- **What changed.** The owner asked for the habit plans to give way to a marker in Trends: one habit,
+  "from today on", and the daily log before and after it side by side. No duration, form or waiting.
+- **Why.** A plan asked for a duration, a sentence, set-up steps and a daily answer before it showed
+  anything. What it finally showed, medians of the log on two sides, needs only the day.
+- **Only today, one a day, not movable.** A freely chosen day could be picked after looking at the
+  values, and a difference found that way means little. Two markers on one day would show identical
+  numbers. The price: whoever changed something last week cannot mark it.
+- **Taking back** is possible on the same day, for a wrong press. The record is then deleted, on the
+  person's own press.
+- **28 days on each side, fixed.** An open end would let old seasons in and never settle.
+- **The marked day counts on neither side.** The marker is placed at some hour of it, and the sleep
+  logged that day is the night before.
+- **Test results are not compared**, as before (D-067). The first proposal to the owner included them;
+  it was corrected before anything was built.
+- **No schema change and no loss.** Markers use the existing table. Plans of earlier versions become
+  markers with their own periods. Their sentence, steps and daily notes stay in the export.
+- **Weak points.** People change habits for a reason, often after bad weeks, and values then move back
+  by themselves (regression to the mean). The screen says that a difference does not show its reason,
+  it does not remove the effect. Without a daily note nobody can see whether the change was kept,
+  except in the measure itself.
+- `SCORING_VERSION` stays `score-1.8.0`: nothing here is a score.

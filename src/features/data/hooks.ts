@@ -68,21 +68,12 @@ export const qk = {
   migrationEvents: (demo: boolean) => ['migrationEvents', demo] as const,
   integrityNotices: (demo: boolean) => ['integrityNotices', demo] as const,
   experiments: (demo: boolean) => ['experiments', demo] as const,
-  experimentDays: (id: string, demo: boolean) => ['experimentDays', demo, id] as const,
 };
 
+/** Stored change markers and the plans of earlier versions. */
 export function useExperiments() {
   const demo = usePreferences((s) => s.demoMode);
   return useQuery({ queryKey: qk.experiments(demo), queryFn: () => experimentsRepo.list({ isDemo: demo }) });
-}
-
-export function useExperimentDays(id: string | undefined) {
-  const demo = usePreferences((s) => s.demoMode);
-  return useQuery({
-    queryKey: qk.experimentDays(id ?? '', demo),
-    queryFn: () => experimentsRepo.days(id ?? '', demo),
-    enabled: !!id,
-  });
 }
 
 export function useSessions() {

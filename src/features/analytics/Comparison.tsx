@@ -20,7 +20,9 @@ interface Props {
   analytics: Analytics;
   start: string;
   logs: ReadonlyMap<string, LifestyleLog>;
-  markers: string[];
+  markers: readonly string[];
+  /** Days the person marked as a change of habit. */
+  changes: readonly string[];
 }
 
 /** Minimum gap between drag haptics, so a fast swipe across a long range is not a buzz. */
@@ -50,7 +52,7 @@ type Selection = {
   setPickedDate: (date: string) => void;
 };
 
-function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
+function Pair({ analytics, start, logs, markers, changes, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
   const [open, setOpen] = useState<'habit' | 'task' | null>(null);
   const { color } = useTheme();
   const data = analytics.tasks[task];
@@ -151,7 +153,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask,
         <Segmented accessibilityLabel={t('trends.lifestyleHistory')} value={habit} onChange={(value) => { setHabit(value); setOpen(null); }}
           options={habits.map((value) => ({ value, label: t(`chartText.${value}`) }))} />
       ) : null}
-      <TrendPlot {...common} series="lifestyle" points={daily} cursor={{ index, select, showAxis: false }}
+      <TrendPlot {...common} series="lifestyle" points={daily} changes={changes} cursor={{ index, select, showAxis: false }}
         accessibilityLabel={logTitle} formatValue={(v) => formatLifestyle(habit, v)} />
       {heading('task', taskTitle, current.task)}
       {open === 'task' ? (
@@ -164,7 +166,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask,
             };
           })} />
       ) : null}
-      <TrendPlot {...common} series={task} points={results} markers={markers} cursor={{ index, select, showAxis: true }}
+      <TrendPlot {...common} series={task} points={results} markers={markers} changes={changes} cursor={{ index, select, showAxis: true }}
         accessibilityLabel={taskTitle} highValuesUp={highValuesUp(task)}
         formatValue={(v) => formatShown(task, v)} />
       <Text style={{ marginTop: space.sm }} variant="label">{count ? t('trends.shared', { n: count }) : t('trends.noOverlap')}</Text>

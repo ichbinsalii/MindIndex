@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import Trends from '@/app/(tabs)/trends';
+import { markerPeriods, type ExperimentRecord } from '@/core/experiments';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { DayHistory } from '@/features/history/DayHistory';
@@ -19,6 +20,7 @@ const demo = generateDemo(today);
 let mockIsDemo: boolean;
 let mockSessions: StoredSession[];
 let mockLogs: LifestyleLog[];
+let mockMarkers: ExperimentRecord[];
 let mockAnalytics: ReturnType<typeof buildAnalytics>;
 let mockStale: boolean;
 
@@ -36,6 +38,8 @@ jest.mock('@/features/data/hooks', () => ({
   }),
   useSessions: () => ({ data: mockSessions }),
   useLifestyleLogs: () => ({ data: mockLogs }),
+  useExperiments: () => ({ data: mockMarkers }),
+  useLocalToday: () => '2026-12-14',
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
@@ -50,6 +54,7 @@ beforeEach(() => {
   mockIsDemo = false;
   mockSessions = [];
   mockLogs = [];
+  mockMarkers = [];
   mockStale = false;
   setLanguage('en');
 });
@@ -469,4 +474,32 @@ describe('unverified history (P0-4)', () => {
     expect(screen.queryByText(new RegExp(t('trends.excludedRestored')))).toBeNull();
     expect(screen.queryByText(new RegExp(t('trends.excludedEarlier')))).toBeNull();
   });
+});
+
+it('draws a marked day in every chart, also in Compare, and lists it once', async () => {
+  mockIsDemo = true;
+  mockSessions = demo.sessions;
+  mockLogs = demo.logs;
+  mockMarkers = [{
+    id: 'm', kind: 'consistent_sleep', ...markerPeriods('2026-12-08'), status: 'active',
+    createdAtUtc: '2026-12-08T09:00:00.000Z', endedAtUtc: null, ifThenPlan: null, setupDone: [], isDemo: true,
+  }];
+  /** Vertical lines of marked days on screen, by their dash pattern. */
+  type Node = { props: Record<string, unknown>; children: unknown[] };
+  const count = (node: unknown): number => typeof node !== 'object' || node === null ? 0
+    : Number(String((node as Node).props.strokeDasharray) === '7,4') + ((node as Node).children ?? []).reduce<number>((n, c) => n + count(c), 0);
+  const lines = () => count(screen.root);
+  await openTrends();
+  const layout = async () => {
+    for (const plot of screen.getAllByRole('image')) {
+      await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 320, height: 140, x: 0, y: 0 } } });
+    }
+  };
+  await layout();
+  expect(lines()).toBe(5);
+  expect(screen.getAllByText(new RegExp(t('changes.kinds.consistent_sleep')))).toHaveLength(1);
+  await fireEvent.press(screen.getByText(t('trends.compare')));
+  await layout();
+  expect(lines()).toBe(2);
+  expect(screen.getAllByText(new RegExp(t('changes.kinds.consistent_sleep')))).toHaveLength(1);
 });

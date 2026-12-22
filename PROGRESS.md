@@ -10,9 +10,13 @@
 - **Dropped:** the switch between run lengths in Trends (shown results of longer runs are already
   stated per daily run length) and the rules for experiments that wait for a baseline (test results are
   no longer compared).
+- **Habit plans became change markers in Trends** (D-073, owner decision): `src/features/changes`,
+  `src/app/change.tsx`, `src/core/experiments`. Same table and schema 9; earlier plans appear as markers.
+  Seen in the web preview in English and Turkish, light and dark, with a restored log and sample data.
 - Not merged into main. F-S4A-1 to F-S4A-3 still block a release. Nothing was checked on a phone.
 
 **Next up for this branch**
+- Owner: decide whether this branch goes into main (PR #18 is a draft).
 - Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
 - Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`.

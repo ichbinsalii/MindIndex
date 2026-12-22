@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Merge the simplified app, then turn habit plans into change markers (owner request) | whole repository | claude/kind-fermat-xcyl0k | 2026-12-22 |
 
 ## Messages
 

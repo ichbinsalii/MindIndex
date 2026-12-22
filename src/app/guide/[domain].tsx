@@ -71,12 +71,12 @@ export default function GuideDomain() {
                   {a.body}
                 </Text>
                 <RefLine ids={a.refs} refs={g.references} />
-                {a.experimentKind && !demo ? (
+                {a.changeKind && !demo ? (
                   <Button
                     kind="secondary"
                     block={false}
                     label={t('guide.tryIt')}
-                    onPress={() => router.push({ pathname: '/experiments/new', params: { kind: a.experimentKind! } })}
+                    onPress={() => router.push({ pathname: '/change', params: { kind: a.changeKind! } })}
                     style={{ marginTop: space.xs }}
                   />
                 ) : null}

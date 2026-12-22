@@ -30,8 +30,8 @@ Each task has its own result in its own unit: milliseconds, correct answers per 
 There is no total score. After about a week you also see where your earlier results lie. Days you skip stay as gaps; nothing is filled in.
 
 Optionally log sleep, stress or screen time and see which patterns tend to go together in your own
-data — shown as associations with their limits, not as causes. Make a plan for one habit, note each
-day whether you kept to it, and read an evidence-graded guide on what tends to affect each kind of task.
+data — shown as associations with their limits, not as causes. Mark the day
+you change a habit and see your log before and after it side by side, and read an evidence-graded guide on what tends to affect each kind of task.
 
 Private by design: no account, no ads, no tracking. Your data stays on your phone in an encrypted
 database. Export or delete it any time, free.
@@ -56,7 +56,7 @@ Toplam puan yoktur. Yaklaşık bir haftadan sonra önceki sonuçlarının nerede
 
 İstersen uyku, stres ya da ekran süresini kaydedip kendi verinde hangi örüntülerin birlikte
 görüldüğüne bakabilirsin. Bunlar neden olarak değil, sınırlarıyla birlikte ilişki olarak gösterilir.
-Bir alışkanlık için plan yapıp ona uyup uymadığını her gün kaydedebilir, her görevi neyin etkileyebileceğine dair kanıt düzeyi
+Bir alışkanlığını değiştirdiğin günü işaretleyip kayıtlarının öncesini ve sonrasını yan yana görebilir, her görevi neyin etkileyebileceğine dair kanıt düzeyi
 belirtilmiş bir rehber okuyabilirsin.
 
 Gizlilik temel ilke: hesap yok, reklam yok, izleme yok. Verilerin telefonunda şifreli bir

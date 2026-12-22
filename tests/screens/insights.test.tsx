@@ -229,7 +229,7 @@ it('labels demo data and never reads a real pinned question in the sample', asyn
   expect(screen.queryByText(INFERENTIAL)).toBeNull();
 });
 
-it('keeps the method closed, states what it does not do, and keeps experiments actionable', async () => {
+it('keeps the method closed, and states what it does not do', async () => {
   await mount();
   const method = t('insights.method');
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
@@ -239,8 +239,6 @@ it('keeps the method closed, states what it does not do, and keeps experiments a
   expect(screen.getByText(t('insights.methodVersion', { version: DAY_COMPARISON_VERSION }))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: method, expanded: true }));
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.experiments') }));
-  expect(router.push).toHaveBeenCalledWith('/experiments');
 });
 
 it('switches between Insights and the Guide at the top of the tab', async () => {
