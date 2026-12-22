@@ -42,8 +42,16 @@ involved. Turn it off in Profile or in system settings.
 
 - **Export:** Profile → "Export my data" creates a JSON file of all your data and opens the share
   sheet. You choose where it goes. The file is not encrypted.
-- **Deletion:** Profile → "Delete all data on this device" removes everything permanently.
-  Uninstalling the app does too. We hold no server copy, so deleted data cannot be recovered.
+- **Deletion:** Profile → "Delete all data on this device" deletes your sessions, logs,
+  experiments, profile, consent records and preferences from the app. The app keeps its empty,
+  encrypted database and the device key that protects it, so it can keep working;
+  the key is not removed. This deletes the app's records; it is not a guarantee that every copy is erased. Files
+  you exported and device backups (iCloud / Google) are not affected, and we have not measured
+  whether encrypted traces of deleted records remain in the database file.
+- Uninstalling the app removes the app's files, including the database, from your device. It does
+  not remove exported files or device backups, and on iOS the key may stay in the Keychain, where
+  it opens nothing.
+- We hold no server copy of your data, so there is nothing on our side that could restore it.
 - Whether device backups (iCloud / Google) include app data depends on your OS settings.
 
 ## Sample data

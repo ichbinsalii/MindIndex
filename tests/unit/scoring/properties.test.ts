@@ -8,12 +8,11 @@ import {
   computeTaskBaseline,
   daysBetween,
   DEFAULT_BASELINE_CONFIG,
-  DEFAULT_EXPERIMENT_CONFIG,
   relativeScore,
   Z_CLAMP,
   type BaselinePoint,
 } from '@/core/scoring-engine';
-import { EXPERIMENT_DURATIONS, planExperiment } from '@/core/experiments';
+import { EXPERIMENT_DURATIONS, MIN_LOGGED_DAYS, planExperiment } from '@/core/experiments';
 
 /**
  * Property-based tests (fast-check) for the pure scoring core. Written by Codex, applied by
@@ -192,7 +191,7 @@ describe('Experiment properties', () => {
         const today = dateAt(0);
         const dates = offsets.map(dateAt);
         const available = new Set(offsets.filter((offset) => offset >= -length && offset < 0)).size;
-        const startsNow = available >= DEFAULT_EXPERIMENT_CONFIG.minPerPeriod;
+        const startsNow = available >= MIN_LOGGED_DAYS;
         const plan = planExperiment(today, length, dates);
         const repeated = [...dates, ...dates].reverse();
         expect(planExperiment(today, length, repeated)).toEqual(plan);

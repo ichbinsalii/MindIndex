@@ -6,6 +6,7 @@ import type {
   TrialRecord,
 } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord, ExperimentStatus } from '@/core/experiments';
+import { checkConsistency, type ConsistencyReason, type ConsistencyState, type Provenance } from '@/core/scoring-engine';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import {
@@ -18,8 +19,12 @@ import {
   type UserProfile,
 } from '@/types/lifestyle';
 
+import { toLocalDate } from '@/utils/time';
+
 import { getDb } from './db';
 import { SCHEMA_VERSION } from './migrations';
+import type { EventCounts } from './integrity';
+import { PROVENANCE_MIGRATION_KIND } from './provenance';
 import { serializeWrite } from './writeQueue';
 
 type SessionQuality = 'usable' | 'limited' | 'invalid';
@@ -29,6 +34,13 @@ export interface StoredSession extends Omit<SessionRecord, 'trials'> {
   quality: SessionQuality;
   timeLimitMs: number | null;
   trials?: TrialRecord[];
+  /**
+   * P0-4 labels, set locally and never taken from an imported file. `null` for demo rows, which
+   * are outside the provenance policy. Optional on input: `sessionsRepo.save` labels a local run.
+   */
+  provenance?: Provenance | null;
+  consistency?: ConsistencyState | null;
+  consistencyReason?: ConsistencyReason;
 }
 
 interface SessionRow {
@@ -54,6 +66,9 @@ interface SessionRow {
   scoring_version: string;
   time_limit_ms: number | null;
   is_demo: number;
+  provenance: string | null;
+  consistency: string | null;
+  consistency_reason: string | null;
 }
 
 interface TrialRow {
@@ -114,7 +129,16 @@ function rowToSession(r: SessionRow): StoredSession {
     scoringVersion: r.scoring_version,
     timeLimitMs: r.time_limit_ms,
     isDemo: r.is_demo === 1,
+    provenance: (r.provenance as Provenance | null) ?? null,
+    consistency: (r.consistency as ConsistencyState | null) ?? null,
+    consistencyReason: (r.consistency_reason as ConsistencyReason) ?? null,
   };
+}
+
+/** Consistency of an in-memory session (its own trials and stored outcome). */
+export function consistencyLabel(s: StoredSession & { trials: TrialRecord[] }): { consistency: ConsistencyState; consistencyReason: ConsistencyReason } {
+  const r = checkConsistency({ ...s, trials: s.trials });
+  return { consistency: r.state, consistencyReason: r.reason };
 }
 
 function rowToTrial(r: TrialRow): TrialRecord {
@@ -135,16 +159,20 @@ function rowToTrial(r: TrialRow): TrialRecord {
 /** Write helpers take the database so a caller can run several inside one transaction (restore). */
 type Writer = Pick<SQLiteDatabase, 'runAsync' | 'prepareAsync'>;
 
-/** Replaces a session and its trials. Run inside a transaction. */
+/**
+ * Replaces a session and its trials. Run inside a transaction. A personal row must carry its
+ * provenance and consistency labels (P0-4); a demo row carries none.
+ */
 export async function writeSession(db: Writer, s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+  if (!s.isDemo && (!s.provenance || !s.consistency)) throw new Error('A personal session needs provenance and consistency labels');
   await db.runAsync('DELETE FROM assessment_trials WHERE session_id = ?', s.id);
   await db.runAsync(
     `INSERT OR REPLACE INTO assessment_sessions (
       id, assessment_id, assessment_version, variant, mode, battery_id, seed,
       started_at_utc, ended_at_utc, local_date, utc_offset_min, local_hour, device_json,
       status, invalid_reasons_json, interruption_count, timing_json, metrics_json, quality,
-      scoring_version, time_limit_ms, is_demo
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      scoring_version, time_limit_ms, is_demo, provenance, consistency, consistency_reason
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     s.id,
     s.assessmentId,
     s.assessmentVersion,
@@ -167,6 +195,9 @@ export async function writeSession(db: Writer, s: StoredSession & { trials: Tria
     s.scoringVersion,
     s.timeLimitMs,
     s.isDemo ? 1 : 0,
+    s.isDemo ? null : (s.provenance ?? null),
+    s.isDemo ? null : (s.consistency ?? null),
+    s.isDemo ? null : (s.consistencyReason ?? null),
   );
   const stmt = await db.prepareAsync(
     `INSERT INTO assessment_trials (session_id, idx, practice, stimulus, expects_response, response,
@@ -204,11 +235,16 @@ export const DELETE_DEMO_SQL = `
 `;
 
 export const sessionsRepo = {
-  /** Idempotent: re-saving the same session id replaces it (safe for retries / sync). */
+  /**
+   * Saves a run recorded on this device. Idempotent: re-saving the same session id replaces it.
+   * A personal run is labelled `local`, and its consistency is checked like any other record
+   * (protocol §1.1: provenance never admits a record to calibration on its own).
+   */
   async save(s: StoredSession & { trials: TrialRecord[] }): Promise<void> {
+    const labelled = s.isDemo ? s : { ...s, provenance: 'local' as const, ...consistencyLabel(s) };
     await serializeWrite(async () => {
       const db = await getDb();
-      await db.withTransactionAsync(() => writeSession(db, s));
+      await db.withTransactionAsync(() => writeSession(db, labelled));
     });
   },
 
@@ -681,8 +717,111 @@ export const consentRepo = {
   },
 };
 
-/** Full user export (GDPR-style portability). Includes raw trials. */
-export async function exportAll(): Promise<Record<string, unknown>> {
+export interface MigrationEvent {
+  kind: string;
+  schemaVersion: number;
+  scoringVersion: string;
+  occurredAtUtc: string;
+  counts: Record<string, number>;
+}
+
+/** Dated schema migrations on this device (P0-4 §4); read-only for the app. */
+export const migrationEventsRepo = {
+  async list(): Promise<MigrationEvent[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ kind: string; schema_version: number; scoring_version: string; occurred_at_utc: string; counts_json: string }>(
+      'SELECT * FROM migration_events ORDER BY occurred_at_utc',
+    );
+    return rows.map((r) => ({
+      kind: r.kind,
+      schemaVersion: r.schema_version,
+      scoringVersion: r.scoring_version,
+      occurredAtUtc: r.occurred_at_utc,
+      counts: parse<Record<string, number>>(r.counts_json, {}),
+    }));
+  },
+};
+
+export interface IntegrityNotice {
+  id: number;
+  kind: 'migration' | 'restore';
+  occurredAtUtc: string;
+  scoringVersion: string;
+  attribution: 'established' | 'unknown';
+  eventCounts: EventCounts | null;
+  /** The computed impact summary (spec R1.3); null while it is still to be computed. */
+  summary: unknown;
+  computedAtUtc: string | null;
+  attempts: number;
+  acknowledgedAtUtc: string | null;
+}
+
+interface NoticeRow {
+  id: number;
+  kind: 'migration' | 'restore';
+  occurred_at_utc: string;
+  scoring_version: string;
+  attribution: 'established' | 'unknown';
+  event_counts_json: string | null;
+  summary_json: string | null;
+  computed_at_utc: string | null;
+  attempts: number;
+  acknowledged_at_utc: string | null;
+}
+
+/** Device-local integrity notices (schema 9, D-060). Never exported, wiped by delete-all. */
+export const integrityNoticesRepo = {
+  /** Newest event first. */
+  async list(): Promise<IntegrityNotice[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<NoticeRow>('SELECT * FROM integrity_notices ORDER BY id DESC');
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      occurredAtUtc: r.occurred_at_utc,
+      scoringVersion: r.scoring_version,
+      attribution: r.attribution,
+      eventCounts: r.event_counts_json === null ? null : parse<EventCounts | null>(r.event_counts_json, null),
+      summary: r.summary_json === null ? null : parse<unknown>(r.summary_json, null),
+      computedAtUtc: r.computed_at_utc,
+      attempts: r.attempts,
+      acknowledgedAtUtc: r.acknowledged_at_utc,
+    }));
+  },
+
+  /** Dismisses the banner for one event. An UPDATE only: a removed notice is never recreated. */
+  async acknowledge(id: number, nowUtc: string): Promise<void> {
+    await serializeWrite(async () =>
+      (await getDb()).runAsync(
+        'UPDATE integrity_notices SET acknowledged_at_utc = ? WHERE id = ? AND acknowledged_at_utc IS NULL',
+        nowUtc,
+        id,
+      ),
+    );
+  },
+};
+
+/** Local dates of the provenance migration (P0-4 §4), for the Trends and report markers. */
+export function consistencyCheckDates(events: readonly Pick<MigrationEvent, 'kind' | 'occurredAtUtc'>[]): string[] {
+  return events
+    .filter((e) => e.kind === PROVENANCE_MIGRATION_KIND)
+    .map((e) => new Date(e.occurredAtUtc))
+    .filter((d) => Number.isFinite(d.getTime()))
+    .map(toLocalDate);
+}
+
+/**
+ * Full user export (GDPR-style portability). Includes raw trials.
+ *
+ * The many reads run as one task in the write queue (INT-1, SECURITY_HARDENING_PLAN H-13): no
+ * queued write, and no restore transaction, can interleave with them, so the file is one
+ * consistent snapshot. Everything inside reads only; it must not call a queued function.
+ */
+export function exportAll(): Promise<Record<string, unknown>> {
+  return serializeWrite(readExport);
+}
+
+async function readExport(): Promise<Record<string, unknown>> {
   const db = await getDb();
   const sessions = (await db.getAllAsync<SessionRow>('SELECT * FROM assessment_sessions WHERE is_demo = 0')).map(
     rowToSession,
@@ -714,5 +853,7 @@ export async function exportAll(): Promise<Record<string, unknown>> {
     ),
     runChecks: (await db.getAllAsync<RunCheckRow>('SELECT * FROM run_checks WHERE is_demo = 0')).map(rowToCheck),
     consentRecords: await db.getAllAsync('SELECT * FROM consent_records'),
+    /** Dated schema migrations on this device (P0-4 §4). Exported for transparency, never imported. */
+    migrationEvents: await db.getAllAsync('SELECT * FROM migration_events ORDER BY occurred_at_utc'),
   };
 }

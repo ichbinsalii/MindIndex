@@ -1,7 +1,9 @@
-import type { RestoreData } from '@/features/backup/parseExport';
+import { restoreDataProblem, type RestoreData } from '@/features/backup/parseExport';
 
 import { getDb } from './db';
+import { recordRestoreNotice } from './integrity';
 import {
+  consistencyLabel,
   writeBaselineEvent,
   writeExperiment,
   writeExperimentDay,
@@ -15,6 +17,13 @@ import { serializeWrite } from './writeQueue';
 
 /** An imported id is already used by a demo record. Nothing was changed. */
 export class RestoreConflictError extends Error {}
+
+/**
+ * A session to restore is structurally invalid or its stored outcome does not follow from its
+ * trials (P0-4 §4). Checked again here, before the replacing transaction, whatever produced the
+ * data. Nothing was changed.
+ */
+export class RestoreRejectedError extends Error {}
 
 export interface CurrentDataSummary {
   sessions: number;
@@ -46,7 +55,7 @@ async function demoIds(table: 'assessment_sessions' | 'personal_experiments' | '
  * The demo-id check and the replacement run as one queued write (writeQueue.ts), so a demo
  * reseed or any other write cannot slip in between them or into the transaction.
  */
-export async function restoreFromExport(data: RestoreData): Promise<void> {
+export async function restoreFromExport(data: RestoreData, nowUtc: string = new Date().toISOString()): Promise<void> {
   await serializeWrite(async () => {
     const [demoSessions, demoExperiments, demoChecks] = await Promise.all([
       demoIds('assessment_sessions', 'id'),
@@ -59,6 +68,23 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
       data.runChecks.some((c) => demoChecks.has(c.batteryId))
     ) {
       throw new RestoreConflictError();
+    }
+
+    // Demo isolation (protocol §1): a restore never writes a demo record. parseExport already
+    // refuses them; a caller that reaches restore directly with `isDemo` other than false is
+    // refused too, so no record can obtain the demo exemption from consistency.
+    const records: readonly { isDemo: boolean }[] = [...data.sessions, ...data.lifestyleLogs, ...data.experiments, ...data.runChecks];
+    if (records.some((r) => r.isDemo !== false)) throw new RestoreRejectedError();
+    // The fields consistency does not cover (question id, timestamps, local hour, offset, device;
+    // F-05, F-06) are re-checked with the same rules parseExport applies.
+    if (restoreDataProblem(data) !== null) throw new RestoreRejectedError();
+
+    // Labels are decided here, never taken from the data (protocol §4): every restored session is
+    // `restored`, with its consistency recomputed on this device. Any inconsistent or malformed
+    // session rejects the whole restore before the transaction, so existing records are untouched.
+    const sessions = data.sessions.map((s) => ({ ...s, provenance: 'restored' as const, ...consistencyLabel(s) }));
+    if (sessions.some((s) => s.consistency === 'inconsistent' || s.consistencyReason === 'malformed')) {
+      throw new RestoreRejectedError();
     }
 
     const db = await getDb();
@@ -74,7 +100,7 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
         DELETE FROM research_question;
         DELETE FROM user_profile;
       `);
-      for (const s of data.sessions) await writeSession(db, s);
+      for (const s of sessions) await writeSession(db, s);
       // Parsed v1 and v2 records already have separate current and historical ratings.
       // Restore every field, including retired values, inside the replacement transaction.
       for (const l of data.lifestyleLogs) await writeLog(db, l);
@@ -84,6 +110,9 @@ export async function restoreFromExport(data: RestoreData): Promise<void> {
       for (const c of data.runChecks) await writeRunCheck(db, c);
       await writeQuestion(db, data.researchQuestion);
       if (data.profile) await writeProfile(db, data.profile);
+      // Integrity notice for the disclosure (D-060, spec R1.1): replaces the notices of the data
+      // just replaced, with this dataset's fingerprint and counts, in the same transaction.
+      await recordRestoreNotice(db, nowUtc);
     });
   });
 }

@@ -188,14 +188,6 @@ export function practiceDrift(values: readonly number[], scale: number, higherIs
   return ((higherIsBetter ? slope : -slope) * (values.length - 1)) / scale;
 }
 
-/** A full reference is frozen; a smaller one still changes with every new session. */
-export function isEstablishedReference(
-  reference: Pick<BaselineReference, 'n'>,
-  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
-): boolean {
-  return reference.n >= sanitizeConfig(cfg).referenceSessions;
-}
-
 /** Only sessions strictly after this instant count. */
 function recalibrationCut(config: BaselineConfig): number {
   if (config.recalibratedAfterUtc === undefined) return -Infinity;
@@ -337,7 +329,7 @@ export function computeBaseline(
   const deviceChanged = latest !== undefined && (installCounts.get(latest.installId) ?? 0) < maxCount;
 
   return {
-    status: isEstablishedReference({ n: refPoints.length }, config) ? 'established' : 'provisional',
+    status: refPoints.length < config.referenceSessions ? 'provisional' : 'established',
     familiarizationUsed: fam,
     learningTrend,
     reference: toReference(refPoints, minScale),

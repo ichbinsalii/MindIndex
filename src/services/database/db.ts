@@ -59,12 +59,8 @@ export function getDb(): Promise<SQLiteDatabase> {
   return dbPromise;
 }
 
-/** Permanently removes every row of user data (keeps schema). Caller must confirm with the user. */
-export async function wipeAllUserData(): Promise<void> {
-  await serializeWrite(async () => {
-    const db = await getDb();
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(`
+/** The statements delete-all runs, in one transaction. Exported so tests run exactly this SQL. */
+export const WIPE_ALL_SQL = `
         DELETE FROM assessment_trials;
         DELETE FROM assessment_sessions;
         DELETE FROM lifestyle_logs;
@@ -75,7 +71,16 @@ export async function wipeAllUserData(): Promise<void> {
         DELETE FROM consent_records;
         DELETE FROM research_question;
         DELETE FROM user_profile;
-      `);
+        DELETE FROM migration_events;
+        DELETE FROM integrity_notices;
+      `;
+
+/** Permanently removes every row of user data (keeps schema). Caller must confirm with the user. */
+export async function wipeAllUserData(): Promise<void> {
+  await serializeWrite(async () => {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(WIPE_ALL_SQL);
     });
     await db.execAsync('VACUUM;');
   });

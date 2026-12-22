@@ -5,7 +5,7 @@
 | Suite | Covers |
 |---|---|
 | tests/unit/statistics/* | PRNG determinism, descriptives, ranks/correlations, distributions vs reference values, BH, d′, Mann–Whitney |
-| tests/unit/scoring/* | Session metrics + validity per task, baseline calibration/freeze/recalibration/first-per-day, relative scores, composite, data states, daily series incl. DST dates, associations, experiments |
+| tests/unit/scoring/* | Session metrics + validity per task, baseline calibration/freeze/recalibration/first-per-day, relative scores, composite, data states, daily series incl. DST dates, associations |
 | tests/unit/assessment/tasks.test.ts | Plan determinism, practice ordering, go/no-go constraints, n-back target correctness, symbol mapping, classification |
 | tests/unit/assessment/runner.test.ts | Fake-clock trial runner: RT measurement, false starts, misses, interruption, n-back visibility window, time-limited phase |
 | tests/unit/storage/* | Simulated key failures, real in-memory SQLite isolation and temporary export cleanup |
@@ -84,6 +84,18 @@ language. It starts no task. `clearState` deletes the app's data on that device:
 - `npm run e2e` needs a simulator or emulator with a build installed. **Not yet run on either.**
 - `npm run e2e:web` needs `npm run web -- --port 8081` and Chrome. It passed on 2026-12-22 (English).
 - `tests/unit/e2e/maestro-strings.test.ts` fails when a selector no longer matches `src/i18n`.
+
+## Device validation (S4)
+
+Plan and checks: `docs/release/DEVICE_VALIDATION_MATRIX.md`. Record each run here (slot, device,
+OS, build commit, date, matrix IDs with status and evidence names). Simulator, emulator, web and
+Node results do not belong here.
+
+| Date | Slot, device | Build | Matrix IDs | Observation | Evidence | Status |
+|---|---|---|---|---|---|---|
+| 2026-12-20 | AND-1, Samsung Galaxy S23 FE (OS version not reported) | EAS `preview` APK; commit not reported (expected `827096c`, app code = `a09daa7`) | T1, T3 | Reaction Time rejected with "The device couldn't keep stable timing." twice: once in the daily four-task run, once in a practice run. Sustained attention, working memory and symbol match completed | Owner report only; no export or screenshots yet | **Unresolved finding F-S4A-1** (`docs/release/S4A_FINDING_RT_TIMING.md`). Not a pass |
+| 2026-12-20 (sessions Dec 18–21, local dates as reported) | AND-1, Samsung Galaxy S23 FE | As above, plus earlier installs under `score-1.6.0` | T1, T3 | Owner's raw-export analysis. Reaction Time: 4 of 4 sessions invalid (8/15, 3/15, 7/15, 8/20 valid). Latest two: frame median 15.56 / 15.66 ms, P95 18.23 / 18.25 ms, long-frame ratio 0.006 / 0.007, quality `good`, trials flagged `timing_unstable`. Sustained attention: 11/60 RT-clean trials | Owner's export (kept outside the repository) | **F-S4A-1 revision 1**: pre-existing, trial-level. Not a pass |
+| 2026-12-21 (export of 2026-12-21; 10 sessions, Dec 18–21) | AND-1, Samsung Galaxy S23 FE, Android 16 | As above | T1, T3 | R1: D1 reconstruction (`tests/release/d1/`) on 278 scored trials. No impossible estimates; seeds and versions match. 159 flagged: criterion (b) excluded on 141, criterion (a) proven on 22. Monitor interval ≈ 8.7 ms in attention and working memory (2 × median below P95, quality `fair`), ≈ 15.6 ms in reaction time and symbol match (a JS timer period, not the display refresh rate; corrected in rev. 2.3). Reaction time: 30 of 65 trials flagged against about 5 % expected from independent long intervals; symbol match 0 of 41 | Owner's export, per-trial table and report (kept outside the repository) | **F-S4A-1 rev. 2.2/2.3** (finding §10). Owner: accepted as diagnostic, not root cause. (a) confirmed on 22 of 159 flagged trials, inferred for most others. Whether the flags are right needs R2. Separate issues F-S4A-2, F-S4A-3. Not a pass |
 
 ## Manual / exploratory (web preview)
 

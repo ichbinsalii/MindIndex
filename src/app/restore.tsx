@@ -7,10 +7,11 @@ import { CloseAction } from '@/components/CloseAction';
 import { Button, ConfirmSheet, Screen, Section, Text, space } from '@/design-system';
 import { parseExport, type ParseError, type RestoreData, type RestoreSummary } from '@/features/backup/parseExport';
 import { FileTooLargeError, pickExportFile } from '@/features/backup/pickExportFile';
+import { computePendingNotices } from '@/features/data/integrityNotices';
 import { formatDate, t } from '@/i18n';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { shareExport } from '@/services/database/exportFile';
-import { RestoreConflictError, currentDataSummary, restoreFromExport, type CurrentDataSummary } from '@/services/database/restore';
+import { RestoreConflictError, RestoreRejectedError, currentDataSummary, restoreFromExport, type CurrentDataSummary } from '@/services/database/restore';
 import { usePreferences } from '@/stores/preferences';
 import { localDateOf } from '@/utils/time';
 
@@ -21,7 +22,7 @@ type State =
   | { step: 'preview'; name: string; data: RestoreData; summary: RestoreSummary; current: CurrentDataSummary }
   | { step: 'restoring' }
   | { step: 'done'; summary: RestoreSummary }
-  | { step: 'failed'; conflict: boolean };
+  | { step: 'failed'; reason: 'conflict' | 'rejected' | 'failed' };
 
 const ERROR_KEY = {
   too_large: 'restore.errors.tooLarge',
@@ -30,6 +31,8 @@ const ERROR_KEY = {
   newer_version: 'restore.errors.newerVersion',
   demo_records: 'restore.errors.demoRecords',
   invalid_records: 'restore.errors.invalidRecords',
+  unsupported_records: 'restore.errors.unsupportedRecords',
+  inconsistent_records: 'restore.errors.inconsistentRecords',
   empty: 'restore.errors.empty',
   unreadable: 'restore.errors.unreadable',
 } as const;
@@ -63,10 +66,13 @@ export default function Restore() {
       reviewActivityChanged();
       // Restored data is personal; leave the sample so the person sees it.
       setDemoMode(false);
+      // Summarise the restore notice now, while the dataset is still the restored one (D-060 M1).
+      // Best effort: the restore has succeeded either way, and the notice is retried when read.
+      await computePendingNotices().catch(() => undefined);
       await qc.invalidateQueries();
       setState({ step: 'done', summary });
     } catch (e) {
-      setState({ step: 'failed', conflict: e instanceof RestoreConflictError });
+      setState({ step: 'failed', reason: e instanceof RestoreConflictError ? 'conflict' : e instanceof RestoreRejectedError ? 'rejected' : 'failed' });
     }
   };
 
@@ -111,6 +117,11 @@ export default function Restore() {
             <Line label={t('restore.sessions')} value={t('restore.sessionsValue', { n: state.summary.sessions, d: state.summary.testDays })} />
             <Line label={t('restore.logDays')} value={String(state.summary.logDays)} />
             <Line label={t('restore.experiments')} value={String(state.summary.experiments)} />
+            {state.summary.notVerifiable > 0 ? (
+              <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.xs }}>
+                {t('restore.notVerifiable', { n: state.summary.notVerifiable })}
+              </Text>
+            ) : null}
           </Section>
           <Section title={t('restore.onDevice')}>
             {hasCurrent ? (
@@ -178,7 +189,7 @@ export default function Restore() {
 
       {state.step === 'failed' ? (
         <View style={{ marginTop: space.lg, gap: space.md }} accessibilityLiveRegion="polite">
-          <Text variant="body">{t(state.conflict ? 'restore.errors.conflict' : 'restore.errors.failed')}</Text>
+          <Text variant="body">{t(state.reason === 'conflict' ? 'restore.errors.conflict' : state.reason === 'rejected' ? 'restore.errors.inconsistentRecords' : 'restore.errors.failed')}</Text>
           <Button kind="secondary" label={t('restore.pickAnother')} onPress={() => void pick()} />
         </View>
       ) : null}

@@ -4,10 +4,19 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { baselineEventsRepo, lifestyleRepo, sessionsRepo } from '@/services/database/repositories';
+import { restoreDatesOf } from '@/features/data/restoreDates';
+import {
+  baselineEventsRepo,
+  consistencyCheckDates,
+  integrityNoticesRepo,
+  lifestyleRepo,
+  migrationEventsRepo,
+  sessionsRepo,
+} from '@/services/database/repositories';
+import { reportFileName } from '@/services/files/tempFiles';
 import { todayLocal } from '@/utils/time';
 
-import { buildReportHtml } from './buildReport';
+import { buildReportHtml, reportReactionRuns } from './buildReport';
 
 /** A4 at 72 dpi. Native page margins come from `margins`; the CSS @page margin applies on web. */
 const A4 = { width: 595, height: 842 };
@@ -16,10 +25,12 @@ export class NothingToReportError extends Error {}
 
 /** Personal data only: the report never includes demo sessions or logs. */
 async function personalReportHtml(): Promise<string> {
-  const [sessions, events, logs] = await Promise.all([
+  const [sessions, events, logs, migrations, notices] = await Promise.all([
     sessionsRepo.list({ isDemo: false }),
     baselineEventsRepo.list(),
     lifestyleRepo.list({ isDemo: false }),
+    migrationEventsRepo.list(),
+    integrityNoticesRepo.list(),
   ]);
   if (sessions.length === 0 && logs.length === 0) throw new NothingToReportError();
   const today = todayLocal();
@@ -27,8 +38,13 @@ async function personalReportHtml(): Promise<string> {
     sessions,
     today,
     events.map((e) => e.atUtc),
+    consistencyCheckDates(migrations),
+    restoreDatesOf(notices),
   );
-  return buildReportHtml({ analytics, logs, today, generatedAtUtc: new Date().toISOString() });
+  const reactionTrials = new Map(await Promise.all(
+    reportReactionRuns(analytics, today).map(async (id) => [id, await sessionsRepo.trials(id)] as const),
+  ));
+  return buildReportHtml({ analytics, sessions, logs, today, reactionTrials, generatedAtUtc: new Date().toISOString() });
 }
 
 /**
@@ -38,7 +54,7 @@ async function personalReportHtml(): Promise<string> {
  */
 export async function shareReport(): Promise<void> {
   const html = await personalReportHtml();
-  const name = `mindindex-report-${todayLocal()}.pdf`;
+  const name = reportFileName(todayLocal());
   if (Platform.OS === 'web') {
     printOnWeb(html);
     return;

@@ -5,6 +5,7 @@
  * unexpected native permission without a review. Update the allowlists deliberately.
  * `it.failing` marks a confirmed gap (F-03, F-04) and must be removed once fixed.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as Notifications from 'expo-notifications';
@@ -177,5 +178,85 @@ describe('native app configuration (app.json)', () => {
   it.failing('F-04: does not declare a Face ID usage string the app never uses', () => {
     const p = plugin('expo-secure-store');
     expect(Array.isArray(p) ? (p[1] as Record<string, unknown>).faceIDPermission : undefined).toBe(false);
+  });
+});
+
+// REPO-1: the repository is public. Personal exports, release builds and signing material must be
+// ignored by git, and the gitleaks ignore file may hold exact fingerprints only (CI-1).
+describe('repository hygiene (public repository)', () => {
+  const ignored = (rel: string) => {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--no-index', rel], { cwd: ROOT });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it.each([
+    'mindindex-export-2026-12-21.json',
+    'docs/mindindex-export-2026-12-21.json',
+    'build/app-release.apk',
+    'build/app-release.aab',
+    'build/app.ipa',
+    'release.keystore',
+    'upload.jks',
+    'credentials.json',
+    '.env',
+  ])('git ignores %s', (rel) => {
+    expect(ignored(rel)).toBe(true);
+  });
+
+  it('keeps source files tracked (the patterns are not too broad)', () => {
+    for (const rel of ['src/services/database/exportFile.ts', 'package.json', 'app.json', 'docs/release/s4-kit/disclosure-small.json']) {
+      expect(ignored(rel)).toBe(false);
+    }
+  });
+
+  it('.gitleaksignore holds exact fingerprints only, no path or rule allowlist', () => {
+    const lines = fs
+      .readFileSync(path.join(ROOT, '.gitleaksignore'), 'utf8')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l).toMatch(/^[0-9a-f]{40}:[^:\s]+:[a-z0-9-]+:\d+$/);
+  });
+});
+
+// F-08 (Phase 5, P0-3 (a)): delete-all keeps the database key (tests/security/storage-key.test.ts).
+// The privacy texts must describe that, and must not promise that the key is removed.
+describe('privacy statements match delete-all', () => {
+  const docs = ['docs/PRIVACY.md', 'docs/release/privacy-policy.en.md', 'docs/release/privacy-policy.tr.md']
+    .map((rel) => ({ rel, text: fs.readFileSync(path.join(ROOT, rel), 'utf8') }));
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s does not claim that deletion removes the key', (_, text) => {
+    expect(text).not.toMatch(/(also )?removes the (local )?key|deletes the (local |database )?key|anahtar(ı)? (da )?sil(er|inir)\b/i);
+  });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s says that the key is kept', (_, text) => {
+    expect(text).toMatch(/key is not removed|keeps the encrypted database file and the database key|anahtar silinmez/i);
+  });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s makes no unqualified irrecoverability claim', (_, text) => {
+    // Review round 1, correction 3: deleting the active records is not irreversible erasure.
+    expect(text).not.toMatch(/cannot be recovered|can(no|')t be restored|geri getirilemez|kurtarılamaz/i);
+    expect(text).not.toMatch(/uninstall\w* (the app )?removes (all|every|everything)|kaldırmak (tüm|her) /i);
+  });
+  it.each(docs.map((d) => [d.rel, d.text] as const))('%s names the copies that deletion does not reach', (_, text) => {
+    expect(text).toMatch(/not a guarantee|garantisi değildir/i);
+    expect(text).toMatch(/export|dışa aktar/i);
+    expect(text).toMatch(/backup|yedek/i);
+    expect(text).toMatch(/no server copy|sunucuda bir kopyasını tutmuyoruz/i);
+  });
+});
+
+describe('planned AI processing (PRIVACY.md section 7)', () => {
+  const text = fs.readFileSync(path.join(ROOT, 'docs/PRIVACY.md'), 'utf8');
+  const section = text.slice(text.indexOf('## 7. AI processing'), text.indexOf('## 8.'));
+  it('is stated as not authorised and not implemented', () => {
+    expect(section.length).toBeGreaterThan(0);
+    expect(section).toMatch(/not authorised and not implemented/);
+    expect(text).toMatch(/\| AI insight input \|[^\n]*\| not authorised \|/);
+  });
+  it('carries no inferential statistics from the removed association engine', () => {
+    expect(text).not.toMatch(/\brho\b|FDR|q-value|adjusted q/i);
   });
 });

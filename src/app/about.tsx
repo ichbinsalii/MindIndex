@@ -5,7 +5,7 @@ import { Disclosure, Divider, Screen, Text, minTarget, space } from '@/design-sy
 import { Fragment } from 'react';
 import { t } from '@/i18n';
 
-const KEYS = ['what', 'baseline', 'index', 'limits', 'never'] as const;
+const KEYS = ['what', 'results', 'baseline', 'limits', 'never'] as const;
 
 export default function About() {
   return (

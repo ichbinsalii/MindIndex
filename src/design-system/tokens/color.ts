@@ -38,7 +38,6 @@ export const lightColors = {
   destructiveSoft: '#F8E5DF',
 
   // Charts. Series colours identify tasks, never performance levels.
-  chartComposite: '#12161D',
   chartReaction: '#225C94',
   chartAttention: '#915509',
   chartMemory: '#5E6A1E',
@@ -119,7 +118,6 @@ export const darkColors = {
   destructiveSoft: '#442721',
 
   // Charts
-  chartComposite: '#EEF2F8',
   chartReaction: '#91C7FF',
   chartAttention: '#F2B66E',
   chartMemory: '#C9D489',

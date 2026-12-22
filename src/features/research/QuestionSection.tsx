@@ -4,63 +4,43 @@ import { View } from 'react-native';
 import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { Divider, ErrorState, LoadingState, Row, Section, Text, space, touchTarget, useTheme } from '@/design-system';
-import { FindingDetails } from '@/features/analytics/FindingDetails';
-import type { AssociationSummary } from '@/features/analytics/associations';
-import { LIFESTYLE_LABEL, domainFindingSentence } from '@/features/analytics/format';
-import { useLocalToday } from '@/features/data/hooks';
-import { formatDate, t } from '@/i18n';
-import { questionReadiness, questionReviewDate, questions, type Question } from './questions';
+import { ComparisonPreamble, variableLabel } from '@/features/analytics/CompareSections';
+import { DayComparisonView } from '@/features/analytics/DayComparisonView';
+import { domainComparison, mixedSetups, type ComparisonSource } from '@/features/analytics/dayComparisons';
+import { LIFESTYLE_LABEL } from '@/features/analytics/format';
+import { t } from '@/i18n';
+import { missingInput, questions, type Question } from './questions';
 import { useQuestion } from './useQuestion';
 
-function Evidence({ question, summary }: { question: Question; summary: AssociationSummary }) {
-  const { state, n, tested, missing } = questionReadiness(question, summary);
-  const today = useLocalToday();
-  const review = questionReviewDate(question, summary, today);
+function Evidence({ question, source }: { question: Question; source: ComparisonSource }) {
+  const comparison = domainComparison(source, question.variable, question.domain);
   const labels = {
     variable: t(LIFESTYLE_LABEL[question.variable]),
     domain: t(`domains.${question.domain}`),
   };
+  const missing = comparison && comparison.status === 'insufficient'
+    ? missingInput(question, source, { start: comparison.windowStart, end: comparison.windowEnd })
+    : null;
   return (
     <View style={{ gap: space.xs }} accessibilityLiveRegion="polite">
       <Text variant="heading">{t(`research.${question.id}`)}</Text>
-      {state === 'insufficient_pairs' ? (
-        <>
-          <Text variant="metricSm" tone="secondary">
-            {t('research.matched', { n, min: summary.minPairs })}
-          </Text>
-          <Text variant="bodySm" tone="secondary">
-            {missing && (missing !== 'both' || n === 0)
-              ? t(`research.missing.${missing}`, labels)
-              : t('research.calibration')}
-          </Text>
-          {review ? (
-            <Text variant="caption" tone="secondary">
-              {t('research.estimate', { date: formatDate(review, { day: 'numeric', month: 'long' }) })}
-            </Text>
-          ) : null}
-        </>
-      ) : !tested?.reportable ? (
-        <>
-          <Text variant="metricSm" tone="secondary">
-            {t('research.sampleSize', { n })}
-          </Text>
-          <Text variant="bodySm" tone="secondary">
-            {t(state === 'no_variation' ? 'research.variation.insufficient' : 'research.unclear')}
-          </Text>
-        </>
-      ) : null}
-      {tested?.reportable ? (
-        <>
-          <Text variant="body">{domainFindingSentence(question.variable, question.domain, tested.direction)}</Text>
-          <Text variant="caption" tone="secondary">{t('insights.limitations')}</Text>
-          <FindingDetails row={tested} />
-        </>
+      <ComparisonPreamble comparison={comparison} task />
+      <DayComparisonView
+        title={t('compare.pairTitle', { variable: variableLabel(question.variable), outcome: labels.domain })}
+        comparison={comparison}
+        variable={question.variable}
+        variableLabel={variableLabel(question.variable)}
+        outcome={{ kind: 'task', label: labels.domain }}
+        mixed={comparison !== null && mixedSetups(source, question.variable, question.domain, comparison)}
+      />
+      {missing ? (
+        <Text variant="bodySm" tone="secondary">{t(`research.missing.${missing}`, labels)}</Text>
       ) : null}
     </View>
   );
 }
 
-export function QuestionSection({ summary, pin }: { summary: AssociationSummary; pin: ReturnType<typeof useQuestion> }) {
+export function QuestionSection({ source, pin }: { source: ComparisonSource; pin: ReturnType<typeof useQuestion> }) {
   const { color } = useTheme();
   const [editing, setEditing] = useState(false);
   const { demo, selected, suggested, suggestion, query, choose, mutation } = pin;
@@ -119,7 +99,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
         </>
       ) : selected ? (
         <>
-          <Evidence summary={summary} question={selected} />
+          <Evidence source={source} question={selected} />
           {demo ? <Text variant="caption" tone="secondary">{t('research.sample')}</Text> :
             <Row label={t('research.log')} onPress={() => router.push({ pathname: '/lifestyle', params: { field: selected.variable } })} />}
         </>
@@ -132,7 +112,7 @@ export function QuestionSection({ summary, pin }: { summary: AssociationSummary;
           {suggested ? (
             <View style={{ gap: space.xs, paddingVertical: space.sm }}>
               <Text variant="label" tone="secondary">{t('research.suggested')}</Text>
-              <Evidence summary={summary} question={suggested} />
+              <Evidence source={source} question={suggested} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('research.pinSuggestion')}

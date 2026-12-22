@@ -134,6 +134,7 @@ export default function Profile() {
           onPress={busy ? undefined : () => void run(shareExport)}
         />
         <Row label={t('restore.title')} onPress={busy ? undefined : () => router.push('/restore')} />
+        <Row label={t('integrity.seeAll')} onPress={() => router.push('/data-checks')} />
         {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
             contradict the store privacy declaration ("Data Not Collected"). Restore it together
             with the SDK (docs/PRIVACY.md §8). */}

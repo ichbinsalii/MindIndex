@@ -16,7 +16,7 @@ appId: app.mindindex.client
 - tapOn: "Skip|Atla"
 - assertVisible: "Same time, every day|Her gün aynı saatte"
 - tapOn: "Continue|Devam"
-- assertVisible: "First, we learn your normal\\.|Önce senin olağanını öğreniyoruz\\."
+- assertVisible: "Compared only with yourself\\.|Yalnızca kendinle karşılaştırılır\\."
 - tapOn: "Continue|Devam"
 - assertVisible: "Ready for your first session\\?|İlk oturumuna hazır mısın\\?"
 - tapOn: "Explore first|Önce keşfet"

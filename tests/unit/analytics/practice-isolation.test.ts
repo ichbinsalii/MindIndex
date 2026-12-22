@@ -10,13 +10,19 @@ import {
   TASK_SCORING,
 } from '@/core/scoring-engine';
 import { buildAssociations } from '@/features/analytics/associations';
+import {
+  COMPARISON_VARIABLES,
+  comparisonSource,
+  domainComparisons,
+  logPairComparisons,
+} from '@/features/analytics/dayComparisons';
 import { buildAnalytics, toPoint } from '@/features/analytics/buildAnalytics';
 import {
   buildWeeklySummary,
   weekStartOf,
 } from '@/features/analytics/weeklySummary';
 import { generateLegacyDemo } from '../../helpers/legacyDemoFixture';
-import { buildExperimentView } from '@/features/experiments/buildExperimentView';
+import { scoreComparison } from '../../helpers/experimentAnalysis';
 import type { StoredSession } from '@/services/database/repositories';
 
 const today = '2026-12-14';
@@ -126,8 +132,8 @@ describe('practice session isolation', () => {
       expect(task.todaySession).toBeNull();
       expect(task.todayScore).toBeNull();
       expect(task.todayTimeOfDay).toBeNull();
-      expect(task.byLength).toEqual(empty.tasks[id].byLength);
-      expect(task.byLength.daily.baseline).toMatchObject({
+      expect(task.baselines).toEqual(empty.tasks[id].baselines);
+      expect(task.baselines.daily).toMatchObject({
         status: 'calibrating',
         validSessions: 0,
       });
@@ -150,7 +156,7 @@ describe('practice session isolation', () => {
       expect(task.points).toHaveLength(1);
       expect(task.points[0]!.sessionId).toBe(session.id);
       expect(task.todaySession?.id).toBe(session.id);
-      expect(task.byLength.full.baseline).toMatchObject({
+      expect(task.baselines.full).toMatchObject({
         status: 'calibrating',
         validSessions: 1,
       });
@@ -184,7 +190,7 @@ describe('practice session isolation', () => {
     const expected = buildAnalytics(historical, lastDay);
     const actual = buildAnalytics(stored, lastDay);
 
-    expect(SCORING_VERSION).toBe('score-1.7.0');
+    expect(SCORING_VERSION).toBe('score-1.8.0');
 
     // Ensure the fixture has progressed beyond calibration.
     expect(expected.overallBaselineStatus).not.toBe('calibrating');
@@ -230,7 +236,7 @@ describe('practice session isolation', () => {
       expect(
         task.points.some((p) => p.localDate === practiceOnlyDay),
       ).toBe(false);
-      expect(task.byLength).toEqual(expected.tasks[id].byLength);
+      expect(task.baselines).toEqual(expected.tasks[id].baselines);
       expect(task.dailyScores).toEqual(expected.tasks[id].dailyScores);
     }
 
@@ -302,11 +308,9 @@ describe('practice session isolation', () => {
 
     expect(week.checkInDays).toBe(0);
     expect(week.unscoredRuns).toBe(0);
-    expect(week.compositeDays).toBe(0);
-    expect(week.compositeMedian).toBeNull();
-    expect(week.domains.every((domain) => domain.days === 0)).toBe(
-      true,
-    );
+    for (const task of week.tasks) {
+      expect(task).toMatchObject({ usable: 0, limited: 0, unscored: 0, median: null });
+    }
   });
 
   it('preserves weekly summaries and performance associations', () => {
@@ -326,6 +330,15 @@ describe('practice session isolation', () => {
     expect(buildAssociations(actual, logs)).toEqual(
       expectedAssociations,
     );
+
+    // The descriptive day comparisons shown on Insights (§9.10) ignore practice too.
+    const expectedSource = comparisonSource(expected, logs);
+    const actualSource = comparisonSource(actual, logs);
+    expect(actualSource).toEqual(expectedSource);
+    for (const variable of COMPARISON_VARIABLES) {
+      expect(domainComparisons(actualSource, variable)).toEqual(domainComparisons(expectedSource, variable));
+    }
+    expect([...expectedSource.domainZ.values()].some((m) => m.size > 0)).toBe(true);
   });
 
   it('preserves experiment comparisons across both periods', () => {
@@ -350,9 +363,7 @@ describe('practice session isolation', () => {
       isDemo: true,
     };
 
-    expect(buildExperimentView(experiment, actual, [], today)).toEqual(
-      buildExperimentView(experiment, expected, [], today),
-    );
+    expect(scoreComparison(experiment, actual)).toEqual(scoreComparison(experiment, expected));
   });
 
   it('does not create device or assessment-version markers from practice', () => {
@@ -402,14 +413,14 @@ it('preserves the score-1.5.0 composites and all task baselines for the same ses
   expect(current.composites).toHaveLength(52);
   expect(current.composites).toEqual(previous.composites);
   for (const id of BATTERY_ORDER) {
-    expect(current.tasks[id].byLength).toEqual(previous.tasks[id].byLength);
+    expect(current.tasks[id].baselines).toEqual(previous.tasks[id].baselines);
     expect(current.tasks[id].dailyScores).toEqual(previous.tasks[id].dailyScores);
   }
 
-  // The hash predates score-1.7.0: a history of Daily runs alone keeps every score and baseline.
+  // The hash predates score-1.8.0: a history of Daily runs alone keeps every score and baseline.
   const performance = JSON.stringify([
-    current.composites.map(({ date, composite }) => ({ date, composite })),
-    BATTERY_ORDER.map((id) => current.tasks[id].byLength.daily.baseline),
+    current.composites,
+    BATTERY_ORDER.map((id) => current.tasks[id].baselines.daily),
   ]);
   expect(createHash('sha256').update(performance).digest('hex')).toBe(
     'b39b631c67c153efa85adf41e945880932ae7d07f42a0424ea96fa19cc994d44',
@@ -431,6 +442,12 @@ it('keeps archived data out of both performance association families', () => {
     expect(original.analysis.tested.length).toBeGreaterThan(0);
     expect(buildAssociations(analytics, archived, extended)).toEqual(original);
   }
+  const source = comparisonSource(analytics, logs);
+  const archivedSource = comparisonSource(analytics, archived);
+  for (const variable of COMPARISON_VARIABLES) {
+    expect(domainComparisons(archivedSource, variable)).toEqual(domainComparisons(source, variable));
+  }
+  expect(logPairComparisons(archivedSource)).toEqual(logPairComparisons(source));
 
   const historicalOnly = logs.map((log) => ({
     ...emptyLog(log.localDate, log.updatedAtUtc),
@@ -445,6 +462,13 @@ it('keeps archived data out of both performance association families', () => {
     expect(result.pairedDays).toBe(0);
     expect(result.analysis.tested).toEqual([]);
     expect(result.extended?.tested ?? []).toEqual([]);
+  }
+  const historicalSource = comparisonSource(analytics, historicalOnly);
+  for (const variable of COMPARISON_VARIABLES) {
+    for (const { comparison } of domainComparisons(historicalSource, variable)) {
+      expect(comparison?.daysWithExposure).toBe(0);
+      expect(comparison?.daysPaired).toBe(0);
+    }
   }
 });
 
@@ -464,5 +488,5 @@ it('counts distinct nonempty weekly history dates separately from analytical eli
   ], start);
   expect(week.loggedDays).toBe(3);
   expect(week.checkInDays).toBe(0);
-  expect(week.compositeDays).toBe(0);
+  expect(week.tasks.every((task) => task.usable + task.limited === 0)).toBe(true);
 });

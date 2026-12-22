@@ -4,17 +4,17 @@ import { View } from 'react-native';
 import { experimentProgress } from '@/core/experiments';
 import { Button, Divider, EmptyState, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
 import { CloseAction } from '@/components/CloseAction';
-import { useExperiments } from '@/features/data/hooks';
+import { useExperiments, useLocalToday } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
+import { planPeriod } from '@/features/experiments/buildExperimentView';
 import { isExperimentKind } from '@/features/experiments/templates';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
-import { todayLocal } from '@/utils/time';
 
 export default function ExperimentsIndex() {
   const q = useExperiments();
   const demo = usePreferences((s) => s.demoMode);
-  const today = todayLocal();
+  const today = useLocalToday();
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -77,7 +77,7 @@ export default function ExperimentsIndex() {
               {i > 0 ? <Divider /> : null}
               <Row
                 label={title(e.kind)}
-                detail={`${formatDate(e.startDate)} – ${formatDate(e.endDate)} · ${phaseLabel(e)}`}
+                detail={`${formatDate(e.startDate)} – ${formatDate(planPeriod(e, today).shownEnd)} · ${phaseLabel(e)}`}
                 onPress={() => router.push(`/experiments/${e.id}`)}
               />
             </View>

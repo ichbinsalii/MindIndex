@@ -1,0 +1,26 @@
+1. Calendar days to reach session counts (adherence 100 % / 80 %)
+  daily (core four) (every 1 day(s)): first score (fam 1 + min 7 = 8): 8 / 10; full reference (fam 1 + ref 14 = 15): 15 / 19; full reference, fam cap (6 + 14 = 20): 20 / 25
+  wave of 2 alternating (every 2 day(s)): first score (fam 1 + min 7 = 8): 15 / 19; full reference (fam 1 + ref 14 = 15): 29 / 36; full reference, fam cap (6 + 14 = 20): 39 / 49
+  4 rotating (no Response Inhibition) (every 4 day(s)): first score (fam 1 + min 7 = 8): 29 / 37; full reference (fam 1 + ref 14 = 15): 57 / 72; full reference, fam cap (6 + 14 = 20): 77 / 97
+  5 rotating (all new tasks) (every 5 day(s)): first score (fam 1 + min 7 = 8): 36 / 46; full reference (fam 1 + ref 14 = 15): 71 / 90; full reference, fam cap (6 + 14 = 20): 96 / 121
+  rolling window of 7 sessions spans (days, 100 % adherence): every 1: 7, every 2: 13, every 4: 25, every 5: 31
+
+2. Reliability of a difference score D = X - Y (classical test theory)
+   rel_D = (s_X^2 rel_X + s_Y^2 rel_Y - 2 s_X s_Y r_XY) / (s_X^2 + s_Y^2 - 2 s_X s_Y r_XY)
+   equal variances: rel_D = ((rel_X + rel_Y)/2 - r_XY) / (1 - r_XY)
+   Illustrative values only (not MindIndex properties):
+     rel_X = rel_Y = 0.8, r_XY = 0.0 -> rel_D = 0.800
+     rel_X = rel_Y = 0.8, r_XY = 0.4 -> rel_D = 0.667
+     rel_X = rel_Y = 0.8, r_XY = 0.6 -> rel_D = 0.500
+     rel_X = rel_Y = 0.8, r_XY = 0.7 -> rel_D = 0.333
+     rel_X = rel_Y = 0.9, r_XY = 0.0 -> rel_D = 0.900
+     rel_X = rel_Y = 0.9, r_XY = 0.4 -> rel_D = 0.833
+     rel_X = rel_Y = 0.9, r_XY = 0.6 -> rel_D = 0.750
+     rel_X = rel_Y = 0.9, r_XY = 0.7 -> rel_D = 0.667
+
+3. Resolution of a prospective-memory score with k cues per session
+   k = 1: 2 possible accuracy values, step 1.000
+   k = 2: 3 possible accuracy values, step 0.500
+   k = 3: 4 possible accuracy values, step 0.333
+   k = 4: 5 possible accuracy values, step 0.250
+   k = 6: 7 possible accuracy values, step 0.167

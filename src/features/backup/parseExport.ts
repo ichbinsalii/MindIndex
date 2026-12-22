@@ -1,6 +1,8 @@
-import type { AssessmentId, DeviceInfo, TimingReport, TrialFlag, TrialOutcome, TrialRecord } from '@/core/assessment-engine/types';
+import type { AssessmentId, DeviceInfo, TrialFlag, TrialOutcome, TrialRecord } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
-import { isValidLocalDate, parseUtc } from '@/core/scoring-engine';
+import { checkConsistency } from '@/core/scoring-engine';
+import { isValidLocalDate, parseUtc } from '@/core/scoring-engine/dates';
+import { STORED_QUESTION_IDS } from '@/features/research/questions';
 import type { BaselineEvent, RunCheck, StoredSession } from '@/services/database/repositories';
 import {
   RATING_KEYS,
@@ -22,8 +24,21 @@ import {
  * - Demo records are rejected: an export never contains them, so their presence means the file
  *   was edited or is not ours.
  * - Consent records are never restored: consent is a decision on this device, not data.
- * - Dates must exist in the calendar and timestamps must be readable: screens calculate with both.
  * - Ids must be unique and experiment days must belong to an experiment in the file.
+ * - Every session is consistency-checked here, before anything is replaced (P0-4,
+ *   docs/PHASE5_P0-4_PROVENANCE.md §1, §4). A structurally invalid session rejects the file
+ *   (`invalid_records`), and a value outside a closed set this version knows (task, mode, status,
+ *   quality, trial outcome, flag, timing quality, …) rejects it as `unsupported_records` (D-060
+ *   R1.5); a session whose stored outcome does not follow from its trials rejects it
+ *   (`inconsistent_records`). A structurally valid session of a version without a matching scorer
+ *   is accepted and labelled `not_verifiable`. Labels in the file are never read: provenance is
+ *   `restored` and consistency is computed on this device.
+ * - Fields consistency does not cover are checked too (F-05, F-06; SEC-1): the personal question
+ *   must be an id the app has stored; session start/end and recalibration instants must be
+ *   ISO-8601 with an explicit zone (what `parseUtc` reads); local dates must exist on the
+ *   calendar; `localHour` is an integer 0–23, `utcOffsetMin` an integer −840…840; the device
+ *   object has the `DeviceInfo` shape. Every app version wrote these forms, so valid historical
+ *   backups are unaffected. `restoreDataProblem` repeats these checks for direct restore calls.
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 /** Longest if–then plan accepted from a file; the editor allows less. */
@@ -60,6 +75,8 @@ export interface RestoreSummary {
   lastDate: string | null;
   /** Consent records in the file that will not be restored. */
   consentSkipped: number;
+  /** Sessions kept but not consistency-checked (no matching scorer); excluded from the baseline. */
+  notVerifiable: number;
 }
 
 export type ParseError =
@@ -69,6 +86,8 @@ export type ParseError =
   | 'newer_version'
   | 'demo_records'
   | 'invalid_records'
+  | 'unsupported_records'
+  | 'inconsistent_records'
   | 'empty';
 
 export type ParseResult =
@@ -84,10 +103,14 @@ class Invalid extends Error {
   }
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TASKS: readonly AssessmentId[] = ['reaction_time', 'sustained_attention', 'working_memory_nback', 'symbol_match'];
-const OUTCOMES: readonly TrialOutcome[] = ['hit', 'miss', 'correct_rejection', 'false_alarm', 'false_start', 'correct', 'incorrect'];
-const QUESTION_ID = /^[a-z][a-zA-Z0-9_-]{0,39}$/;
-const FLAGS: readonly TrialFlag[] = ['interrupted', 'timing_unstable', 'anticipation'];
+// Records keyed by the union types, so adding a member to a type without listing it here fails to compile.
+const OUTCOMES = Object.keys({
+  hit: 1, miss: 1, correct_rejection: 1, false_alarm: 1, false_start: 1, correct: 1, incorrect: 1,
+} satisfies Record<TrialOutcome, 1>) as TrialOutcome[];
+const FLAGS = Object.keys({ interrupted: 1, timing_unstable: 1, anticipation: 1 } satisfies Record<TrialFlag, 1>) as TrialFlag[];
+const TIMING_QUALITIES = ['good', 'fair', 'poor'] as const;
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -105,25 +128,52 @@ function strOrNull(o: Obj, k: string, at: string): string | null {
 }
 function date(o: Obj, k: string, at: string): string {
   const v = str(o, k, at);
-  if (!isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+  if (!DATE.test(v) || !isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
+/**
+ * An instant scoring can read (`parseUtc`), in UTC with `Z`, the only form any build has written
+ * (`toISOString()`). An offset form would parse, but same-day ordering compares these strings as
+ * text (`buildAnalytics`, SQL `ORDER BY`), so it could pick the wrong first session of a day.
+ */
 function instant(o: Obj, k: string, at: string): string {
   const v = str(o, k, at);
-  if (parseUtc(v) === null) throw new Invalid('invalid_records', `${at}.${k}`);
+  if (!v.endsWith('Z') || parseUtc(v) === null) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
 function instantOrNull(o: Obj, k: string, at: string): string | null {
   return o[k] === null || o[k] === undefined ? null : instant(o, k, at);
 }
+function int(o: Obj, k: string, at: string, min: number, max: number): number {
+  const v = num(o, k, at);
+  if (!Number.isInteger(v) || v < min || v > max) throw new Invalid('invalid_records', `${at}.${k}`);
+  return v;
+}
+/** Optional free-form device string (OS version, model): null or at most 200 characters. */
+function label(o: Obj, k: string, at: string): string | null {
+  const v = o[k];
+  if (v === null || v === undefined) return null;
+  if (typeof v !== 'string' || v.length > 200) throw new Invalid('invalid_records', `${at}.${k}`);
+  return v;
+}
+function device(v: unknown, at: string): DeviceInfo {
+  const o = obj(v, at);
+  // Only the known fields are kept: device metadata is context, never a measurement.
+  return {
+    platform: oneOf(o, 'platform', ['ios', 'android', 'web', 'unknown'] as const, at),
+    osVersion: label(o, 'osVersion', at),
+    model: label(o, 'model', at),
+    deviceClass: oneOf(o, 'deviceClass', ['phone', 'tablet', 'desktop', 'unknown'] as const, at),
+    installId: str(o, 'installId', at),
+  };
+}
+function questionId(v: unknown): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  return closed(v, STORED_QUESTION_IDS, 'researchQuestion');
+}
 function num(o: Obj, k: string, at: string): number {
   const v = o[k];
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Invalid('invalid_records', `${at}.${k}`);
-  return v;
-}
-function within(o: Obj, k: string, at: string, min: number, max: number): number {
-  const v = num(o, k, at);
-  if (!Number.isInteger(v) || v < min || v > max) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
 function numOrNull(o: Obj, k: string, at: string, min = -Infinity, max = Infinity): number | null {
@@ -132,10 +182,19 @@ function numOrNull(o: Obj, k: string, at: string, min = -Infinity, max = Infinit
   if (v < min || v > max) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
-function oneOf<T extends string>(o: Obj, k: string, allowed: readonly T[], at: string): T {
-  const v = o[k];
-  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+/**
+ * A value from a closed set (D-060 R1.5). A non-empty string outside the set is of the expected
+ * type but not one this version can read (`unsupported_records`). That is not evidence the file
+ * came from a newer MindIndex version: it may equally have been edited or made elsewhere. Any
+ * other type is `invalid_records`. Either way the whole file is rejected before anything changes.
+ */
+function closed<T extends string>(v: unknown, allowed: readonly T[], at: string): T {
+  if (typeof v !== 'string' || v.length === 0 || v.length > 10_000) throw new Invalid('invalid_records', at);
+  if (!(allowed as readonly string[]).includes(v)) throw new Invalid('unsupported_records', at);
   return v as T;
+}
+function oneOf<T extends string>(o: Obj, k: string, allowed: readonly T[], at: string): T {
+  return closed(o[k], allowed, `${at}.${k}`);
 }
 function list(v: unknown, at: string): unknown[] {
   if (v === undefined || v === null) return [];
@@ -154,9 +213,8 @@ function trial(v: unknown, at: string): TrialRecord {
   if (typeof o.practice !== 'boolean') throw new Invalid('invalid_records', `${at}.practice`);
   const expects = o.expectsResponse;
   if (expects !== null && typeof expects !== 'boolean') throw new Invalid('invalid_records', `${at}.expectsResponse`);
-  if (!Array.isArray(o.flags) || !o.flags.every((f): f is TrialFlag => FLAGS.includes(f as TrialFlag))) {
-    throw new Invalid('invalid_records', `${at}.flags`);
-  }
+  if (!Array.isArray(o.flags)) throw new Invalid('invalid_records', `${at}.flags`);
+  const flags = o.flags.map((f, i) => closed(f, FLAGS, `${at}.flags[${i}]`));
   const index = num(o, 'index', at);
   if (!Number.isInteger(index) || index < 0) throw new Invalid('invalid_records', `${at}.index`);
   return {
@@ -169,31 +227,7 @@ function trial(v: unknown, at: string): TrialRecord {
     responseMs: numOrNull(o, 'responseMs', at),
     rtMs: numOrNull(o, 'rtMs', at),
     outcome: oneOf(o, 'outcome', OUTCOMES, at),
-    flags: o.flags,
-  };
-}
-
-function device(v: unknown, at: string): DeviceInfo {
-  const o = obj(v, at);
-  // The platform names these, and an empty name must not cost anyone their backup.
-  const label = (k: string) => (o[k] === '' ? '' : strOrNull(o, k, at));
-  return {
-    platform: oneOf(o, 'platform', ['ios', 'android', 'web', 'unknown'] as const, at),
-    osVersion: label('osVersion'),
-    model: label('model'),
-    deviceClass: oneOf(o, 'deviceClass', ['phone', 'tablet', 'desktop', 'unknown'] as const, at),
-    installId: str(o, 'installId', at),
-  };
-}
-
-function timing(v: unknown, at: string): TimingReport {
-  const o = obj(v, at);
-  return {
-    clock: str(o, 'clock', at),
-    frameIntervalMedianMs: numOrNull(o, 'frameIntervalMedianMs', at, 0),
-    frameIntervalP95Ms: numOrNull(o, 'frameIntervalP95Ms', at, 0),
-    longFrameRatio: numOrNull(o, 'longFrameRatio', at, 0, 1),
-    quality: oneOf(o, 'quality', ['good', 'fair', 'poor'] as const, at),
+    flags,
   };
 }
 
@@ -202,13 +236,15 @@ function session(v: unknown, at: string): ImportSession {
   personal(o, at);
   const trials = list(o.trials, `${at}.trials`).map((x, i) => trial(x, `${at}.trials[${i}]`));
   if (new Set(trials.map((x) => x.index)).size !== trials.length) throw new Invalid('invalid_records', `${at}.trials: duplicate index`);
-  if (!Array.isArray(o.invalidReasons) || !o.invalidReasons.every((r): r is string => typeof r === 'string')) throw new Invalid('invalid_records', `${at}.invalidReasons`);
+  if (!Array.isArray(o.invalidReasons)) throw new Invalid('invalid_records', `${at}.invalidReasons`);
   const metrics = obj(o.metrics, `${at}.metrics`);
   for (const [k, m] of Object.entries(metrics)) {
     if (typeof m !== 'number' || !Number.isFinite(m)) throw new Invalid('invalid_records', `${at}.metrics.${k}`);
   }
   const timeLimit = numOrNull(o, 'timeLimitMs', at, 0);
-  return {
+  const timing = obj(o.timing, `${at}.timing`);
+  oneOf(timing, 'quality', TIMING_QUALITIES, `${at}.timing`);
+  const s: ImportSession = {
     id: str(o, 'id', at),
     assessmentId: oneOf(o, 'assessmentId', TASKS, at),
     assessmentVersion: str(o, 'assessmentVersion', at),
@@ -216,16 +252,11 @@ function session(v: unknown, at: string): ImportSession {
     mode: oneOf(o, 'mode', ['daily', 'full', 'single'] as const, at),
     batteryId: strOrNull(o, 'batteryId', at),
     seed: num(o, 'seed', at),
-    startedAtUtc: instant(o, 'startedAtUtc', at),
-    endedAtUtc: instantOrNull(o, 'endedAtUtc', at),
-    localDate: date(o, 'localDate', at),
-    utcOffsetMin: within(o, 'utcOffsetMin', at, -840, 840),
-    localHour: within(o, 'localHour', at, 0, 23),
-    device: device(o.device, `${at}.device`),
+    ...sessionContext(o, at),
     status: oneOf(o, 'status', ['completed', 'interrupted', 'invalid', 'abandoned'] as const, at),
-    invalidReasons: o.invalidReasons,
+    invalidReasons: o.invalidReasons as string[],
     interruptionCount: num(o, 'interruptionCount', at),
-    timing: timing(o.timing, `${at}.timing`),
+    timing: timing as unknown as ImportSession['timing'],
     metrics: metrics as ImportSession['metrics'],
     quality: oneOf(o, 'quality', ['usable', 'limited', 'invalid'] as const, at),
     // Historical scoring versions are kept as they were; results are recomputed on read.
@@ -234,6 +265,27 @@ function session(v: unknown, at: string): ImportSession {
     isDemo: false,
     trials,
   };
+  const check = checkConsistency(s);
+  if (check.reason === 'malformed') throw new Invalid('invalid_records', `${at}: ${check.detail}`);
+  if (check.state === 'inconsistent') throw new Invalid('inconsistent_records', `${at}: ${check.detail}`);
+  return { ...s, provenance: 'restored', consistency: check.state, consistencyReason: check.reason };
+}
+
+/** Session fields the consistency check does not cover (F-06). */
+function sessionContext(o: Obj, at: string) {
+  return {
+    startedAtUtc: instant(o, 'startedAtUtc', at),
+    endedAtUtc: instantOrNull(o, 'endedAtUtc', at),
+    localDate: date(o, 'localDate', at),
+    utcOffsetMin: int(o, 'utcOffsetMin', at, -840, 840),
+    localHour: int(o, 'localHour', at, 0, 23),
+    device: device(o.device, `${at}.device`),
+  };
+}
+
+function baselineEvent(v: unknown, at: string): BaselineEvent {
+  const o = obj(v, at);
+  return { id: str(o, 'id', at), kind: oneOf(o, 'kind', ['recalibration'] as const, at), atUtc: instant(o, 'atUtc', at), note: strOrNull(o, 'note', at) };
 }
 
 function lifestyle(v: unknown, at: string, version: 1 | 2): LifestyleLog {
@@ -276,7 +328,7 @@ function lifestyle(v: unknown, at: string, version: 1 | 2): LifestyleLog {
     mood: rating('mood'),
     energy: rating('energy'),
     focus: rating('focus'),
-    updatedAtUtc: instant(o, 'updatedAtUtc', at),
+    updatedAtUtc: str(o, 'updatedAtUtc', at),
     isDemo: false,
   };
 }
@@ -292,8 +344,8 @@ function experiment(v: unknown, at: string): ExperimentRecord {
     startDate: date(o, 'startDate', at),
     endDate: date(o, 'endDate', at),
     status: oneOf(o, 'status', ['active', 'completed', 'cancelled'] as const, at),
-    createdAtUtc: instant(o, 'createdAtUtc', at),
-    endedAtUtc: instantOrNull(o, 'endedAtUtc', at),
+    createdAtUtc: str(o, 'createdAtUtc', at),
+    endedAtUtc: strOrNull(o, 'endedAtUtc', at),
     // Added in schema v6; older files have neither.
     ifThenPlan: o.ifThenPlan === undefined ? null : strOrNull(o, 'ifThenPlan', at),
     setupDone: setupSteps(o.setupDone, at),
@@ -317,7 +369,7 @@ function experimentDay(v: unknown, at: string): ImportExperimentDay {
   const o = obj(v, at);
   const experimentId = typeof o.experiment_id === 'string' ? str(o, 'experiment_id', at) : str(o, 'experimentId', at);
   const day = typeof o.local_date === 'string' ? date(o, 'local_date', at) : date(o, 'date', at);
-  const updated = typeof o.updated_at_utc === 'string' ? instant(o, 'updated_at_utc', at) : instant(o, 'updatedAtUtc', at);
+  const updated = typeof o.updated_at_utc === 'string' ? str(o, 'updated_at_utc', at) : str(o, 'updatedAtUtc', at);
   return { experimentId, date: day, adherence: oneOf(o, 'adherence', ['yes', 'partly', 'no'] as const, at), updatedAtUtc: updated };
 }
 
@@ -331,7 +383,7 @@ function runCheck(v: unknown, at: string): RunCheck {
     localDate: date(o, 'localDate', at),
     focus: opt('focus', ['focused', 'some', 'distracted'] as const),
     setting: opt('setting', ['quiet', 'some', 'noisy'] as const),
-    createdAtUtc: instant(o, 'createdAtUtc', at),
+    createdAtUtc: str(o, 'createdAtUtc', at),
     isDemo: false,
   };
 }
@@ -344,7 +396,7 @@ function profile(v: unknown): UserProfile | null {
   return {
     goals: goals as string[],
     habits: obj(o.habits ?? {}, 'profile.habits') as UserProfile['habits'],
-    createdAtUtc: instant(o, 'createdAtUtc', 'profile'),
+    createdAtUtc: str(o, 'createdAtUtc', 'profile'),
   };
 }
 
@@ -381,19 +433,11 @@ export function parseExport(text: string): ParseResult {
     }
     const sessions = list(root.sessions, 'sessions').map((x, i) => session(x, `sessions[${i}]`));
     const lifestyleLogs = list(root.lifestyleLogs, 'lifestyleLogs').map((x, i) => lifestyle(x, `lifestyleLogs[${i}]`, version));
-    const baselineEvents = list(root.baselineEvents, 'baselineEvents').map((x, i) => {
-      const at = `baselineEvents[${i}]`;
-      const o = obj(x, at);
-      return { id: str(o, 'id', at), kind: oneOf(o, 'kind', ['recalibration'] as const, at), atUtc: instant(o, 'atUtc', at), note: strOrNull(o, 'note', at) };
-    });
+    const baselineEvents = list(root.baselineEvents, 'baselineEvents').map((x, i) => baselineEvent(x, `baselineEvents[${i}]`));
     const experiments = list(root.experiments, 'experiments').map((x, i) => experiment(x, `experiments[${i}]`));
     const experimentDays = list(root.experimentDays, 'experimentDays').map((x, i) => experimentDay(x, `experimentDays[${i}]`));
     const runChecks = list(root.runChecks, 'runChecks').map((x, i) => runCheck(x, `runChecks[${i}]`));
-    // A preset id, never free text (PRIVACY.md). Retired ids stay valid, so the id is not looked up.
-    const researchQuestion = strOrNull(root, 'researchQuestion', 'export');
-    if (researchQuestion !== null && !QUESTION_ID.test(researchQuestion)) {
-      throw new Invalid('invalid_records', 'researchQuestion');
-    }
+    const researchQuestion = questionId(root.researchQuestion);
 
     unique(sessions.map((s) => s.id), 'sessions');
     unique(lifestyleLogs.map((l) => l.localDate), 'lifestyleLogs');
@@ -433,10 +477,28 @@ export function parseExport(text: string): ParseResult {
         firstDate: dates[0] ?? null,
         lastDate: dates[dates.length - 1] ?? null,
         consentSkipped: Array.isArray(root.consentRecords) ? root.consentRecords.length : 0,
+        notVerifiable: sessions.filter((x) => x.consistency === 'not_verifiable').length,
       },
     };
   } catch (e) {
     if (e instanceof Invalid) return { ok: false, error: e.code, detail: e.detail };
+    throw e;
+  }
+}
+
+/**
+ * For callers that build `RestoreData` without `parseExport` (restore re-checks whatever produced
+ * the data): the first field that `parseExport` would reject among those consistency does not
+ * cover (question id, session context, recalibration instants), or null when all pass.
+ */
+export function restoreDataProblem(data: RestoreData): string | null {
+  try {
+    questionId(data.researchQuestion);
+    data.sessions.forEach((s, i) => sessionContext(s as unknown as Obj, `sessions[${i}]`));
+    data.baselineEvents.forEach((e, i) => baselineEvent(e, `baselineEvents[${i}]`));
+    return null;
+  } catch (e) {
+    if (e instanceof Invalid) return e.detail;
     throw e;
   }
 }

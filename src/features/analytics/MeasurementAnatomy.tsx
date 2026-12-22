@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -7,7 +6,8 @@ import type { TrialOutcome } from '@/core/assessment-engine/types';
 import { VALIDITY_RULES } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, space, touchTarget, useTheme } from '@/design-system';
 import { formatNumber, t } from '@/i18n';
-import { sessionsRepo, type StoredSession } from '@/services/database/repositories';
+import { useSessionTrials } from '@/features/data/useSessionTrials';
+import type { StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 
 import { summarizeTrials } from './taskDetail';
@@ -72,11 +72,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 function Breakdown({ session }: { session: StoredSession }) {
   const { color } = useTheme();
   const [inspect, setInspect] = useState(false);
-  const query = useQuery({
-    queryKey: ['sessionTrials', false, session.id],
-    queryFn: () => sessionsRepo.get(session.id, true),
-    gcTime: 0,
-  });
+  const query = useSessionTrials(session.id);
   if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
   if (query.isPending) return <LoadingState />;
 

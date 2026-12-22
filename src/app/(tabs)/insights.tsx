@@ -1,12 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
-import { earlyObservations } from '@/core/scoring-engine';
+import { DAY_COMPARISON_VERSION } from '@/core/scoring-engine';
 import { Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
-import { AssociationResults } from '@/features/analytics/AssociationResults';
-import { useAssociationQuery, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
-import { ObservationsSection } from '@/features/rhythm/Observations';
-import { dataProgress, loggedDays } from '@/features/rhythm/checkin';
+import { CompareSection, LogPairsSection } from '@/features/analytics/CompareSections';
+import { useComparisonSource } from '@/features/data/hooks';
 import { QuestionSection } from '@/features/research/QuestionSection';
 import { useQuestion } from '@/features/research/useQuestion';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -43,57 +42,50 @@ export default function Insights() {
 }
 
 function InsightsBody({ header }: { header: React.ReactNode }) {
-  const { data: assoc, isError, refetch } = useAssociationQuery(true);
+  const { data: source, isError, refetch } = useComparisonSource();
   const pin = useQuestion();
-  const logs = useLifestyleLogs();
-  const today = useLocalToday();
 
-  if (!assoc || !logs.data || isError || logs.isError) {
+  if (!source || isError) {
     return (
       <Screen bottomInset={false}>
         {header}
-        {isError || logs.isError ? (
-          <ErrorState onRetry={() => {
-            void refetch();
-            void logs.refetch();
-          }} />
-        ) : <LoadingState />}
+        {isError ? <ErrorState onRetry={refetch} /> : <LoadingState />}
       </Screen>
     );
   }
-  const hasLogs = logs.data.length > 0;
+  const hasLogs = source.logs.size > 0;
+  const question = pin.selected ?? pin.suggested;
 
   return (
     <Screen bottomInset={false}>
       {header}
-      <QuestionSection key={String(pin.demo)} pin={pin} summary={assoc} />
+      <QuestionSection key={String(pin.demo)} pin={pin} source={source} />
 
       {hasLogs ? (
         <>
-          <AssociationResults
-            key={`comparisons-${pin.demo}`}
-            summary={assoc}
-            pin={pin.selected ?? pin.suggested}
+          <CompareSection
+            key={`compare-${pin.demo}-${question?.id ?? 'none'}`}
+            source={source}
+            initial={question?.variable ?? 'sleepHours'}
           />
-          <ObservationsSection
-            key={`observations-${pin.demo}`}
-            observations={earlyObservations(logs.data, today)}
-            progress={dataProgress(loggedDays(logs.data, today))}
-          />
+          <LogPairsSection key={`logs-${pin.demo}`} source={source} />
         </>
-      ) : !pin.selected && !pin.suggested ? (
+      ) : (
         <Section title={t('insights.emptyTitle')}>
           <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.md }}>
             {t('insights.emptyBody')}
           </Text>
+          <Row label={t('insights.emptyAction')} onPress={() => router.push('/lifestyle')} />
         </Section>
-      ) : null}
+      )}
 
       <Section>
         <Disclosure title={t('insights.method')}>
-          <Text variant="bodySm" tone="secondary">
-            {t('insights.methodBody')}
-          </Text>
+          <View style={{ gap: space.sm }}>
+            <Text variant="bodySm" tone="secondary">{t('insights.methodBody')}</Text>
+            <Text variant="bodySm" tone="secondary">{t('insights.methodNot')}</Text>
+            <Text variant="caption" tone="tertiary">{t('insights.methodVersion', { version: DAY_COMPARISON_VERSION })}</Text>
+          </View>
         </Disclosure>
         <Divider />
         <Row label={t('insights.experiments')} onPress={() => router.push('/experiments')} />
@@ -101,5 +93,3 @@ function InsightsBody({ header }: { header: React.ReactNode }) {
     </Screen>
   );
 }
-
-

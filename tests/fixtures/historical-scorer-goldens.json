@@ -1,0 +1,971 @@
+{
+ "generatedBy": "scripts/provenance/historical-scorer-goldens.cjs",
+ "revisions": [
+  {
+   "commit": "1a8f858",
+   "scoringVersions": [
+    "score-1.0.0"
+   ],
+   "runs": {
+    "rt-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-fair-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-poor-timing": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "timing_poor"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-false-starts": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "low_valid_trial_ratio",
+      "too_many_false_starts"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 8,
+      "rt_median_ms": 403.5,
+      "rt_mad_ms": 106,
+      "false_start_count": 6,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-unstable-above-25": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_valid_trials",
+      "low_valid_trial_ratio"
+     ],
+     "metrics": {
+      "scored_trial_count": 10,
+      "valid_trial_count": 5,
+      "rt_median_ms": 377,
+      "rt_mad_ms": 94,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-usable-unstable-below-25": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 12,
+      "rt_median_ms": 409.5,
+      "rt_mad_ms": 79.5,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "rt_median_ms": 336,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 3,
+      "valid_trial_count": 3,
+      "rt_median_ms": 283,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "att-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-limited-poor-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-invalid-omissions": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_omission_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.5769230769230769,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 329,
+      "go_rt_cv": 0.17234863231131228,
+      "dprime": 0.7003904379551391
+     }
+    },
+    "att-invalid-too-few": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "omission_rate": 0.08333333333333333,
+      "commission_rate": 0,
+      "go_rt_median_ms": 314,
+      "go_rt_cv": 0.1646353388028771,
+      "dprime": 2.3487290826829326
+     }
+    },
+    "att-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "omission_rate": 0,
+      "commission_rate": 0,
+      "go_rt_median_ms": 295.5,
+      "go_rt_cv": 0.19645099206150107,
+      "dprime": 2.432655358787224
+     }
+    },
+    "wm-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 21,
+      "valid_trial_count": 21,
+      "nback_hit_rate": 0.8571428571428571,
+      "nback_false_alarm_rate": 0.14285714285714285,
+      "nback_accuracy": 0.8571428571428571,
+      "nback_dprime": 1.854568125120577,
+      "nback_rt_median_ms": 335
+     }
+    },
+    "wm-invalid-too-few-targets": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_targets"
+     ],
+     "metrics": {
+      "scored_trial_count": 17,
+      "valid_trial_count": 17,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0.07142857142857142,
+      "nback_accuracy": 0.9411764705882353,
+      "nback_dprime": 2.4319009459206087,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "wm-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_targets",
+      "too_few_nontargets"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0,
+      "nback_accuracy": 1,
+      "nback_dprime": 2.533343507476647,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "sym-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 29.333333333333332,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-invalid-errors": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_error_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "correct_per_min": 8,
+      "error_rate": 0.6,
+      "choice_rt_median_ms": 342.5
+     }
+    },
+    "sym-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 14.666666666666666,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_responses"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "correct_per_min": 4,
+      "error_rate": 0.2,
+      "choice_rt_median_ms": 332.5
+     }
+    }
+   }
+  },
+  {
+   "commit": "a91f12c",
+   "scoringVersions": [
+    "score-1.0.1",
+    "score-1.1.0",
+    "score-1.2.0",
+    "score-1.3.0",
+    "score-1.4.0",
+    "score-1.5.0"
+   ],
+   "runs": {
+    "rt-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-fair-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-poor-timing": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "timing_poor"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-false-starts": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "low_valid_trial_ratio",
+      "too_many_false_starts"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 8,
+      "rt_median_ms": 403.5,
+      "rt_mad_ms": 106,
+      "false_start_count": 6,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-unstable-above-25": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "timing_poor",
+      "too_few_valid_trials",
+      "low_valid_trial_ratio"
+     ],
+     "metrics": {
+      "scored_trial_count": 10,
+      "valid_trial_count": 5,
+      "rt_median_ms": 377,
+      "rt_mad_ms": 94,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-usable-unstable-below-25": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 12,
+      "rt_median_ms": 409.5,
+      "rt_mad_ms": 79.5,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "rt_median_ms": 336,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 3,
+      "valid_trial_count": 3,
+      "rt_median_ms": 283,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "att-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-limited-poor-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-invalid-omissions": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_omission_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.5769230769230769,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 329,
+      "go_rt_cv": 0.17234863231131228,
+      "dprime": 0.7003904379551391
+     }
+    },
+    "att-invalid-too-few": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "omission_rate": 0.08333333333333333,
+      "commission_rate": 0,
+      "go_rt_median_ms": 314,
+      "go_rt_cv": 0.1646353388028771,
+      "dprime": 2.3487290826829326
+     }
+    },
+    "att-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "omission_rate": 0,
+      "commission_rate": 0,
+      "go_rt_median_ms": 295.5,
+      "go_rt_cv": 0.19645099206150107,
+      "dprime": 2.432655358787224
+     }
+    },
+    "wm-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 21,
+      "valid_trial_count": 21,
+      "nback_hit_rate": 0.8571428571428571,
+      "nback_false_alarm_rate": 0.14285714285714285,
+      "nback_accuracy": 0.8571428571428571,
+      "nback_dprime": 1.854568125120577,
+      "nback_rt_median_ms": 335
+     }
+    },
+    "wm-invalid-too-few-targets": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_targets"
+     ],
+     "metrics": {
+      "scored_trial_count": 17,
+      "valid_trial_count": 17,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0.07142857142857142,
+      "nback_accuracy": 0.9411764705882353,
+      "nback_dprime": 2.4319009459206087,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "wm-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_targets",
+      "too_few_nontargets"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0,
+      "nback_accuracy": 1,
+      "nback_dprime": 2.533343507476647,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "sym-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 29.333333333333332,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-invalid-errors": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_error_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "correct_per_min": 8,
+      "error_rate": 0.6,
+      "choice_rt_median_ms": 342.5
+     }
+    },
+    "sym-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 14.666666666666666,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_responses"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "correct_per_min": 4,
+      "error_rate": 0.2,
+      "choice_rt_median_ms": 332.5
+     }
+    }
+   }
+  },
+  {
+   "commit": "d22257d",
+   "scoringVersions": [
+    "score-1.6.0",
+    "score-1.7.0",
+    "score-1.8.0"
+   ],
+   "runs": {
+    "rt-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-fair-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-poor-timing": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "timing_poor"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-false-starts": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "low_valid_trial_ratio",
+      "too_many_false_starts"
+     ],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 8,
+      "rt_median_ms": 403.5,
+      "rt_mad_ms": 106,
+      "false_start_count": 6,
+      "lapse_count": 2
+     }
+    },
+    "rt-invalid-unstable-above-25": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "timing_poor",
+      "too_few_valid_trials",
+      "low_valid_trial_ratio"
+     ],
+     "metrics": {
+      "scored_trial_count": 10,
+      "valid_trial_count": 5,
+      "rt_median_ms": 377,
+      "rt_mad_ms": 94,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-usable-unstable-below-25": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 12,
+      "rt_median_ms": 409.5,
+      "rt_mad_ms": 79.5,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 14,
+      "valid_trial_count": 14,
+      "rt_median_ms": 383,
+      "rt_mad_ms": 100,
+      "false_start_count": 0,
+      "lapse_count": 2
+     }
+    },
+    "rt-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "rt_median_ms": 336,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "rt-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_valid_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 3,
+      "valid_trial_count": 3,
+      "rt_median_ms": 283,
+      "rt_mad_ms": 53,
+      "false_start_count": 0,
+      "lapse_count": 0
+     }
+    },
+    "att-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-limited-poor-timing": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.07692307692307693,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 326.5,
+      "go_rt_cv": 0.16093779452271517,
+      "dprime": 2.212104247911854
+     }
+    },
+    "att-invalid-omissions": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_omission_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 33,
+      "valid_trial_count": 33,
+      "omission_rate": 0.5769230769230769,
+      "commission_rate": 0.14285714285714285,
+      "go_rt_median_ms": 329,
+      "go_rt_cv": 0.17234863231131228,
+      "dprime": 0.7003904379551391
+     }
+    },
+    "att-invalid-too-few": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "omission_rate": 0.08333333333333333,
+      "commission_rate": 0,
+      "go_rt_median_ms": 314,
+      "go_rt_cv": 0.1646353388028771,
+      "dprime": 2.3487290826829326
+     }
+    },
+    "att-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_go_trials",
+      "too_few_nogo_trials"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "omission_rate": 0,
+      "commission_rate": 0,
+      "go_rt_median_ms": 295.5,
+      "go_rt_cv": 0.19645099206150107,
+      "dprime": 2.432655358787224
+     }
+    },
+    "wm-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 21,
+      "valid_trial_count": 21,
+      "nback_hit_rate": 0.8571428571428571,
+      "nback_false_alarm_rate": 0.14285714285714285,
+      "nback_accuracy": 0.8571428571428571,
+      "nback_dprime": 1.854568125120577,
+      "nback_rt_median_ms": 335
+     }
+    },
+    "wm-invalid-too-few-targets": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "too_few_targets"
+     ],
+     "metrics": {
+      "scored_trial_count": 17,
+      "valid_trial_count": 17,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0.07142857142857142,
+      "nback_accuracy": 0.9411764705882353,
+      "nback_dprime": 2.4319009459206087,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "wm-interrupted": {
+     "status": "interrupted",
+     "quality": "invalid",
+     "reasons": [
+      "interrupted",
+      "too_few_targets",
+      "too_few_nontargets"
+     ],
+     "metrics": {
+      "scored_trial_count": 8,
+      "valid_trial_count": 8,
+      "nback_hit_rate": 1,
+      "nback_false_alarm_rate": 0,
+      "nback_accuracy": 1,
+      "nback_dprime": 2.533343507476647,
+      "nback_rt_median_ms": 277
+     }
+    },
+    "sym-usable": {
+     "status": "completed",
+     "quality": "usable",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 29.333333333333332,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-invalid-errors": {
+     "status": "invalid",
+     "quality": "invalid",
+     "reasons": [
+      "high_error_rate"
+     ],
+     "metrics": {
+      "scored_trial_count": 15,
+      "valid_trial_count": 15,
+      "correct_per_min": 8,
+      "error_rate": 0.6,
+      "choice_rt_median_ms": 342.5
+     }
+    },
+    "sym-limited-interruptions": {
+     "status": "completed",
+     "quality": "limited",
+     "reasons": [],
+     "metrics": {
+      "scored_trial_count": 25,
+      "valid_trial_count": 25,
+      "correct_per_min": 14.666666666666666,
+      "error_rate": 0.12,
+      "choice_rt_median_ms": 331.5
+     }
+    },
+    "sym-abandoned": {
+     "status": "abandoned",
+     "quality": "invalid",
+     "reasons": [
+      "abandoned",
+      "too_few_responses"
+     ],
+     "metrics": {
+      "scored_trial_count": 5,
+      "valid_trial_count": 5,
+      "correct_per_min": 4,
+      "error_rate": 0.2,
+      "choice_rt_median_ms": 332.5
+     }
+    }
+   }
+  }
+ ]
+}

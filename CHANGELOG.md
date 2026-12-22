@@ -2,20 +2,119 @@
 
 ## Unreleased
 
-- Daily check-ins and full assessments now each have their own baseline (`score-1.7.0`). A full
-  assessment has more trials, which alone could make it look better than your usual. If you only take
-  daily check-ins, no number changes. If you also took full ones, those days show raw results until
-  eight earlier full assessments exist. Trends and the task page let you switch between the two.
-- Experiments can start once your baseline is established, after 15 to 20 days with an assessment, and
-  compare only days scored against that fixed baseline. Before, a baseline that was still forming could
-  look like an effect. Running experiments follow the same rule and say how many days are left out.
-- On the day your baseline is completed, Today no longer says that there was no session.
+- Daily check-ins and full assessments now each have their own baseline (`score-1.8.0`). A full
+  assessment has more trials, which alone could make it look better than usual in the day comparisons
+  on Insights. If you only take daily check-ins, nothing changes. Full assessments enter those
+  comparisons once eight earlier ones exist. The results you see do not change.
 - Long histories open much faster: past days no longer rebuild your baseline one by one. No score changes.
 - The recalibration mark in Trends, the date on the PDF report and the export date on the restore
   screen show your local day. Just after midnight they could show the day before.
-- Restoring a backup now refuses a damaged or edited file with impossible dates, unreadable times or
-  unknown values, and changes nothing. Files exported by the app are accepted as before.
 - The waiting time in the reaction time introduction follows the app language.
+
+- **The MindIndex number has left the app.** One number for four different abilities could hide
+  opposite changes and moved when a task was merely missing. Today, the task pages, the result
+  screen, the week, Trends, the day history and the PDF report now show each task in its own unit:
+  reaction in milliseconds with the number of missed signals, attention and working memory as
+  mistakes with their counts, processing speed as correct matches per minute. MindIndex remains the
+  name of the app. Your records and the calculations behind them have not changed.
+- Beside today's result you see your own recent results, for example "8 of your last 14 usable results
+  before today: 312–339 ms". It appears from 7 results on. The range leaves out the lowest and the
+  highest quarter, so a result outside it says nothing by itself, and the app says so. The labels
+  "above / within / below your usual" are gone.
+- A task that was not scored names every reason, and no longer affects how the other tasks are shown.
+- The week and the PDF report show, for each task, the median of the usable days, how many days that
+  is and how many runs were not scored.
+- **Experiments are now habit plans.** You choose a habit, decide how to change it, and record each
+  day whether you kept to it. A plan shows the days you kept to it and the medians of your daily log
+  before and during the plan. It no longer compares test results: over a few weeks, practice with
+  the tasks alone changes them. Earlier experiments open as plans.
+- A new plan can start at once when the days before it have enough daily logs. Test results no longer
+  decide this.
+- Fixed: days after a plan was stopped were counted as days of the plan. The list of plans now also
+  shows the day it was stopped instead of the planned end.
+- Fixed: when the last run of a task was not scored, the task page called an older run the "Latest
+  run". It now says "Latest run with a result", how the run was taken, and that a practice run is not
+  part of your baseline, trends or recent results.
+- Fixed: the day history did not show missed signals, and no screen counted them for a run that was
+  not valid. The PDF report now names them below each reaction time.
+- A limited measurement is now marked wherever its value is read, also in charts and in the PDF
+  report. It no longer stands beside the range of your earlier results.
+- A day comparison whose task results, or the baseline behind them, come from more than one phone,
+  app installation or task version now says so, on Insights and in the PDF report.
+- Weekly and report medians of mistakes name the run length they refer to ("1.6 mistakes per 26
+  letters").
+- Fixed: the note after a consistency check said that no score you can see is different. It had not
+  checked medians and ranges, and now says so.
+- Fixed: a plan screen left open over midnight stayed on the old day.
+- Clearer wording: a day comparison says that at least one group does not have enough days yet (the
+  Turkish text said neither group had), and a running plan says how many logged days there are and
+  how many are needed instead of "14/5".
+
+- Restoring a backup now checks more of each record before anything changes: the personal
+  question must be one of the app's preset questions (or none), times must be complete
+  date-times, the local hour and time-zone offset must be in range, and device details must have
+  the expected form. A file that fails is refused with the existing messages and nothing on the
+  device changes. Backups made by MindIndex itself, including older versions and the retired
+  activity question, restore as before.
+- After an app update or a backup restore, MindIndex now tells you, once, when its consistency
+  check left measurements out of your personal reference. A note on Today offers "See what
+  changed" and "Dismiss". The new Data checks screen (also under Profile and on Trends, "Kept,
+  not scored") lists how many measurements were counted and not counted, and why; for which
+  tasks the personal reference was recalculated; and how many days of scores and comparisons are
+  shown differently, are no longer available or have become available. It says that these
+  figures compare scores with and without the check under the same rules, that this is not a
+  measurement, and that a different score reflects how the software counts records, not a
+  change in performance. When the exact effect cannot be worked out, it says so and why.
+  After an update the note says your measurements were kept; after a restore it says the data
+  previously on the device was replaced by the backup. Demo mode shows no notes.
+- Trends and the PDF report mark the date of the current backup restore. The PDF report now also
+  names the date the consistency check was introduced (it did not print it before).
+- A backup with values this version cannot read (for example an unknown task or trial outcome)
+  is refused with its own message: "This version of MindIndex cannot read some records in this
+  file". Nothing on the device changes. The message does not claim the file came from a newer
+  version. Files with wrongly shaped records keep the existing "not valid" message. A file with
+  an unknown backup format version no longer says it was made by a newer version of MindIndex;
+  it says this version cannot read the format, and that updating may help if it came from a
+  newer version.
+
+- Backups are now checked when you restore them. Each session's stored result is recalculated
+  from its recorded trials; a file with any session that does not match, or with an incomplete
+  session, is refused as a whole, and nothing on the device changes. Sessions recorded under a
+  version this app cannot check are restored but not scored.
+- Only sessions whose stored result matches their recorded trials count towards your baseline
+  and scores (scoring version `score-1.7.0`). Sessions that could not be checked stay in your
+  history as recorded and are listed on Trends under "Kept, not scored" with the reason; they get
+  no score. The date of this check appears among the chart markers. Sessions saved on this
+  device are checked when they are saved. Nothing is deleted.
+- "Delete all data on this device" now also deletes the dated record of database upgrades.
+
+- The privacy texts now say that "Delete all data on this device" deletes the app's records but
+  is not a guarantee that every copy is erased: files you exported and device backups are not
+  affected. MindIndex keeps no server copy. The planned AI wording feature is described as not
+  authorised and not built; no data is sent to any AI provider.
+- Day comparisons say that each difference is calculated before rounding. The PDF report now shows
+  each group's middle half, the days behind each comparison and the comparison method version.
+  When a comparison does not have enough days yet, Insights says there is no need to change a
+  habit to fill a group.
+
+- The privacy texts now describe "Delete all data on this device" exactly: it deletes your
+  records and preferences, and keeps the app's empty encrypted database and its device key. They
+  no longer say that the key is removed. Nothing about deletion itself changed.
+
+- Insights no longer shows correlation values (ρ), adjusted q values, "weak / moderate / clear
+  pattern" labels, "found no clear pattern" verdicts or findings sorted by strength. It now
+  compares your own days instead: choose a habit, and each task shows days with less of it beside
+  days with more of it, using fixed ranges that are the same for everyone (for example under 6 h
+  and 7 h or more of sleep). Each group shows its number of days, its median and the middle half of
+  its values, and the difference of the medians, with a small range chart and a list of the days
+  behind it. A comparison appears once both groups have at least 7 days in the last 90 days up to
+  yesterday. A fixed note says what it does not show: whether the difference is real, whether it
+  will continue, or what caused it. Four fixed pairs of daily logs follow, always in the same order.
+- Your pinned question shows the same comparison and says which record is missing, without
+  estimating when a pattern could appear. Early observations and the "tested patterns need two
+  weeks" card are gone. With no daily logs yet, Insights offers a button to add one.
+- The PDF report lists the same fixed day comparisons, all rows in a fixed order, instead of
+  findings with ρ.
 
 - The demo now shows 60 simulated days. Task results improve with practice and then level off.
   Relationships between sleep, stress and the tasks are modest and noisy, some days have only a

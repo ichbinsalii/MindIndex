@@ -85,7 +85,7 @@ it('writes the whole generated dataset and reads it back unchanged', async () =>
   expect(await lifestyleRepo.list({ isDemo: true })).toEqual(data.logs);
   const stored = await sessionsRepo.list({ isDemo: true });
   expect(stored.map(({ trials: _t, ...s }) => s)).toEqual(
-    [...data.sessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)).map(({ trials: _t, ...s }) => s),
+    [...data.sessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)).map(({ trials: _t, ...s }) => ({ ...s, provenance: null, consistency: null, consistencyReason: null })),
   );
   expect(await experimentsRepo.get(DEMO_EXPERIMENT_ID, true)).toEqual(data.experiments[0]);
   expect((await experimentsRepo.days(DEMO_EXPERIMENT_ID, true)).map((d) => [d.date, d.adherence])).toEqual(

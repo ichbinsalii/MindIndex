@@ -15,7 +15,7 @@ describe('dates shown for an instant', () => {
     expect(localDateOf(instant)).toBe('2026-06-10');
     const analytics = buildAnalytics([], '2026-06-10', [instant]);
     expect(analytics.recalibrationDates).toEqual(['2026-06-10']);
-    const html = buildReportHtml({ analytics: buildAnalytics([], '2026-06-12'), logs: [], today: '2026-06-12', generatedAtUtc: instant });
+    const html = buildReportHtml({ analytics: buildAnalytics([], '2026-06-12'), sessions: [], logs: [], today: '2026-06-12', generatedAtUtc: instant });
     expect(html).toContain(formatDate('2026-06-10', { day: 'numeric', month: 'long', year: 'numeric' }));
   });
 

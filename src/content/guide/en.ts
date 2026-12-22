@@ -99,7 +99,7 @@ export const guideEn: GuideContent = {
       domain: 'attention',
       intro: 'Shows how well you distinguish targets from other signals.',
       measures:
-        'How well you keep responding to frequent circles while holding back on the rarer diamonds. The score (d′) separates telling the two apart from simply tapping more or less often.',
+        'How well you keep responding to frequent circles while holding back on the rarer diamonds. The app shows the number of mistakes. The day comparisons use a score (d′) that separates telling the two apart from simply tapping more or less often.',
       doesNotMeasure:
         'It does not measure how attentive you are in daily life, and it says nothing about any condition. It reflects this task compared with your own earlier sessions.',
       factors: [
@@ -188,7 +188,7 @@ export const guideEn: GuideContent = {
       domain: 'working_memory',
       intro: 'Shows how well you recognise the letter from two steps back.',
       measures:
-        'How well you notice when a letter matches the one shown two steps earlier, while the sequence keeps moving. The score (d′) balances matches caught against false alarms.',
+        'How well you notice when a letter matches the one shown two steps earlier, while the sequence keeps moving. The app shows the number of mistakes. The day comparisons use a score (d′) that balances matches caught against false alarms.',
       doesNotMeasure:
         'It is not a measure of memory in general, intelligence or any condition. It reflects this 2-back task compared with your own earlier sessions.',
       factors: [
@@ -365,7 +365,7 @@ export const guideEn: GuideContent = {
     {
       id: 'baseline',
       title: 'What your baseline is',
-      body: 'Your baseline is the middle of your early sessions, after a first practice session that is set aside because scores rise quickly at the start. Each result is then compared with your own usual range, never with other people.',
+      body: 'Your baseline is the middle of your early sessions, after a first practice session that is set aside because scores rise quickly at the start. It is the zero point of the day comparisons in Insights. It is made only from your own sessions, never from other people’s.',
       refs: ['bartels2010', 'leys2013'],
     },
     {

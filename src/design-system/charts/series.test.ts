@@ -3,7 +3,6 @@ import { progressColor } from '../tokens/progress';
 import { resolveChartSeries, type ChartMarker, type ChartSeries } from './series';
 
 const expected = [
-  ['composite', 'chartComposite', 'circle', false],
   ['reaction_time', 'chartReaction', 'circle', false],
   ['sustained_attention', 'chartAttention', 'square', false],
   ['working_memory_nback', 'chartMemory', 'diamond', false],
@@ -26,7 +25,7 @@ describe.each([
   }
 
   it('keeps all four task colours and shapes distinct', () => {
-    const tasks = expected.slice(1, 5).map(([series]) => resolveChartSeries(series, color));
+    const tasks = expected.slice(0, 4).map(([series]) => resolveChartSeries(series, color));
     expect(new Set(tasks.map((task) => task.stroke)).size).toBe(4);
     expect(new Set(tasks.map((task) => task.marker)).size).toBe(4);
     for (const task of tasks) {
@@ -34,8 +33,7 @@ describe.each([
     }
   });
 
-  it('uses ink for composite and a dashed neutral lifestyle series', () => {
-    expect(resolveChartSeries('composite', color).stroke).toBe(color.text);
+  it('uses a dashed neutral lifestyle series', () => {
     expect(resolveChartSeries('lifestyle', color)).toEqual({
       stroke: color.chartLifestyle,
       marker: 'circle',

@@ -1,7 +1,7 @@
 import type { AssessmentId } from '@/core/assessment-engine/types';
 import type { ColorTokens } from '../tokens/color';
 
-export type ChartSeries = 'composite' | AssessmentId | 'lifestyle';
+export type ChartSeries = AssessmentId | 'lifestyle';
 export type ChartMarker = 'circle' | 'square' | 'diamond' | 'triangle';
 
 interface SeriesDefinition {
@@ -12,7 +12,6 @@ interface SeriesDefinition {
 
 /** Identity is independent of the value, baseline, quality and direction. */
 const definitions = {
-  composite: { token: 'chartComposite', marker: 'circle', dashed: false },
   reaction_time: { token: 'chartReaction', marker: 'circle', dashed: false },
   sustained_attention: { token: 'chartAttention', marker: 'square', dashed: false },
   working_memory_nback: { token: 'chartMemory', marker: 'diamond', dashed: false },

@@ -2,7 +2,8 @@
 /**
  * Negative security tests for the backup import path (docs/SECURITY_AUDIT.md, F-05, F-06).
  * An export file is untrusted input: the user can be handed a crafted "backup".
- * Synthetic data only. The gaps F-05 and F-06 were closed on 2026-12-22.
+ * Synthetic data only. F-05 and F-06 were closed by SEC-1 (docs/SECURITY_HARDENING_PLAN.md):
+ * the former `it.failing` gap markers are now ordinary passing tests.
  */
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -12,8 +13,10 @@ import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { getDb } from '@/services/database/db';
 import { migrate } from '@/services/database/migrations';
-import { sessionsRepo } from '@/services/database/repositories';
+import { questionRepo, sessionsRepo } from '@/services/database/repositories';
 import { restoreFromExport } from '@/services/database/restore';
+
+import { consistent } from '../helpers/consistentSessions';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -23,7 +26,8 @@ const trial = {
   index: 0, practice: false, stimulus: 'go', expectsResponse: true, response: 'tap',
   onsetMs: 1000, responseMs: 1300, rtMs: 300, outcome: 'hit', flags: [],
 };
-const baseSession = () => ({ ...JSON.parse(JSON.stringify(demo.sessions[0])), id: 'sec-1', isDemo: false, trials: [{ ...trial }] });
+// A session whose stored outcome follows from its trials, so only the patched field can reject it (P0-4).
+const baseSession = () => JSON.parse(JSON.stringify(consistent({ ...demo.sessions[0]!, id: 'sec-1', isDemo: false })));
 const file = (extra: Record<string, unknown>) =>
   JSON.stringify({ format: 'mindindex-export', formatVersion: 1, sessions: [baseSession()], ...extra });
 const withSession = (patch: Record<string, unknown>) =>
@@ -105,10 +109,17 @@ describe('import rejects malformed or hostile files before any write', () => {
     expect(verdict(withSession(patch))).toBe('demo_records');
   });
 
+  // D-060 R1.5: a string outside a closed set is still rejected before any write, but as
+  // `unsupported_records` (this version cannot read it), not as `invalid_records` (wrong shape).
   it.each([
     ['unknown task id', { assessmentId: 'shell_exec' }],
     ['unknown status', { status: 'admin' }],
     ['unknown quality', { quality: 'perfect' }],
+  ])('rejects a session with %s as unsupported', (_label, patch) => {
+    expect(verdict(withSession(patch))).toBe('unsupported_records');
+  });
+
+  it.each([
     ['non-finite metric', { metrics: { median_rt_ms: 'Infinity' } }],
     ['metric as object', { metrics: { median_rt_ms: { $gt: 0 } } }],
     ['bad local date', { localDate: "2026-12-14'; DROP TABLE assessment_sessions; --" }],
@@ -146,63 +157,81 @@ describe('restore keeps hostile strings as data', () => {
     expect(sql.prepare("SELECT name FROM sqlite_master WHERE name = 'assessment_sessions'").get()).toBeDefined();
   });
 
-  it('a crafted but schema-valid file does not crash analytics on read', async () => {
-    const r = parseExport(
-      withSession({
-        device: { ...baseSession().device, model: '<script>', installId: '../../etc' },
-        localHour: 23,
-        utcOffsetMin: -840,
-        metrics: { median_rt: -1e300, unknown_metric: 1e300 },
-        trials: [{ ...trial, rtMs: -1e300, onsetMs: 1e300, flags: ['interrupted', 'interrupted'] }],
-      }),
-    );
-    if (!r.ok) throw new Error(r.detail);
-    await restoreFromExport(r.data);
-    const sessions = await sessionsRepo.list({ isDemo: false });
-    expect(() => buildAnalytics(sessions, today)).not.toThrow();
+  it('rejects crafted timing, outcomes and flags before any write (P0-4 structural check)', () => {
+    expect(verdict(withSession({ timing: {} }))).toBe('invalid_records');
+    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome', flags: [1, null, {}] }] }))).toBe('invalid_records');
+  });
+
+  it('analytics does not crash on a malformed stored row (defence in depth; import now rejects it)', () => {
+    const r = parseExport(withSession({}));
+    if (!r.ok) throw new Error(r.error);
+    const odd = { ...r.data.sessions[0]!, device: {} as never, localHour: 1e9, utcOffsetMin: -1e9 };
+    expect(() => buildAnalytics([odd], today)).not.toThrow();
   });
 });
 
-describe('nested fields are checked (F-05, F-06)', () => {
+describe('validation gaps F-05 and F-06 (closed by SEC-1)', () => {
   // PRIVACY.md: the personal question is "one optional preset id, no free text".
   it('F-05: rejects a free-text research question from an import file', () => {
-    expect(verdict(file({ researchQuestion: 'Free text written by someone else' }))).not.toBe('ok');
+    expect(verdict(file({ researchQuestion: 'Free text written by someone else' }))).toBe('unsupported_records');
   });
 
-  it('F-05: rejects an oversized research question (5 MB string)', () => {
-    expect(verdict(file({ researchQuestion: 'q'.repeat(5 * 1024 * 1024) }))).toBe('invalid_records');
+  it('F-05: rejects an oversized research question (5 MB string) and writes nothing', async () => {
+    const r = parseExport(file({ researchQuestion: 'q'.repeat(5 * 1024 * 1024) }));
+    expect(r.ok).toBe(false);
+    expect(await questionRepo.get()).toBeNull();
   });
 
-  it('F-05: keeps preset ids, also retired ones from older files', () => {
-    for (const id of ['video', 'retired_question', null]) {
-      const r = parseExport(file({ researchQuestion: id }));
-      expect(r.ok && r.data.researchQuestion).toBe(id);
-    }
+  it('F-05: accepts every id a historical build stored, including the retired one', () => {
+    for (const id of ['video', 'sleep', 'stress', 'activity']) expect(verdict(file({ researchQuestion: id }))).toBe('ok');
+    for (const empty of [null, '']) expect(verdict(file({ researchQuestion: empty }))).toBe('ok');
   });
 
+  // Fixed by the P0-4 structural check (protocol revision 1 §2.2); classified as
+  // `unsupported_records` since D-060 R1.5 (still rejected before any write).
   it('F-06: rejects a trial outcome outside the known set', () => {
-    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome' }] }))).toBe('invalid_records');
+    expect(verdict(withSession({ trials: [{ ...trial, outcome: 'not-an-outcome' }] }))).toBe('unsupported_records');
   });
 
   it('F-06: rejects non-string trial flags', () => {
     expect(verdict(withSession({ trials: [{ ...trial, flags: [1, null, {}] }] }))).toBe('invalid_records');
   });
 
-  it('F-06: rejects an out-of-range local hour or UTC offset', () => {
-    for (const localHour of [1e9, 24, -1, 8.5]) expect(verdict(withSession({ localHour }))).toBe('invalid_records');
-    for (const utcOffsetMin of [841, -841]) expect(verdict(withSession({ utcOffsetMin }))).toBe('invalid_records');
+  it('F-06: rejects an out-of-range or fractional local hour and UTC offset', () => {
+    for (const localHour of [1e9, -1, 24, 7.5]) expect(verdict(withSession({ localHour }))).toBe('invalid_records');
+    for (const utcOffsetMin of [-1e9, 841, -841, 60.5]) expect(verdict(withSession({ utcOffsetMin }))).toBe('invalid_records');
   });
 
-  it('F-06: rejects timestamps that are not ISO-8601', () => {
-    expect(verdict(withSession({ startedAtUtc: 'yesterday-ish' }))).toBe('invalid_records');
+  it('F-06: rejects timestamps that are not ISO-8601 UTC instants (an offset form would be ordered wrongly as text)', () => {
+    for (const startedAtUtc of ['yesterday-ish', '2026-12-14', '2026-12-14T09:00:00', '2026-13-40T09:00:00Z', '2026-12-14T10:00:00+01:00']) {
+      expect(verdict(withSession({ startedAtUtc }))).toBe('invalid_records');
+    }
+    expect(verdict(withSession({ endedAtUtc: 'later' }))).toBe('invalid_records');
   });
 
-  it('F-06: rejects device/timing objects without the expected shape', () => {
-    expect(verdict(withSession({ device: { installId: { nested: true } }, timing: { quality: 42 } }))).toBe('invalid_records');
+  it('F-06: rejects an impossible calendar date', () => {
+    expect(verdict(withSession({ localDate: '2026-02-30' }))).toBe('invalid_records');
+  });
+
+  it('F-06: rejects timing objects without the expected shape', () => {
+    expect(verdict(withSession({ timing: { quality: 42 } }))).toBe('invalid_records');
+  });
+
+  it('F-06: rejects device objects without the expected shape', () => {
+    expect(verdict(withSession({ device: { installId: { nested: true } } }))).toBe('invalid_records');
     expect(verdict(withSession({ device: {} }))).toBe('invalid_records');
-    expect(verdict(withSession({ timing: {} }))).toBe('invalid_records');
-    expect(verdict(withSession({ timing: { ...baseSession().timing, longFrameRatio: 2 } }))).toBe('invalid_records');
-    expect(verdict(withSession({}))).toBe('ok');
-    expect(verdict(withSession({ device: { ...baseSession().device, osVersion: '', model: null } }))).toBe('ok');
+    const device = { platform: 'android', osVersion: 'x'.repeat(201), model: null, deviceClass: 'phone', installId: 'i' };
+    expect(verdict(withSession({ device }))).toBe('invalid_records');
+    expect(verdict(withSession({ device: { ...device, osVersion: '15', platform: 'symbian' } }))).toBe('unsupported_records');
+  });
+
+  it('F-06: keeps valid historical forms (UTC with or without milliseconds, null labels) and drops unknown device keys', () => {
+    const device = { platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i', extra: 'x' };
+    expect(verdict(withSession({ startedAtUtc: '2026-12-14T09:00:00.123Z' }))).toBe('ok');
+    const r = parseExport(withSession({ startedAtUtc: '2026-12-14T09:00:00Z', endedAtUtc: null, device }));
+    if (!r.ok) throw new Error(r.error);
+    const s = r.data.sessions[0]!;
+    expect(s.startedAtUtc).toBe('2026-12-14T09:00:00Z');
+    expect(s.device).toEqual({ platform: 'ios', osVersion: null, model: null, deviceClass: 'unknown', installId: 'i' });
   });
 });

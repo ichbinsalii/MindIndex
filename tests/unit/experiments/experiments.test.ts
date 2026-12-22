@@ -1,5 +1,4 @@
 import {
-  analyzeExperiment,
   experimentPhase,
   experimentProgress,
   planExperiment,
@@ -30,15 +29,15 @@ function rec(over: Partial<ExperimentRecord> = {}): ExperimentRecord {
 }
 
 describe('planExperiment', () => {
-  it('starts today when the look-back window has enough scored days', () => {
-    const scored = [-14, -12, -10, -8, -6, -2].map(d);
-    const p = planExperiment(today, 14, scored);
+  it('starts today when the look-back window has enough logged days', () => {
+    const logged = [-14, -12, -10, -8, -6, -2].map(d);
+    const p = planExperiment(today, 14, logged);
     expect(p).toEqual({ referenceStart: d(-14), startDate: today, endDate: d(13), referenceDaysAvailable: 6, startsNow: true });
   });
 
   it('puts a reference period first when past data is thin; ignores today and older days', () => {
-    const scored = [d(-20), d(-3), d(-2), today, today];
-    const p = planExperiment(today, 7, scored);
+    const logged = [d(-20), d(-3), d(-2), today, today];
+    const p = planExperiment(today, 7, logged);
     expect(p.startsNow).toBe(false);
     expect(p.referenceDaysAvailable).toBe(2);
     expect(p.referenceStart).toBe(today);
@@ -61,31 +60,6 @@ describe('phases and progress', () => {
     expect(experimentPhase(e, d(14))).toBe('finished');
     expect(experimentPhase({ ...e, status: 'cancelled' }, d(9))).toBe('cancelled');
     expect(experimentPhase({ ...e, status: 'completed' }, d(9))).toBe('finished');
-  });
-});
-
-describe('analyzeExperiment', () => {
-  it('uses only values inside each window', () => {
-    const e = rec();
-    const values = [
-      { date: d(-20), z: 9 }, // before reference: ignored
-      ...[-14, -11, -8, -5, -2].map((n) => ({ date: d(n), z: -0.5 })),
-      ...[0, 2, 4, 6, 8].map((n) => ({ date: d(n), z: 0.5 })),
-      { date: d(14), z: -9 }, // after end: ignored
-    ];
-    const a = analyzeExperiment(e, values);
-    expect(a.preDates).toHaveLength(5);
-    expect(a.duringDates).toHaveLength(5);
-    expect(a.comparison.status).toBe('ok');
-    if (a.comparison.status === 'ok') {
-      expect(a.comparison.difference).toBeCloseTo(1);
-      expect(a.comparison.rankBiserial).toBeGreaterThan(0);
-    }
-  });
-
-  it('reports insufficient data instead of a result', () => {
-    const a = analyzeExperiment(rec(), [{ date: d(-3), z: 0 }, { date: d(1), z: 1 }]);
-    expect(a.comparison).toMatchObject({ status: 'insufficient', reason: 'too_few_both' });
   });
 });
 

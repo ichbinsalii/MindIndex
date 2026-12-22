@@ -119,15 +119,34 @@ describe('delete-all (F-08)', () => {
     for (const table of [
       'assessment_trials', 'assessment_sessions', 'lifestyle_logs', 'baseline_events', 'experiment_days',
       'run_checks', 'personal_experiments', 'consent_records', 'research_question', 'user_profile',
+      'migration_events',
     ]) {
       expect(statements).toContain(`DELETE FROM ${table};`);
     }
     expect(statements).toContain('VACUUM;');
   });
 
-  // docs/PRIVACY.md §6 says local deletion "also removes the local key". The code keeps it.
-  it.failing('F-08: removes (or rotates) the local database key as PRIVACY.md promises', async () => {
+  it('covers every table any schema migration creates (no table can be added and missed)', async () => {
+    const { MIGRATIONS } = jest.requireActual<{ MIGRATIONS: readonly string[] }>('@/services/database/migrations');
+    const created = MIGRATIONS.flatMap((m) => [...m.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((x) => x[1]!));
+    expect(created).toContain('migration_events');
     await mod.wipeAllUserData();
-    expect(mockDelete).toHaveBeenCalledWith('mindindex.db.key.v1', expect.anything());
+    const statements = mockDb.execAsync.mock.calls.map((c) => String(c[0])).join('\n');
+    for (const table of created) expect(statements).toContain(`DELETE FROM ${table};`);
+  });
+
+  // F-08 resolved by correcting the documents (Phase 5, P0-3 (a)): delete-all keeps the key and
+  // the encrypted file. Removing or rotating the key is a separate reviewed design (audit P1-7).
+  // If this behaviour changes, docs/PRIVACY.md §6 and the release privacy policies change with it.
+  it('F-08: keeps the existing database key; it is neither deleted, replaced nor rotated', async () => {
+    const existing = 'ab'.repeat(32);
+    mockRead.mockResolvedValue(existing);
+    await mod.wipeAllUserData();
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
+    const statements = mockDb.execAsync.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(statements).toContain(`PRAGMA key = "x'${existing}'";`);
+    expect(statements).not.toMatch(/PRAGMA\s+rekey/i);
+    expect(mockDb.closeAsync).not.toHaveBeenCalled();
   });
 });

@@ -3,8 +3,6 @@ import type { AssessmentId } from '@/core/assessment-engine/types';
 import { addDays, TASK_SCORING, type RunLength } from '@/core/scoring-engine';
 import { mulberry32 } from '@/core/statistics/rng';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { lengthNote, noIndexReason, otherLengthToday } from '@/features/dashboard/noIndexReason';
-import { setLanguage, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
 
 const start = '2026-01-01';
@@ -27,6 +25,8 @@ function battery(i: number, length: RunLength, value: (id: AssessmentId) => numb
     localHour: hour,
     device: { installId: 'a' },
     status: 'completed',
+    isDemo: false,
+    consistency: 'consistent',
     quality: 'usable',
     invalidReasons: [],
     metrics: { [TASK_SCORING[id].primaryMetric]: value(id) },
@@ -51,8 +51,8 @@ describe('separate baselines for Daily and Full runs', () => {
       for (const length of ['daily', 'full'] as const) {
         const alone = buildAnalytics(all.filter((s) => s.mode === length), day(44));
         for (const id of BATTERY_ORDER) {
-          expect(mixed.tasks[id].dailyScores.filter((d) => d.length === length)).toEqual(alone.tasks[id].dailyScores);
-          expect(mixed.tasks[id].byLength[length]).toEqual(alone.tasks[id].byLength[length]);
+          expect(mixed.tasks[id].dailyScores.filter((d) => d.sessionId.includes(`-${length}-`))).toEqual(alone.tasks[id].dailyScores);
+          expect(mixed.tasks[id].baselines[length]).toEqual(alone.tasks[id].baselines[length]);
         }
       }
     }
@@ -65,7 +65,7 @@ describe('separate baselines for Daily and Full runs', () => {
       expect(a.tasks[id].todaySession?.mode).toBe('full');
       expect(a.tasks[id].todayScore).toBeNull();
       expect(a.tasks[id].todayState).toBe('calibrating');
-      expect(a.tasks[id].byLength.daily.points).toHaveLength(20);
+      expect(a.tasks[id].baselines.daily).toEqual(buildAnalytics(history(days(20, 'daily')), day(20)).tasks[id].baselines.daily);
     }
     expect(a.todayComposite).toBeNull();
     expect(a.composites.some((c) => c.date === day(20))).toBe(false);
@@ -83,14 +83,14 @@ describe('separate baselines for Daily and Full runs', () => {
     const past = history(days(20, 'daily'));
     const both = [...past, ...battery(20, 'full', noisy(rng), 8), ...battery(20, 'daily', noisy(rng), 18)];
     const a = buildAnalytics(both, day(20));
-    expect(a.todayLength).toBe('full');
+    expect(a.tasks.reaction_time.todaySession?.mode).toBe('full');
     expect(a.tasks.reaction_time.points.filter((p) => p.localDate === day(20))).toHaveLength(1);
     expect(a.todayComposite).toBeNull();
 
     // An interrupted Full run does not take the day.
     const broken = battery(20, 'full', noisy(rng), 8, { status: 'interrupted', quality: 'invalid' });
     const b = buildAnalytics([...past, ...broken, ...battery(20, 'daily', noisy(rng), 18)], day(20));
-    expect(b.todayLength).toBe('daily');
+    expect(b.tasks.reaction_time.todaySession?.mode).toBe('daily');
     expect(b.todayComposite?.status).toBe('ok');
   });
 });
@@ -107,51 +107,5 @@ describe('the length that leads the screens', () => {
     expect(main([...days(5, 'daily'), ...days(3, 'full')])).toEqual(['daily', 'calibrating', 5]);
     expect(main([...days(9, 'daily'), ...days(21, 'full')])).toEqual(['full', 'established', 8]);
     expect(main([...days(30, 'daily'), ...days(21, 'full')])).toEqual(['daily', 'established', 8]);
-  });
-
-  it('reports the days collected for a baseline', () => {
-    const a = buildAnalytics(history([...days(12, 'daily'), ...days(3, 'full')]), day(14));
-    expect(a.progress.daily).toEqual({ status: 'provisional', remaining: 0, required: 8, done: 8, baselineDays: 12 });
-    expect(a.progress.full).toEqual({ status: 'calibrating', remaining: 5, required: 8, done: 3, baselineDays: 3 });
-  });
-});
-
-describe('why there is no MindIndex today', () => {
-  beforeAll(() => setLanguage('en'));
-  const at = (sessions: StoredSession[], i: number) => buildAnalytics(sessions, day(i));
-
-  it('names the other baseline after a Full run', () => {
-    const a = at(history([...days(20, 'daily'), 'full', 'full']), 21);
-    expect(otherLengthToday(a)).toBe('full');
-    expect(noIndexReason(a)).toBe(lengthNote(a, 'full'));
-    expect(noIndexReason(a)).toContain('2 of 8 days');
-  });
-
-  it('separates no session, a first baseline and unusable results', () => {
-    const past = history(days(20, 'daily'));
-    expect(noIndexReason(at(past, 20))).toBe(t('today.notYetToday'));
-    // The eighth day completes the baseline and is itself not scored.
-    expect(noIndexReason(at(history(days(8, 'daily')), 7))).toBe(t('today.noIndexReason.calibrating'));
-    const broken = battery(20, 'daily', noisy(mulberry32(1)), 9, { status: 'interrupted', quality: 'invalid' });
-    expect(noIndexReason(at([...past, ...broken], 20))).toBe(t('today.noIndexReason.too_few_domains'));
-  });
-});
-
-describe('established days', () => {
-  it('are the days scored against a frozen reference', () => {
-    const a = buildAnalytics(history(days(24, 'daily'), 0, 5), day(23));
-    for (const id of BATTERY_ORDER) {
-      const b = a.tasks[id].byLength.daily.baseline;
-      if (b.status !== 'established') throw new Error('expected an established baseline');
-      for (const d of a.tasks[id].dailyScores) {
-        expect(d.established).toBe(d.date > b.reference.lastUtc.slice(0, 10));
-        if (d.established) expect(d.score).not.toBeNull();
-      }
-    }
-    for (const c of a.composites) {
-      const all = BATTERY_ORDER.every((id) => a.tasks[id].dailyScores.find((d) => d.date === c.date)!.established);
-      expect(c.established).toBe(all);
-    }
-    expect(a.composites.some((c) => c.established) && a.composites.some((c) => !c.established)).toBe(true);
   });
 });

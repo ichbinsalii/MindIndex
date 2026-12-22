@@ -6,12 +6,12 @@ import { TextInput, View } from 'react-native';
 import { FocusPressable as Pressable, useFocusRing } from '@/design-system/primitives/Focus';
 
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
-import { DEFAULT_BASELINE_CONFIG, addDays } from '@/core/scoring-engine';
+import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import { Button, Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
-import { useAnalytics, useExperiments } from '@/features/data/hooks';
+import { useExperiments, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
-import { EXPERIMENT_TEMPLATES, MAX_PLAN_LENGTH, isExperimentKind, type ExperimentKind } from '@/features/experiments/templates';
+import { EXPERIMENT_TEMPLATES, MAX_PLAN_LENGTH, isExperimentKind, loggedDatesFor, type ExperimentKind } from '@/features/experiments/templates';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
@@ -25,9 +25,9 @@ export default function NewExperiment() {
 function NewExperimentContent() {
   const { color } = useTheme();
   const qc = useQueryClient();
-  const { data: a, isError, refetch } = useAnalytics();
+  const logs = useLifestyleLogs();
   const existing = useExperiments();
-  const today = todayLocal();
+  const today = useLocalToday();
   const params = useLocalSearchParams<{ kind?: string; duration?: string }>();
   const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
   const [duration, setDuration] = useState<ExperimentDuration>(() =>
@@ -39,23 +39,19 @@ function NewExperimentContent() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
-  const scoredDates = useMemo(
-    () => (a ? a.composites.filter((c) => c.composite.status === 'ok' && c.established).map((c) => c.date) : []),
-    [a],
-  );
-  const plan = useMemo(() => planExperiment(today, duration, scoredDates), [today, duration, scoredDates]);
+  const loggedDates = useMemo(() => loggedDatesFor(kind, logs.data ?? []), [kind, logs.data]);
+  const plan = useMemo(() => planExperiment(today, duration, loggedDates), [today, duration, loggedDates]);
   const hasActive = (existing.data ?? []).some((e) => {
     const p = experimentPhase(e, today);
     return p === 'reference' || p === 'running';
   });
 
-  // Until the baseline is frozen it moves with every session, which can look like an effect.
-  const ready = a?.overallBaselineStatus === 'established';
-
   const start = async () => {
-    if (!kind || hasActive || !ready) return;
+    if (!kind || hasActive) return;
     setSaving(true);
     setError(false);
+    // The day can have changed since the last render; a plan is always counted from the real day.
+    const plan = planExperiment(todayLocal(), duration, loggedDates);
     try {
       const id = newId();
       await experimentsRepo.create({
@@ -81,14 +77,14 @@ function NewExperimentContent() {
     }
   };
 
-  if (isError || existing.isError) {
+  if (logs.isError || existing.isError) {
     return (
       <Screen title={t('experiments.start')} accessory={<CloseAction />}>
-        <ErrorState onRetry={() => { refetch(); void existing.refetch(); }} />
+        <ErrorState onRetry={() => { void logs.refetch(); void existing.refetch(); }} />
       </Screen>
     );
   }
-  if (!a || !existing.data) {
+  if (!logs.data || !existing.data) {
     return (
       <Screen title={t('experiments.start')} accessory={<CloseAction />}>
         <LoadingState />
@@ -221,36 +217,24 @@ function NewExperimentContent() {
         </View>
       </Section>
 
-      {!ready ? (
-        <Section title={t('experiments.notYet')}>
-          <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
-            {t('experiments.needsBaseline', {
-              min: DEFAULT_BASELINE_CONFIG.familiarizationSessions + DEFAULT_BASELINE_CONFIG.referenceSessions,
-              max: DEFAULT_BASELINE_CONFIG.maxFamiliarizationSessions + DEFAULT_BASELINE_CONFIG.referenceSessions,
-              done: a.progress[a.mainLength].baselineDays,
-            })}
-          </Text>
-        </Section>
-      ) : (
-        <Section title={t('experiments.planTitle')}>
-          <View style={{ gap: space.sm, paddingVertical: space.sm }}>
-            <Row
-              label={t('experiments.before')}
-              detail={`${formatDate(plan.referenceStart)} – ${formatDate(refEnd)}`}
-            />
-            <Divider />
-            <Row
-              label={t('experiments.during')}
-              detail={`${formatDate(plan.startDate)} – ${formatDate(plan.endDate)}`}
-            />
-            {!plan.startsNow ? (
-              <Text variant="bodySm" tone="secondary">
-                {t('experiments.referenceNote')}
-              </Text>
-            ) : null}
-          </View>
-        </Section>
-      )}
+      <Section title={t('experiments.planTitle')}>
+        <View style={{ gap: space.sm, paddingVertical: space.sm }}>
+          <Row
+            label={t('experiments.before')}
+            detail={`${formatDate(plan.referenceStart)} – ${formatDate(refEnd)}`}
+          />
+          <Divider />
+          <Row
+            label={t('experiments.during')}
+            detail={`${formatDate(plan.startDate)} – ${formatDate(plan.endDate)}`}
+          />
+          {!plan.startsNow ? (
+            <Text variant="bodySm" tone="secondary">
+              {t('experiments.referenceNote')}
+            </Text>
+          ) : null}
+        </View>
+      </Section>
 
       {error ? (
         <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginTop: space.sm }}>
@@ -265,7 +249,7 @@ function NewExperimentContent() {
       <Button
         label={t('experiments.confirm')}
         onPress={() => void start()}
-        disabled={!kind || hasActive || !ready}
+        disabled={!kind || hasActive}
         loading={saving}
         style={{ marginTop: space.md }}
       />

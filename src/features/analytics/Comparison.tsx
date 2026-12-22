@@ -5,21 +5,19 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { buildDailySeries, TASK_SCORING, type RunLength } from '@/core/scoring-engine';
 import { Segmented, Text, TrendPlot, space, touchTarget, useTheme } from '@/design-system';
 import { FocusPressable } from '@/design-system/primitives/Focus';
 import { formatDate, t } from '@/i18n';
 import type { LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
-import { formatLifestyle, formatTaskValue } from './format';
+import { formatLifestyle } from './format';
+import { chartPoints, directionHint, formatShown, highValuesUp } from './results';
 
 const habits = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'stress'] as const;
 type Habit = typeof habits[number];
 interface Props {
   analytics: Analytics;
-  /** Which runs the task plot shows. */
-  length: RunLength;
   start: string;
   logs: ReadonlyMap<string, LifestyleLog>;
   markers: string[];
@@ -52,14 +50,13 @@ type Selection = {
   setPickedDate: (date: string) => void;
 };
 
-function Pair({ analytics, length, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
+function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
   const [open, setOpen] = useState<'habit' | 'task' | null>(null);
   const { color } = useTheme();
-  const { domain, byLength } = analytics.tasks[task];
-  const data = byLength[length];
+  const data = analytics.tasks[task];
   // One calendar for both plots. Choose a shared day when possible, never shift a missing value.
   const { results, daily, count, initial } = useMemo(() => {
-    const results = buildDailySeries(data.points, start, analytics.today);
+    const results = chartPoints(data.shown, start, analytics.today);
     const daily = results.map(({ date }) => ({ date, value: logs.get(date)?.[habit] ?? null }));
     let shared = -1;
     let recorded = -1;
@@ -73,7 +70,7 @@ function Pair({ analytics, length, start, logs, markers, habit, task, setHabit, 
       }
     });
     return { results, daily, count, initial: shared >= 0 ? shared : recorded >= 0 ? recorded : results.length - 1 };
-  }, [data.points, start, analytics.today, logs, habit]);
+  }, [data.shown, start, analytics.today, logs, habit]);
   // A picked day outside this range (or none yet) falls back to the initial day.
   const pickedIndex = pickedDate === undefined ? -1 : results.findIndex((r) => r.date === pickedDate);
   const index = pickedIndex >= 0 ? pickedIndex : initial;
@@ -89,14 +86,14 @@ function Pair({ analytics, length, start, logs, markers, habit, task, setHabit, 
     void Haptics.selectionAsync().catch(() => undefined);
   };
   const logTitle = t(`chartText.${habit}`);
-  const taskTitle = t(`domains.${domain}`);
+  const taskTitle = t(`domains.${data.domain}`);
   const readout = (i: number) => {
     const logValue = daily[i]?.value;
     const taskValue = results[i]?.value;
     return {
       date: formatDate(results[i]?.date ?? analytics.today, { day: 'numeric', month: 'long', year: 'numeric' }),
       log: logValue == null ? t('chartText.gap') : formatLifestyle(habit, logValue),
-      task: taskValue == null ? t('chartText.gap') : formatTaskValue(task, taskValue),
+      task: taskValue == null ? t('chartText.gap') : [formatShown(task, taskValue, true), results[i]?.note].filter(Boolean).join(' · '),
     };
   };
   // Arrow steps are discrete: confirm the new day and both values in one announcement.
@@ -168,11 +165,11 @@ function Pair({ analytics, length, start, logs, markers, habit, task, setHabit, 
           })} />
       ) : null}
       <TrendPlot {...common} series={task} points={results} markers={markers} cursor={{ index, select, showAxis: true }}
-        accessibilityLabel={taskTitle} higherIsBetter={TASK_SCORING[task].higherIsBetter}
-        formatValue={(v) => formatTaskValue(task, v)} />
+        accessibilityLabel={taskTitle} highValuesUp={highValuesUp(task)}
+        formatValue={(v) => formatShown(task, v)} />
       <Text style={{ marginTop: space.sm }} variant="label">{count ? t('trends.shared', { n: count }) : t('trends.noOverlap')}</Text>
       <Text variant="caption" tone="secondary">
-        {[t('trends.hint'), !TASK_SCORING[task].higherIsBetter && t('trends.reactionHint'), t('trends.gapNote')].filter(Boolean).join(' ')}
+        {[t('trends.hint'), directionHint(task), t('trends.gapNote')].filter(Boolean).join(' ')}
       </Text>
       {data.baseline.status === 'calibrating' ? <Text variant="caption" tone="secondary">{t('quality.calibrating')}</Text> : null}
     </View>

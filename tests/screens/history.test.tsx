@@ -9,8 +9,10 @@ import { DayHistory } from '@/features/history/DayHistory';
 import { HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from '@/features/history/days';
 import { formatDate, setLanguage, t, tPlural } from '@/i18n';
 import { formatLifestyle } from '@/features/analytics/format';
-import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
+import { runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+
+import { countRun, reactionRun } from '../helpers/countRuns';
 
 const today = '2026-12-14';
 const demo = generateDemo(today);
@@ -38,7 +40,10 @@ jest.mock('@/features/data/hooks', () => ({
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
 }));
-jest.mock('@/services/database/repositories', () => ({ runChecksRepo: { get: jest.fn() } }));
+jest.mock('@/services/database/repositories', () => ({
+  runChecksRepo: { get: jest.fn() },
+  sessionsRepo: { get: jest.fn().mockResolvedValue(null) },
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -144,7 +149,7 @@ it('shows only the retired fields that have a recorded value', async () => {
 });
 
 it('shows each task, check context and interrupted repeats with no new score', async () => {
-  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, batteryId: 'first', localDate: today }));
+  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, batteryId: 'first', localDate: today }));
   mockSessions = [...runs, { ...runs[0]!, id: 'one', batteryId: null, mode: 'single', startedAtUtc: today + 'T20:20:00Z', status: 'interrupted', quality: 'invalid' }];
   jest.mocked(runChecksRepo.get).mockResolvedValueOnce({
     batteryId: 'first', localDate: today, createdAtUtc: today, focus: 'focused', setting: 'quiet', isDemo: false,
@@ -156,13 +161,35 @@ it('shows each task, check context and interrupted repeats with no new score', a
   for (const s of runs) expect(screen.getAllByText(t(`tasks.${s.assessmentId}.name`), { exact: false }).length).toBeGreaterThan(0);
   expect(screen.getByText(t('history.repeat'), { exact: false })).toBeTruthy();
   expect(screen.getByText(t('result.invalidReason.interrupted'))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'), { exact: false })).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(runChecksRepo.get).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['a limited run', 9, 6, 'fair'],
+  ['a run stored as invalid', 8, 7, 'good'],
+] as const)('states the missed signals of %s', async (_name, hits, missed, timing) => {
+  const run = reactionRun(today, hits, missed, timing);
+  expect(run.status).toBe(timing === 'fair' ? 'completed' : 'invalid');
+  mockSessions = [run];
+  jest.mocked(runChecksRepo.get).mockResolvedValue(null);
+  jest.mocked(sessionsRepo.get).mockResolvedValueOnce(run);
+  await open();
+  expect(await screen.findByText(t('results.reaction', { missed, n: 15 }))).toBeTruthy();
+  expect(sessionsRepo.get).toHaveBeenCalledWith(run.id, true);
+  if (timing === 'fair') {
+    expect(screen.getByText('300 ms')).toBeTruthy();
+    expect(screen.getByText(t('quality.limited'))).toBeTruthy();
+  } else {
+    expect(screen.getByText(t('result.invalidTask'))).toBeTruthy();
+    expect(screen.queryByText('300 ms')).toBeNull();
+    for (const reason of run.invalidReasons) expect(screen.getByText(t(`result.invalidReason.${reason}` as never))).toBeTruthy();
+  }
 });
 
 it('never reads a personal check or renders personal entries in demo', async () => {
   mockIsDemo = true;
-  mockSessions = [...demo.sessions, { ...demo.sessions[0]!, id: 'private', isDemo: false, localDate: today, mode: 'single' }];
+  mockSessions = [...demo.sessions, { ...demo.sessions[0]!, id: 'private', isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, localDate: today, mode: 'single' }];
   mockLogs = [{ ...emptyLog(today, ''), caffeineCups: 4 }];
   await open();
   expect(screen.getByText(t('history.mode.daily'))).toBeTruthy();
@@ -191,7 +218,7 @@ it('preserves original local time and filters future or empty entries', () => {
 });
 
 it('ignores impossible dates when choosing the first and last available day', () => {
-  const corrupt = { ...demo.sessions[0]!, localDate: '2026-02-30', isDemo: false };
+  const corrupt = { ...demo.sessions[0]!, localDate: '2026-02-30', isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null };
   const log = { ...emptyLog('0000-00-00', ''), stress: 3 };
   const valid = { ...emptyLog('2026-01-10', ''), shortVideoMin: 0 };
   const index = historyIndex(today, false, [corrupt], [log, valid]);
@@ -215,28 +242,53 @@ async function openTrends() {
   );
 }
 
-it('shows one shared usual-range legend and keeps day history closed', async () => {
+it('shows one shared legend for the recent results, no index chart, and keeps day history closed', async () => {
   mockIsDemo = true;
   mockSessions = demo.sessions;
   mockLogs = demo.logs;
   await openTrends();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
-  expect(screen.getAllByText(t('trends.usualRange'))).toHaveLength(1);
-  expect(screen.getByText(t('today.indexLabel'))).toBeTruthy();
+  expect(screen.getAllByText(t('trends.recentLegend'), { exact: false })).toHaveLength(1);
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(screen.getByText(t('history.title'))).toBeTruthy();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
 });
 
-it('keeps each task calibration marker and hides the composite and legend before calibration', async () => {
+it('keeps each task calibration marker and hides the legend while no range exists', async () => {
   mockSessions = demo.sessions.slice(-4).map((s) => ({
-    ...s, isDemo: false, batteryId: 'first', localDate: today,
+    ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, batteryId: 'first', localDate: today,
   }));
   await openTrends();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
-  expect(screen.queryByText(t('trends.usualRange'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
+  expect(screen.queryByText(t('trends.recentLegend'), { exact: false })).toBeNull();
   expect(screen.getAllByText(t('quality.calibrating'))).toHaveLength(4);
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it.each(['en', 'tr'] as const)('says that a value on a chart is a limited measurement (%s)', async (language) => {
+  setLanguage(language);
+  mockSessions = [reactionRun(today, 9, 6, 'fair')];
+  mockLogs = [{ ...emptyLog(today, ''), shortVideoMin: 30 }];
+  await openTrends();
+  const day = formatDate(today);
+  expect(screen.getByText(`${day} · ${t('quality.limited')}`)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.compare') }));
+  await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
+  expect(screen.getByText(`${t('common.ms', { n: 300 })} · ${t('quality.limited')}`)).toBeTruthy();
+});
+
+it('explains the shading only when a chart also holds results from another set-up', async () => {
+  const dates = Array.from({ length: 9 }, (_, i) => `2026-12-${String(6 + i).padStart(2, '0')}`);
+  mockSessions = dates.map((date, i) => countRun('sustained_attention', date, i % 3, 1));
+  await openTrends();
+  expect(screen.getByText(t('trends.recentLegend'), { exact: false })).toBeTruthy();
+  expect(screen.queryByText(t('trends.recentLegendSetup'), { exact: false })).toBeNull();
+  await screen.unmount();
+  mockSessions.unshift(countRun('sustained_attention', '2026-12-05', 1, 1, { install: 'old phone' }));
+  await openTrends();
+  expect(screen.getByText(t('trends.recentLegendSetup'), { exact: false })).toBeTruthy();
 });
 
 it('uses period-specific lifestyle copy and updates it with the selected range', async () => {
@@ -249,7 +301,7 @@ it('uses period-specific lifestyle copy and updates it with the selected range',
   expect(screen.queryByText('Bugün için kayıt yok.')).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.d30') }));
   expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
 });
 
 it('keeps both graphs on one day, including a real zero and a gap, and resets on range change', async () => {
@@ -271,7 +323,7 @@ it('keeps both graphs on one day, including a real zero and a gap, and resets on
   await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
   await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
   expect(screen.getByText(new RegExp(t('trends.reactionHint')))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
 });
 
 it('selects the latest shared day, preserving demo labels and independent values', async () => {
@@ -288,7 +340,7 @@ it('selects the latest shared day, preserving demo labels and independent values
   expect(screen.getByText(formatDate(dates.at(-1)!, { day: 'numeric', month: 'long', year: 'numeric' }))).toBeTruthy();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: t('trends.charts') }));
-  expect(screen.getByText(t('trends.usualRange'))).toBeTruthy();
+  expect(screen.getByText(t('trends.recentLegend'), { exact: false })).toBeTruthy();
 });
 
 it('keeps the inspected day when either measure changes and announces each arrow step', async () => {
@@ -325,7 +377,7 @@ it('keeps showing loaded records with a neutral notice when a refresh fails', as
 });
 
 it('counts no future-dated session and bounds the All range against an ancient log', async () => {
-  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, batteryId: 'first', localDate: today }));
+  const runs = demo.sessions.slice(-4).map((s) => ({ ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, batteryId: 'first', localDate: today }));
   mockSessions = [...runs, ...runs.map((s) => ({ ...s, id: `${s.id}-future`, batteryId: 'later', localDate: '2026-12-20' }))];
   mockLogs = [{ ...emptyLog('1850-01-01', ''), sleepHours: 8 }, { ...emptyLog(today, ''), sleepHours: 7 }];
   await openTrends();
@@ -334,4 +386,87 @@ it('counts no future-dated session and bounds the All range against an ancient l
   expect(screen.getByText(`${tPlural('trends.sessionsInRange', 1)} · ${t('trends.gapNote')}`)).toBeTruthy();
   expect(screen.getByText(formatLifestyle('sleepHours', 7))).toBeTruthy();
   expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
+});
+
+describe('unverified history (P0-4)', () => {
+  const last = demo.sessions.slice(-4);
+  const restored = last.map((s) => ({
+    ...s, isDemo: false, provenance: 'restored' as const,
+    consistency: 'not_verifiable' as const, consistencyReason: 'version' as const,
+  }));
+
+  it('lists excluded sessions with their raw value and no score, never as verified', async () => {
+    mockSessions = [
+      ...restored.slice(0, 3),
+      { ...restored[3]!, provenance: 'unknown', consistency: 'inconsistent', consistencyReason: 'mismatch' },
+    ];
+    await openTrends();
+    expect(screen.getByText(t('trends.excludedTitle'))).toBeTruthy();
+    expect(screen.getByText(t('trends.excludedNote'))).toBeTruthy();
+    expect(screen.getAllByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toHaveLength(3);
+    expect(screen.getByText(`${t('trends.excludedEarlier')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
+    const s = mockSessions[0]!;
+    expect(screen.getByText(`${formatDate(s.localDate)} · ${t(`tasks.${s.assessmentId}.name`)}`)).toBeTruthy();
+    // Nothing is scored: no composite and no per-task chart points.
+    expect(screen.queryByText(/MindIndex/)).toBeNull();
+    expect(mockAnalytics.tasks.reaction_time.points).toEqual([]);
+    expect(screen.queryByText(/\bverified\b/i)).toBeNull();
+  });
+
+  it('shows no section when every session is consistency-checked', async () => {
+    mockSessions = last.map((s) => ({ ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null }));
+    await openTrends();
+    expect(screen.queryByText(t('trends.excludedTitle'))).toBeNull();
+  });
+
+  it('marks an excluded session in day history with the reason', async () => {
+    mockSessions = restored;
+    jest.mocked(runChecksRepo.get).mockResolvedValue(null);
+    await open();
+    expect(screen.getAllByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toHaveLength(restored.length);
+  });
+
+  it('keeps the provenance of a consistency-checked restored or earlier session, never "verified"', async () => {
+    mockSessions = [
+      { ...restored[0]!, consistency: 'consistent', consistencyReason: null },
+      { ...restored[1]!, provenance: 'unknown', consistency: 'consistent', consistencyReason: null },
+      { ...restored[2]!, provenance: 'local', consistency: 'consistent', consistencyReason: null },
+    ];
+    jest.mocked(runChecksRepo.get).mockResolvedValue(null);
+    await open();
+    expect(screen.getByText(t('history.checkedRestored'))).toBeTruthy();
+    expect(screen.getByText(t('history.checkedEarlier'))).toBeTruthy();
+    expect(screen.queryByText(/\bverified\b/i)).toBeNull();
+  });
+
+  it('labels an excluded local session as recorded on this device', async () => {
+    mockSessions = [{ ...restored[0]!, provenance: 'local', consistency: 'inconsistent', consistencyReason: 'mismatch' }];
+    await openTrends();
+    expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
+  });
+
+  it('lists excluded practice, interrupted and future-dated runs with provenance and reason, never scored (review I3)', async () => {
+    mockSessions = [
+      { ...restored[0]!, id: 'x-practice', mode: 'single', batteryId: null },
+      { ...restored[1]!, id: 'x-interrupted', status: 'interrupted', quality: 'invalid', metrics: {}, provenance: 'unknown', consistency: 'inconsistent', consistencyReason: 'mismatch' },
+      { ...restored[2]!, id: 'x-future', localDate: '2026-12-30', startedAtUtc: '2026-12-30T09:00:00.000Z', provenance: 'local', consistencyReason: 'malformed' },
+    ];
+    await openTrends();
+    const p = mockSessions[0]!;
+    expect(screen.getByText(`${formatDate(p.localDate)} · ${t(`tasks.${p.assessmentId}.name`)} · ${t('history.mode.single')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedEarlier')} · ${t('history.excluded.mismatch')}`)).toBeTruthy();
+    expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.malformed')}`)).toBeTruthy();
+    expect(screen.getAllByText(t('result.invalidTask')).length).toBeGreaterThanOrEqual(1);
+    expect(mockAnalytics.unverified).toHaveLength(3);
+    expect(screen.queryByText(/MindIndex/)).toBeNull();
+  });
+
+  it('never marks demo sessions', async () => {
+    mockIsDemo = true;
+    mockSessions = last;
+    await open();
+    expect(screen.queryByText(new RegExp(t('trends.excludedRestored')))).toBeNull();
+    expect(screen.queryByText(new RegExp(t('trends.excludedEarlier')))).toBeNull();
+  });
 });

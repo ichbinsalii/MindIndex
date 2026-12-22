@@ -1,7 +1,8 @@
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId, MetricValues } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
-import { SCORING_VERSION } from '@/core/scoring-engine';
+import { SCORING_VERSION, trialDesign } from '@/core/scoring-engine';
+import { dPrime } from '@/core/statistics';
 import { hashStringToSeed, mulberry32 } from '@/core/statistics/rng';
 import type { StoredSession } from '@/services/database/repositories';
 import { emptyLegacyRatings, type LifestyleLog } from '@/types/lifestyle';
@@ -126,6 +127,40 @@ const TASK_MODEL: Record<AssessmentId, TaskModel> = {
 export function demoPracticeGain(id: AssessmentId, n: number): number {
   const m = TASK_MODEL[id];
   return m.practiceGain * (1 - Math.exp(-Math.max(0, n) / m.tau));
+}
+
+type CountMetrics = { dprime: number; metrics: MetricValues };
+
+/**
+ * Stored rates for a simulated go/no-go or two-back result. Mistakes are split evenly between
+ * missed targets and needless taps, so fewer mistakes always mean a higher d′.
+ */
+function countLadder(id: AssessmentId): CountMetrics[] {
+  const design = trialDesign(id, 'daily');
+  if (!design) return [];
+  const { targets, others } = design;
+  return Array.from({ length: targets + 1 }, (_, mistakes) => {
+    const missed = Math.floor(mistakes / 2);
+    const tapped = mistakes - missed;
+    const common = { scored_trial_count: targets + others };
+    return {
+      dprime: dPrime(targets - missed, missed, tapped, others - tapped)!,
+      metrics: id === 'sustained_attention'
+        ? { ...common, omission_rate: missed / targets, commission_rate: tapped / others }
+        : { ...common, nback_hit_rate: (targets - missed) / targets, nback_false_alarm_rate: tapped / others },
+    };
+  });
+}
+
+const COUNT_LADDER = Object.fromEntries(BATTERY_ORDER.map((id) => [id, countLadder(id)])) as Record<AssessmentId, CountMetrics[]>;
+
+/** The counts whose d′ lies closest to the simulated one; nothing for the other two tasks. */
+function demoCounts(id: AssessmentId, dprime: number): MetricValues {
+  let best: CountMetrics | undefined;
+  for (const step of COUNT_LADDER[id]) {
+    if (!best || Math.abs(step.dprime - dprime) < Math.abs(best.dprime - dprime)) best = step;
+  }
+  return best?.metrics ?? {};
 }
 
 /** First-day and day-to-day adherence probabilities (yes, partly, no). */
@@ -342,7 +377,7 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
         interruptionCount: 0,
         timing: { ...TIMING },
         trials: [],
-        metrics: { [TASKS[id].primaryMetric]: Math.round(value * 100) / 100 } as MetricValues,
+        metrics: { [TASKS[id].primaryMetric]: Math.round(value * 100) / 100, ...demoCounts(id, value) } as MetricValues,
         quality: 'usable',
         scoringVersion: SCORING_VERSION,
         timeLimitMs: timeLimitMs[id],

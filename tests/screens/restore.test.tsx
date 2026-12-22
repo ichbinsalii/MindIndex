@@ -5,6 +5,7 @@ import Restore from '@/app/restore';
 import { pickExportFile } from '@/features/backup/pickExportFile';
 import { formatDate, setLanguage, t } from '@/i18n';
 import { currentDataSummary, restoreFromExport } from '@/services/database/restore';
+import { computePendingNotices } from '@/features/data/integrityNotices';
 import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { RATING_SCALES, emptyLegacyRatings, emptyLog } from '@/types/lifestyle';
 
@@ -40,6 +41,9 @@ jest.mock('@/services/database/restore', () => ({
 }));
 jest.mock('@/services/database/exportFile', () => ({
   shareExport: jest.fn(),
+}));
+jest.mock('@/features/data/integrityNotices', () => ({
+  computePendingNotices: jest.fn(async () => undefined),
 }));
 jest.mock('@/services/notifications/reviewActivity', () => ({
   reviewActivityChanged: jest.fn(),
@@ -92,6 +96,7 @@ async function openAndPick(text: string) {
 
 function expectNoWrite() {
   expect(restoreFromExport).not.toHaveBeenCalled();
+  expect(computePendingNotices).not.toHaveBeenCalled();
   expect(reviewActivityChanged).not.toHaveBeenCalled();
   expect(mockSetDemoMode).not.toHaveBeenCalled();
 }
@@ -149,6 +154,19 @@ it('previews a valid export and waits for replacement confirmation before writin
   }));
   expect(reviewActivityChanged).toHaveBeenCalledTimes(1);
   expect(mockSetDemoMode).toHaveBeenCalledWith(false);
+  // D-060: the restore notice is summarised right after the restore, on the restored dataset.
+  expect(computePendingNotices).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(restoreFromExport).mock.invocationCallOrder[0]!)
+    .toBeLessThan(jest.mocked(computePendingNotices).mock.invocationCallOrder[0]!);
+});
+
+it('reports a successful restore even when the notice summary cannot be computed yet', async () => {
+  jest.mocked(computePendingNotices).mockRejectedValueOnce(new Error('busy'));
+  await openAndPick(exportText());
+  await fireEvent.press(await screen.findByLabelText(t('restore.restore')));
+  await fireEvent.press(await screen.findByLabelText(t('restore.confirm')));
+  expect(await screen.findByText(t('restore.done', { n: 0, d: 1 }))).toBeTruthy();
+  expect(computePendingNotices).toHaveBeenCalledTimes(1);
 });
 
 it('previews and restores both v2 rating sets only after confirmation', async () => {
@@ -214,4 +232,34 @@ it('keeps demo mode and personal data unchanged when replacement is cancelled', 
   await fireEvent.press(screen.getByLabelText(t('common.cancel')));
   expect(await screen.findByText(t('restore.inFile'))).toBeTruthy();
   expectNoWrite();
+});
+
+it.each(['en', 'tr'] as const)('%s: a file with values this version cannot read is rejected without writing, with neutral wording (D-060 R1.5)', async (lang) => {
+  setLanguage(lang);
+  const file = JSON.parse(exportText()) as Record<string, unknown>;
+  file.experiments = [{
+    id: 'e', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
+    endDate: '2026-12-21', status: 'paused', createdAtUtc: 'x', endedAtUtc: null, ifThenPlan: null, setupDone: [],
+  }];
+  await openAndPick(JSON.stringify(file));
+  expect(await screen.findByText(t('restore.errors.unsupportedRecords'))).toBeTruthy();
+  expect(currentDataSummary).not.toHaveBeenCalled();
+  expectNoWrite();
+  // Not proof of a newer authentic version, and not "damaged".
+  expect(t('restore.errors.unsupportedRecords')).not.toMatch(/newer|update|damag|corrupt|daha yeni|güncelle|bozuk|hasar/i);
+});
+
+it.each(['en', 'tr'] as const)('%s: an unknown format version is refused without claiming it came from a newer MindIndex (D-060 review R3)', async (lang) => {
+  setLanguage(lang);
+  const file = JSON.parse(exportText()) as Record<string, unknown>;
+  file.formatVersion = 3;
+  await openAndPick(JSON.stringify(file));
+  const message = t('restore.errors.newerVersion');
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(currentDataSummary).not.toHaveBeenCalled();
+  expectNoWrite();
+  // A newer version is offered only as a possibility, never stated as fact.
+  expect(message).not.toMatch(/This file was made by a newer|daha yeni bir sürümüyle oluşturulmuş\./i);
+  expect(message).toMatch(lang === 'en' ? /\bIf it was made by a newer version\b/ : /oluşturulduysa/);
+  expect(message).toMatch(lang === 'en' ? /Nothing was changed\./ : /Hiçbir şey değişmedi\./);
 });

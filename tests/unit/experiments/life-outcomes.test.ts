@@ -58,7 +58,6 @@ function insufficient(preN: number, duringN: number) {
     duringN,
     preMedian: null,
     duringMedian: null,
-    wording: null,
   };
 }
 
@@ -81,7 +80,6 @@ describe('compareLifeOutcomes', () => {
         duringN: 7,
         preMedian: 7,
         duringMedian: 8,
-        wording: 'higher',
       },
       focus: {
         status: 'ok',
@@ -89,7 +87,6 @@ describe('compareLifeOutcomes', () => {
         duringN: 7,
         preMedian: 3,
         duringMedian: 4,
-        wording: 'higher',
       },
       screenTimeMin: {
         status: 'ok',
@@ -97,7 +94,6 @@ describe('compareLifeOutcomes', () => {
         duringN: 7,
         preMedian: 180,
         duringMedian: 120,
-        wording: 'lower',
       },
       shortVideoMin: {
         status: 'ok',
@@ -105,7 +101,6 @@ describe('compareLifeOutcomes', () => {
         duringN: 7,
         preMedian: 30,
         duringMedian: 10,
-        wording: 'lower',
       },
     });
   });
@@ -119,7 +114,6 @@ describe('compareLifeOutcomes', () => {
         status: 'ok',
         preN: 5,
         duringN: 5,
-        wording: 'overlap',
       });
       expect(result.preMedian).toBe(day(0)[metric]);
       expect(result.duringMedian).toBe(day(7)[metric]);
@@ -237,7 +231,6 @@ describe('compareLifeOutcomes', () => {
         duringN: 5,
         preMedian: 0,
         duringMedian: 0,
-        wording: 'overlap',
       });
     }
 
@@ -310,7 +303,6 @@ describe('compareLifeOutcomes', () => {
       duringN: 5,
       preMedian: 2,
       duringMedian: 5,
-      wording: 'higher',
     });
   });
 
@@ -426,7 +418,7 @@ describe('compareLifeOutcomes', () => {
     },
   );
 
-  it('uses unrounded observations for Mann–Whitney wording', () => {
+  it('rounds a small difference to the shown unit', () => {
     const rows = [
       ...period(0, 5, { sleepHours: 7.01 }),
       ...period(7, 5, { sleepHours: 7.02 }),
@@ -438,65 +430,19 @@ describe('compareLifeOutcomes', () => {
       duringN: 5,
       preMedian: 7,
       duringMedian: 7,
-      wording: 'higher',
     });
   });
 
-  it('uses higher at exactly +0.5 rank-biserial', () => {
-    // Three of four experiment values exceed every reference value.
-    // U = 12, r = 2 × 12 / 16 − 1 = +0.5.
-    const rows = values('focus', [3, 3, 3, 3], [2, 4, 4, 4]);
-
-    expect(compareLifeOutcomes(rows, plan, 4).focus.wording).toBe(
-      'higher',
-    );
-  });
-
-  it('uses lower at exactly -0.5 rank-biserial', () => {
-    // One of four experiment values exceeds every reference value.
-    // U = 4, r = 2 × 4 / 16 − 1 = −0.5.
-    const rows = values('focus', [3, 3, 3, 3], [2, 2, 2, 4]);
-
-    expect(compareLifeOutcomes(rows, plan, 4).focus.wording).toBe(
-      'lower',
-    );
-  });
-
-  it('uses overlap inside both wording thresholds', () => {
-    const pre = [3, 3, 3, 3, 3];
-    const positive = values('focus', pre, [2, 2, 4, 4, 4]);
-    const negative = values('focus', pre, [2, 2, 2, 4, 4]);
-
-    expect(compareLifeOutcomes(positive, plan).focus.wording).toBe(
-      'overlap',
-    );
-    expect(compareLifeOutcomes(negative, plan).focus.wording).toBe(
-      'overlap',
-    );
-  });
-
-  it('uses overlap for all ties', () => {
-    const rows = [...period(0, 7), ...period(7, 7)];
+  it('returns day counts and medians only, no direction and no test result', () => {
+    const rows = [...period(0, 5, { shortVideoMin: 60 }), ...period(7, 5, { shortVideoMin: 10 })];
     const result = compareLifeOutcomes(rows, plan);
 
     for (const metric of metrics) {
-      expect(result[metric].wording).toBe('overlap');
+      expect(Object.keys(result[metric]).sort()).toEqual(['duringMedian', 'duringN', 'preMedian', 'preN', 'status']);
     }
   });
 
-  it('uses raw direction for screen time and short video', () => {
-    const rows = [
-      ...period(0, 5, { screenTimeMin: 60, shortVideoMin: 10 }),
-      ...period(7, 5, { screenTimeMin: 90, shortVideoMin: 20 }),
-    ];
-
-    const result = compareLifeOutcomes(rows, plan);
-
-    expect(result.screenTimeMin.wording).toBe('higher');
-    expect(result.shortVideoMin.wording).toBe('higher');
-  });
-
-  it('accepts a custom minimum and enforces the statistical floor', () => {
+  it('accepts a custom minimum and enforces a floor of three days', () => {
     const three = [...period(0, 3), ...period(7, 3)];
     const two = [...period(0, 2), ...period(7, 2)];
 
@@ -595,6 +541,6 @@ it('keeps current focus separate from legacy ratings in both experiment periods'
 
   const sufficient = compareLifeOutcomes(rows, plan, 4);
   expect(sufficient.focus).toMatchObject({
-    status: 'ok', preN: 4, duringN: 6, preMedian: 0, duringMedian: 10, wording: 'higher',
+    status: 'ok', preN: 4, duringN: 6, preMedian: 0, duringMedian: 10,
   });
 });

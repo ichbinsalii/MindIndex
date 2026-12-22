@@ -3,17 +3,29 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import Insights from '@/app/(tabs)/insights';
 import { ChartReadings } from '@/design-system/charts/ChartReadings';
-import type { AssociationSummary } from '@/features/analytics/associations';
-import { evidenceFor, questionReviewDate, questions } from '@/features/research/questions';
-import { formatNumber, setLanguage, t } from '@/i18n';
+import type { ComparisonSource } from '@/features/analytics/dayComparisons';
+import { missingInput, questions } from '@/features/research/questions';
+import { setLanguage, t } from '@/i18n';
 import { profileRepo, questionRepo } from '@/services/database/repositories';
 
+import { datesBefore, logOn, sourceOf } from '../helpers/comparisonSource';
+
 let mockDemo = false;
-const initialAssoc: AssociationSummary = {
-  analysis: { tested: [], untested: [{ variable: 'shortVideoMin', domain: 'attention', n: 6, reason: 'insufficient_pairs' }] },
-  minPairs: 14, pairedDays: 31,
-};
-let mockAssoc: AssociationSummary = initialAssoc;
+const TODAY = '2026-12-16';
+const videoDates = datesBefore(TODAY, 6);
+/** Six paired days for the video question: three under 30 min, three at 1 h or more. */
+const initialSource: ComparisonSource = sourceOf({
+  today: TODAY,
+  z: { attention: videoDates.map((d, i) => [d, i < 3 ? 0.2 : -0.1] as const) },
+  logs: videoDates.map((d, i) => logOn(d, { shortVideoMin: i < 3 ? 10 : 90 })),
+});
+let mockSource: ComparisonSource = initialSource;
+type Banded = 'shortVideoMin' | 'sleepHours';
+/** The group counts line of an insufficient comparison for the given habit. */
+const insufficient = (nLow: number, nHigh: number, variable: Banded = 'shortVideoMin') =>
+  t('compare.insufficientCounts', {
+    low: t(`compare.band.${variable}.low`), nLow, high: t(`compare.band.${variable}.high`), nHigh,
+  });
 const mockParams: { view?: string } = {};
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), setParams: jest.fn((p: { view?: string }) => Object.assign(mockParams, p)) },
@@ -24,8 +36,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/features/data/hooks', () => ({
-  useAssociationQuery: () => ({ data: mockAssoc }),
-  useLifestyleLogs: () => ({ data: [] }),
+  useComparisonSource: () => ({ data: mockSource, isError: false, isLoading: false, refetch: jest.fn() }),
   useLocalToday: () => '2026-12-16',
 }));
 jest.mock('@/stores/preferences', () => ({
@@ -41,7 +52,7 @@ beforeEach(() => {
   setLanguage('tr');
   mockDemo = false;
   jest.clearAllMocks();
-  mockAssoc = initialAssoc;
+  mockSource = initialSource;
   jest.mocked(profileRepo.get).mockResolvedValue(null);
   jest.mocked(questionRepo.get).mockResolvedValue(null);
   jest.mocked(questionRepo.set).mockResolvedValue(undefined);
@@ -58,18 +69,15 @@ it('uses pair-specific counts, preserves progress across changes, and removes th
   await mount();
   await tap(t('research.choose'));
   await tap(t('research.video'));
-  expect(await screen.findByText(t('research.matched', { n: 6, min: 14 }))).toBeTruthy();
-  expect(screen.getByText(t('research.calibration'))).toBeTruthy();
-  expect(screen.queryByText(/8 eşleşen gün daha|değişkenlik incelenecek/i)).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect((await screen.findAllByText(insufficient(3, 3))).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/ρ|q =|anlaml|significan/i)).toBeNull();
   expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
-  expect(screen.queryByText(t('insights.noneFound'))).toBeNull();
   await tap(t('research.change'));
   await tap(t('research.sleep'));
-  expect(await screen.findByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
+  expect((await screen.findAllByText(insufficient(0, 0, 'sleepHours'))).length).toBeGreaterThan(0);
   await tap(t('research.change'));
   await tap(t('research.video'));
-  expect(await screen.findByText(t('research.matched', { n: 6, min: 14 }))).toBeTruthy();
+  expect((await screen.findAllByText(insufficient(3, 3))).length).toBeGreaterThan(0);
   await tap(t('research.remove'));
   expect(await screen.findByText(t('research.choose'))).toBeTruthy();
   expect(jest.mocked(questionRepo.set).mock.calls).toEqual([['video'], ['sleep'], ['video'], [null]]);
@@ -109,7 +117,7 @@ it('suggests the first recognized goal without saving it and allows another choi
   await mount();
   expect(await screen.findByText(t('research.suggested'))).toBeTruthy();
   expect(screen.getByText(t('research.sleep'))).toBeTruthy();
-  expect(screen.getByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
+  expect(screen.getAllByText(insufficient(0, 0, 'sleepHours')).length).toBeGreaterThan(0);
   expect(screen.getByText(t('research.missing.both', {
     variable: t('lifestyle.sleepHours'), domain: t('domains.working_memory'),
   }))).toBeTruthy();
@@ -164,102 +172,65 @@ it('falls back safely for a retired question identifier without rewriting storag
 
 it('names the missing habit when usable task days exist', async () => {
   jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockAssoc = {
-    ...initialAssoc,
-    inputDays: [{
-      localDate: '2026-12-01', domainZ: { attention: 0 }, lifestyle: { shortVideoMin: null },
-    }],
-  };
+  mockSource = sourceOf({ today: TODAY, z: { attention: [['2026-12-01', 0]] } });
   await mount();
   expect(await screen.findByText(t('research.missing.habit', {
     variable: t('lifestyle.shortVideo'), domain: t('domains.attention'),
   }))).toBeTruthy();
 });
 
-it('names the missing task with habit-only records and handles one remaining day', async () => {
+it('names the missing task with habit-only records and keeps zero as a recorded value', async () => {
   jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockAssoc = {
-    ...initialAssoc,
-    analysis: {
-      tested: [],
-      untested: [{ ...questions[0], n: 13, reason: 'insufficient_pairs' }],
-    },
-    inputDays: [{
-      localDate: '2026-12-01', domainZ: {}, lifestyle: { shortVideoMin: 0 },
-    }],
-  };
+  mockSource = sourceOf({ today: TODAY, logs: [logOn('2026-12-01', { shortVideoMin: 0 })] });
   await mount();
   expect(await screen.findByText(t('research.missing.task', {
     variable: t('lifestyle.shortVideo'), domain: t('domains.attention'),
   }))).toBeTruthy();
-  expect(screen.getByText(t('research.matched', { n: 13, min: 14 }))).toBeTruthy();
-  expect(screen.queryByText(t('research.calibration'))).toBeNull();
-  expect(screen.queryByText(/Bir eşleşen gün daha/)).toBeNull();
+  expect(screen.getAllByText(insufficient(0, 0)).length).toBeGreaterThan(0);
 });
 
 it('gives a same-day next step with no records', async () => {
   jest.mocked(questionRepo.get).mockResolvedValue('sleep');
-  mockAssoc = {
-    ...initialAssoc, analysis: { tested: [], untested: [] }, pairedDays: 0, inputDays: [],
-  };
+  mockSource = sourceOf({ today: TODAY });
   await mount();
   expect(await screen.findByText(t('research.missing.both', {
     variable: t('lifestyle.sleepHours'), domain: t('domains.working_memory'),
   }))).toBeTruthy();
-  expect(screen.getByText(t('research.matched', { n: 0, min: 14 }))).toBeTruthy();
-  expect(screen.queryByText(t('research.calibration'))).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
+  expect(screen.getAllByText(insufficient(0, 0, 'sleepHours')).length).toBeGreaterThan(0);
 });
 
-it('shows insufficient variation without asking for more paired days', async () => {
+it('names records on different days and counts only the comparison window', () => {
+  const video = questions[0];
+  const window = { start: '2026-09-17', end: '2026-12-15' };
+  const split = sourceOf({
+    today: TODAY,
+    z: { attention: [['2026-12-01', 0]] },
+    logs: [logOn('2026-12-02', { shortVideoMin: 20 })],
+  });
+  expect(missingInput(video, split, window)).toBe('sameDay');
+  const outside = sourceOf({ today: TODAY, z: { attention: [['2026-01-01', 0]] } });
+  expect(missingInput(video, outside, window)).toBe('both');
+  expect(missingInput(video, initialSource, window)).toBeNull();
+});
+
+it('shows a descriptive comparison with groups, medians and no inferential labels', async () => {
+  setLanguage('en');
   jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockAssoc = {
-    ...initialAssoc,
-    analysis: {
-      tested: [],
-      untested: [{ ...questions[0], n: 20, reason: 'no_variation' }],
-    },
-  };
+  const dates = datesBefore(TODAY, 16);
+  mockSource = sourceOf({
+    today: TODAY,
+    z: { attention: dates.map((d, i) => [d, i < 8 ? 0.5 : -0.3] as const) },
+    logs: dates.map((d, i) => logOn(d, { shortVideoMin: i < 8 ? 10 : 90 })),
+  });
   await mount();
-  expect(await screen.findByText(t('research.variation.insufficient'))).toBeTruthy();
-  expect(screen.getByText(t('research.sampleSize', { n: 20 }))).toBeTruthy();
-  expect(screen.queryByText(t('research.matched', { n: 20, min: 14 }))).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  expect(screen.queryByText(t('research.calibration'))).toBeNull();
-});
-
-it('distinguishes sufficient variation from a reportable pattern', async () => {
-  jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockAssoc = {
-    ...initialAssoc,
-    analysis: {
-      tested: [{
-        ...questions[0], n: 20, rho: 0.4, p: 0.1, q: 0.2,
-        direction: 'positive', strength: 'strong', reportable: false,
-      }],
-      untested: [],
-    },
-  };
-  await mount();
-  expect(await screen.findByText(t('research.unclear'))).toBeTruthy();
-  expect(screen.getByText(t('research.sampleSize', { n: 20 }))).toBeTruthy();
-  expect(screen.queryByText(t('research.variation.insufficient'))).toBeNull();
-  expect(screen.queryByText(t('insights.limitations'))).toBeNull();
-  expect(screen.queryByText(/ρ/)).toBeNull();
-});
-
-it('respects no variation and the engine reportability decision without retesting', () => {
-  const q = questions[0];
-  expect(evidenceFor(q, { ...mockAssoc, analysis: {
-    tested: [], untested: [{ ...q, n: 20, reason: 'no_variation' }],
-  } }).state).toBe('no_variation');
-  for (const reportable of [true, false]) {
-    const row = { ...q, n: 20, rho: 0.74, p: 0.01, q: reportable ? 0.03 : 0.14,
-      direction: 'positive', strength: 'strong', reportable } as const;
-    const result = evidenceFor(q, { ...mockAssoc, analysis: { tested: [row], untested: [] } });
-    expect(result.state).toBe(reportable ? 'observed' : 'unclear');
-    expect(result.tested).toBe(row);
-  }
+  // The pinned pair also appears in "Compare your days" for the same habit.
+  expect((await screen.findAllByText(t('compare.group', { band: t('compare.band.shortVideoMin.low'), n: 8 }))).length).toBe(2);
+  expect(screen.getAllByText(t('compare.group', { band: t('compare.band.shortVideoMin.high'), n: 8 }))).toHaveLength(2);
+  expect(screen.getAllByText(t('compare.difference', { value: t('compare.pointsUnit', { sign: '\u2212', n: '8' }) }))).toHaveLength(2);
+  expect(screen.getAllByText(t('compare.fixed')).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/ρ|\bq\b|p-value|significan|strong|moderate|weak/i)).toBeNull();
+  expect(screen.queryByText(/caused by|because of|damaged/i)).toBeNull();
+  expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
 });
 
 it('lets readers page to older chart gaps and markers and keeps zero distinct', async () => {
@@ -277,35 +248,6 @@ it('lets readers page to older chart gaps and markers and keeps zero distinct', 
 });
 
 
-it('shows standalone evidence and its limitation without a second readiness figure', async () => {
-  setLanguage('en');
-  jest.mocked(questionRepo.get).mockResolvedValue('video');
-  mockAssoc = {
-    ...initialAssoc,
-    analysis: {
-      tested: [{
-        ...questions[0], n: 20, rho: 0.74, p: 0.01, q: 0.03,
-        direction: 'positive', strength: 'strong', reportable: true,
-      }],
-      untested: [],
-    },
-  };
-  await mount();
-  const details = await screen.findByRole('button', { name: t('insights.details', { n: 20 }), expanded: false });
-  expect(screen.queryByText(/ρ/)).toBeNull();
-  await fireEvent.press(details);
-  expect(await screen.findByText(t('insights.evidence', {
-    n: 20, rho: formatNumber(0.74, 2), q: formatNumber(0.03, 3),
-  }))).toBeTruthy();
-  expect(screen.getAllByText(t('insights.limitations'))).toHaveLength(1);
-  expect(screen.queryByText(t('research.matched', { n: 20, min: 14 }))).toBeNull();
-  expect(screen.queryByText(t('research.sampleSize', { n: 20 }))).toBeNull();
-  expect(screen.queryByText(t('research.unclear'))).toBeNull();
-  expect(screen.queryByText(t('insights.emptyTitle'))).toBeNull();
-  expect(screen.queryByText(/caused|because of|damaged/i)).toBeNull();
-  expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
-});
-
 it('offers a goal suggestion for stored activity without rewriting the retired selection', async () => {
   setLanguage('en');
   jest.mocked(questionRepo.get).mockResolvedValue('activity');
@@ -320,14 +262,4 @@ it('offers a goal suggestion for stored activity without rewriting the retired s
   expect(screen.queryByText(/physical activity|fiziksel aktivite/i)).toBeNull();
   expect(screen.queryByText(t('research.remove'))).toBeNull();
   expect(questionRepo.set).not.toHaveBeenCalled();
-});
-
-it('estimates only when there is evidence, without counting a matched day twice', () => {
-  const question = questions[0];
-  expect(questionReviewDate(questions[1], initialAssoc, '2026-12-28')).toBeNull();
-  expect(questionReviewDate(question, initialAssoc, '2026-12-28')).toBe('2027-01-04');
-  expect(questionReviewDate(question, {
-    ...initialAssoc,
-    inputDays: [{ localDate: '2026-12-28', domainZ: { attention: 0 }, lifestyle: { shortVideoMin: 0 } }],
-  }, '2026-12-28')).toBe('2027-01-05');
 });

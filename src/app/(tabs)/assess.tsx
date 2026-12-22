@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId, AssessmentMode } from '@/core/assessment-engine/types';
 import { Button, Divider, Row, Screen, Section, Text, space } from '@/design-system';
-import { lengthNote } from '@/features/dashboard/noIndexReason';
 import { TaskMark } from '@/features/dashboard/TaskMark';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { useAnalytics } from '@/features/data/hooks';
@@ -54,12 +53,6 @@ export default function Assess() {
           disabled={demo}
           style={{ marginTop: space.md }}
         />
-        <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
-          {[
-            a?.progress.full.status === 'calibrating' ? lengthNote(a, 'full') : t('runLength.separate.full'),
-            a?.dailyDoneToday ? null : t('assess.doneTodayNote'),
-          ].filter(Boolean).join(' ')}
-        </Text>
       </Section>
 
       <Section title={t('assess.singleTitle')}>

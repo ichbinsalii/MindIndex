@@ -381,9 +381,800 @@ or service imports (isolation test).
   - Any changed parameter, refusal rule or method is a new version and needs fresh `confirm|…`
     seeds after review.
 
+
+## D-048 Phase 2.1: two bounded candidates, both qualify on confirmation, none activated (2026-12-19, GPT review of PR #13)
+
+`src/core/statistics/calendar-ar1.ts` and `src/core/scoring-engine/temporal-inference-v2.ts`
+(`INFERENCE_V2_VERSION` 'inference-0.2.0') add two candidates. They are a prototype that no
+screen, feature or service imports.
+- **C1:** the fixed-b calendar HAC, with critical values from an i.i.d. bootstrap that keeps the
+  observed dates (Rho & Vogelsang 2019).
+- **C2:** GLS with calendar AR(1) errors and a restricted parametric bootstrap that re-estimates
+  φ in each replicate.
+- **Process.** The protocol (spec §3.6) was committed before any run (0838197). It was staged:
+  screening, development, then one confirmation run on fresh `confirm21|…` seeds.
+  - Selection was by fixed rules. C1 got b = 0.75 and minimum 30, C2 got minimum 30.
+  - The selection was frozen in `V2_SELECTED` (298fba1) before confirmation.
+  - Verdicts use Wilson intervals and need at least 100 evaluated datasets.
+- **Result.** Both candidates meet Q1–Q4 on the confirmation seeds, with no robustness flag.
+  - Q1 means no failing verdict. Most rates are inconclusive, and a few point estimates miss a
+    target within Monte Carlo error.
+  - C2 has much more power than C1 and the ESS benchmark. The simulation is C2's own model.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_2_1.md`.
+- **Consequences.**
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.
+  - Activation, longer windows or any changed setting need an independent review and new seeds.
+  - The circular shift test is not promoted and the double bootstrap stays deferred.
+  - ESS remains a benchmark.
+
+## D-049 Phase 3: multivariable previous-day model, unwired; pilot selects no minimum (2026-12-19, owner-requested statistical-engine work)
+
+`src/core/scoring-engine/multivariable-association.ts` (`MULTIVARIABLE_VERSION`
+'multivariable-0.1.0') builds on Phase 2.1 C2. It uses the helpers
+`src/core/statistics/regression-diagnostics.ts` and `calendar-gls.ts`. It is a prototype that no
+screen, feature or service imports.
+- **Estimand.** The previous-day association between video and the next day's domain score, per 30
+  minutes, after measured covariates and calendar AR(1) errors. It is observational, not causal.
+- **Models.** M0 is unadjusted. M1 is primary: pre-exposure sleep plus weekend terms. M2 is a
+  sensitivity model that adds stress and work from the exposure day. Their ordering is unknown.
+  All three use the same complete-case days.
+- **Covariates.** The covariate roles come from a written causal diagram and a timing audit of the
+  log. These are excluded:
+  - same-day sleep, a possible mediator;
+  - total screen time, which contains the exposure.
+- **No new inputs or schema change.**
+- **Inference.** Exact Prais–Winsten GLS with calendar gaps and a restricted parametric bootstrap
+  (B = 499). BH runs across the four domains.
+- **Refusals.** Typed refusal reasons, run in stages: design, fit and φ, influence, bootstrap,
+  finiteness.
+- **Process.** The protocol (spec §10) was committed before any simulation (d391fd4). Changes made
+  before the pilot are listed in spec §12. The pilot ran once on `p3dev|…` seeds (3a5869e).
+- **Result.** No minimum is selected.
+  - **S3 fails at every candidate:** with exposure-dependent noise variance, null rejection is
+    0.164 [0.107, 0.242].
+  - **Tier P** has no failing verdict. The pooled null rejection (0.048) and the pooled 95%
+    coverage (0.946) pass.
+  - **A single planted entry error** escapes the DFBETAS rule in 22–48% of datasets, and the
+    accepted tests then reject a true null 81–97% of the time.
+  - Details are in `docs/STATISTICAL_INFERENCE_VALIDATION_3.md`.
+- **Consequences.**
+  - The confirmation run is not proposed without independent review and owner approval.
+  - Any fix (wild bootstrap, a leverage or plausibility refusal, the unconditional Tier R rule) is a
+    protocol v2 with new development seeds.
+  - Nothing is wired and production is unchanged.
+  - No `SCORING_VERSION` bump.
+
+## D-050 Phase 3.1: protocol v2 (candidate W) pilot is negative; method development stops (2026-12-20, owner's Phase 3.1 instruction after the independent review of PR #15)
+
+`src/core/scoring-engine/multivariable-association-v2.ts` (`multivariable-0.2.0`, protocol
+`p3-v2`) uses `src/core/statistics/calendar-wild.ts`. It is a prototype that no screen, feature or
+service imports. v1 (`multivariable-0.1.0`), its protocol, pilot and seeds are unchanged.
+- **Candidate W.** Calendar Prais–Winsten whitening. The test is a restricted wild bootstrap
+  (Rademacher multipliers on whitened, leverage-adjusted restricted residuals, reconstruction
+  with the real calendar gaps, φ re-estimated in every replicate). The interval is an unrestricted
+  wild bootstrap-t. Both studentize with HC3. B = 499.
+- **Entries and leverage.** The D-041 plausibility rules refuse invalid exposure entries. An
+  outcome-independent partial-leverage bound (max λ > 0.5) refuses designs where one day carries
+  most of the adjusted exposure information. Leave-one-day-out is report-only for W. No day is
+  ever deleted silently.
+- **Samples and contract.** An M1-complete primary sample, plus a labelled common-complete
+  comparison block (M0, M1, M2). Conflicting duplicate dates become missing and are listed. The
+  result contract separates computational success from inference qualification (always
+  `not_qualified` in this prototype).
+- **Process.** The protocol (`docs/STATISTICAL_ENGINE_PHASE3_1.md`) was committed in b734021,
+  before any v2 simulation. §13 records the pre-pilot implementation fixes. The pilot ran once on
+  `p3v2dev|…` seeds at c133304: 8,650 datasets, 21.0 CPU-hours.
+- **Result: no minimum is selected.**
+  - At minimums 30, 45 and 60, the only failing criterion is S5: BH FDR 0.145 [0.103, 0.200] in
+    the complete-null family P-null 365 d, φ 0.3, MCAR.
+  - S1 to S4 hold. Tier P and Tier R have no W fail. The pooled Tier P measures pass (null rejection
+    0.049, false alarm 0.048, coverage 0.944).
+  - W corrects the v1 heteroskedasticity failure: R-hetero null rejection is 0.067 (v1 C2: 0.164).
+  - W produces no spurious findings in the contamination scenarios. C2 has 12–38% there, depending on domain and history.
+  - Under three decimal slips, W's accepted estimates are attenuated: −84% against the clean
+    target, coverage 0.096. Below m = 100 no verdict covers this.
+  - Details: `docs/STATISTICAL_INFERENCE_VALIDATION_3_1.md`.
+- **Consequences.**
+  - Under the pre-registered stop rule, v2 is a negative result and method development stops.
+  - No v3, no tuning, no threshold change.
+  - Confirmation is not proposed. `p3v2confirm|…` and `p3confirm|…` stay untouched.
+  - The post-hoc observation that a calibrated method fails a complete-null S5 family with
+    probability about 0.03 per family is reported for the reviewer. It does not change the result.
+  - Nothing is wired and production is unchanged. No `SCORING_VERSION` bump.
+
+## D-051 Phase 3.1 negative result accepted as final; Phase 3.2 is a research-only feasibility study (2026-12-20, owner decision)
+
+- **Accepted as final.** The owner accepts the negative Phase 3.1 result (D-050) as final under
+  protocol v2. Protocol v2, its pilot, seeds and reports stay unchanged, and PR #16 is not merged.
+- **Phase 3.2 is authorised as research only:**
+  - a literature review and a desk analysis;
+  - no new engine, no simulation, no confirmation and no production change.
+- **Report:** `docs/STATISTICAL_ENGINE_PHASE3_2_FEASIBILITY.md`. Its claims are labelled established
+  [E], MindIndex evidence [M], derived [D] or conjecture [C], and its DOIs were resolved in
+  Crossref.
+- **Recommendation (for review, not adopted):**
+  - **Track A:** repair the validation criteria first: equivalence margins, multiplicity across
+    cells, unconditional harm metrics, held-out generators and powered Monte Carlo sizes.
+  - **Track B:** a desk comparison of an MM pipeline against a Mallows-weighted pipeline.
+  - **For the owner, outside Phase 3:** entry-time confirmation of unusual values, the only lever
+    found for small-effect attenuation.
+- **Gate.** Any implementation needs independent review and explicit owner approval.
+
+## D-052 Phase 3.2 report accepted; Option A (Track A, validation criteria design) authorised (2026-12-20, owner decision)
+
+- **Basis.** The owner accepts the Phase 3.2 feasibility report, revision 3 at `75c40f2`, as the
+  basis for the decision, following two independent reviews.
+- **Authorised: Option A only.** This is Track A: one standalone protocol-v3 criteria draft. It is
+  desk work only.
+- **Not authorised:**
+  - Track B;
+  - any estimator implementation;
+  - simulations or a pilot;
+  - changes to protocol v2;
+  - confirmation;
+  - production changes;
+  - merging PRs #14–17.
+- **Budget:**
+  - one deliverable;
+  - a target of 3 desk hours;
+  - at most two independent-review rounds;
+  - any future pilot must fit within a proposed maximum of 48 CPU-hours.
+  - Scientific requirements are not weakened to fit the budget.
+- **Stop rule.** Recommend closing Phase 3 (P5) if any of the following holds:
+  - the criteria cannot be made scientifically defensible;
+  - the required compute exceeds the budget;
+  - the review allowance is exhausted.
+- **Relation to D-050.** Protocol v2's "no v3" stop rule and the negative Phase 3.1 result stay
+  unchanged and final. This decision authorises criteria design only. v2 data, seeds and generators
+  can never qualify a method under v3.
+- **Entry-time confirmation (P4)** will be considered separately, in the Phase 4 product and
+  technical audit.
+- **Deliverable:** `docs/STATISTICAL_VALIDATION_CRITERIA_V3_DRAFT.md`. After Track A, work pauses
+  for owner approval.
+
+## D-053 Track A criteria draft, revision 2 after independent review round 1 (2026-12-20, proposal for review; no owner decision on the criteria yet)
+
+- **Review round 1.** The reviewer returned a major revision and did not recommend P5 yet. They
+  reproduced revision 1's exact-power, veto and repeated-look arithmetic.
+- **Revision 2 proposes the following design changes.** They are proposals, not decisions.
+  - **Decision logic.**
+    - Safety and adequacy are separated, and adequacy has no FAIL state.
+    - Two display plans, P365 then P180, are tested by fixed-sequence testing.
+    - Exactly one frozen candidate is evaluated.
+    - K_fail = 192 is enumerated.
+  - **Conditional endpoints** use fixed accepted counts m\*_c, which gives a fixed design-weighted
+    target.
+  - **The display procedure.** One display procedure covers domains and looks: BH at α-spending
+    increments with total 0.075. Intervals are repeated confidence intervals.
+  - **The v2 FDR and FWER limit of 0.10 is kept.** 0.13 is now only an option that needs owner
+    approval.
+  - **New gates:** G6R (Tier R assessability), G12 (wrong-sign display) and G13 (a
+    distributed-contamination cell).
+  - **Looks.** The 90-day look is dropped for budget reasons.
+  - **Sealing and compute.**
+    - The cost projection runs on development generators only.
+    - The run has a hard 48 CPU-hour cap.
+    - All overheads are budgeted: about 36.1 CPU-hours central and 44.9 pessimistic, conditional on
+      W-like cost.
+- **Relation to earlier records.** D-050, D-051 and D-052 are unchanged. Round 2 is the last review
+  under D-052. If it finds a defect that needs another cycle, P5 is recommended.
+
+## D-054 Phase 3 passive confirmatory inference route closed (P5) (2026-12-20, owner decision)
+
+- **Decision.** The owner selects P5. This closes the current Phase 3 route of passive confirmatory
+  inference.
+- **Not started, and not to be started under this route:**
+  - another revision cycle;
+  - Track B;
+  - a qualification pilot;
+  - a confirmation run.
+- **Protocol v3 is not approved.**
+  - The Track A criteria draft (revision 2, `6ba2223`) never completed its final review. No round 2
+    review result is recorded.
+  - The draft qualifies no method.
+  - It is preserved unchanged, apart from a status banner, for possible future research after the
+    Phase 4 technical and psychometric audit.
+  - Its review record is in `docs/validation/v3-reviews/`.
+- **Historical results are unchanged.** That covers the negative results and decision records of
+  Phases 1 to 3.2: D-049, D-050, D-051, D-052 and D-053, the validation reports and the pilot rows.
+- **Production is unchanged.** No statistical prototype is wired, and the production association
+  analysis stays exploratory (SCORING_SPEC §9.2).
+- **Not merged.** PRs #14–17 stay open and unmerged.
+- **Carried into the Phase 4 audit:**
+  - entry-time confirmation (P4);
+  - the production analysis's repeated-look limitation (KNOWN_ISSUES).
+- **Next.** Phase 4 starts only with owner approval.
+
+## D-055 Strategic pivot: Phase 4 comprehensive technical and psychometric audit (2026-12-20, owner decision)
+
+- **Strategic decision.** The owner closed the Phase 3 route of passive linear-slope qualification
+  (P5, D-054).
+  - The decision followed independent research reports from GPT 6.3 Astra, Claude, Gemini,
+    DeepSeek and Grok, as stated by the owner.
+  - It is a strategic pivot. It does not abandon scientific rigour or future observational
+    inference.
+- **Checkpoint.** `604b87f` on `claude/sharp-hawking-73lsex` is the Phase 3 closure checkpoint.
+- **Preserved.** D-054 and every historical record are preserved: negative results, source code,
+  protocols, decision records and validation artefacts. Earlier negative qualification decisions
+  are not reinterpreted.
+- **Authorised: Phase 4 as a read-only audit.** Only documentation changes are allowed: the audit
+  report (`docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`) and coordination records.
+  - **Baselines.** `main` is the production baseline. The stacked PR branches (#14–17) are
+    inspected separately.
+- **Not authorised:**
+  - changing production code, the scoring engine, SCORING_VERSION or assessment configurations;
+  - implementing new statistical methods;
+  - running simulations;
+  - using confirmation seeds;
+  - merging PRs, which stay open during the audit;
+  - changing repository visibility or GitHub settings without separate owner approval.
+- **Mandatory product constraint.** Daily user burden must be minimised.
+- **Next.** The final audit needs independent review and explicit owner approval before any
+  implementation.
+
+## D-056 Phase 5 authorised, limited scope: W1 steps 1–2, matching W3 work, W2 E0 specifications (2026-12-20, owner decision)
+
+- **Phase 4.** It is accepted and closed: independent review round 3 returned ACCEPT WITH MINOR
+  REVISIONS, recorded in audit revision 3 (Appendix D).
+- **Authorised implementation (W1 steps 1–2):**
+  - P0-2: descriptive Insights;
+  - P0-3 (a): privacy statement correction;
+  - P0-4: backup integrity and provenance;
+  - P0-1: physical-device verification.
+- **Also authorised:**
+  - **W3:** the matching user-experience deliverables for each of these features. W3 is a
+    continuous workstream, not a deferred final phase.
+  - **W2 E0:** specifications for Stroop, Task Switching, Response Inhibition, Verbal Memory and
+    Prospective Memory, as documentation only. All agreed psychometric, qualification and
+    scheduling gates stay in force.
+- **Scientific safeguards:**
+  - Insights loses its unsupported inferential labels, q-values, strength classifications and
+    automatic ranking;
+  - the original four assessments are preserved;
+  - Phase 3 stays closed, and no new confirmatory statistical methods are introduced.
+- **Provenance.** The policy with separate metric-consistency states is approved, with these
+  conditions before release:
+  - the scoring-version equivalence table is produced;
+  - material-impact criteria are defined **before** the migration is evaluated;
+  - the migration's effects are measured on fixtures and demo data, and reported: baseline changes,
+    excluded sessions, calibration resets and score shifts;
+  - the owner approves if the criteria are exceeded;
+  - historical measurements are never silently deleted or rewritten.
+- **Repository:**
+  - PRs #14–#17 stay unmerged.
+  - Implementation starts from the verified `main` baseline `49d6ddf` on a new branch,
+    `claude/phase5-w1`.
+  - The necessary Phase 4 documentation comes in through a reviewed, documentation-only transfer.
+  - No unqualified Phase 3 research code may enter the production branch.
+  - D-054, D-055 and all negative research results are preserved.
+- **Reporting.** After each P0 item: the changes, the affected files, the commit SHA, the
+  `npm run check` result, the CI status, the remaining risks, and screenshots where applicable.
+- **Not authorised:**
+  - W2 E1;
+  - research data collection;
+  - simulations;
+  - passive confirmatory inference;
+  - destructive encryption-key changes;
+  - PR merges;
+  - GitHub settings changes;
+  - any work beyond W1 steps 1–2, except the authorised W2 E0 and matching W3 work.
+- **Next.** Stop at the scope boundary and report for independent review.
+
+## D-057 P0-2 descriptive Insights: fixed-band day comparisons, `compare-1.0.0`, no `SCORING_VERSION` bump (2026-12-20, implementation decision within D-056; for independent review)
+
+**Context.** D-056 authorises P0-2 and requires removing unsupported inferential labels,
+q-values, strength classifications and automatic ranking from Insights, without introducing new
+confirmatory methods. The Phase 4 audit §3.3 specifies the replacement.
+
+**Decision.**
+- Insights and the PDF report show only descriptive comparisons of the person's own days
+  (SCORING_SPEC §9.10): 90 days ending yesterday, same-day pairing, fixed bands identical for
+  everyone, at least 7 days in each group, n / median / quartiles per group and the difference of
+  medians, with missingness counts and the fixed disclaimer. No p, q, interval, strength class,
+  reportability or ranking.
+- What is shown, and in which order, never depends on a result: the pinned or suggested
+  question; one variable chosen by the person against all four domains in battery order; the
+  four fixed log pairs. The report lists the three question pairs and the four log pairs, always
+  all rows.
+- The early observations (user-median split with a reportability filter) and the data-progress
+  card ("tested patterns need two weeks") are removed from Insights. The question card no longer
+  estimates a date when a pattern could appear.
+- `analyzeAssociations`, `buildAssociations` and `earlyObservations` stay in the codebase with
+  their tests, unused by any screen. Their removal belongs to P2-11 (out of scope).
+- The display method has its own version, `DAY_COMPARISON_VERSION = 'compare-1.0.0'`.
+  `SCORING_VERSION` stays `score-1.6.0`.
+
+**Why no `SCORING_VERSION` bump.** Task formulas, metrics, eligibility, calibration, baselines
+and scores are unchanged, and comparisons are not stored. `SCORING_VERSION` is part of the
+baseline fingerprint and is stored on every new session, so a bump would start mixing stored
+versions before P0-4 defines the version-equivalence table and the migration criteria. This
+departs from the `score-1.6.0` precedent, which bumped for a lifestyle-analysis-only change; the
+versioning policy (SCORING_SPEC §10) now says that the displayed lifestyle comparison carries its
+own analysis version. The P0-4 equivalence table will record `compare-1.0.0` against
+`score-1.6.0`. If the reviewer prefers a bump, it should be made inside P0-4 under its migration
+criteria.
+
+**Consequences.** Fewer statements on screen, and none that claims a pattern. A difference
+between two groups of days can still be read as meaningful; the fixed disclaimer, the method
+text ("no significance test, no confidence interval, no strength label and no ranking") and the
+visible group sizes are the mitigation. Same-day pairing keeps the temporal-order limitation
+(stated on screen).
+
+## D-058 P0-4 provenance and metric consistency: implementation, schema 8, `score-1.7.0` (2026-12-20, implementation decision within D-056; for independent review)
+
+**Context.** D-056 approves the provenance policy with separate metric consistency states and
+requires the scoring-version equivalence table, measured migration effects, pre-defined
+material-impact criteria and that historical measurements are never silently deleted or
+rewritten. The protocol is `docs/PHASE5_P0-4_PROVENANCE.md` (sections 1–4 frozen at revision 1,
+reviewed; `score-1.7.0` approved there).
+
+**Decision.**
+- Two separate labels per personal session: provenance (`local`, `restored`, `unknown`) and
+  consistency (`consistent`, `not_verifiable` with reason `version` or `malformed`,
+  `inconsistent` with reason `mismatch`). Schema 8 adds three nullable, CHECK-constrained columns
+  to `sessions` and a `migration_events` table. Demo rows keep null labels.
+- Consistency is computed in pure core code (`checkConsistency`): structural checks, version
+  lookup in the equivalence table, then recomputation from stored trials with the current scorer
+  and the saveRun derivation. The only historical allowance is the `score-1.0.0` reason order
+  (`timing_poor` first), established by the historical scorer goldens.
+- Labels are written in three places only: `sessionsRepo.save` (`local`, computed, caller labels
+  ignored), restore (`restored`, computed from the file's content, file labels ignored) and the
+  one-time schema-8 migration (`unknown`, computed). The migration updates only the new columns,
+  inside the migration transaction, and records one dated event with the counts.
+- Import rejects the whole file when any record is `inconsistent` (`inconsistent_records`) or
+  malformed (`invalid_records`); nothing is written and the existing database is unchanged.
+  `not_verifiable` records with an unknown version are accepted and counted in the preview.
+- Only `consistent` personal records (and isolated demo records) enter calibration and scoring
+  (`isQualifiedForCalibration`, `score-1.7.0`). Excluded records stay in History and on Trends
+  ("Kept, not scored") with raw values and reasons; no score, never called verified. The
+  migration date is a chart-context marker.
+- Delete-all also clears `migration_events`; a test asserts that every table created by any
+  migration is wiped. Exports include `migrationEvents`; imports never read them.
+
+**Why.** Restored or pre-existing records whose stored outcome cannot be reproduced from their
+trials must not move a personal baseline, but must not disappear either. Keeping provenance and
+consistency apart lets a restored record that reproduces exactly count like a local one.
+
+**Consequences.** A user restoring an old backup sees the unverifiable part kept but unscored;
+the measured effect on D1–D6 is reported in the protocol §5 against C1–C9. Device-shape,
+`localHour` and ISO-timestamp validation of imports remain open (SECURITY_AUDIT F-06).
+
+## D-059 Phase 5 S3 closed; strict eligibility kept; migration impact disclosure, forward backup compatibility, S4 and security hardening authorised (2026-12-20, owner decision)
+
+**Context.** The independent review accepted the S3 implementation and evaluation at checkpoint
+`6c37b1b` (review round 2 closed). The owner chose option (c): approval with conditions.
+
+**Decision.**
+1. **Strict consistency eligibility (D-058 confirmed).**
+   - Only consistency-checked personal records qualify for calibration and scoring.
+   - Provenance alone never decides eligibility.
+   - Unverified and inconsistent historical records stay preserved and accessible.
+   - Unverified records cannot optionally be included.
+   - No automatic recalibration.
+   - Historical measurement payloads are never rewritten or deleted.
+2. **Conditional acceptance of the C6/C7/C9 exceedances** (protocol §5.5–5.6). They are accepted as
+   documented consequences of the approved exclusion policy, subject to the remaining release
+   conditions.
+   - **Preserved unchanged:**
+     - the thresholds and the frozen protocol sections;
+     - the declared D5/D6 sets;
+     - both evaluation harnesses and both pinned outputs (r0, r1);
+     - the historical golden fixtures;
+     - every reported negative outcome.
+   - **What the results are:** an exceeded threshold is not redefined as passed. D5/D6 are
+     reference-sensitive synthetic stress scenarios. They are neither representative real-world
+     estimates nor mathematically established upper bounds.
+   - **The C6 threshold:** the five-point C6 threshold stays a provisional operational criterion,
+     not a validated psychometric property.
+   - **No more data:** no further simulations or synthetic evaluation datasets.
+3. **Migration impact disclosure authorised.** It is minimal, scientifically honest and
+   user-facing.
+   - **What it reports:**
+     - records retained and excluded, with reasons;
+     - whether reference values, historical scores or score availability, and descriptive
+       comparisons changed;
+     - stated uncertainty where the exact impact is unknown;
+     - that a software-induced score change is not a change in cognitive performance.
+   - **How it is shown:** dismissible, with persistent access; migration and restore are kept
+     distinct; English and Turkish; existing design system.
+   - **Specification first:** a specification precedes the implementation
+     (`docs/PHASE5_MIGRATION_DISCLOSURE.md`).
+   - **Back to the owner:** a material architectural or backup-contract change returns to the
+     owner first.
+4. **Forward backup compatibility.** Unsupported backups are explicitly and safely rejected.
+   - **Kept as is:**
+     - structurally compatible records with an unsupported scoring or assessment version stay
+       `not_verifiable`;
+     - unknown finite metric keys alone are not corruption.
+   - **Never coerced:** unsupported task identifiers, outcomes or structures are rejected before
+     any data is replaced.
+   - **The error message** distinguishes unsupported from corrupted where technically possible.
+   - **Not built:** general forward-version conversion, partial restore and speculative scorers.
+5. **S4 native-device validation** is authorised after the disclosure and its deterministic
+   checks.
+   - A written device matrix comes first.
+   - Physical Android and iOS devices are used where available.
+   - The device, operating system, build, runtime and commit are recorded.
+   - Web, simulators and V8 tests are never presented as device evidence.
+   - Pending items are marked pending.
+6. **A separate security and dependency hardening work package** is authorised.
+   - **Scope:** F-05, the F-06 remainder, Dependabot assessment, production versus development
+     vulnerabilities, Expo/React Native/Reanimated/Worklets and Actions compatibility, lockfile
+     integrity.
+   - **Order:** a risk-ranked inventory and plan come first; narrowly scoped compatible fixes may
+     follow.
+   - **Owner approval required for:** SDK upgrades and scoring-relevant, backup-contract or
+     architectural changes.
+   - **Never:** `npm audit fix --force`, Dependabot auto-merge or GitHub settings changes.
+   - **Release blockers:** unresolved material security or integrity risks.
+7. **Reciprocal critical review** continues at every substantive checkpoint.
+
+**Still not authorised:**
+- merges;
+- reopening Phase 3 inference;
+- Phase 6 or 7;
+- new cognitive assessments beyond the E0 specifications;
+- GitHub settings changes;
+- weakening validation requirements.
+
+PRs #14–17 and their evidence are preserved.
+
+**Consequences.** Production release stays blocked until all of these are complete:
+- the disclosure;
+- native-device verification;
+- the relevant security remediation;
+- final release approval.
+
+**Execution order:**
+1. This record.
+2. The disclosure specification.
+3. The implementation and tests.
+4. The disclosure checkpoint review.
+5. S4.
+6. The security plan.
+7. Isolated security checkpoints.
+
+## D-060 Schema 9 and the migration impact disclosure authorised for implementation (2026-12-20, owner decision)
+
+**Context.** The independent review of the disclosure specification (revision 0, `05ca9fd`)
+returned MINOR REVISION with six required corrections, M1–M6. Specification §7 had asked the
+owner to authorise an additive schema 9.
+
+**Decision.** The owner explicitly approves:
+- the additive schema 9 with the `integrity_notices` table. Minimal extra columns or constraints
+  inside that table are allowed where M1–M6 need them;
+- the implementation of the disclosure;
+- the corrections M1–M6:
+  - **M1:** event identity, snapshot consistency, concurrency;
+  - **M2:** historical migration attribution;
+  - **M3:** the counterfactual means "the existing analytics rules without the additional
+    consistency-eligibility filter". It measures a mechanical effect, not a valid alternative
+    estimate;
+  - **M4:** separate engine-value and displayed-value counts;
+  - **M5:** accurate wording for retention, restore, replacement and exclusion, in English and
+    Turkish;
+  - **M6:** forward backup compatibility (`unsupported_records`) in a separate commit;
+- replacement of active notices after a successful restore. The technical migration history
+  (`migration_events`) is kept separately and is never presented as an assessment of unrelated
+  restored data;
+- the additional deterministic acceptance tests.
+
+No further owner approval is needed inside this scope. A newly found material architectural
+change outside it goes back to the owner with evidence and alternatives.
+
+**Notices.** They are:
+- encrypted at rest (the existing database);
+- device-local;
+- never exported or imported;
+- wiped by delete-all;
+- isolated from demo data.
+
+**Must not change:**
+- the frozen P0-4 protocol, the D1–D6 sets, the C1–C9 thresholds and the r0/r1 evidence;
+- the historical goldens;
+- strict consistency eligibility;
+- the scoring algorithms, rounding and tolerances;
+- the Phase 3 conclusions.
+
+C6, C7 and C9 stay recorded as exceeded and conditionally accepted.
+
+**Not authorised:**
+- new simulations or datasets;
+- dependency upgrades;
+- unrelated refactoring;
+- merges;
+- GitHub settings changes;
+- Phase 6 or 7.
+
+**Stages.**
+- A: specification revision 1, `docs/PHASE5_MIGRATION_DISCLOSURE.md`.
+- B: persistence and lifecycle.
+- C: impact computation.
+- D: the user-facing disclosure.
+- E: forward compatibility.
+- F: the independent review checkpoint.
+
+Production release stays blocked pending implementation review, device validation, security
+remediation and final owner approval.
+
+## D-061 Roadmap amendment: Phase 5.5, market validation and commercial feasibility (2026-12-20, owner decision; roadmap only)
+
+**Context.** Engineering excellence is necessary but not sufficient for commercial viability. Before
+committing extensive further scientific and technical resources, the owner wants evidence that
+MindIndex solves an important enough problem, holds sustained engagement and attracts genuine
+willingness to pay.
+
+**Decision.** Phase 5.5, *Market Validation & Commercial Feasibility*, is added to the roadmap.
+
+**Work packages:**
+- 5.5.1 Market and competitor analysis.
+- 5.5.2 Target customer segmentation.
+- 5.5.3 Potential customer interviews.
+- 5.5.4 Minimum commercially viable product definition.
+- 5.5.5 A 21-day pilot with about 20–30 users.
+- 5.5.6 Activation, retention, abandonment and qualitative feedback analysis.
+- 5.5.7 Willingness-to-pay and pricing experiments.
+- 5.5.8 Commercial feasibility report with a Go / Pivot / Stop recommendation.
+
+**Principles:**
+- Target about 45 calendar days, in parallel where appropriate.
+- Initial market validation does not require all nine cognitive assessments.
+- Stated willingness to pay is kept apart from demonstrated purchasing behaviour.
+- A small convenience sample is never presented as representative market evidence.
+- Assess whether the value delivered justifies the daily assessment burden.
+- Scientific integrity, privacy and the local-first architecture are preserved.
+- No personal research data is collected without appropriate consent and authorisation.
+- The relevant security and physical-device requirements are met before users are exposed to the
+  application.
+- No scientific or engineering acceptance criterion is weakened for commercial reasons.
+
+**Restrictions.**
+- This is a roadmap amendment only. It does not interrupt the authorised schema 9 and disclosure
+  work (D-060).
+- It starts no implementation and no participant recruitment.
+- Market research and customer discovery may later be authorised independently of software work.
+- Phases 6–9 and their existing scope are preserved. Their scope is set by the owner and is not
+  restated in this repository.
+
+**Caveats recorded with the amendment (reciprocal review, for the owner):**
+1. *Measurement in a local-first app.* There is no telemetry, by design. Activation, retention and
+   abandonment in 5.5.6 therefore need either an opt-in, consented export or study-specific
+   self-report. Both are research data collection, which D-056 did not authorise. A separate
+   privacy and consent decision is needed before 5.5.5.
+2. *Precision.* With 20–30 users over 21 days, a retention estimate has a wide uncertainty interval:
+   for 15 of 25 retained, a 95 % interval is roughly 39–79 %. The pilot can reveal problems and
+   motivations; it cannot establish a retention rate.
+3. *Order.* Before the pilot exposes users to the app, D-059/D-060 require device validation (S4)
+   and the relevant security remediation. The 45-day target may therefore be bounded by those
+   gates rather than by the market work itself.
+4. *Burden versus value.* The daily task burden is a product hypothesis to test explicitly. A pilot
+   without a value proposition visible before the baseline completes will mostly measure that
+   delay.
+
+## D-062 Migration impact disclosure accepted with minor corrections; risk-proportionate validation (2026-12-20, independent review of checkpoint 50d9fa1, owner decision)
+
+**Verdict.** Stages A–F of D-060: ACCEPT WITH MINOR CORRECTIONS. No further full review round
+unless a material defect or scope change is found.
+
+**Decisions.**
+1. The schema-8 scoping of the historical P0-4 evaluation harnesses is accepted. Both pinned
+   outputs stay as they are; the schema-9 lifecycle and transaction tests stay separate.
+2. The security-test error-category changes, and `unsupported_records` for every relevant closed
+   set, are accepted. Records rejected before stay rejected.
+3. `newer_version` is reworded (EN and TR): the file uses a format this version cannot read; a
+   newer MindIndex is offered only as a possibility.
+4. The displayed-value definition is accepted: baseline-relative task points and the composite
+   index. Raw task measurements are not part of that count.
+
+**Corrections made at this checkpoint.**
+- R1: the dataset fingerprint is documented as a non-cryptographic, collision-possible identity
+  check, not a proof of equality (`integrity.ts`, spec R1.7). No new dependency.
+- R2: `otherwiseEligible` counted every excluded completed daily/full record, ignoring the task's
+  daily variant and the first-session-of-the-day rule, so it could overstate. It now counts an
+  excluded record only when it is a selected daily point in the analytics without the filter,
+  which is its stated definition. A targeted test covers a later same-day run, another variant, a
+  single run and an earlier same-day run; the earlier implementation fails it.
+- R3: the `newer_version` wording, with EN and TR regression tests.
+
+**Risk-proportionate validation (applies from now on).**
+- Rigorous verification for scoring, scientific claims, data integrity and security.
+- Focused regression tests for ordinary functionality.
+- Lightweight validation for low-risk presentation and wording changes.
+- Avoid unnecessary review cycles and speculative pre-release complexity.
+
+**Next.** S4 as already authorised: the device-validation matrix first, with reproducible Android
+and iOS instructions covering visual appearance, accessibility, disclosure computation cost and
+native database behaviour. No physical-device evidence is fabricated; unavailable checks stay
+pending; all release blockers stay. Phase 5.5 stays recorded only (D-061); no recruitment without
+authorisation. No merge, no scoring change, no simulations, Phase 3 stays closed.
+
+## D-063 S4-A: Android-only device validation; security and dependency assessment in parallel (2026-12-20, owner decision)
+
+**Context.** The owner has no access to Xcode.
+
+**Decision.**
+- S4-A is the Android-only physical-device pass, on the owner's Samsung Galaxy S23 FE
+  (`docs/release/S4A_ANDROID_S23FE.md`).
+- Every iOS requirement stays **Pending** and is never treated as passed. iOS validation remains a
+  prerequisite for an iOS release, but does not block unrelated work.
+- The APK is built from the latest accepted checkpoint and keeps the existing application ID
+  (`app.mindindex.client`) and the existing EAS-held Android keystore, so the update installs in
+  place over the current app and its data (migration test).
+- The security and dependency assessment runs in parallel (`docs/SECURITY_DEPENDENCY_ASSESSMENT.md`).
+- No resources go to iOS builds, signing configuration or UI polishing at this stage.
+
+**Recorded with the decision.**
+1. *The build is the owner's step.* The keystore is held by EAS under the owner's Expo account.
+   This session has no Expo credentials, and its network policy blocks the Expo hosts. Building
+   here, or locally with a new key, would produce an APK that cannot update the installed app.
+   The owner runs `eas build -p android --profile preview` from the branch head, after checking
+   that its app code is identical to the accepted `a09daa7` (only docs, tests and the S4 kit differ).
+2. *Coverage.* The S23 FE is an upper-mid-range, 120 Hz phone. It fills slot AND-1 only. The
+   low-end Android slot (AND-2) and both iOS slots stay Pending, so P0-1 is not complete after
+   S4-A.
+3. *Real data.* The in-place test runs on the owner's real data. The instructions require a JSON
+   export saved off the phone before the update and before any synthetic restore, and forbid
+   uninstalling.
+
+## D-064 F-S4A-1: D1 and C4 approved; C1 feasibility only; C2 and C3 not authorised (2026-12-20, owner decision)
+
+**Context.** Finding F-S4A-1 revision 1: the trial-level `timing_unstable` flags invalidate every
+reaction-time session on the S23 FE. Session timing quality is `good`. The finding predates
+schema 9.
+
+**Decision.**
+- **D1 (offline reconstruction from the export) and C4 (documenting `valid_trial_count`) proceed.**
+- **C1 is a technical feasibility investigation only, not an implementation.**
+- **C2 (narrowing the flag rule) and C3 (unstable share in quality) are not authorised.**
+- Scoring thresholds and historical records are preserved.
+
+**Requirements stated with the decision.**
+- Document whether a seed-based reconstruction can tell actual delays from intended waits, and its
+  identifiability limits.
+- Do not assume that delays before the onset timestamp are harmless until the timestamp's relation
+  to physical presentation is established.
+- Do not equate a UI-thread frame callback with display presentation.
+- Include the accuracy-based tasks, in particular the attention session with 49 of 60 trials
+  flagged.
+- Assess clock domains, native touch timestamps, refresh-rate variability and event-dispatch latency.
+- Define acceptance criteria before any replacement timing architecture is implemented or tested.
+
+**Recorded with the decision.**
+1. *D1.* A read-only tool with synthetic validation was built under `tests/release/d1/`. It gives an
+   upper bound on the onset lag, proves "(b) did not fire" when that bound is ≤ 51 ms, and proves
+   "only (a)" on flagged unanswered trials. It cannot separate a late waiting timer from a late
+   onset, cannot confirm or exclude (a) directly, and says nothing about physical presentation. It
+   has not yet run on owner data: the export was not provided to this session.
+2. *C4.* Done, in SCORING_SPEC §2 item 5 and the `MetricKey` comment. No scoring change.
+3. *C1 feasibility.* No timestamp available in the app is physical presentation. Both the native
+   touch timestamp and `performance.now()` are probably `CLOCK_MONOTONIC`, which still needs a
+   device check. External high-speed video is the required ground truth.
+4. *Revision 1 withdrawals.* The claim that pre-onset delays do not bias RT is withdrawn as unproven.
+   The claim that C1 measures what the flag claims is withdrawn.
+5. *Prospective acceptance criteria and the plan R0–R3* are in finding §8–§9. The criteria need
+   owner approval before any measurement.
+6. *Process.* The board claim for this work was made after the first edits; it was disclosed in the
+   reply.
+
+**Addendum (2026-12-21, owner review).**
+- D-064 is provisionally accepted. The D1 tooling and C4 are accepted on the reported validation.
+- C1 stays a feasibility investigation only.
+- AC6 is accepted. AC1–AC5 had to be revised before approval:
+  - AC1: signed bias, absolute error, dispersion and tails;
+  - AC2: explicit between-mode and between-run estimands;
+  - AC3: absolute error, false-positive and false-negative flagging, and a rule for sparse data;
+  - AC4: reproducible load conditions with quantitative rules;
+  - AC5: clock-domain equivalence separated from event-dispatch latency;
+  - the video reference's resolution, rolling shutter, contact ambiguity and uncertainty accounted
+    for.
+- Thresholds are provisional engineering tolerances, justified against within-person use.
+- R1 precedes R2. No implementation change is authorised, and no new research phase, simulation
+  campaign or architectural rewrite.
+- The revised criteria are in finding §8. They still await approval.
+
+**Addendum 2 (2026-12-21, owner review of R1).**
+- R1 is provisionally accepted as a **diagnostic result, not a root-cause identification**.
+- Required before proceeding:
+  - separate the 22 confirmed criterion-(a) trials from the inferred ones;
+  - do not equate the monitor callback interval with the display refresh rate;
+  - withdraw the claim that intervals below P95 are jitter rather than stalls;
+  - record the false-start classification defect (F-S4A-2) and the invalid-reason ordering
+    (F-S4A-3) as separate issues, not fixed;
+  - give complete AC1–AC6 for owner review;
+  - propose a minimal supplementary physical check for attention and working memory, not a full
+    validation campaign.
+- Done in finding rev. 2.3:
+  - §10.1 attribution table;
+  - §5 items 4–5;
+  - §11 and KNOWN_ISSUES;
+  - §8 revision 3, with no threshold changed (§8.6);
+  - R2-S (§8.3).
+- Scope stays within S4-A. No scoring change, threshold relaxation, historical re-scoring or timing
+  architecture implementation is authorised.
+
+## D-065 R2 and R2-S deferred; security and dependency hardening planning proceeds (2026-12-21, owner decision)
+
+**Context.** F-S4A-1 rev. 2.3 (D-064 addendum 2) defined R2 and R2-S: the 240 fps video measurement
+of the timing pipeline. Recording equipment and scheduling are not available now.
+
+**Decision.**
+1. **R2 and R2-S are deferred temporarily.** This is a deferral, not a waiver or a successful
+   validation.
+2. **Kept open:** F-S4A-1, F-S4A-2 and F-S4A-3.
+3. **Kept unchanged:** the acceptance criteria (finding §8, revision 3, still awaiting approval) and
+   all diagnostic evidence.
+4. **Release blocker:** unresolved timing validation stays a release blocker.
+5. **No bypass:** timing thresholds and scoring are not changed to get around the blocker.
+6. **Security planning proceeds:** the security and dependency hardening planning work authorised
+   by D-059 item 6 continues.
+   - **Review areas:**
+     - dependencies and production exposure;
+     - database encryption and key management;
+     - backup, restore and deletion;
+     - logs and exports;
+     - Android backup configuration;
+     - data integrity and transaction isolation;
+     - CI and update strategy.
+   - **Each finding is classified by:** severity, exploitability, evidence, remediation cost and
+     release impact.
+   - **The deliverable** is a prioritised plan.
+   - **No upgrade or security change** is made without separate approval.
+
+**Consequences.**
+- The plan is in `docs/SECURITY_HARDENING_PLAN.md`; it supersedes §6 of
+  `SECURITY_DEPENDENCY_ASSESSMENT.md`.
+- Matrix T1 and T3 stay not passed, and AND-1 timing is marked deferred.
+
+## D-066 Phase 5 finalization: implementation choices inside the authorised items (2026-12-21, engineering)
+
+**Context.** The owner authorised CI-1, REPO-1, SEC-1, INT-1, DEP-1, DEP-2, TMP-1 and the two
+defects GPT reproduced ("Phase 5 Finalization & Commercial Readiness"). Three choices inside them
+change a contract and are recorded here.
+
+**Decisions.**
+1. **SEC-1 rejects; it does not silently repair.** SECURITY_AUDIT F-05 suggested storing null for
+   an unknown question id. A value outside the closed set now rejects the whole file as
+   `unsupported_records`, like every other closed set since D-060 R1.5. Reason: silently dropping
+   part of a backup would be a rewrite the user is not told about. The accepted set is every id a
+   build has ever stored, including the retired `activity`, so valid historical backups restore.
+   Unknown device keys are dropped, because device metadata is context, never a measurement.
+   Instants must be UTC with `Z`, the only form any build has written.
+2. **SEC-1 applies to new imports only.** Rows already stored are not re-validated, rewritten or
+   re-scored. The one consequence: a row that entered through a malformed import before this change
+   would make a later export of that device fail to import.
+3. **One `addDays`.** `@/utils/time` delegates to the scoring engine's arithmetic and throws a
+   `RangeError` where the engine returns null (impossible date, non-integer days); it no longer
+   rolls 2026-02-30 over to 2026-03-02. Valid dates give identical results (exhaustive test), so no
+   score, golden or `SCORING_VERSION` changes.
+
+**Consequences.** `docs/SECURITY_AUDIT.md` F-05/F-06 marked resolved for new imports;
+`docs/SECURITY_HARDENING_PLAN.md` §6 holds the per-item status and evidence level.
+
+## D-067 Index off the screens, habit plans instead of score comparisons (2026-12-22, owner decision)
+
+**Context.** The Phase 6 research (`claude/sleepy-dijkstra-63zq4h`, D-P6-08 to D-P6-11) and an
+independent review found that (1) the MindIndex number mixes four abilities, can hide opposite
+changes and can move from 105 to 107 when one task is merely missing; (2) personal experiments
+compare test scores over 7 to 28 days without random order, where practice alone produces a
+difference.
+
+**Decision (owner).**
+1. The MindIndex number leaves the screens and the report. Four tasks appear in their own units.
+   MindIndex remains the name of the app.
+2. Personal experiments become habit plans: plan, days followed, notes and everyday measures stay;
+   the comparison of test scores goes.
+3. The camera timing check (R2, R2-S) is approved in principle. This ends the deferral in D-065;
+   date, second phone and the approval of its criteria are open. F-S4A-1 to F-S4A-3 stay release
+   blockers.
+
+**Limits.** No change of task design, scoring formulas, `SCORING_VERSION`, timing flags, schema or
+stored records. No merge, release or phase closure follows from this decision.
+
+**Plan and choices made while building:** `docs/release/APP_SIMPLIFICATION.md`.
+
 ## D-068 External checking tools: statsmodels oracle, Maestro, OSV-Scanner (2026-12-22, owner request)
 
-(D-048 to D-067 are used on branches that are not merged yet.)
 - **statsmodels / SciPy** produce committed reference values for `src/core/statistics`. Python is
   never needed by the app or by CI. The first run found one error: `normCdf` returned 0 beyond
   |x| = 37, so `invNormCdf` was off by 0.018 near p = 1e-300. The cut is now 37.5. d′ cannot reach
@@ -419,22 +1210,23 @@ allow without participants. Nothing in the app uses it, and no threshold or scor
   number and no `SCORING_VERSION` changes.
 - **Local days.** An instant is shown as a day only through `localDateOf`. CI runs in Europe/Istanbul,
   because these errors are invisible in UTC.
-- **Backups.** A file with a value the app could not have written is refused as a whole. Empty device
-  names and retired question ids are accepted, so no real backup is lost.
+- **Backups.** The same two findings (F-05, F-06) were closed on `claude/phase5-simplify` as SEC-1
+  (D-066). Its stricter rules replaced the ones written here.
 - **plist override** instead of waiting for `simple-plist`. The generated iOS and Android projects
   (85 files) are identical with both versions.
 - **`.gitleaksignore`** lists single reviewed findings, never a file or a rule.
 - **Workflow files are parsed by a test**, because GitHub silently runs no checks from an invalid one.
 
-## D-072 Separate baselines for Daily and Full, experiments wait for the baseline (2026-12-22, owner approved)
+## D-072 Separate baselines for Daily and Full (2026-12-22, owner approved)
 
 - **Separate baselines** rather than a conversion between lengths. A conversion factor would depend on
   the person's error rate and would need data that do not exist. Scoring only the first part of a Full
   run was also considered: its share of targets varies from run to run, and the extra trials would be
-  wasted. The price is that a Full run has no score until eight earlier Full days exist.
+  wasted. The price is that a Full run has no z until eight earlier Full days exist.
 - **One session a day over both lengths stays.** Otherwise a second, longer run could replace a weak
   first one, and tiredness from the first would enter the second.
-- **Experiments start only with an established baseline**, and the comparison leaves out earlier days.
-  The second part also covers experiments that are already running and restored backups.
-- `SCORING_VERSION` is `score-1.7.0`. A golden hash from before shows that histories of Daily runs
-  alone keep every number.
+- `SCORING_VERSION` is `score-1.8.0`. It was first written as `score-1.7.0` on a branch that did not
+  know D-058, which already used that number for another rule. Nothing was released with it. A golden
+  hash from before shows that histories of Daily runs alone keep every number.
+- The second half of this decision, experiments that wait for an established baseline, ended with
+  D-067: test results are no longer compared between two periods at all.

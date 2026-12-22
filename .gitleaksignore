@@ -1,3 +1,4 @@
-# Reviewed false positives, one finding per line (commit:file:rule:line). Never a file or a rule.
-# The set of hexadecimal digits passed to strspn() in a test program. Not a key.
+# gitleaks: reviewed false positives only. One exact fingerprint per line; never a broad allowlist.
+# tests/native/cipher.c:52 checks that a fixture key uses the hex alphabet "0123456789abcdef";
+# it is not a secret (docs/SECURITY_HARDENING_PLAN.md H-15).
 ee051a35cc72e4978123dd7f2896cdcd9a5aa015:tests/native/cipher.c:generic-api-key:52

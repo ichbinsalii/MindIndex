@@ -2,15 +2,14 @@ import { router } from 'expo-router';
 
 import { experimentPhase, experimentProgress } from '@/core/experiments';
 import { Row, Section } from '@/design-system';
-import { useExperimentDays, useExperiments } from '@/features/data/hooks';
+import { useExperimentDays, useExperiments, useLocalToday } from '@/features/data/hooks';
 import { t } from '@/i18n';
-import { todayLocal } from '@/utils/time';
 
 import { isExperimentKind } from './templates';
 
 /** Today-screen entry for a running experiment; asks for today's check once, then stays quiet. */
 export function ActiveExperimentRow() {
-  const today = todayLocal();
+  const today = useLocalToday();
   const list = useExperiments();
   const running = (list.data ?? []).find((e) => isExperimentKind(e.kind) && experimentPhase(e, today) === 'running');
   const days = useExperimentDays(running?.id);

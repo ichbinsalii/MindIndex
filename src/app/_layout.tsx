@@ -10,7 +10,7 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -25,10 +25,14 @@ import {
   remindersSupported,
   routeFromResponse,
 } from '@/services/notifications/reminders';
+import { removeStaleTempFiles } from '@/services/files/tempFiles';
 import { loadReviewActivity } from '@/services/notifications/reviewActivity';
 import { usePreferences } from '@/stores/preferences';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Share files left behind by a process killed while the share sheet was open (TMP-1). Runs once
+// per process start, before any share can begin.
+if (Platform.OS !== 'web') removeStaleTempFiles();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -78,6 +82,7 @@ function Navigator() {
           <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
           <Stack.Screen name="restore" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="data-checks" options={{ presentation: 'modal', animation: slide }} />
         </Stack>
       </StorageGate>
       <LaunchReveal skip={storageFailed} />

@@ -1,3 +1,5 @@
+import { addDays as addLocalDays } from '@/core/scoring-engine/dates';
+
 /** Local calendar helpers. `localDate` strings are YYYY-MM-DD in the user's current timezone. */
 
 export function toLocalDate(d: Date): string {
@@ -22,10 +24,17 @@ export function utcOffsetMinutes(d: Date): number {
   return -d.getTimezoneOffset();
 }
 
+/**
+ * Adds whole days to a valid local date, for callers that always hold one (today, a stored
+ * `localDate`). One implementation: the arithmetic is the scoring engine's `addDays`
+ * (`src/core/scoring-engine/dates.ts`), which returns null where this throws. An impossible date
+ * such as 2026-02-30 or a non-integer day count is a programming error and throws a RangeError;
+ * the earlier local implementation silently rolled 2026-02-30 over to 2026-03-02.
+ */
 export function addDays(localDate: string, days: number): string {
-  const d = new Date(`${localDate}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  const result = addLocalDays(localDate, days);
+  if (result === null) throw new RangeError(`addDays: invalid local date or day count (${localDate}, ${days})`);
+  return result;
 }
 
 export function greetingKey(hour: number): 'greetingMorning' | 'greetingAfternoon' | 'greetingEvening' {

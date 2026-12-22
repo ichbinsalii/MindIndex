@@ -3,7 +3,8 @@ import fc from 'fast-check';
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
 import { planExperiment } from '@/core/experiments';
 import { isCurrentRating } from '@/core/lifestyle/eligibility';
-import { spearman } from '@/core/statistics';
+import { resultCounts } from '@/core/scoring-engine';
+import { dPrime, spearman } from '@/core/statistics';
 import {
   DEMO_DAYS,
   DEMO_EXPERIMENT,
@@ -141,20 +142,25 @@ describe('bounds and units', () => {
     );
   });
 
-  it('keeps task results finite and plausible, one primary metric per session', () => {
+  it('keeps task results finite and plausible: the primary metric, and counts only where the screens need them', () => {
     const limits = {
       reaction_time: [180, 700],
       sustained_attention: [0, 4],
       working_memory_nback: [0, 4],
       symbol_match: [5, 90],
     } as const;
+    const countKeys = {
+      reaction_time: [],
+      sustained_attention: ['scored_trial_count', 'omission_rate', 'commission_rate'],
+      working_memory_nback: ['scored_trial_count', 'nback_hit_rate', 'nback_false_alarm_rate'],
+      symbol_match: [],
+    } as const;
     fc.assert(
       fc.property(seedArb, (seed) => {
         const sessions = generateDemo(today, DEMO_DAYS, { seed }).sessions;
         expect(sessions.length).toBeGreaterThanOrEqual(100);
         for (const s of sessions) {
-          const keys = Object.keys(s.metrics);
-          expect(keys).toEqual([TASKS[s.assessmentId].primaryMetric]);
+          expect(Object.keys(s.metrics)).toEqual([TASKS[s.assessmentId].primaryMetric, ...countKeys[s.assessmentId]]);
           const v = s.metrics[TASKS[s.assessmentId].primaryMetric]!;
           expect(Number.isFinite(v)).toBe(true);
           expect(v).toBeGreaterThanOrEqual(limits[s.assessmentId][0]);
@@ -163,6 +169,24 @@ describe('bounds and units', () => {
       }),
       runs,
     );
+  });
+
+  it('gives every simulated go/no-go and two-back result whole counts that agree with its d′', () => {
+    for (const s of base.sessions) {
+      const counts = resultCounts(s);
+      if (s.assessmentId === 'reaction_time' || s.assessmentId === 'symbol_match') {
+        expect(counts).toBeNull();
+        continue;
+      }
+      const { targets, missed, others, tapped } = counts!;
+      const own = s.metrics[TASKS[s.assessmentId].primaryMetric]!;
+      const step = (m: number, t: number) => dPrime(targets - m, m, t, others - t)!;
+      const closest = Math.abs(step(missed, tapped) - own);
+      // One mistake more or fewer never lies closer to the simulated value.
+      const fewer = missed + tapped === 0 ? [] : [missed === tapped ? step(missed - 1, tapped) : step(missed, tapped - 1)];
+      const more = missed === tapped ? step(missed, tapped + 1) : step(missed + 1, tapped);
+      for (const other of [...fewer, more]) expect(closest).toBeLessThanOrEqual(Math.abs(other - own) + 0.01);
+    }
   });
 
   it('keeps retired fields and historical ratings empty (backward-compatible shape)', () => {

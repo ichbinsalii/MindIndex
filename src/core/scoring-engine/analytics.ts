@@ -1,7 +1,6 @@
 /**
- * Longitudinal analytics: daily series, exploratory lifestyle associations and
- * personal experiment comparisons. Returns data only — wording (always
- * non-causal) belongs to the UI/i18n layer.
+ * Longitudinal analytics: daily series and exploratory lifestyle associations. Returns data only;
+ * wording (always non-causal) belongs to the UI/i18n layer.
  */
 import type { DomainId } from '@/core/assessment-engine/types';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
@@ -10,11 +9,8 @@ import {
   correlationPValue,
   isFiniteNumber,
   linearResiduals,
-  mannWhitney,
-  median,
   roundTo,
   spearman,
-  type MannWhitneyResult,
 } from '@/core/statistics';
 import { eligibleValue, isActiveVariable } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_PAIRS, type LifestylePair } from './observations';
@@ -247,75 +243,4 @@ function analyzePairs<P extends LifestylePair>(
     };
   });
   return { tested, untested };
-}
-
-// ---------------------------------------------------------------------------
-// Personal experiments
-// ---------------------------------------------------------------------------
-
-export interface ExperimentConfig {
-  minPerPeriod: number;
-}
-
-export const DEFAULT_EXPERIMENT_CONFIG: Readonly<ExperimentConfig> = Object.freeze({ minPerPeriod: 5 });
-
-export type ExperimentComparison =
-  | {
-      status: 'insufficient';
-      reason: 'too_few_pre' | 'too_few_during' | 'too_few_both';
-      nPre: number;
-      nDuring: number;
-      required: number;
-    }
-  | {
-      status: 'ok';
-      preMedian: number;
-      duringMedian: number;
-      /** duringMedian − preMedian (pass sign-adjusted z values so positive = better). */
-      difference: number;
-      nPre: number;
-      nDuring: number;
-      /** Mann–Whitney of during vs pre: positive z / rank-biserial = during tends higher. */
-      mannWhitney: MannWhitneyResult;
-      rankBiserial: number;
-    };
-
-/**
- * Compares an experiment period with its pre-experiment reference period.
- * Observational, not a randomized trial: expectation, seasonality and practice
- * effects are not controlled. `minPerPeriod` is raised to at least 3, the
- * minimum for the Mann–Whitney normal approximation used here.
- */
-export function compareExperimentPeriods(
-  pre: readonly number[],
-  during: readonly number[],
-  cfg: ExperimentConfig = DEFAULT_EXPERIMENT_CONFIG,
-): ExperimentComparison {
-  const required = Math.max(3, Number.isFinite(cfg.minPerPeriod) ? Math.ceil(cfg.minPerPeriod) : 5);
-  const a = pre.filter(isFiniteNumber);
-  const b = during.filter(isFiniteNumber);
-  const preShort = a.length < required;
-  const duringShort = b.length < required;
-  if (preShort || duringShort) {
-    return {
-      status: 'insufficient',
-      reason: preShort && duringShort ? 'too_few_both' : preShort ? 'too_few_pre' : 'too_few_during',
-      nPre: a.length,
-      nDuring: b.length,
-      required,
-    };
-  }
-  const mw = mannWhitney(b, a) as MannWhitneyResult;
-  const preMedian = median(a) as number;
-  const duringMedian = median(b) as number;
-  return {
-    status: 'ok',
-    preMedian,
-    duringMedian,
-    difference: duringMedian - preMedian,
-    nPre: a.length,
-    nDuring: b.length,
-    mannWhitney: mw,
-    rankBiserial: mw.rankBiserial,
-  };
 }

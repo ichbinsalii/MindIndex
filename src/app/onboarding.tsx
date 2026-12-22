@@ -264,11 +264,14 @@ function TaskStrip() {
   );
 }
 
-/** Illustration: two hand-drawn-looking daily series side by side (habit vs. performance). */
+/**
+ * Illustration: two daily series side by side (habit and task). The heights are chosen to have almost
+ * no relation (r = 0.03), so the picture does not promise one.
+ */
 function PairedTraces() {
   const { color } = useTheme();
   const habit = [3, 5, 2, 6, 4, 2, 5, 3, 6, 2];
-  const perf = [5, 3, 6, 2, 4, 6, 3, 5, 2, 6];
+  const task = [4, 5, 4, 3, 5, 5, 4, 3, 5, 4];
   const bar = (v: number, c: string, i: number) => (
     <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
       <View style={{ width: 6, height: v * 7, borderRadius: 3, backgroundColor: c }} />
@@ -277,7 +280,7 @@ function PairedTraces() {
   return (
     <View style={{ marginTop: space.xl, gap: space.sm }} aria-hidden>
       <View style={{ flexDirection: 'row', height: 46 }}>{habit.map((v, i) => bar(v, color.chartLifestyle, i))}</View>
-      <View style={{ flexDirection: 'row', height: 46 }}>{perf.map((v, i) => bar(v, color.chartComposite, i))}</View>
+      <View style={{ flexDirection: 'row', height: 46 }}>{task.map((v, i) => bar(v, color.chartAttention, i))}</View>
     </View>
   );
 }

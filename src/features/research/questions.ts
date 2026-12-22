@@ -1,7 +1,5 @@
 import type { DomainId } from '@/core/assessment-engine/types';
-import { addDays } from '@/core/scoring-engine';
-import type { AssociationSummary } from '@/features/analytics/associations';
-import { remainingDays } from '@/features/analytics/insightRows';
+import type { ComparisonSource } from '@/features/analytics/dayComparisons';
 import type { ActiveLifestyleVariable } from '@/types/lifestyle';
 
 export const questions = [
@@ -12,6 +10,13 @@ export const questions = [
 ] as const satisfies readonly { id: string; variable: ActiveLifestyleVariable; domain: DomainId }[];
 
 export type Question = typeof questions[number];
+
+/**
+ * Every question id any app version has stored: the current ones plus retired 'activity'
+ * (removed 2026-12-16). A backup may hold any of them; an id never written by the app, or free
+ * text, is not one of ours (F-05, PRIVACY.md: "one optional preset id, no free text").
+ */
+export const STORED_QUESTION_IDS: readonly string[] = [...questions.map((q) => q.id), 'activity'];
 
 /** Unknown and retired identifiers have no active selection. Leave storage untouched. */
 export function selectedQuestion(id: string | null | undefined): Question | undefined {
@@ -37,61 +42,38 @@ export function suggestedQuestion(goals: readonly string[]): Question | undefine
   return undefined;
 }
 
-type MissingInput = 'task' | 'habit' | 'both' | 'sameDay';
+export type MissingInput = 'task' | 'habit' | 'both' | 'sameDay';
 
 /**
- * Identify unmatched inputs without estimating association strength,
- * variation or sample size. Zero is a valid recorded value.
+ * Which input is missing for a question inside the comparison window, as a logging hint. It
+ * counts days only: no strength, no variation, no estimate of when a comparison will appear.
+ * Zero is a valid recorded value. Returns null when nothing is missing.
  */
-function missingInput(question: Question, summary: AssociationSummary): MissingInput {
+export function missingInput(
+  question: Question,
+  source: ComparisonSource,
+  window: { start: string; end: string },
+): MissingInput | null {
+  const task = source.domainZ.get(question.domain) ?? new Map<string, number>();
+  const habitDays = new Set<string>();
+  for (const [date, log] of source.logs) {
+    const raw = log[question.variable];
+    if (typeof raw === 'number' && Number.isFinite(raw)) habitDays.add(date);
+  }
+  const inWindow = (date: string) => date >= window.start && date <= window.end;
   let taskOnly = false;
   let habitOnly = false;
-  for (const day of summary.inputDays ?? []) {
-    const task = Number.isFinite(day.domainZ[question.domain]);
-    const habit = Number.isFinite(day.lifestyle[question.variable]);
-    if (task && !habit) taskOnly = true;
-    if (habit && !task) habitOnly = true;
-    if (taskOnly && habitOnly) return 'sameDay';
+  let paired = false;
+  for (const date of task.keys()) {
+    if (!inWindow(date)) continue;
+    if (habitDays.has(date)) paired = true;
+    else taskOnly = true;
   }
+  for (const date of habitDays) {
+    if (inWindow(date) && !task.has(date)) habitOnly = true;
+  }
+  if (taskOnly && habitOnly) return 'sameDay';
   if (taskOnly) return 'habit';
   if (habitOnly) return 'task';
-  return 'both';
-}
-
-export function questionReadiness(question: Question, summary: AssociationSummary) {
-  const evidence = evidenceFor(question, summary);
-  return {
-    ...evidence,
-    remaining: remainingDays(evidence.n, summary.minPairs),
-    missing: evidence.state === 'insufficient_pairs'
-      ? missingInput(question, summary)
-      : null,
-    variation: evidence.state === 'insufficient_pairs'
-      ? 'pending' as const
-      : evidence.state === 'no_variation'
-        ? 'insufficient' as const
-        : 'present' as const,
-  };
-}
-
-/** A bookmark over the FULL analysis. Selecting a pair must never change its adjusted q. */
-export function evidenceFor(question: Question, summary: AssociationSummary) {
-  const matches = (row: { variable: string; domain: DomainId }) =>
-    row.variable === question.variable && row.domain === question.domain;
-  const tested = summary.analysis.tested.find(matches);
-  if (tested) return { state: tested.reportable ? 'observed' : 'unclear', n: tested.n, tested } as const;
-  const skipped = summary.analysis.untested.find(matches);
-  return { state: skipped?.reason ?? 'insufficient_pairs', n: skipped?.n ?? 0, tested: null } as const;
-}
-
-/** Conditional estimate only after a first usable pair. Missing days never count. */
-export function questionReviewDate(question: Question, summary: AssociationSummary, today: string) {
-  const evidence = evidenceFor(question, summary);
-  if (evidence.state !== 'insufficient_pairs' || evidence.n < 1) return null;
-  const remaining = remainingDays(evidence.n, summary.minPairs);
-  if (!remaining) return null;
-  const day = summary.inputDays?.find((input) => input.localDate === today);
-  const pairedToday = day && Number.isFinite(day.domainZ[question.domain])
-    && Number.isFinite(day.lifestyle[question.variable]);
-  return addDays(today, remaining - (pairedToday ? 0 : 1));
+  return paired ? null : 'both';
 }
