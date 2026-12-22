@@ -392,3 +392,13 @@ or service imports (isolation test).
 - **OSV-Scanner** runs in the Security workflow. It gates the Python packages only; for npm it
   reports, because `npm audit` is already the gate there. The action is pinned by commit, but it
   pulls its Docker image by version tag, which the pin does not cover.
+
+## D-069 Reliability analysis code, synthetic data only (2026-12-22, owner request)
+
+`scripts/reliability/analyze.py` builds the first part of what the Phase 6 drafts (07 §10.1, 10 §10)
+allow without participants. Nothing in the app uses it, and no threshold or score changes.
+- **Session error comes first, not an ICC.** The ICC between people only says how stably people are
+  ranked. In one synthetic example it was 0.95 while two sessions on one day agreed at 0.50.
+- **It must be able to refuse.** The self-check caught the first version splitting two things that were
+  the same by construction (19 of 60 studies). It now refuses in 59 of 60.
+- Data collection, consent and the choice of thresholds stay with the owner and the ethics review.

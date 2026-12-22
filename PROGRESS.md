@@ -4,7 +4,10 @@
 
 statsmodels oracle, Maestro smoke flow and OSV-Scanner job added (D-068, docs/TESTING.md).
 
+Reliability analysis on synthetic data added (`scripts/reliability`, D-069). No real data exist.
+
 **Next up for this branch**
+- Reliability: independent review of the script, then the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
 - The npm audit gate fails since 2026-12-22 with an unchanged lockfile (it passed on main on
   2026-12-21): `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through expo-sharing →

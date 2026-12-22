@@ -44,6 +44,20 @@ Agreement shows that a formula is implemented correctly, not that the method is 
 
 To regenerate, follow the header of `scripts/oracle/generate_fixtures.py` and review the diff.
 
+## Reliability analysis (research tooling, synthetic data only)
+
+`scripts/reliability/analyze.py` estimates how far apart two scores of an unchanged person are: session
+error (SEM, MDC95), daily variation, the share that carries over between days, and the error from
+sampling trials. It answers "not shown" or "not identified" when the data cannot tell. It follows the
+Phase 6 drafts 07 and 10 (branch `claude/sleepy-dijkstra-63zq4h`). It reads no app data.
+
+- Set up a virtual environment from `scripts/reliability/requirements.txt`; the input columns are in the header.
+- `python scripts/reliability/analyze.py --self-check` (about 45 s) analyses 240 synthetic studies with
+  known answers. It is not part of `npm run check`. Run it after every change to the script.
+- Not built: the count model for the two d′ tasks, alternative practice curves, form, hour and device
+  effects, and missing-day bounds (draft 10 §4). d′ results are therefore provisional.
+- Assumes normal errors and an AR(1) state. Reaction times have neither for certain.
+
 ## Maestro
 
 `.maestro/smoke.yaml` walks onboarding and opens Assess, Trends, Insights and Profile, in either app
