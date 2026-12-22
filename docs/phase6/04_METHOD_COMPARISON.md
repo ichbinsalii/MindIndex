@@ -233,6 +233,20 @@ Details: `05_SIMULATION_PROTOCOL_v0.1.md` §6 and §11, `EXPLORATORY_S3_PLAN.md`
 - **P1:** deferred. **P2 and W:** historical comparators, outside the pilot.
 - Full record: `EXPLORATORY_S4_PLAN.md`; protocol v0.2 §6 and §9.
 
+## 9. Session 5 evidence and corrections (2026-12-22)
+
+- **P3R [E]: calibrated for one interval, not for the sequence.** Unadjusted non-coverage is 0.044–0.061 in four design-null cells
+  (8,000 new datasets, Check 5 PASS). Over nine looks one cell (C04) has 0.076 of datasets with a false statement, outside the limits.
+- **Reference distribution [E]:** t(n − k) stays. A Satterthwaite-type df is often undefined and too wide. An integrated reference is a recorded
+  alternative.
+- **flatQ [E]:** neither the flag nor the refusal meets the pre-written rule. It stays a flag.
+- **K7 (cost), P3R:** 0.13 s per dataset for nine looks and four domains, in process CPU. The older cost figures are elapsed time.
+- **Correction to the R1 row in §3 and to 02 (Proposition 8, §5):** the weekly blocks named there and the independent daily assignment in the code are
+  different designs. Daily assignment is now the reference (`A4_DESIGN_SPEC_v0.1.md` §2).
+- **R1 [E]:** the test holds its size. Power at day 120 for one domain: 0.44 (β 0.20) and 0.87 (β 0.40) with daily "no video" days, 0.18 and 0.47 with
+  "30 minutes less". The estimate is taken from OLS, because GLS does not keep the target under carryover.
+- Full record: `EXPLORATORY_S5_PLAN.md`; protocol v0.3.
+
 ## References
 
 DOIs resolved in Crossref on 2026-12-21: `docs/validation/phase6-calcs/crossref_2026-12-21.tsv`,

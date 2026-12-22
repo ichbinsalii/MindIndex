@@ -1,0 +1,24 @@
+A. Measured process CPU
+   check5:  17.7 CPU-min for 8000 datasets, 133 ms per dataset
+   check6:  16.2 CPU-min for 8000 datasets, 122 ms per dataset
+   check7:   9.0 CPU-min for 40000 datasets, 14 ms per dataset
+   check8:  15.8 CPU-min for 6400 datasets, 148 ms per dataset
+   check9:  19.9 CPU-min for 11400 datasets, 105 ms per dataset
+
+B. P3R for nine looks and four domains: 0.127 s per dataset (v0.2: 4.38 s of elapsed time). B1: 0.13 s (session 3, elapsed time, not re-measured)
+
+C. Stages. None of them is authorised
+   Target run v0.3: 13 new cells x 4,000 datasets, at the v0.2 rate                   0.31 CPU-h (elapsed-time rate)
+   Check 10, boundary on fresh seeds: 4 null cells x 3,000                            0.42
+   Passive pilot, v0.2 sizes (3,660 datasets), P3R + B1                               0.26  (v0.2 estimate 4.6)
+   Passive pilot, 57 cells x 1,000, P3R only / + B1                                  2.01 /  4.07
+   Confirmation, v0.2 sizes (12,200 datasets), P3R + B1                               0.87  (v0.2 estimate 15.4)
+   Confirmation, 57 cells x 2,000, P3R + B1                                         8.15
+   A-4 grid, 24 configurations x 2,000, two horizons, 999 redraws                     1.40  (v0.1 estimate 6.9)
+
+D. Precision that these sizes buy: family rule PASS if the upper bound is below 0.075 and the lower bound at most 0.06 (one-sided 0.05)
+   120 datasets in one cell: PASS up to 4; P(PASS) at a true 0.045 / 0.05 / 0.055 / 0.06 / 0.075: 0.37 / 0.28 / 0.20 / 0.15 / 0.05
+   400 datasets in one cell: PASS up to 21; P(PASS) at a true 0.045 / 0.05 / 0.055 / 0.06 / 0.075: 0.80 / 0.65 / 0.47 / 0.31 / 0.05
+   1000 datasets in one cell: PASS up to 61; P(PASS) at a true 0.045 / 0.05 / 0.055 / 0.06 / 0.075: 0.99 / 0.95 / 0.82 / 0.59 / 0.05
+   2000 datasets in one cell: PASS up to 130; P(PASS) at a true 0.045 / 0.05 / 0.055 / 0.06 / 0.075: 1.00 / 1.00 / 0.98 / 0.84 / 0.05
+   3000 datasets in one cell: PASS up to 201; P(PASS) at a true 0.045 / 0.05 / 0.055 / 0.06 / 0.075: 1.00 / 1.00 / 1.00 / 0.95 / 0.05

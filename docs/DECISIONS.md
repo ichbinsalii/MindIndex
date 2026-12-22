@@ -730,3 +730,27 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   or start with the randomized design.
 - **Still not authorised:** the pilot, protocol freeze, confirmation seeds, production integration, and
   closing any phase.
+
+## D-P6-05 Phase 6 review S4: conditional approval; session 5 scope and protocol v0.3 (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Conditional approval for session 5: a revised Check 5, a paired flatQ evaluation, an OLS-only R01 check, a small-sample
+  correction study, preparation of manifest v0.3, the betting test as the G5 gate, and a randomized-design specification with a bounded
+  benchmark. The passive pilot is deferred. Recorded verbatim in `docs/phase6/reviews/S4-review.md`; response in `reviews/S4-response.md`.
+- **Adopted from the review:**
+  - no universal statement about P7 and θ_E3;
+  - the betting test as the formal G5 gate, Clopper–Pearson descriptive;
+  - equivalence out of the first production-oriented objective;
+  - E = 1 (short video) for development, one validation per further exposure;
+  - process CPU time instead of elapsed time.
+- **Results, exploratory:**
+  - P3R's unadjusted interval passes Check 5. This supports continued development only;
+  - the nine-look sequence from day 120 is outside the family limits in C04 (0.076);
+  - passive usefulness by day 360 at θ_E3 about 0.16 is 0.08–0.23;
+  - daily "no video" assignment reaches 0.44 (β 0.20) and 0.87 (β 0.40) at day 120; "30 minutes less" 0.18 and 0.47.
+- **Decided within that scope:** t(n − k) stays the reference; flatQ stays a flag; daily assignment is the reference randomized design; its
+  estimate comes from OLS and its test from GLS.
+- **Proposed in v0.3, pending review:** first look 180 (Check 10), G4F-cell, G5-all, 60 eligible rows, no passive pilot.
+- **Pending with the owner:** U1 (the reviewer proposes 50% by day 360 at θ_E3 0.16), E, whether the passive engine continues, whether "no short
+  video on random days" is acceptable as a product experience, and the tolerated share of users with a wrong statement.
+- **Still not authorised:** the pilot, the target run v0.3, the full A-4 grid, protocol freeze, confirmation seeds, human-participant
+  experiments, production integration, and closing any phase.

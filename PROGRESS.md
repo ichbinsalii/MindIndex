@@ -31,8 +31,15 @@ exact next task).
     calibration, and P3R is the only candidate left (not qualified).
   - Projected usefulness of the passive engine is low (protocol v0.2 §10).
   - Protocol v0.2 draft, not frozen; review package S4.
-- **Next up:** the owner's decisions on U1 and the number of exposures, and the independent review of
-  protocol v0.2 (`REVIEW_PACKAGE_S4.md`). No pilot, freeze or further run before them.
+- Review S4: conditional approval for session 5; pilot deferred; randomized design first (D-P6-05).
+- Session 5: done.
+  - Checks 5–9 on development seeds, each under 30 minutes of process CPU.
+  - The single P3R interval passes its calibration check. The nine-look sequence does not keep its limit in one cell.
+  - Passive usefulness by day 360: 0.08–0.23. Randomized "no video" days: 0.44–0.87 at day 120, depending on the effect.
+  - Early-saving mechanism implemented; manifest v0.3 prepared, not executed.
+  - Protocol v0.3 draft, not frozen; review package S5.
+- **Next up:** the owner's decisions listed in protocol v0.3 §11, and the independent review of v0.3
+  (`REVIEW_PACKAGE_S5.md`). No pilot, target run, freeze or further run before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

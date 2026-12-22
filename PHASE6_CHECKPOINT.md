@@ -3,12 +3,13 @@
 Resume file for Phase 6. Read `AGENTS.md`, then this file, then `PROGRESS.md`. Technical
 documentation is in English; checkpoint reports to the owner are in Turkish.
 
-## Status (end of session 4, 2026-12-22)
+## Status (end of session 5, 2026-12-22)
 
 - **Track:** independent research track authorised by the owner's Phase 6 directive (2026-12-21),
   recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02);
   review S2 gave conditional approval for session 3 (D-P6-03); review S3 gave conditional approval
-  for the target run and bounded P7 checks, and deferred the pilot (D-P6-04).
+  for the target run and bounded P7 checks, and deferred the pilot (D-P6-04); review S4 gave conditional
+  approval for session 5 and put the randomized design before the pilot (D-P6-05).
 - **Session 1:** root-cause analysis and identification, with no simulation.
 - **Session 2:**
   - errata on recorded covariates;
@@ -36,6 +37,15 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   - new estimator P3R;
   - revised gates, boundary, usefulness projection and budget;
   - protocol v0.2 (not frozen), response to review S3, review package S4.
+- **Session 5:**
+  - Checks 5–9 on development seeds: 17.7, 16.2, 9.0, 15.8 and 19.9 minutes of **process CPU**. Plan and code were pushed first;
+  - a fast P3R engine, identical to the old one on all 10,732 stored fits and about 35 times cheaper for the full look schedule;
+  - generator 3.1 (early saving, carryover, assignment designs) with continuity tests;
+  - draft manifest v0.3 and its specification, **not executed**;
+  - betting gate for G5 on both sides; updated budget;
+  - randomized-design specification v0.1 (before the benchmark) and v0.2 (after it);
+  - protocol v0.3 (not frozen), response to review S4, review package S5.
+  - The CPU figures of sessions 2–4 above are elapsed time.
 - No production code, scoring, analytics, configuration or user data was changed. No confirmation
   seed was used.
 - **Phase gates:** Phase 5 stays open (its state is on `claude/phase5-w1`, tip `294d84a`, decisions
@@ -49,15 +59,15 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   | 2 | Formulation | Draft, reviewed (S1); errata applied |
   | 3 | Literature | Partial |
   | 4 | Method comparison | Draft (S2), §7 added (S3), §8 added with corrections (S4) |
-  | 6 | Protocol | v0 (S2) and v0.1 (S3), historical; v0.2 draft (S4) |
-  | 7 | Implementation | Research code: generator v3, P2, P3, P7, targets, B1/R1 prototypes (S3); P3R, target runner, remedy jobs (S4) |
-  | 8 | Validation results | Targets v0.2 (S4). Everything else is exploratory (S2–S4) |
-  | 9 | Computational feasibility | Measured budget, updated in protocol v0.2 §11 |
-  | 13 | Review packages | S1 to S4 |
+  | 6 | Protocol | v0, v0.1 and v0.2, historical; v0.3 draft (S5) |
+  | 7 | Implementation | Research code: generator v3, P2, P3, P7, targets, B1/R1 prototypes (S3); P3R, target runner, remedy jobs (S4); fast engine, generator 3.1, randomized analysis (S5) |
+  | 8 | Validation results | Targets v0.2 (S4). Everything else is exploratory (S2–S5) |
+  | 9 | Computational feasibility | Measured budget, updated in protocol v0.3 §11 |
+  | 13 | Review packages | S1 to S5 |
   | 5, 10, 11, 12 | — | Not started |
 
-- **Waiting for:** the owner's U1 and E, and the independent review of protocol v0.2
-  (`REVIEW_PACKAGE_S4.md`). No pilot, freeze or further run before them.
+- **Waiting for:** the owner's decisions (protocol v0.3 §11) and the independent review of protocol v0.3
+  (`REVIEW_PACKAGE_S5.md`). No pilot, target run, freeze or further run before them.
 
 ## Branch and commits
 
@@ -84,6 +94,11 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
 | Target results, gate design v0.2 | `95c98b7` |
 | Check 4a/4b results; Check 4c plan and code | `f4e68af` |
 | Protocol v0.2, response, review package S4 | the commit after `f4e68af` (see `git log`) |
+| Session 5 board claim, review S4 record, check of its numbers | `3419dc7` |
+| Session 5 plan, A-4 specification, code and aggregation scripts | `7756414` |
+| Code commit of Checks 5–9 | `1a91069` |
+| Records and aggregates of Checks 5–9, manifest v0.3 | `8e9bdb1` |
+| Protocol v0.3, response, review package S5 | the commit after `8e9bdb1` (see `git log`) |
 | Production baseline | `origin/main` `49d6ddf` (PR stack #14–#17 unmerged) |
 | Phase 5 reference | `claude/phase5-w1` `294d84a` (read-only reference; not merged here) |
 
@@ -128,11 +143,20 @@ code off the Phase 5 branch. Phase 5 decisions D-056 to D-066 are not on this br
 | `docs/phase6/TARGET_RUN_SPEC_v0.2.md`, `target-manifest-v0.2.json` | Frozen target specification and cells. Do not edit |
 | `docs/validation/phase6-targets-v0.2/` | Raw target records and `truth-v0.2.json` |
 | `docs/phase6/EXPLORATORY_S4_PLAN.md` | Plans for Checks 4a–4c, with results appended after the runs |
-| `docs/phase6/05_SIMULATION_PROTOCOL_v0.2.md` | Current draft protocol (not frozen); §0 maps review S3, §11 open decisions, §12 corrections to v0.1 |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.2.md` | Earlier draft (historical); §0 maps review S3, §11 open decisions, §12 corrections to v0.1 |
 | `docs/phase6/REVIEW_PACKAGE_S4.md` | Package for the next independent review |
 | `docs/validation/phase6-calcs/aggregate_targets_v02.py`, `aggregate_s4_remedy.py`, `k1_rule_check_s4.py`, `gate_design_v02.py`, `boundary_v02.py`, `path_usefulness_v02.py`, `budget_v02.py`, `review_s3_checks.py`, `target_manifest_v02.py` (+`.out`) | Session 4 aggregations and calculations |
 | `docs/validation/phase6-calcs/crossref_2026-12-22_s4.tsv` | 2 DOIs resolved in session 4 |
 | `validation-runs/phase6/s4/` | Raw records of Checks 4a–4c |
+| `docs/phase6/reviews/S4-review.md`, `S4-response.md` | Review S4 verbatim; response with classified critique and self-critique |
+| `docs/phase6/EXPLORATORY_S5_PLAN.md` | Plan and rules for Checks 5–9, with results appended |
+| `docs/phase6/A4_DESIGN_SPEC_v0.1.md`, `A4_DESIGN_SPEC_v0.2.md` | Randomized design before and after its benchmark |
+| `docs/phase6/TARGET_RUN_SPEC_v0.3.md`, `target-manifest-v0.3.json` | **Draft, not executed.** Early-saving mechanism, 13 new cells |
+| `docs/phase6/05_SIMULATION_PROTOCOL_v0.3.md` | **Current draft protocol (not frozen);** §0 maps review S4, §11 decisions, §12 corrections to v0.2 |
+| `docs/phase6/REVIEW_PACKAGE_S5.md` | Package for the next independent review |
+| `tests/helpers/p6/fast.ts`, `randomized.ts`, `checks5.ts`; `tests/research/phase6/p6-session5.test.ts`, `p6-checks-s5.test.ts` | Session 5 research code, unit tests and opt-in runner (`P6_S5`) |
+| `docs/validation/phase6-calcs/s5_common.py`, `aggregate_s5_check5..9.py`, `check5_oc_s5.py`, `a4_precision_s5.py`, `review_s4_checks.py`, `gate_design_v03.py`, `target_manifest_v03.py`, `posthoc_s5.py`, `posthoc_s5b.py`, `budget_v03.py` (+`.out`) | Session 5 aggregations and calculations |
+| `validation-runs/phase6/s5/` | Raw records of Checks 5–9 (gzip) and the fast-engine comparison |
 
 The closed-form scripts are deterministic and run in seconds: `python3 -I <script> <repo root>`.
 `prop5_check.py` uses seeded Monte Carlo and takes about 1.5 minutes.
@@ -206,6 +230,20 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
     - **Early saving is in the product workflow:** the daily log can be saved at any hour and an
       earlier day cannot be corrected. An under-recording sensitivity is required (cells U01–U04,
       not implemented).
+12. **Session 5 [E][M].**
+    - **The single interval is calibrated in the four null cells tested** (Check 5 PASS, 0.044–0.061). **The nine-look sequence is not:** 0.076
+      [0.067, 0.087] datasets with a false statement in C04.
+    - *Causes:* less information at early looks than the boundary assumes, and a tail 1.34 × nominal at look 120. Post hoc, a first look at
+      day 180 with c = 2.948 repairs it at a cost of about 5% of the correct statements.
+    - **Measured passive usefulness:** 0.08–0.23 by day 360 at θ_E3 about 0.16.
+    - **Family error control is not display reliability.** With low power, 5–27% of the datasets with any display contain a wrong statement in the β
+      0.20 cells. G5 on effect domains cannot see this.
+    - **Randomized design:** day 120, one domain: 0.44 (β 0.20) and 0.87 (β 0.40) with daily "no video" days; 0.18 and 0.47 with "30 minutes less".
+      Session 4's claim that randomization raises information was untested and is wrong for the 30-minute design.
+    - **GLS does not keep the target under carryover** in the randomized design (0.83 of it). Test from GLS, estimate from OLS.
+    - R01's bias in session 4 was mostly noise. The pooled target differs from the mean single-user estimate by 10% at look 120 with
+      reporting error.
+    - The statement in item 11 that an earlier day "cannot be corrected" was too strong: a log screen left open past midnight can.
 
 ## Decisions
 
@@ -216,6 +254,9 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
   deviation.
 - D-P6-04: review S3 conditional approval; session 4 scope; protocol v0.2; P7 limited to design-null
   calibration; P3 removed.
+- D-P6-05: review S4 conditional approval; session 5 scope; protocol v0.3; betting gate for G5; equivalence out of the first objective;
+  daily assignment as the reference randomized design.
+- Proposed in protocol v0.3, pending review (§11): first look 180 (Check 10), G4F-cell, G5-all, 60 eligible rows, no passive pilot.
 - Accepted by review S1: two axes; no observational causal claims.
 - Superseded in session 2 (review item 5): the session 1 idea of scoring wrong assertions against
   the structural truth. Statements are now scored against their own estimand. Structural
@@ -228,7 +269,7 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
   - budget of ≈ 60–70 CPU-hours.
 - Adopted from review S2 (D-P6-03): θ_E3 primary, θ_dyn secondary, SESOI 0.10 (provisional), G4
   0.02/0.05, G5 0.05/0.10, monthly looks, the full r × ψ grid, W as historical benchmark.
-- Proposed in protocol v0.2, pending review (§11): first analysed look 120; t mapping of the
+- Proposed in protocol v0.2; answered by review S4 (`reviews/S4-review.md`): first analysed look 120; t mapping of the
   boundary; G4F and the union bound over exposures; G5 inference; flatQ as a refusal; Check 5;
   manifest v0.3 with X01, U01–U04 and β = 0.40 cells.
 - Proposed in protocol v0.1; answered by review S3 (`reviews/S3-review.md`): m1 conditioning; G4 unit and G5 definition;
@@ -245,8 +286,8 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
    post hoc bound of 0.0622 is below 0.065.
 4. Why did Phase 2 HAC over-reject at small n? (Deferred; not needed for the current design.)
 5. Owner values: SESOI, the U-WA and C-WA tolerances, the usefulness floor, the look schedule.
-6. Is P3R calibrated from look 120 on? Pooled development evidence is consistent with it; a powered
-   check (Check 5) is proposed. (The earlier question about P7 is closed: P7 does not estimate θ_E3.)
+6. Is the display sequence calibrated with a later first look or a larger constant? (Check 10, proposed.) The question whether P3R's
+   single interval is calibrated is answered for four cells with ρ_x 0.9 only.
 7. What is the real share of null exposure-domain associations (π₀)? It drives C-WA among
    displayed statements [U].
 
@@ -254,17 +295,20 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
    and it comes before any pilot.
 9. What share of days is saved early in real use? [U]
 
-## Exact next task (session 5)
+10. Which effect sizes, reliabilities and persistence do real users have? They decide the usefulness of both engines, and no simulation can
+    answer it. [U]
 
-1. Get the owner's decisions: U1 (which θ_E3, which minimum share, by which day), E, and whether to
-   continue the passive engine or move to the randomized design (A-4) first (v0.2 §10–§11).
-2. Obtain the independent review of protocol v0.2 (`docs/phase6/REVIEW_PACKAGE_S4.md`). Record it
-   verbatim under `docs/phase6/reviews/` and respond point by point, with a classified critique.
+## Exact next task (session 6)
+
+1. Get the owner's decisions (protocol v0.3 §11): U1, E, whether the passive engine continues, whether "no short video on random days" is
+   acceptable, and the tolerated share of users with a wrong statement.
+2. Obtain the independent review of protocol v0.3 (`docs/phase6/REVIEW_PACKAGE_S5.md`). Record it verbatim under `docs/phase6/reviews/` and
+   respond point by point, with a classified critique.
 3. Only within what the review and the owner authorise:
-   - Check 5, a powered P3R calibration check (about 29 CPU-minutes);
-   - generator field for under-recording, then manifest v0.3 (X01, U01–U04, β = 0.40 cells);
-   - the lean pilot (about 4.6 CPU-hours before the added cells).
-4. Freeze v1 only after that.
+   - Check 10 (about 25 CPU-minutes), only if the passive engine is kept;
+   - target run v0.3 (about 19 minutes);
+   - next step of the randomized design (`A4_DESIGN_SPEC_v0.2.md` §5).
+4. Not started: deliverables 5, 10, 11 and 12 (architecture, limitations, integration proposal, roadmap).
 
 ## Constraints that carry over
 

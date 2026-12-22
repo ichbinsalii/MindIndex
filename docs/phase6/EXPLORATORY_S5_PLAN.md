@@ -179,3 +179,163 @@ npx jest tests/research/phase6/p6-checks-s5.test.ts --runInBand -t 'phase 6 s5 s
 ```
 
 Blocks: check5 2000, check6 1000, check7 80, check8 1600, check9 600.
+
+---
+
+# Results (added after the runs; the plan above is unchanged)
+
+**Run.** Code commit `1a91069`, 2026-12-22. All planned blocks were completed. No check reached its CPU limit, so the
+operating characteristics stated in the plan apply. Before Check 5 the fast engine was run on the 699 stored Check 4
+datasets: 10,732 fits, every difference 0 (`validation-runs/phase6/s5/regression-check4.json`).
+
+| Check | Datasets | Process CPU, start-up included | Verdict by the pre-written rule |
+|---|---|---|---|
+| 5 | 8,000 | 17.7 min | **PASS** (24 of 24 comparisons) |
+| 6 | 8,000 | 16.2 min | **Neither flatQ policy is recommended** |
+| 7 | 40,000 | 9.0 min | R01's session 4 bias was mostly Monte Carlo noise |
+| 8 | 6,400 | 15.8 min | t(n − k) stays; no replacement meets the rule |
+| 9 | 11,400 | 19.9 min | Size holds. "No video" daily reaches 0.80 power at β 0.40, not at 0.20 |
+
+Records: `validation-runs/phase6/s5/*.jsonl.gz`. Aggregates: `docs/validation/phase6-calcs/aggregate_s5_check5.out` to
+`aggregate_s5_check9.out`. Post hoc work: `posthoc_s5.out`, `posthoc_s5b.out`.
+
+## R1. Check 5
+
+**Primary: PASS.** No analysis was refused at any look.
+
+| Look | Four domains, pooled over cells | Four cells, pooled over domains |
+|---|---|---|
+| 120 | 0.051–0.055 | 0.049–**0.061** (C04, upper bound 0.065) |
+| 240 | 0.046–0.051 | 0.044–0.055 |
+| 360 | 0.045–0.047 | 0.044–0.051 |
+
+Resampling whole datasets gives PASS in 0.962 of resamples, INCONCLUSIVE in 0.036, FAIL in 0.002.
+
+**Secondary: the sequence does not keep its promise in C04.**
+- *Adjusted tail, nominal 0.00320.* Look 120: 0.0046, 1.45 × nominal, elevated after the correction for nine looks.
+  Looks 150 to 210: 1.15–1.23 ×, not established after correction. From look 240 on: 0.85–1.04 ×.
+- *Any false statement over the nine looks, per dataset:*
+
+| C02 | C04 | C06 | C08 | Pooled |
+|---|---|---|---|---|
+| 0.0635 [0.055, 0.073] | **0.0760 [0.067, 0.087]** | 0.0485 [0.041, 0.057] | 0.0550 [0.047, 0.064] | 0.0607 [0.056, 0.065] |
+
+  C04 is in the FAIL zone of the G4F limits (lower bound above 0.06). The pooled rate is inside the PASS zone.
+  G4F pools within a family, so **a pooled G4F would have passed while one cell fails.** This was not a gate run.
+- No equivalence statement was shown in 8,000 datasets.
+
+**Against the expectation.** As expected for the unadjusted interval and the tail. Any false statement was expected at
+0.03–0.07; C04 is above that range.
+
+## R2. Check 6
+
+- *Rule 1 fails:* policy A does not meet the limits in C04.
+- *Rule 2 fails:* policy B meets the limits in all four cells (0.004, 0.043, 0.009, 0.048), but its relative loss of correct
+  statements is 0.40, upper bound 0.42, against a limit of 0.20.
+- *Rule 3 applies:* **no policy is recommended.** flatQ stays a recorded flag, because that is the status quo, not because it
+  was shown to be safe.
+- *Within a cell* flagged analyses miss more often: C04 at look 120, 0.086 against 0.039; C08, 0.131 against 0.048. In C02 and
+  C06, 0.054 against 0.027. So the session 4 association was not only an imbalance between cells.
+- *Why the refusal is a poor tool:* at ψ 0.3 it silences 67–88% of all analyses, where non-coverage with the flag is about
+  nominal.
+
+**Measured usefulness (policy A), β 0.20, θ_E3 about 0.16.** Correct direction in one effect domain by day 360: 0.079–0.232 in
+the eight core cells, mean 0.143. At day 360: 0.036–0.163. The session 4 projection said 0.06–0.23.
+
+**Against the expectation.** Rule 3 was one of the two expected outcomes. The effect of the flag at ψ 0.3 was expected to be
+"not noticeable" and is about a factor of two; that expectation was wrong.
+
+## R3. Check 7
+
+- **R01, look 120, after refusals:** bias −0.0030 (MCSE 0.0013), so |b| + 2e = 0.0056 < 0.015: mostly Monte Carlo noise.
+- The session 4 values lie 2.4 (look 60) and 2.9 (look 120) of their own MCSE above the new mean. That is unusual for one
+  number and less so for the largest of many. No code difference was found: the same datasets give the same estimates in the
+  new engine. **Chance is the best available explanation; it is not proven.**
+- **A real, small mismatch between the pooled target and one user's expected estimate** exists, as predicted for C24:
+
+| Look | R01, no reporting error | C24, reporting error |
+|---|---|---|
+| 60 | −0.0080 (0.0024) | −0.0348 (0.0020) |
+| 120 | −0.0030 (0.0013) | −0.0165 (0.0010) |
+| 240 | −0.0017 (0.0007) | −0.0086 (0.0005) |
+| 360 | −0.0010 (0.0005) | −0.0054 (0.0004) |
+
+  - In C24 it comes from the reporting error (−0.0175 at look 120), as derived in the plan. Rounding adds −0.0007 and −0.0029
+    in the two cells. Clipping, MCAR and refusals add nothing measurable.
+  - It is 10% of θ_E3 at look 120 and 0.07 of a standard error, so it hardly affects coverage. It pulls estimates **towards
+    zero**: safe for direction statements, unsafe for equivalence statements.
+- *Against the expectation:* the prediction |b| < 0.005 in R01 "at every look" failed at looks 60 and 90 (−0.0080, −0.0054).
+
+## R4. Check 8
+
+| Look 120 | Adjusted tail (nominal 0.00320) | Upper bound, limit 0.0048 | Unadjusted 95% | Largest width ratio at looks 180 and 360, limit 1.05 | Meets the rule |
+|---|---|---|---|---|---|
+| T0: t(n − k) | 0.00383 (0.00039) | 0.00447 | 0.0526 | 1 | yes |
+| T1: Satterthwaite-type | 0.00254 | 0.00305 | 0.0454 | 1.141 | no, too wide |
+| T2: integrated over (ψ, q) | 0.00270 | 0.00323 | 0.0549 | 1.059 | no, narrowly |
+
+- **The rule says a correction is not shown to be needed.** The margin is thin: the lower bound is 0.00319 and the nominal
+  value 0.00320.
+- **Check 5 at the same look says the tail is elevated.** Both checks together (post hoc): 246 of 57,600 = 0.00427, 1.34 ×
+  nominal, 90% interval 1.19–1.48 ×. I read this as a real excess of about a third at look 120 that vanishes by look 240. The
+  verdict of the rule stands.
+- *Where it comes from:* the variance estimate is right on average (mean ratio to the oracle 1.01–1.08) and too variable: its
+  spread at look 120 corresponds to 10–22 degrees of freedom, against 61 residual ones.
+- The Satterthwaite formula is undefined in 27–57% of the look 120 fits, mostly because ψ or q sits at a boundary.
+
+## R5. Check 9
+
+- **Size.** No sharp-null configuration exceeds 0.05. Of 76 comparisons at a one-sided 5% level one is above (0.064, OLS, rebound
+  configuration), fewer than chance gives. The MNAR configuration shows no visible inflation (0.053 and 0.048 at day 120).
+- **Power for one pre-specified domain at day 120, GLS** (MCSE at most 0.02):
+
+| Design | β 0.20 | β 0.40 | β 0.40, Holm over four domains |
+|---|---|---|---|
+| Daily, 30 minutes less | 0.18 | 0.47 | 0.27 |
+| Daily, no video | 0.44 | **0.87** | 0.80 |
+| 3-day blocks, no video | 0.34 | 0.76 | 0.58 |
+| Weekly blocks, no video | 0.13 | 0.44 | 0.16 |
+
+- **Sensitivity of "daily, no video" at β 0.40:** 70% adherence 0.60; carryover 0.79; rebound 0.93; ψ 0.3 0.72; r 0.5 0.59.
+- **Day 60 is too short:** 0.59 at best at β 0.40 without rebound, 0.25 at β 0.20.
+- **Achieved reduction:** 24.6–25.4 minutes for "30 less" and 45–47.5 for "no video", as derived.
+- **Post hoc: GLS and OLS do not estimate the same quantity here either.**
+  - With carryover and daily assignment GLS gives 0.83 of the lag-1 target and OLS 0.99.
+  - In weekly "no video" blocks without carryover GLS is 4–19% below the target and OLS is not. A likely reason is that the
+    weights are fitted to outcomes that contain the effect, so part of a week-long contrast is taken for the slow state [H].
+  - The test stays valid under the sharp null. The **estimate** shown to a person should therefore not be the GLS
+    coefficient by default.
+- *Against the expectation:* power of "no video" daily was expected at 0.95 and is 0.87; weekly 0.2 and 0.6, measured 0.13 and
+  0.44; 70% adherence 0.75, measured 0.60. The analytic values used the oracle covariance and were too optimistic.
+
+## R6. Post hoc analyses that change the plan
+
+**Why nine looks make more false statements than promised** (`posthoc_s5.out` A).
+- The boundary assumes information proportional to days: 0.33 of the final information at look 120. Measured: 0.24–0.32, and
+  the estimates at different looks are less correlated than assumed (0.45–0.49 between looks 120 and 360, assumed 0.58).
+- With exact normal margins this alone raises the per-path rate from 0.0125 to 0.0136–0.0140. The rest is the elevated tail at the
+  early looks.
+
+**What would repair it** (`posthoc_s5b.out` E; chosen and judged on the same data, so optimistic):
+
+| First look | c | Worst null cell | Correct by day 360, relative to now |
+|---|---|---|---|
+| 120 | 2.948 (now) | 0.076 | 1.00 |
+| 120 | 3.10 | 0.052 | 0.78 |
+| 180 | 2.866 (nominal for seven looks) | 0.067 | 1.08 |
+| 180 | 2.948 | 0.053 | 0.95 |
+
+Starting at day 180 with c = 2.95 costs about 5% of the usefulness. The flatQ refusal costs 40%.
+
+**How reliable is a displayed statement?** (`posthoc_s5.out` C).
+- Controlling the family error does not make displayed statements reliable when power is low. In the β 0.20 cells, with two
+  effect and two null domains, 2–18% of displayed statements are wrong.
+- If 90% of a person's habit–domain pairs had no association, 16–66% of the displayed statements would be wrong, depending on the
+  cell. The true share is unknown.
+- G5 looks only at effect domains, where wrong signs are rare (at most 1.4% of datasets with a display). **It cannot see this
+  problem.**
+
+## R7. Deviations
+
+None in design, seeds, sizes or rules. One formatting change was made to `aggregate_s5_check5.py` after the run (plain numbers
+instead of `np.float64(...)` in the refusal lines); no computed value changed.
