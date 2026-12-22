@@ -112,3 +112,7 @@ Nothing on this list has been built.
    installation or task version, as medians and ranges do? It would need a new comparison version, and
    fewer comparisons would reach 7 days per group. Can be decided together with 4. Codex
    recommends withholding; Claude recommends the same, but as a new version, not as a silent change.
+9. **Speed with a long history.** May the daily baselines be reused once they are frozen? A trial in a
+   copy gave identical output and cut the calculation for 360 days from about 1.3 s to 36 ms on the
+   development machine (`DEVICE_VALIDATION_MATRIX.md` §6). Scores do not change, but the code path
+   that produces them does. Recommended: yes, together with the equality test.

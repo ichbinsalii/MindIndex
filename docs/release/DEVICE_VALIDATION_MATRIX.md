@@ -152,3 +152,35 @@ numbers only show how the cost scales; a phone running Hermes will differ.
 - *Exposure.* This runs on the JavaScript thread whenever analytics are recomputed, for every user with a long history. It is not caused by the disclosure; the disclosure runs it twice, once per event.
 - *What remains open.* C2–C5 will show whether it matters on a phone.
 - *Possible fix.* An incremental baseline would not change any score. It would still touch the scoring path, so it needs owner authorisation and equivalence tests (goldens, r0/r1) before any change.
+
+**Trial of a fix, 2026-12-22 (in a copy outside the repository; the app is unchanged).** Same kind of
+container, Node in Jest, median of 7 runs, sample histories marked as personal records.
+
+| Data | Sessions | Before D-067 (`294d84a`) | Now (`bfca7ef`) | With the trial fix |
+|---|---|---|---|---|
+| 30 days | 96 | 31 ms | 31 ms | 15 ms |
+| 90 days | 280 | 155 ms | 159 ms | 21 ms |
+| 180 days | 604 | 434 ms | 462 ms | 23 ms |
+| 360 days | 1,240 | 1,175 ms (1,049–1,398) | 1,321 ms (1,173–1,545) | 36 ms |
+| 720 days | 2,372 | 4,062 ms | 3,545 ms | 66 ms |
+
+- The simplification made no measurable difference: the ranges of the two versions overlap.
+- The fix is in `buildAnalytics.ts` only; no scoring function changes. An established reference is
+  frozen by definition, so later days can reuse it instead of building it again:
+
+  ```ts
+  const inOrder = points.every((p, i) => i === 0 || points[i - 1]!.localDate < p.localDate);
+  let frozen: BaselineResult | null = null;
+  const dailyScores = points.map((p, i) => {
+    const b: BaselineResult = frozen ?? computeTaskBaseline(id, inOrder ? points.slice(0, i) : points.filter((q) => q.localDate < p.localDate), cfg);
+    if (inOrder && b.status === 'established') frozen = b;
+    // … unchanged
+  ```
+
+  Without `inOrder` it would be wrong: a clock that was set back can put an earlier session behind a
+  later day. Such histories keep the present path.
+- **Equality.** The whole output was identical for 1,500 generated histories (5–90 days; limited,
+  invalid, unchecked and second-phone runs, shifted dates, recalibration, learning trends; 2,134 task
+  histories out of order) and for samples up to 400 days. The test fails when the order guard is
+  removed or a provisional reference is reused. The pinned digests and the r0 and r1 evaluations pass.
+- **Not shown:** the gain on a phone. The owner decides (APP_SIMPLIFICATION, list, 9).
