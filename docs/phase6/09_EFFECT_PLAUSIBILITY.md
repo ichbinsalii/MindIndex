@@ -1,5 +1,7 @@
 # Phase 6: is the effect we would need plausible? (v0.1)
 
+> **Superseded on 2026-12-22 (session 9) by `09_EFFECT_PLAUSIBILITY_v0.2.md`; corrections in `STATISTICAL_CORRECTIONS_S9.md`.** The text below is unchanged and kept as a record. It contains known errors (√2 conversion as a lower value, sleep loss in SDs of one session, "no study found").
+
 **Status.** Session 8, 2026-12-22, after review S7 §11 C. Literature assessment and calculation. **Not a systematic review:** 39 PubMed queries and four web searches on one day, by one agent, without a second screener. Studies can be missing.
 Labels: [L] source, [M] calculation (`measurement_s8.out` E to G), [J] judgment, [U] unknown.
 

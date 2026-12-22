@@ -1,5 +1,7 @@
 # Phase 6: statistical corrections of session 8
 
+> **Amended on 2026-12-22 (session 9): §1 (column "worst case") and §2 (size bound) are restated in `STATISTICAL_CORRECTIONS_S9.md` §3.** The text below is unchanged.
+
 **Status.** 2026-12-22, after review S7. **This document amends** `A4_DESIGN_SPEC_v0.4.md` (§4, §6, §8, §9) and `05_SIMULATION_PROTOCOL_v0.5.md` (§8.3, §8.4). Both files stay unchanged as records.
 Nothing is frozen. No simulation, no development seed. Labels: [M] exact or numerical, [D] derivation, [E] exploratory records, [L] source, [J] judgment, [U] unknown.
 Calculations: `review_s7_checks.out`, `corrections_s8.out`, `certification_s8.out` in `docs/validation/phase6-calcs/`.

@@ -1,5 +1,7 @@
 # Phase 6: how precisely can one MindIndex session measure? (draft v0.1)
 
+> **Superseded on 2026-12-22 (session 9) by `08_TASK_MEASUREMENT_v0.2.md`; corrections in `STATISTICAL_CORRECTIONS_S9.md`.** The text below is unchanged and kept as a record. It contains known errors (d′ "MDC95", §4 label, §6 items 1 and 4).
+
 **Status.** Session 8, 2026-12-22, after review S7 §11 B. **Paper only:** no data from people, no change of tasks, scoring or app. It extends `07_MEASUREMENT_ANALYSIS_SPEC.md` (§10 item 2) and `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md` §1.
 Labels: [M] exact enumeration or numerical integration (`measurement_s8.out`), [L] source, [J] judgment, [U] unknown. "True" rates and response times are **illustrative**: MindIndex has measured none of them.
 

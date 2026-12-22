@@ -1,0 +1,171 @@
+A. D1: effect in SDs of one daily score = d_z x SD(difference) / sigma
+   var(difference) / sigma^2 = 2 (1 - rho) + h^2 + 2 k h sqrt(2 (1 - rho)): rho = correlation of the two residuals, h = SD of the individual
+   effects / sigma, k = correlation of the individual effect with the residual difference
+   d_z 0.23:   rho      homogeneous   h 0.5, k 0   h 1, k 0   h 0.5, k -0.5   h 1, k -0.5
+              0.00        0.325         0.345       0.398         0.286          0.290
+              0.25        0.282         0.304       0.364         0.245          0.260
+              0.50        0.230         0.257       0.325         0.199          0.230
+              0.80        0.145         0.185       0.272         0.133          0.202
+   So sqrt(2) x d_z = 0.325 is neither a lower nor an upper bound. It is the value for rho = 0 and equal effects.
+
+B. Castelo et al. (2025), sustained attention d-prime, from the printed means, t and n (rounded to 0.01, so the last digit is uncertain)
+   SD of the change: blocked 0.68, waiting 0.65, pooled 0.67; SD between people at T1 0.73; implied correlation T1 to T2 0.58
+   before-after in the blocked group 0.16 (d_z 0.24); randomized contrast of the changes 0.20, SE 0.085, about 95%: 0.03 to 0.37
+   in SDs of the change: 0.30 (0.05 to 0.55); in SDs between people: 0.27
+   in SDs of one session, only if effects are equal and the residuals two weeks apart have correlation rho:
+     rho 0.00: 0.42 (0.07 to 0.78)
+     rho 0.25: 0.37 (0.06 to 0.68)
+     rho 0.50: 0.30 (0.05 to 0.55)
+
+   Chance to state the correct direction in 120 days, OLS planning scenario (25% missing, known covariance, normal): Phi(d / e x (z + 0.842) - z)
+   true effect   level 0.01 (e 0.78)   level 0.05 (e 0.63)   days for 80%: level 0.01 / 0.05
+     0.10            0.016                 0.065                7301 /  4763
+     0.20            0.045                 0.142                1825 /  1191
+     0.33            0.129                 0.311                 670 /   437
+     0.42            0.231                 0.463                 414 /   270
+     0.46            0.288                 0.534                 345 /   225
+     0.50            0.350                 0.604                 292 /   191
+     0.63            0.573                 0.800                 184 /   120
+     0.78            0.800                 0.934                 120 /    78
+
+C. D3: probability that a Brownian motion leaves the fixed-level limits at some information time between 1 and rho.
+   Second method: u = B_v / sqrt(v) is an Ornstein-Uhlenbeck process in ln v; eigenvalues of its generator on (-c, c), 1,600 cells, Richardson
+   rho    level 0.05   level 0.01
+   1.10    0.0844       0.0190
+   1.25    0.1074       0.0255
+   1.50    0.1339       0.0332
+   2.00    0.1699       0.0441
+   4.00    0.2448       0.0681
+   All ten values agree with the reviewer (tolerance 0.0003).
+
+   The reviewer's 17-observation example, exact counts over all assignments (sums compared after rounding to 10 decimals)
+     first two signs agree  : V = 6, size over all redraws 0.0469, rejection given this history 46/512 = 0.08984375
+     first two signs differ : V = 6, size over all redraws 0.0474, rejection given this history 1152/32768 = 0.03515625
+     together 0.0625 at level 0.05 although V is 6 on every path. Largest single step: 1 / 6 = 0.17 of V (first history)
+   The same example with every observation split into m smaller ones (|sum of the first 2m| above its median rule instead of "agree"): the excess goes away
+     m   1: size 0.0625   largest step 0.167 of V
+     m   4: size 0.0460   largest step 0.042 of V
+     m  16: size 0.0469   largest step 0.010 of V
+     m  64: size 0.0474   largest step 0.003 of V
+
+   Explicit finite-sample version (STATISTICAL_CORRECTIONS_S9 section 3): if no squared step exceeds delta x the smallest V, the size is at most
+   P(exit between 1 - e and rho + e of the limit c*) + 2 delta rho / (3 e^2), c* = Phi^-1(1 - (0.05 + 1.12 sqrt(delta)) / 2) sqrt((1 - 2 e) / (1 - e)). Best e, rho = 1:
+     delta 1e-02: 0.635
+     delta 1e-03: 0.264
+     delta 1e-04: 0.140
+     delta 1e-06: 0.074
+     delta 1e-08: 0.058
+   So it proves convergence and says nothing useful at 90 or 120 days (there delta is about 0.05 to 0.1).
+   Exponential test: sample-size factor against the usual test, 80% power, lambda tuned to the true effect: level 0.05: 1.61, level 0.01: 1.44
+
+D. D4: two sessions of one unchanged person, exact joint distribution of both log-linear d-prime values (independent trials).
+   q95 = smallest x with P(|difference| <= x) >= 0.95. "Local" = the old column: 1.96 sqrt2 SD / slope, in units of the TRUE d-prime
+   task       hit, FA     form          SD    1.96r2 SD   q95    P(> q95)   local (old)  P(> local)  P(no difference)
+   attention  0.99, 0.30  daily 48/12   0.46    1.26     1.265  0.049      1.75        0.00823     0.08
+   attention  0.99, 0.30  36/21         0.38    1.04     1.055  0.047      1.52        0.00467     0.07
+   attention  0.99, 0.30  full 96/24    0.38    1.06     1.055  0.050      1.26        0.01793     0.04
+   attention  0.97, 0.10  daily 48/12   0.51    1.42     1.391  0.048      1.75        0.01463     0.07
+   attention  0.97, 0.10  36/21         0.48    1.33     1.326  0.048      1.60        0.01744     0.06
+   attention  0.97, 0.10  full 96/24    0.43    1.19     1.209  0.050      1.25        0.04228     0.03
+   attention  0.99, 0.10  daily 48/12   0.48    1.33     1.346  0.034      2.10        0.00032     0.13
+   attention  0.99, 0.10  36/21         0.43    1.20     1.208  0.049      1.84        0.00198     0.12
+   attention  0.99, 0.10  full 96/24    0.44    1.21     1.190  0.048      1.49        0.01746     0.06
+   2-back     0.95, 0.05  daily 8/18    0.49    1.37     1.445  0.030      2.39        0.00008     0.17
+   2-back     0.95, 0.05  11/15         0.50    1.38     1.434  0.039      2.35        0.00011     0.16
+   2-back     0.95, 0.05  full 15/35    0.48    1.34     1.321  0.045      1.77        0.00595     0.08
+   2-back     0.85, 0.10  daily 8/18    0.58    1.62     1.599  0.050      1.90        0.01672     0.06
+   2-back     0.85, 0.10  11/15         0.57    1.59     1.590  0.050      1.83        0.02151     0.06
+   2-back     0.85, 0.10  full 15/35    0.48    1.34     1.350  0.050      1.40        0.04395     0.03
+   2-back     0.70, 0.15  daily 8/18    0.58    1.60     1.599  0.049      1.67        0.04205     0.04
+   2-back     0.70, 0.15  11/15         0.55    1.52     1.530  0.049      1.59        0.04037     0.04
+   2-back     0.70, 0.15  full 15/35    0.43    1.19     1.193  0.050      1.20        0.04890     0.02
+   The five quantiles of the review are reproduced (tolerance 0.0006), and so is P(> 2.39) = 0.0084% for 0.95 / 0.05.
+
+   Finite changes of the true d-prime, daily forms: mean observed change, and the chance that two sessions differ by more than q95 of "no change"
+   task       hit, FA      true change:   -1.5            -1.0            -0.5            +0.5            +1.0
+   attention  0.99, 0.30                -1.30,  52%     -0.83,  25%     -0.39,   9%     +0.33,   8%     +0.62,  15%
+   attention  0.97, 0.10                -1.40,  51%     -0.91,  25%     -0.44,  10%     +0.36,   7%     +0.63,  12%
+   attention  0.99, 0.10                -1.25,  45%     -0.78,  21%     -0.36,   8%     +0.27,   4%     +0.46,   5%
+   2-back     0.95, 0.05                -1.17,  36%     -0.72,  17%     -0.33,   6%     +0.24,   3%     +0.41,   4%
+   2-back     0.85, 0.10                -1.41,  40%     -0.92,  20%     -0.45,   9%     +0.40,   7%     +0.72,  13%
+   2-back     0.70, 0.15                -1.47,  41%     -0.97,  20%     -0.48,   8%     +0.47,   9%     +0.89,  19%
+   Dependent trials (beta-binomial, correlation 0.05 between trials of one session): SD and q95 of the daily forms
+     attention 0.97, 0.10: SD 0.51 -> 0.64, q95 1.39 -> 1.77
+     2-back    0.85, 0.10: SD 0.58 -> 0.69, q95 1.60 -> 1.86
+     2-back    0.95, 0.05: SD 0.49 -> 0.55, q95 1.44 -> 1.53
+
+   My own specification (08 section 6 item 1) estimates the sampling variance of d-prime from the corrected rates of the session.
+   Mean of that estimate / true sampling variance (1 would be unbiased):
+     attention daily 48/12  0.99/0.30: 1.82, 0.97/0.10: 1.57, 0.99/0.10: 2.13
+     attention full 96/24   0.99/0.30: 1.52, 0.97/0.10: 1.15, 0.99/0.10: 1.49
+     2-back    daily 8/18   0.95/0.05: 2.84, 0.85/0.10: 1.48, 0.70/0.15: 1.16
+     2-back    full 15/35   0.95/0.05: 1.85, 0.85/0.10: 1.15, 0.70/0.15: 1.05
+
+E. Reaction time, 15 independent trials, ex-Gaussian, window 100 to 1,500 ms: two sessions of an unchanged person
+   distribution      median: SD, 1.96r2 SD, q95    mean: SD, q95    mean speed (1/s): SD, q95; as ms at the mean     P(lapse > 500 ms) per trial, P(no lapse in 15)
+   (250, 25, 30)     11.1, 30.9, 31.0 ms       10.1, 28.0 ms    0.125, 0.346; 26.2 ms                         0.0003, 0.99
+   (270, 30, 60)     17.8, 49.2, 49.6 ms       17.3, 48.2 ms    0.146, 0.405; 41.1 ms                         0.0245, 0.69
+   (290, 40, 100)    28.0, 77.5, 78.3 ms       27.8, 77.5 ms    0.167, 0.463; 62.2 ms                         0.1326, 0.12
+
+F. Symbol match, 45 s: exact distribution of the number of correct answers, two sessions of an unchanged person
+   1.2 s, CV 0.35, accuracy 0.97: SD 2.70 per min; 1.96r2 SD 7.5; q95 = 6 answers = 8.0 per min, P(more) 0.023
+   1.6 s, CV 0.40, accuracy 0.95: SD 2.80 per min; 1.96r2 SD 7.8; q95 = 6 answers = 8.0 per min, P(more) 0.028
+   2.0 s, CV 0.50, accuracy 0.92: SD 3.11 per min; 1.96r2 SD 8.6; q95 = 6 answers = 8.0 per min, P(more) 0.048
+
+G. D5: factor of the error in 08 section 6 item 4: 1.96 sqrt2 SD(differences) / (1.96 SD(differences)) = 1.4142; under normal errors the wrong limit is exceeded by 0.56% instead of 5%
+
+H. Averaging. Daily score = persistent part S (share q, correlation psi per day) + rest (independent between days). SDs of one daily score
+   q     psi    SE of a 7-day mean around       error (RMSE) if used as "today's S":       half-width of the usual range (95%), reference = 14 days, SD known:
+                the long-run level   independent     today alone   7-day mean     one day   mean of 7 days   mean of 30 days
+   0.0   0.50      0.38               0.38            1.00          0.38           2.03       0.91             0.63
+   0.3   0.30      0.41               0.38            0.84          0.59           2.04       1.00             0.71
+   0.5   0.30      0.44               0.38            0.71          0.70           2.05       1.06             0.75
+   0.5   0.60      0.53               0.38            0.71          0.66           2.11       1.30             0.96
+   0.5   0.80      0.63               0.38            0.71          0.57           2.20       1.58             1.25
+   0.7   0.80      0.70               0.38            0.55          0.63           2.26       1.78             1.42
+   0.5   0.95      0.72               0.38            0.71          0.39           2.29       1.86             1.68
+   If the limit for a 7-day mean is computed as if days were independent (0.91), an unchanged person with q 0.5, psi 0.8 leaves it 26% of the time instead of 5%
+
+   One day against a reference of n days with estimated mean and SD (independent normal days): limit in reference SDs for a 5% error, and how often
+   an unchanged person falls below "1 SD under the reference" (mean and SD; the app uses median and scaled MAD, which are less precise)
+     n   7: +-2.62 SD;  below -1 SD: 19.3% (known reference 15.9%)
+     n  14: +-2.24 SD;  below -1 SD: 17.6% (known reference 15.9%)
+     n  30: +-2.08 SD;  below -1 SD: 16.7% (known reference 15.9%)
+     n  60: +-2.02 SD;  below -1 SD: 16.3% (known reference 15.9%)
+   Flags for an unchanged person in 30 days and 4 domains: 5% limits give 6, 1% limits 1.2, one flag a month needs 0.83% per domain and day; the present label (one side, known reference) 19
+
+   Rank against the reference days, no scale and no normality needed. A new day exchangeable with n reference days is below all of them with
+   probability at most 1 / (n + 1) (exact without ties): n 7: 12.5%, n 14: 6.7%, n 30: 3.2%. If the persistent part stayed at one level during the whole
+   reference and is at an unrelated level now (an unfavourable case, not a proven maximum; normal), n = 14:
+     q 0.0: 7%, q 0.1: 8%, q 0.3: 12%, q 0.5: 17%
+   Composite of four independent domains: SD of the mean z is 0.5, so one typical swing would be 5 index points and not 10
+
+   Difference between two single days that error alone exceeds in 5% of the cases, in units of the daily SD, if a share w of the daily variance is error:
+     w 0.3: 1.52, w 0.5: 1.96, w 0.7: 2.32, w 1.0: 2.77
+
+I. Precision for a reliability study. P people, m replicate pairs each. The error variance differs between people with coefficient of variation c.
+   Relative standard error of the pooled SEM (first order): 0.5 sqrt(2 / (P m) + c^2 / P)
+   P x m       pairs    c 0      c 0.5    c 1
+    10 x 12     120      6.5%    10.2%    17.1%
+    20 x 12     240      4.6%     7.2%    12.1%
+    30 x  6     180      5.3%     7.0%    10.5%
+    30 x 12     360      3.7%     5.9%     9.9%
+    60 x  6     360      3.7%     4.9%     7.5%
+    60 x 12     720      2.6%     4.2%     7.0%
+   One person alone, SD of the daily score from n days, daily scores uncorrelated or with q 0.5, psi 0.8 (first order, normal):
+     n  14: relative SE 20% / 22%; the correlated case also reads the SD 11% too low
+     n  30: relative SE 13% / 16%; the correlated case also reads the SD 6% too low
+     n  60: relative SE 9% / 12%; the correlated case also reads the SD 3% too low
+     n  90: relative SE 7% / 10%; the correlated case also reads the SD 2% too low
+
+J. Labels of the app and valid trials
+   Index label ("today" screen, week screen) at |mean z| >= 1; mean of four domains, known reference, equal correlation r between the domains:
+     r 0.0: SD of the mean 0.50 = 5.0 index points; "below" on 2.3% of the days
+     r 0.3: SD of the mean 0.69 = 6.9 index points; "below" on 7.3% of the days
+     r 0.5: SD of the mean 0.79 = 7.9 index points; "below" on 10.3% of the days
+     r 1.0: SD of the mean 1.00 = 10.0 index points; "below" on 15.9% of the days
+   Median of fewer valid times (first order, scatter grows with sqrt(15 / n)): 12 of 15: x1.12, 9 of 15: x1.29, 8 of 15: x1.37
+   Limit for a difference of two sessions in units of the session error (SEM), 4 tasks and 30 days, error only:
+     level 5.00%: limit 2.77 SEM, 6.0 false flags a month; a real change of 2 / 3 / 4 SEM is flagged in 29% / 56% / 81%
+     level 1.00%: limit 3.64 SEM, 1.2 false flags a month; a real change of 2 / 3 / 4 SEM is flagged in 12% / 32% / 60%
+     level 0.83%: limit 3.73 SEM, 1.0 false flags a month; a real change of 2 / 3 / 4 SEM is flagged in 11% / 30% / 58%
