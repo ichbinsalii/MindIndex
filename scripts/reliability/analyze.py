@@ -131,7 +131,8 @@ def shares(LL: np.ndarray, grid: np.ndarray, with_c: bool, rng: np.random.Genera
     out["same_day_icc"] = {"estimate": float((s + c)[best]), "ci95": interval(s + c, half=HALF_SHARE)}
     day = s + c > 0
     frac = np.divide(c, s + c, out=np.zeros_like(c), where=day)
-    fi = interval(frac, day)
+    # Half a step in both parts, S up and C down or the reverse, moves the ratio by this much.
+    fi = interval(frac, day, half=HALF_SHARE / max((s + c)[best], HALF_SHARE))
     if interval(s + c)[0] <= 0 or fi[1] - fi[0] > MAX_SPLIT_WIDTH:
         out["split_of_day_part"] = (
             "not identified: these data cannot tell a state that carries over from a deviation of "
@@ -314,6 +315,8 @@ def analyze(df: pd.DataFrame, seed: int = 1) -> dict:
 def simulate(rng, people=30, days=60, S=0.4, C=0.0, psi=0.8, every=5, sd=10.0, spread=0.0,
              practice=-8.0, missing=0.0, trial_share=0.2) -> pd.DataFrame:
     """Known truth. e = 1 - S - C of the variance; trial_share of the total is trial sampling."""
+    if every and every < 3:
+        raise ValueError("every must be 0 or at least 3: the second session falls on day 2 of each cycle")
     rows = []
     for i in range(people):
         k = sd * math.exp(rng.normal(0, spread) - spread**2)  # mean variance stays sd**2
@@ -416,6 +419,18 @@ def finish(ok, bad: list[str]) -> int:
         inside = [isinstance(g, dict) and g["ci95"][0] <= t <= g["ci95"][1] for g, t in zip(got, (share, 0.8))]
         ok(f"day part {share}: covered or refused", all(inside) or (share >= 0.98 and "edge of the grid" in got[0]),
            str([g["ci95"] if isinstance(g, dict) else "refused" for g in got]))
+    # A fourth: the ratio of two grid values is on a grid too, and its interval could have no width.
+    fine, hits, narrow = make_grid(True), 0, 1.0
+    for seed in range(12):
+        r = np.random.default_rng(seed)
+        df = simulate(r, people=400, S=0.675, C=0.225, every=3, trial_share=0.01)
+        v = shares(people_likelihood(df, fine), fine, True, np.random.default_rng(seed))["split_of_day_part"]
+        if isinstance(v, str):
+            continue
+        hits += v["ci95"][0] <= 0.25 <= v["ci95"][1]
+        narrow = min(narrow, v["ci95"][1] - v["ci95"][0])
+    ok("split between grid points: covered, never without width", hits >= 11 and narrow > 0,
+       f"{hits} of 12, narrowest {narrow:.3f}")
     same = simulate(rng)
     same["score"] = same.groupby(["person", "day"]).score.transform("first")
     same["half_a"] = same["half_b"] = same.score

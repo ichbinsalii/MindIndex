@@ -5,7 +5,7 @@
 statsmodels oracle, Maestro smoke flow and OSV-Scanner job added (D-068, docs/TESTING.md).
 
 Reliability analysis on synthetic data added (`scripts/reliability`, D-069). No real data exist.
-Codex found three errors in it on PR #18; all are fixed and part of its self-check.
+Codex found four errors in it on PR #18; all are fixed and part of its self-check.
 
 Mutation testing, zizmor and a Dependabot cooldown added (D-070). A full code review with these tools
 found seven points. The five that change no score are fixed (D-071): speed of `buildAnalytics`, local
@@ -19,6 +19,7 @@ is listed in `.gitleaksignore`. CI now runs the tests in Europe/Istanbul.
 **Next up for this branch**
 - Owner decisions, both change results (`docs/KNOWN_ISSUES.md`, "Review 2026-12-22"): Daily and Full
   runs in one baseline, and experiments that start before the baseline is established.
+- Owner setting: switch on the dependency graph on GitHub, so that "Dependency review" can run.
 - Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
 
