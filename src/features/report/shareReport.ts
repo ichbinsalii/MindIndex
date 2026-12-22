@@ -41,7 +41,7 @@ async function personalReportHtml(): Promise<string> {
     consistencyCheckDates(migrations),
     restoreDatesOf(notices),
   );
-  return buildReportHtml({ analytics, logs, today, generatedAtUtc: new Date().toISOString() });
+  return buildReportHtml({ analytics, sessions, logs, today, generatedAtUtc: new Date().toISOString() });
 }
 
 /**

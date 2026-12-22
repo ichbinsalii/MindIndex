@@ -13,6 +13,8 @@ import type { LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
 
+export type TaskPeriod = PeriodResults & { id: AssessmentId; unscored: number };
+
 export interface WeeklySummary {
   weekStart: string;
   weekEnd: string;
@@ -21,7 +23,7 @@ export interface WeeklySummary {
   /** Runs this week that were not scored (interrupted, invalid). */
   unscoredRuns: number;
   /** Per task, in its own unit: median, days and runs that were not scored. */
-  tasks: (PeriodResults & { id: AssessmentId; unscored: number })[];
+  tasks: TaskPeriod[];
   /** Distinct nonempty historical log dates. Metric eligibility is counted by weekOverWeek. */
   loggedDays: number;
 }
@@ -93,6 +95,18 @@ export function hasWeekActivity(
 }
 const within = (d: string, a: string, b: string) => d >= a && d <= b;
 
+const notScored = (s: StoredSession) => isEligibleForTrend(s) && (s.status !== 'completed' || s.quality === 'invalid');
+
+/** Per task: median, days and runs that were not scored, for the week and for the report. */
+export function taskPeriods(analytics: Analytics, sessions: readonly StoredSession[], from: string, to: string): TaskPeriod[] {
+  const unscored = sessions.filter((s) => notScored(s) && within(s.localDate, from, to));
+  return BATTERY_ORDER.map((id) => ({
+    id,
+    ...periodResults(id, analytics.tasks[id].shown, from, to),
+    unscored: unscored.filter((s) => s.assessmentId === id).length,
+  }));
+}
+
 /**
  * Descriptive weekly summary. Every number comes from the scoring engine's daily outputs in
  * `analytics`; this only counts and takes medians. Demo/real separation is the caller's.
@@ -107,20 +121,13 @@ export function buildWeeklySummary(
 
   const week = sessions.filter((s) => isEligibleForTrend(s) && within(s.localDate, weekStart, weekEnd));
   const checkInDays = new Set(week.filter((s) => s.status === 'completed').map((s) => s.localDate)).size;
-  const unscored = week.filter((s) => s.status !== 'completed' || s.quality === 'invalid');
-
-  const tasks = BATTERY_ORDER.map((id) => ({
-    id,
-    ...periodResults(id, analytics.tasks[id].shown, weekStart, weekEnd),
-    unscored: unscored.filter((s) => s.assessmentId === id).length,
-  }));
 
   return {
     weekStart,
     weekEnd,
     checkInDays,
-    unscoredRuns: unscored.length,
-    tasks,
+    unscoredRuns: week.filter(notScored).length,
+    tasks: taskPeriods(analytics, sessions, weekStart, weekEnd),
     loggedDays: new Set(
       logs
         .filter((l) => within(l.localDate, weekStart, weekEnd) && hasRecordedValue(l))

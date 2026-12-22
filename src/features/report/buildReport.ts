@@ -1,14 +1,16 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { DAY_COMPARISON_VERSION, SCORING_VERSION, weekOverWeek, type DayComparison } from '@/core/scoring-engine';
-import { median } from '@/core/statistics';
+import { DAY_COMPARISON_VERSION, SCORING_VERSION, roundShown, weekOverWeek, type DayComparison } from '@/core/scoring-engine';
 import { lightColors } from '@/design-system/tokens/color';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 import { bandLabels, formatDifference, formatPoints, valueFormatter, type ComparisonOutcome } from '@/features/analytics/compareFormat';
 import { comparisonSource, domainComparison, logPairComparisons } from '@/features/analytics/dayComparisons';
 import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
+import { formatShown, periodDetail } from '@/features/analytics/results';
+import { taskPeriods } from '@/features/analytics/weeklySummary';
 import { questions } from '@/features/research/questions';
 import { formatDate, localeTag, t } from '@/i18n';
+import type { StoredSession } from '@/services/database/repositories';
 import {
   ACTIVE_ANALYSIS_KEYS,
   RATING_KEYS,
@@ -25,6 +27,8 @@ import { addDays } from '@/utils/time';
  */
 export interface ReportInput {
   analytics: Analytics;
+  /** The sessions `analytics` was built from; needed for the runs that were not scored. */
+  sessions: readonly StoredSession[];
   logs: readonly LifestyleLog[];
   today: string;
   generatedAtUtc: string;
@@ -75,43 +79,27 @@ function fixed(v: number, digits: number): string {
   return new Intl.NumberFormat(localeTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 }
 
+/** The same quantity and rounding as on the screens; only the decimals are padded. */
 function taskValue(id: AssessmentId, v: number): string {
-  switch (id) {
-    case 'reaction_time':
-      return t('common.ms', { n: fixed(v, 0) });
-    case 'sustained_attention':
-    case 'working_memory_nback':
-      return `d′ ${fixed(v, 2)}`;
-    case 'symbol_match':
-      return t('common.perMin', { n: fixed(v, 1) });
-  }
+  if (id === 'reaction_time') return t('common.ms', { n: fixed(roundShown(id, v), 0) });
+  if (id === 'symbol_match') return t('common.perMin', { n: fixed(roundShown(id, v), 1) });
+  return formatShown(id, v);
 }
 
 function logValue(variable: ActiveLifestyleVariable, v: number | null): string {
   return v === null || !Number.isFinite(v) ? DASH : formatLifestyle(variable, v);
 }
 
-function indexOn(a: Analytics, date: string): number | null {
-  const c = a.composites.find((x) => x.date === date)?.composite;
-  return c && c.status === 'ok' ? c.index : null;
-}
-
-function taskValueOn(a: Analytics, id: AssessmentId, date: string): number | null {
-  const d = a.tasks[id].dailyScores.find((x) => x.date === date);
-  return d && Number.isFinite(d.value) ? d.value : null;
-}
-
-function medianIndex(a: Analytics, from: string, to: string): { value: number | null; n: number } {
-  const values = a.composites
-    .filter((c) => c.date >= from && c.date <= to && c.composite.status === 'ok')
-    .map((c) => (c.composite.status === 'ok' ? c.composite.index : NaN))
-    .filter(Number.isFinite);
-  const m = values.length ? median(values) : null;
-  return { value: m !== null && Number.isFinite(m) ? Math.round(m) : null, n: values.length };
+/** Null on a day without a result; a result whose counts are missing is named, not dashed. */
+function taskCell(a: Analytics, id: AssessmentId, date: string): string | null {
+  const own = a.tasks[id];
+  if (!own.points.some((p) => p.localDate === date)) return null;
+  const shown = own.shown.find((p) => p.localDate === date);
+  return shown ? taskValue(id, shown.value) : t('results.noCounts');
 }
 
 export function buildReportHtml(input: ReportInput): string {
-  const { analytics: a, logs, today } = input;
+  const { analytics: a, sessions, logs, today } = input;
   const days = Math.max(7, input.periodDays ?? 28);
   const from = addDays(today, -(days - 1));
   const dates = Array.from({ length: days }, (_, i) => addDays(today, -i));
@@ -120,7 +108,7 @@ export function buildReportHtml(input: ReportInput): string {
     const l = logByDate.get(d);
     return l !== undefined && hasReportValue(l);
   }).length;
-  const testedDays = dates.filter((d) => BATTERY_ORDER.some((id) => taskValueOn(a, id, d) !== null)).length;
+  const testedDays = dates.filter((d) => BATTERY_ORDER.some((id) => taskCell(a, id, d) !== null)).length;
   const c = lightColors;
   const h = escapeHtml;
   const date = (d: string) => h(formatDate(d, { day: 'numeric', month: 'short', weekday: 'short' }));
@@ -130,33 +118,23 @@ export function buildReportHtml(input: ReportInput): string {
     a.overallBaselineStatus === 'calibrating'
       ? t('report.baselineCalibrating', { done: a.calibrationDone, total: a.calibrationRequired })
       : t(a.overallBaselineStatus === 'provisional' ? 'report.baselineProvisional' : 'report.baselineEstablished');
-  const thisWeek = medianIndex(a, addDays(today, -6), today);
-  const lastWeek = medianIndex(a, addDays(today, -13), addDays(today, -7));
   const summaryRows: [string, string][] = [
     [t('report.baseline'), baseline],
     [t('report.period'), `${formatDate(from, { day: 'numeric', month: 'short' })} – ${formatDate(today, { day: 'numeric', month: 'short', year: 'numeric' })}`],
     [t('report.testedDays'), t('report.ofDays', { n: testedDays, m: days })],
     [t('report.loggedDays'), t('report.ofDays', { n: loggedDays, m: days })],
-    [
-      t('report.indexThisWeek'),
-      thisWeek.value === null ? t('report.noIndex') : t('report.indexValue', { v: thisWeek.value, n: thisWeek.n }),
-    ],
-    [
-      t('report.indexLastWeek'),
-      lastWeek.value === null ? t('report.noIndex') : t('report.indexValue', { v: lastWeek.value, n: lastWeek.n }),
-    ],
   ];
+  const domain = (id: AssessmentId) => h(t(`domains.${a.tasks[id].domain}`));
+  const periodRows = taskPeriods(a, sessions, from, today)
+    .map((p) => `<tr><td>${domain(p.id)}</td><td class="strong">${p.median === null ? DASH : h(taskValue(p.id, p.median))}</td><td>${h(periodDetail(p))}</td></tr>`)
+    .join('');
 
   // Daily tables, newest first, every date listed so gaps are visible.
-  const taskHead = BATTERY_ORDER.map((id) => `<th>${h(t(`domains.${a.tasks[id].domain}`))}</th>`).join('');
+  const taskHead = BATTERY_ORDER.map((id) => `<th>${domain(id)}<span class="note">${h(t(`domainUnits.${a.tasks[id].domain}`))}</span></th>`).join('');
   const taskRows = dates
     .map((d) => {
-      const idx = indexOn(a, d);
-      const cells = BATTERY_ORDER.map((id) => {
-        const v = taskValueOn(a, id, d);
-        return `<td>${v === null ? DASH : h(taskValue(id, v))}</td>`;
-      }).join('');
-      return `<tr><td class="date">${date(d)}</td><td class="strong">${idx === null ? DASH : idx}</td>${cells}</tr>`;
+      const cells = BATTERY_ORDER.map((id) => `<td>${h(taskCell(a, id, d) ?? DASH)}</td>`).join('');
+      return `<tr><td class="date">${date(d)}</td>${cells}</tr>`;
     })
     .join('');
   const logTables = LOG_TABLES.map((columns) => {
@@ -315,10 +293,13 @@ export function buildReportHtml(input: ReportInput): string {
 
 <h2>${h(t('report.summary'))}</h2>
 <table class="summary"><tbody>${summaryRows.map(([k, v]) => `<tr><td>${h(k)}</td><td class="strong">${h(v)}</td></tr>`).join('')}</tbody></table>
-<p class="note">${h(t('today.indexCaption'))}</p>
+
+<h2>${h(t('report.periodTitle'))}</h2>
+<table class="compact period"><thead><tr><th>${h(t('report.task'))}</th><th>${h(t('report.median'))}</th><th>${h(t('report.days'))}</th></tr></thead><tbody>${periodRows}</tbody></table>
+<p class="note">${h(t('week.medianNote'))}</p>
 
 <h2>${h(t('report.tasksTitle'))}</h2>
-<table><thead><tr><th>${h(t('report.date'))}</th><th>MindIndex</th>${taskHead}</tr></thead><tbody>${taskRows}</tbody></table>
+<table><thead><tr><th>${h(t('report.date'))}</th>${taskHead}</tr></thead><tbody>${taskRows}</tbody></table>
 <p class="note">${h(t('report.tasksNote'))}</p>
 ${contextBlock}
 
