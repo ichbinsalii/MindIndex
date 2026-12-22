@@ -6,6 +6,7 @@ import { Button, Divider, EmptyState, ErrorState, LoadingState, Row, Screen, Sec
 import { CloseAction } from '@/components/CloseAction';
 import { useExperiments } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
+import { planPeriod } from '@/features/experiments/buildExperimentView';
 import { isExperimentKind } from '@/features/experiments/templates';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -77,7 +78,7 @@ export default function ExperimentsIndex() {
               {i > 0 ? <Divider /> : null}
               <Row
                 label={title(e.kind)}
-                detail={`${formatDate(e.startDate)} – ${formatDate(e.endDate)} · ${phaseLabel(e)}`}
+                detail={`${formatDate(e.startDate)} – ${formatDate(planPeriod(e, today).shownEnd)} · ${phaseLabel(e)}`}
                 onPress={() => router.push(`/experiments/${e.id}`)}
               />
             </View>

@@ -1,5 +1,24 @@
 # PROGRESS
 
+## App simplification (2026-12-22, branch `claude/phase5-simplify` from `claude/phase5-w1` `294d84a`; owner decision D-067)
+
+- **Done:** steps 0–8 of `docs/release/APP_SIMPLIFICATION.md`. The MindIndex number is off the screens
+  and the report, four tasks stand in their own units beside the person's recent results, and
+  experiments are habit plans without a comparison of test results.
+- **Unchanged and pinned** by `tests/unit/analytics/simplification-pin.test.ts`: scoring formulas,
+  `SCORING_VERSION` (`score-1.7.0`), schema 9, stored records, timing flags.
+- **Guard:** `tests/unit/analytics/no-total-score.test.ts` fails if a screen reads the total again.
+- **Error made on the way:** commit `3b945c2` (step 3) was pushed while
+  `tests/screens/anatomy.test.tsx` could not start. Corrected in `5d3193b`. Later commits were made
+  only after every check had passed.
+- **Not done:** review by the other agent, check on a phone, new store pictures. The timing findings
+  F-S4A-1 to F-S4A-3 are still open and still block a release. No merge, no PR.
+
+**Next up**
+1. Codex: answer the review questions in `AGENT_BOARD.md` (newest message).
+2. Claude: check each answer against the code before changing anything; correct confirmed defects.
+3. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`.
+
 ## Phase 5: limited scope (2026-12-20, branch claude/phase5-w1 from main `49d6ddf`; owner decision D-056)
 
 **Authorised:**

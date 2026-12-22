@@ -154,7 +154,7 @@ export default function ExperimentDetail() {
     <Screen title={t(`experiments.kinds.${e.kind}.title`)} kicker={phaseText} accessory={header}>
 
       <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
-        {`${formatDate(e.startDate)} – ${formatDate(view.begun ? view.endDate : e.endDate)}`}
+        {`${formatDate(e.startDate)} – ${formatDate(view.shownEnd)}`}
       </Text>
 
       {e.ifThenPlan || (active && !demo) ? (
@@ -225,12 +225,15 @@ export default function ExperimentDetail() {
                   />
                 ) : (
                   <Text variant="bodySm" tone="secondary">
-                    {t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: MIN_LOGGED_DAYS })}
+                    {t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN })}
                   </Text>
                 )}
               </View>
             </View>
           ))}
+          {everyday.some(({ outcome }) => outcome.status !== 'ok') ? (
+            <Text variant="caption" tone="secondary">{t('experiments.everydayNeed', { need: MIN_LOGGED_DAYS })}</Text>
+          ) : null}
         </Section>
       ) : null}
 

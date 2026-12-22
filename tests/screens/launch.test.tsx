@@ -4,7 +4,7 @@ import { Animated, Text } from 'react-native';
 
 import { LaunchReveal } from '@/components/LaunchReveal';
 import { Disclosure, ToggleRow } from '@/design-system';
-import { CalibrationTally } from '@/features/dashboard/IndexScale';
+import { CalibrationTally } from '@/features/dashboard/CalibrationTally';
 import { StorageGate } from '@/features/data/StorageGate';
 import { setLanguage, t, tPlural } from '@/i18n';
 import { getDb } from '@/services/database/db';

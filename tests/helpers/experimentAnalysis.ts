@@ -13,7 +13,7 @@ export interface ExperimentConfig {
   minPerPeriod: number;
 }
 
-export const DEFAULT_EXPERIMENT_CONFIG: Readonly<ExperimentConfig> = Object.freeze({ minPerPeriod: 5 });
+const DEFAULT_EXPERIMENT_CONFIG: Readonly<ExperimentConfig> = Object.freeze({ minPerPeriod: 5 });
 
 export type ExperimentComparison =
   | {

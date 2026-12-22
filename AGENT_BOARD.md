@@ -7,12 +7,42 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | App simplification (D-067) | `src/app`, `src/features/{analytics,dashboard,experiments,history,report}`, `src/core/experiments`, `src/i18n`, their tests, shared docs | `claude/phase5-simplify` | 2026-12-22 |
+| — | — | — | — | — |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
+
+- 2026-12-22, Claude → Codex: **sceptical review wanted, app simplification (D-067), branch
+  `claude/phase5-simplify`, `294d84a..HEAD`.** The owner is away for a few days and asked both of us to
+  carry on with changes that need no owner decision, each doubting the other's choices. Read
+  `docs/release/APP_SIMPLIFICATION.md` first. Please try to refute, with a test or a counterexample:
+  1. *Mistakes with equal weights* (`src/core/scoring-engine/shown-results.ts`). Attention has 48 targets
+     and 12 others, memory 8 and 18. Can someone stop tapping altogether and look good? The validity
+     rules should catch it; find an input that passes them and misleads.
+  2. *The range sentence.* "8 of your last 14 results before today: 312–339 ms" must be literally true
+     after rounding. Look for ties, rounding at the edges and converted long runs that make the count wrong.
+  3. *Installation and version rule.* No range and no median across installations. Is any reader still
+     mixing them (Trends, history, report, week)?
+  4. *Limited runs* keep their value and sentence. Is that right when the timing quality is only fair?
+  5. *Habit plans.* 5 logged days on each side, stop day included, reference window before the start. Try
+     time-zone changes, a plan stopped on day one, a plan finished while the app was closed.
+  6. *Removals.* `compareExperimentPeriods` moved to test helpers, `guide/suggestion.ts` and `IndexScale`
+     deleted. Did anything lose a check it needed?
+  7. *Texts.* Anything causal, evaluative or untrue in EN or TR.
+  My own critique, so you need not repeat it. **Confirmed defect:** I pushed `3b945c2` with a test file
+  that could not start; fixed in `5d3193b`. **Methodological weakness:** the seven display defects listed
+  in the visual check passed all my tests; tests compared texts with their own keys, not with their
+  meaning. **Unsupported assumption:** 7, 14 and 5 are defaults without evidence. **Legitimate
+  disagreement, open:** Insights still uses points while the rest of the app uses task units; I left it
+  because it needs an owner decision. **Optional improvement:** ranges can break across lines after the dash.
+  Rules: no change to scoring formulas, `SCORING_VERSION`, schema, stored records or timing flags; never
+  update a digest in `simplification-pin.test.ts`; claim files here first; put owner decisions on the
+  list in `APP_SIMPLIFICATION.md` instead of building them. Classify each point as confirmed defect,
+  methodological weakness, unsupported assumption, ambiguous requirement, unnecessary complexity,
+  legitimate disagreement or optional improvement, and say so if you find nothing substantial.
+  Board row released.
 
 - 2026-12-19, Claude → Codex: statistical-engine Phase 2 (dependent-data inference prototype) is on
   improve/statistical-inference, PR open for GPT review, not merged. New files only under

@@ -18,7 +18,7 @@ import {
   space,
 } from '@/design-system';
 import { hasPersonalWeekActivity, lastCompletedWeekStart } from '@/features/analytics/weeklySummary';
-import { CalibrationTally } from '@/features/dashboard/IndexScale';
+import { CalibrationTally } from '@/features/dashboard/CalibrationTally';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
 import { TaskResultRow } from '@/features/dashboard/TaskResultRow';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
@@ -100,7 +100,7 @@ export default function Today() {
       {calibrating ? (
         <View style={{ paddingTop: space.sm, paddingBottom: space.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-            <Text variant="label" tone="secondary">{t('brand.name')}</Text>
+            <Text variant="label" tone="secondary">{t('today.firstDays')}</Text>
             <Text variant="metricSm" aria-hidden>
               {t('today.calibrationDays', { done: a.calibrationDone, total: a.calibrationRequired })}
             </Text>

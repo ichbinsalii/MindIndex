@@ -10,7 +10,7 @@ no fear or streak language. Character limits are checked by `scripts/check-store
 |---|---|---|---|
 | Name | 30 | MINDINDEX | MINDINDEX |
 | Subtitle | 30 | Track your own baseline | Kendi referansına göre takip |
-| Promotional text | 170 | Short daily tasks for reaction, attention, working memory and processing speed, compared only with your own usual range. Private, on-device, no account. | Tepki, dikkat, çalışma belleği ve işlem hızı için kısa günlük görevler. Yalnızca kendi olağan aralığınla karşılaştırılır. Cihazında kalır, hesap gerekmez. |
+| Promotional text | 170 | Short daily tasks for reaction, attention, working memory and processing speed, compared only with your own earlier results. Private, on-device, no account. | Tepki, dikkat, çalışma belleği ve işlem hızı için kısa günlük görevler. Yalnızca kendi önceki sonuçlarınla karşılaştırılır. Cihazında kalır, hesap gerekmez. |
 | Keywords | 100 bytes | reaction time,attention,working memory,focus,cognitive,self tracking,n-back,routine,journal | tepki süresi,dikkat,çalışma belleği,odak,bilişsel,takip,günlük,rutin |
 | Category | | Primary: Health & Fitness · Secondary: Productivity (owner decision) | |
 | Age rating | | 4+ questionnaire answers: all "None" | |
@@ -18,7 +18,7 @@ no fear or streak language. Character limits are checked by `scripts/check-store
 ### Description — English
 
 MINDINDEX is a quiet way to see how your performance on a few short tasks moves from day to day —
-compared only with your own usual range, never with other people.
+beside your own earlier results, never compared with other people.
 
 A daily check-in takes about four minutes:
 • Reaction — how quickly you respond
@@ -26,12 +26,12 @@ A daily check-in takes about four minutes:
 • Working memory — keeping recent items in mind
 • Processing speed — matching symbols quickly
 
-After a short calibration period, MINDINDEX shows whether today sits within, above or below your
-usual range, and how sure it can be. Days you skip stay as gaps; nothing is filled in.
+Each task has its own result in its own unit: milliseconds, correct answers per minute, or mistakes.
+There is no total score. After about a week you also see where your earlier results lie. Days you skip stay as gaps; nothing is filled in.
 
 Optionally log sleep, stress or screen time and see which patterns tend to go together in your own
-data — shown as associations with their limits, not as causes. Plan small personal experiments and
-read an evidence-graded guide on what tends to affect each kind of task.
+data — shown as associations with their limits, not as causes. Make a plan for one habit, note each
+day whether you kept to it, and read an evidence-graded guide on what tends to affect each kind of task.
 
 Private by design: no account, no ads, no tracking. Your data stays on your phone in an encrypted
 database. Export or delete it any time, free.
@@ -42,7 +42,7 @@ brain health.
 ### Açıklama — Türkçe
 
 MINDINDEX, birkaç kısa görevdeki performansının günden güne nasıl değiştiğini sakin bir şekilde
-görmeni sağlar. Karşılaştırma yalnızca kendi olağan aralığınla yapılır, başkalarıyla asla.
+görmeni sağlar. Karşılaştırma yalnızca kendi önceki sonuçlarınla yapılır, başkalarıyla asla.
 
 Günlük ölçüm yaklaşık dört dakika sürer:
 • Tepki — ne kadar hızlı yanıt verdiğin
@@ -50,13 +50,13 @@ Günlük ölçüm yaklaşık dört dakika sürer:
 • Çalışma belleği — son gördüklerini akılda tutmak
 • İşlem hızı — sembolleri hızlıca eşleştirmek
 
-Kısa bir referans döneminden sonra MINDINDEX, bugünün olağan aralığının içinde mi, üstünde mi,
-altında mı olduğunu ve bundan ne kadar emin olunabileceğini gösterir. Ölçüm yapmadığın günler boşluk
-olarak kalır; hiçbir şey uydurulmaz.
+Her görevin kendi biriminde bir sonucu vardır: milisaniye, dakikadaki doğru sayısı ya da hata sayısı.
+Toplam puan yoktur. Yaklaşık bir haftadan sonra önceki sonuçlarının nerede olduğunu da görürsün.
+Ölçüm yapmadığın günler boşluk olarak kalır; hiçbir şey uydurulmaz.
 
 İstersen uyku, stres ya da ekran süresini kaydedip kendi verinde hangi örüntülerin birlikte
 görüldüğüne bakabilirsin. Bunlar neden olarak değil, sınırlarıyla birlikte ilişki olarak gösterilir.
-Küçük kişisel deneyler planlayabilir, her görevi neyin etkileyebileceğine dair kanıt düzeyi
+Bir alışkanlık için plan yapıp ona uyup uymadığını her gün kaydedebilir, her görevi neyin etkileyebileceğine dair kanıt düzeyi
 belirtilmiş bir rehber okuyabilirsin.
 
 Gizlilik temel ilke: hesap yok, reklam yok, izleme yok. Verilerin telefonunda şifreli bir
@@ -77,7 +77,7 @@ performance relative to the user's own baseline and makes no medical or diagnost
 
 ## Google Play
 
-- Short description (80): see `check-store-copy.py` → EN "Short daily tasks, compared only with your own usual range. Private, on-device." / TR "Kısa günlük görevler, yalnızca kendi olağan aralığınla. Cihazında kalır."
+- Short description (80): see `check-store-copy.py` → EN "Short daily tasks, beside your own earlier results only. Private, on-device." / TR "Kısa günlük görevler, yalnızca kendi sonuçlarının yanında. Cihazında kalır."
 - Full description: same as above.
 - Data safety: "No data collected", "No data shared". Data encrypted at rest; user can request
   deletion in app.
@@ -90,7 +90,8 @@ performance relative to the user's own baseline and makes no medical or diagnost
 - [ ] Real-device timing check passes (`DEVICE_TIMING_PROTOCOL.md`)
 - [ ] Privacy policy reviewed by a lawyer, contact and controller filled in, hosted at a public URL
 - [ ] Turkish copy (app + guide) read by a native speaker
-- [x] Screenshots, 6.9" iPhone (1320×2868, light theme, "Demo data" badge visible): [`screenshots/`](screenshots/README.md)
+- [ ] Screenshots, 6.9" iPhone: the existing set ([`screenshots/`](screenshots/README.md)) shows the
+      former MindIndex number and must be taken again (D-067)
 - [ ] Screenshots, Android phone, plus English onboarding frames
 - [x] Preview and production profiles configured with remote build numbering ([owner guide](BUILD.md))
 - [ ] Owner links EAS project and verifies store identifiers and signing credentials

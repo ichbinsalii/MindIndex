@@ -156,7 +156,7 @@ it('shows each task, check context and interrupted repeats with no new score', a
   for (const s of runs) expect(screen.getAllByText(t(`tasks.${s.assessmentId}.name`), { exact: false }).length).toBeGreaterThan(0);
   expect(screen.getByText(t('history.repeat'), { exact: false })).toBeTruthy();
   expect(screen.getByText(t('result.invalidReason.interrupted'))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'), { exact: false })).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(runChecksRepo.get).toHaveBeenCalledTimes(1);
 });
 
@@ -232,7 +232,7 @@ it('keeps each task calibration marker and hides the legend while no range exist
     ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, batteryId: 'first', localDate: today,
   }));
   await openTrends();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(screen.queryByText(t('trends.recentLegend'), { exact: false })).toBeNull();
   expect(screen.getAllByText(t('quality.calibrating'))).toHaveLength(4);
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
@@ -249,7 +249,7 @@ it('uses period-specific lifestyle copy and updates it with the selected range',
   expect(screen.queryByText('Bugün için kayıt yok.')).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: t('trends.range.d30') }));
   expect(screen.queryByText(t('trends.lifestyleEmpty'))).toBeNull();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
 });
 
 it('keeps both graphs on one day, including a real zero and a gap, and resets on range change', async () => {
@@ -271,7 +271,7 @@ it('keeps both graphs on one day, including a real zero and a gap, and resets on
   await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
   await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
   expect(screen.getByText(new RegExp(t('trends.reactionHint')))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
 });
 
 it('selects the latest shared day, preserving demo labels and independent values', async () => {
@@ -356,7 +356,7 @@ describe('unverified history (P0-4)', () => {
     const s = mockSessions[0]!;
     expect(screen.getByText(`${formatDate(s.localDate)} · ${t(`tasks.${s.assessmentId}.name`)}`)).toBeTruthy();
     // Nothing is scored: no composite and no per-task chart points.
-    expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+    expect(screen.queryByText(/MindIndex/)).toBeNull();
     expect(mockAnalytics.tasks.reaction_time.points).toEqual([]);
     expect(screen.queryByText(/\bverified\b/i)).toBeNull();
   });
@@ -407,7 +407,7 @@ describe('unverified history (P0-4)', () => {
     expect(screen.getByText(`${t('trends.excludedLocal')} · ${t('history.excluded.malformed')}`)).toBeTruthy();
     expect(screen.getAllByText(t('result.invalidTask')).length).toBeGreaterThanOrEqual(1);
     expect(mockAnalytics.unverified).toHaveLength(3);
-    expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+    expect(screen.queryByText(/MindIndex/)).toBeNull();
   });
 
   it('never marks demo sessions', async () => {

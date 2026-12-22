@@ -3,9 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react-native';
 
 import HabitPlan from '@/app/experiments/[id]';
+import HabitPlans from '@/app/experiments/index';
 import type { ExperimentRecord } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
-import { setLanguage, t } from '@/i18n';
+import { formatDate, setLanguage, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import type { LifestyleLog } from '@/types/lifestyle';
 
@@ -14,6 +15,7 @@ const d = (n: number) => addDays(TODAY, n)!;
 const noon = (n: number) => new Date(`${d(n)}T12:00:00`).toISOString();
 
 let mockLogs: LifestyleLog[] = [];
+let mockPlans: ExperimentRecord[] = [];
 let mockDays: { experimentId: string; date: string; adherence: 'yes' | 'partly' | 'no' }[] = [];
 
 jest.mock('react-native-gesture-handler');
@@ -26,6 +28,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/features/data/hooks', () => ({
   useLifestyleLogs: () => ({ data: mockLogs, refetch: jest.fn() }),
   useExperimentDays: () => ({ data: mockDays, refetch: jest.fn() }),
+  useExperiments: () => ({ data: mockPlans, refetch: jest.fn() }),
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: false }),
@@ -78,7 +81,9 @@ it.each(['en', 'tr'] as const)('%s: a finished plan shows days followed and medi
   expect(screen.getByText(t('experiments.adherenceSummary', { logged: 3, elapsed: 14, yes: 3, partly: 0, no: 0 }))).toBeTruthy();
   expect(screen.getByText(t('experiments.beforeCount', { n: 14 }))).toBeTruthy();
   expect(screen.getByText(t('experiments.duringCount', { n: 14 }))).toBeTruthy();
-  expect(screen.getAllByText(t('experiments.everydayInsufficient', { pre: 0, during: 0, need: 5 })).length).toBe(3);
+  expect(screen.getAllByText(t('experiments.everydayInsufficient', { pre: 0, during: 0 })).length).toBe(3);
+  // The number of days needed is said once, not as a fraction such as 14/5 in each row.
+  expect(screen.getAllByText(t('experiments.everydayNeed', { need: 5 }))).toHaveLength(1);
   expect(screen.getByText(t('experiments.repeatPlan'))).toBeTruthy();
   expectNoComparison(lang);
 });
@@ -89,6 +94,21 @@ it('counts no day after a plan was stopped', async () => {
   expect(screen.getAllByText(t('experiments.phase.cancelled')).length).toBeGreaterThan(0);
   expect(screen.getByText(t('experiments.duringCount', { n: 6 }))).toBeTruthy();
   expectNoComparison('en');
+});
+
+it.each([
+  ['stopped on its sixth day', { status: 'cancelled', endedAtUtc: noon(-9) }, -14, -9],
+  ['finished', {}, -14, -1],
+  ['stopped before its first day', { startDate: d(-1), endDate: d(12), status: 'cancelled', endedAtUtc: noon(-3) }, -1, 12],
+] as const)('the list and the plan itself show the same dates: %s', async (_name, over, from, to) => {
+  const dates = `${formatDate(d(from))} – ${formatDate(d(to))}`;
+  const record = plan(over);
+  mockPlans = [record];
+  await show(record);
+  expect(screen.getByText(dates)).toBeTruthy();
+  await screen.unmount();
+  await render(<HabitPlans />);
+  expect(screen.getByText(`${dates} · ${t(`experiments.phase.${record.status === 'cancelled' ? 'cancelled' : 'finished'}`)}`)).toBeTruthy();
 });
 
 it('shows no measures for a plan stopped before its first day', async () => {

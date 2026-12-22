@@ -96,7 +96,6 @@ const graphicPairs = [
 ] as const satisfies readonly Pair[];
 
 const chartSeries = [
-  'chartComposite',
   'chartReaction',
   'chartAttention',
   'chartMemory',

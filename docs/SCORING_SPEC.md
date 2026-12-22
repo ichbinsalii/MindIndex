@@ -344,7 +344,11 @@ The clamp exists because beyond ±4 the robust scale stops being a meaningful ru
 session should not dominate a composite. `null` for non-finite inputs or scale ≤ 0. "Below usual"
 is an ordinary fluctuation, not a warning.
 
-### 7.2 Composite (`computeComposite`), EXPERIMENTAL
+### 7.2 Composite (`computeComposite`), EXPERIMENTAL, not displayed since D-067
+
+**No screen and no report shows this number.** It is still computed because the consistency notices
+(`consistencyImpact.ts`) and the frozen evaluations compare it, and it is not stored. The "points"
+of the day comparisons (§9.10) use the same scale for one task: `10 × z`.
 
 - Only domains with quality **`usable`** count. `limited` does not.
 - If fewer than `minDomains` (default **3**) count →
@@ -450,33 +454,29 @@ to…", "more observations are needed").
 - The method uses Spearman on linear residuals, which is a pragmatic hybrid. Non-linear trends are
   not removed.
 
-### 9.3 Personal experiments (`compareExperimentPeriods`)
+### 9.3 Habit plans (`planExperiment`, stored as "experiments")
 
-- Inputs are the pre-period and during-period values. Pass sign-adjusted z values so that
-  positive = better.
-- If either period has fewer than `minPerPeriod` values (default **5**, never below 3) →
-  `{status:'insufficient', reason: too_few_pre | too_few_during | too_few_both}`.
-- Otherwise the result reports both medians, `difference = duringMedian − preMedian`, the n of each
-  period, and Mann–Whitney U of during vs pre (positive rank-biserial = during tends higher).
-- This is an observational before/after comparison, **not a randomized trial**. Expectation
-  effects, practice effects, seasonality and regression to the mean are not controlled.
-- **Windows (`src/core/experiments`).** `planExperiment` uses the `durationDays` before today as
-  the reference when it already holds ≥ `minPerPeriod` days with a composite; otherwise a reference
-  period of `durationDays` starts today and the experiment follows it. Reference = `[referenceStart,
-  startDate − 1]`, experiment = `[startDate, endDate]`, all inclusive local dates.
-- **Inputs.** Overall: the daily composite `zMean` on days where the composite is `ok`. Per task:
-  the day z of `usable` first-of-day sessions. Displayed in MindIndex points (`10 × z`).
-- **Wording.** `|r_rb| ≥ 0.5` → "most experiment days were above/below most reference days";
-  otherwise "the two periods overlap a lot". Daily adherence (yes / partly / no) is shown as a
-  count only and is not used in the comparison.
+A plan is one habit, a duration, an optional if–then sentence and a daily note whether the plan was
+kept (yes / partly / no). **Test results are not compared between its periods (D-067).** Practice,
+the season and ordinary day-to-day movement change them without random order of the days, so 7 to 28
+days cannot show what the habit does. The former comparison (`compareExperimentPeriods`: medians of
+z, Mann–Whitney, rank-biserial r) is no longer part of the app. It lives in
+`tests/helpers/experimentAnalysis.ts` for the acceptance checks of the demo generator.
 
-### 9.4 Guide suggestion (`guideSuggestion`, display only)
+- **Windows.** `planExperiment` uses the `durationDays` before today as the reference period when it
+  already holds at least `MIN_LOGGED_DAYS` (5) days with an entry in the daily log. Otherwise a
+  reference period of `durationDays` starts today and the plan follows it. Reference =
+  `[referenceStart, startDate − 1]`, plan = `[startDate, last day]`, all inclusive local dates. The
+  windows never depend on a test result.
+- **Last day (`lastPlanDay`).** The planned end, or the local date on which the plan was stopped if
+  that is earlier. Records after a stop do not count. A plan stopped before its first day shows no
+  measures.
+- **Kept days (`summarizeAdherence`).** Counts of yes, partly and no, and of the plan days so far.
 
-Not a score; it never changes a number. For each domain, look at the last `windowDays = 7` calendar
-days. Count usable scored days (`recent`) and days whose band is `below_usual` (`below`). Suggest the
-guide for a domain when `recent ≥ minScoredDays (4)`, `below ≥ minBelowDays (3)` and
-`2·below ≥ recent`. If several domains qualify, pick the one with the most below-usual days.
-Missing days are not counted as below. Shown as one line on Today; never a notification.
+### 9.4 Guide suggestion: removed
+
+`guideSuggestion` picked a guide page when several days were below the "usual" band. It was removed
+with the bands (D-067).
 
 ### 9.5 Early observations (`earlyObservations`, since `score-1.3.0`)
 
@@ -516,15 +516,15 @@ null change. The 7-day windows and 3-day minimum are **engineering assumptions**
 
 Stress and focus use only eligible 0–10 ratings. Calculate each metric's valid count independently within each seven-day window. A week containing fewer than three eligible observations for that metric produces an insufficient comparison. Historical duration observations remain eligible across the scale transition.
 
-### 9.7 Daily experiment outcomes (`compareLifeOutcomes`, since `score-1.4.0`)
+### 9.7 Everyday measures of a habit plan (`compareLifeOutcomes`, since `score-1.4.0`)
 
-**Purpose.** Compare recorded daily outcomes in the user's own reference and
-experiment periods. These are descriptive observations in everyday units.
+**Purpose.** State the recorded everyday measures before and during a plan: day
+counts and medians, nothing else. These are descriptive observations in everyday units.
 They never enter task scores, calibration, baseline selection or the composite.
 
 **Inputs.** `compareLifeOutcomes(daily, plan, minPerPeriod = 5)` accepts daily
-observations with canonical local dates (`YYYY-MM-DD`) and the experiment's
-`referenceStart`, `startDate` and `endDate`. The caller supplies one isolated
+observations with canonical local dates (`YYYY-MM-DD`) and the plan's
+`referenceStart`, `startDate` and last day (§9.3). The caller supplies one isolated
 data set and only observations available at the time of the report.
 
 | Metric | Accepted range | Display precision | Returned unit |
@@ -535,7 +535,7 @@ data set and only observations available at the time of the report.
 | `shortVideoMin` | 0–1440 | 1 minute | minutes |
 
 **Windows.** Use the local-date windows from §9.3. Reference covers
-`[referenceStart, startDate − 1 day]`. Experiment covers `[startDate, endDate]`.
+`[referenceStart, startDate − 1 day]`. The plan covers `[startDate, last day]`.
 Both windows include their endpoints. Ignore dates outside them.
 
 **Duplicate dates.** The last input row for a local date wins. It replaces the
@@ -550,40 +550,23 @@ A day does not need a task score or an adherence entry to contribute.
 
 **Minimum observations.** Require `minPerPeriod` usable days per metric in
 each period. The default is 5. Round a finite override up to an integer, with
-a floor of 3 to match the Mann–Whitney implementation. A non-finite override
+a floor of 3. A non-finite override
 uses 5. These minimums are engineering assumptions, pending validation.
 
 **Output.** Return all four metrics, each with `preN` and `duringN`.
 
-- `insufficient` when either period has too few observations. Both medians
-  and `wording` are null. Counts remain available, including zero for an
-  entirely missing period.
-- `ok` when both periods qualify and the statistics are defined. Return
-  `preMedian`, `duringMedian` and `wording`.
+- `insufficient` when either period has too few observations. Both medians are null. Counts remain
+  available, including zero for an entirely missing period.
+- `ok` when both periods qualify. Return `preMedian` and `duringMedian`.
 
-**Comparison.** Calculate each period's median from its unrounded values.
-Use `mannWhitney(during, pre)` from `src/core/statistics`. Ties receive
-average ranks. With `U` for the experiment period, the signed rank-biserial
-coefficient is `r_rb = 2U / (duringN × preN) − 1`.
+There is no test, no effect size and no sentence about a direction. Until D-067 a rank-biserial r
+chose between "most days were above", "below" and "overlap". The ±0.5 thresholds behind that had no
+basis, so the sentences were removed.
 
-**Wording.** Reuse the descriptive thresholds from §9.3.
-
-| Condition | `wording` | Meaning |
-| --- | --- | --- |
-| `r_rb ≥ 0.5` | `higher` | Experiment observations tend higher |
-| `r_rb ≤ −0.5` | `lower` | Experiment observations tend lower |
-| Otherwise | `overlap` | The two periods overlap substantially |
-
-The ±0.5 thresholds are engineering assumptions. They have no established
-clinical or practical significance. Direction always follows the original
-unit. Higher screen time, for example, receives `higher`. No metric is
-sign-adjusted. The result makes no judgement about improvement.
-
-**Rounding.** Round medians only after the comparison. Use
+**Rounding.** Take the median of unrounded values, then round. Use
 `Math.round(x × scale) / scale`, with scale 12 for sleep, 10 for focus and
 1 for minute durations. Exact positive half steps round upward. Sleep stays
-in hours. The UI can convert it to hours and minutes. Rounded medians may
-match even when the underlying rank distributions differ.
+in hours. The UI can convert it to hours and minutes.
 
 **Interpretation.** This is an observational before/after comparison.
 Self-report error, missing entries, weekday patterns, expectation effects
@@ -592,7 +575,7 @@ significance claim or diagnosis follows. No p-value is displayed.
 A personal task baseline is unnecessary for reporting these observations.
 Performance scores retain their existing calibration requirements.
 
-Weekly snapshots are outside this version of the comparison.
+Weekly snapshots are outside this version.
 
 ### 9.8 Reliability thresholds
 
@@ -781,6 +764,16 @@ with the same task version and the same app installation. Missing days are not f
   a test, and a result outside it has no meaning by itself. With unchanged performance and no ties a
   new result falls outside with probability 1 − (n − 1 − 2⌊n / 4⌋) / (n + 1): 50 % for n = 7 and
   53 % for n = 14. The task page says so.
+- A run of limited quality still shows the sentence, because the sentence is about earlier results.
+  Practice runs, unchecked runs and runs that are not scored show none.
+
+**Answer counts (`answerCounts`).** For `symbol_match` the correct and wrong answers and the seconds
+shown on the screens are derived from the stored rate and error share in the same exact way.
+
+**A week or a report period (`periodResults`).** Per task: the median of the usable days, taken from
+the values as shown; the number of usable days; the number of days of limited quality. No median is
+given when the usable days come from more than one app installation or task version. Runs that were
+not scored are counted and shown.
 
 ## 10. Versioning policy
 
@@ -811,6 +804,9 @@ no recalibration.
   `docs/DECISIONS.md`.
 - The displayed lifestyle comparison carries its own analysis version (`DAY_COMPARISON_VERSION`,
   §9.10, D-057). It is not stored and cannot alter a task score or a baseline.
+- The shown results carry their own version (`SHOWN_RESULTS_VERSION`, §9.11, D-067) for the same
+  reason. D-067 removed displays and changed no stored or calculated value, so `SCORING_VERSION`
+  stayed. `tests/unit/analytics/simplification-pin.test.ts` proves this with digests taken before.
 
 ## 11. References
 

@@ -222,6 +222,9 @@ it('does not show a completion time for a partial battery', async () => {
 it('keeps calibration, the daily action and all four tasks before baseline', async () => {
   await render(<Today />);
   expect(screen.getByText(t('today.establishing'))).toBeTruthy();
+  // The counter names the first days, not a coming total under the app's name (D-067).
+  expect(screen.getByText(t('today.firstDays'))).toBeTruthy();
+  expect(screen.queryByText('MindIndex')).toBeNull();
   expect(screen.getByText(t('today.calibrationDays', {
     done: mockAnalytics.calibrationDone,
     total: mockAnalytics.calibrationRequired,

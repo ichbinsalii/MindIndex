@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- **The MindIndex number has left the app.** One number for four different abilities could hide
+  opposite changes and moved when a task was merely missing. Today, the task pages, the result
+  screen, the week, Trends, the day history and the PDF report now show each task in its own unit:
+  reaction in milliseconds with the number of missed signals, attention and working memory as
+  mistakes with their counts, processing speed as correct matches per minute. MindIndex remains the
+  name of the app. Your records and the calculations behind them have not changed.
+- Beside today's result you see your own recent results, for example "8 of your last 14 results
+  before today: 312–339 ms". It appears from 7 results on. About half of ordinary results lie
+  outside this range, so a result outside it says nothing by itself, and the app says so. The labels
+  "above / within / below your usual" are gone.
+- A task that was not scored names every reason, and no longer affects how the other tasks are shown.
+- The week and the PDF report show, for each task, the median of the usable days, how many days that
+  is and how many runs were not scored.
+- **Experiments are now habit plans.** You choose a habit, decide how to change it, and record each
+  day whether you kept to it. A plan shows the days you kept to it and the medians of your daily log
+  before and during the plan. It no longer compares test results: over a few weeks, practice with
+  the tasks alone changes them. Earlier experiments open as plans.
+- A new plan can start at once when the days before it have enough daily logs. Test results no longer
+  decide this.
+- Fixed: days after a plan was stopped were counted as days of the plan. The list of plans now also
+  shows the day it was stopped instead of the planned end.
+- Fixed: when the last run of a task was not scored, the task page called an older run the "Latest
+  run". It now says "Latest scored run".
+- Clearer wording: a day comparison says that at least one group does not have enough days yet (the
+  Turkish text said neither group had), and a running plan says how many logged days there are and
+  how many are needed instead of "14/5".
+
 - Restoring a backup now checks more of each record before anything changes: the personal
   question must be one of the app's preset questions (or none), times must be complete
   date-times, the local hour and time-zone offset must be in range, and device details must have

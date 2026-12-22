@@ -4,6 +4,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { MAX_IMPORT_BYTES, parseExport, type RestoreData } from '@/features/backup/parseExport';
 import { generateDemo } from '@/features/demo/generateDemo';
+import { compareLifeOutcomes } from '@/core/experiments';
+import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import { getDb } from '@/services/database/db';
 import { MIGRATIONS, SCHEMA_VERSION, migrate } from '@/services/database/migrations';
 import {
@@ -406,6 +408,31 @@ describe('experiment plan', () => {
     expect(await experimentsRepo.get('exp-1', false)).toMatchObject({ ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'] });
     await experimentsRepo.setPlan('exp-1', 'If I finish dinner, then I read.', ['a', 'b', 'c']);
     expect((await experimentsRepo.get('exp-1', false))?.setupDone).toEqual(['a', 'b', 'c']);
+  });
+
+  it('opens finished, stopped and running plans of an older backup (D-067)', async () => {
+    const old = (id: string, status: 'active' | 'completed' | 'cancelled', endedAtUtc: string | null) => ({
+      id, kind: 'less_short_video', durationDays: 14, referenceStart: '2026-11-17', startDate: '2026-12-01',
+      endDate: '2026-12-14', status, createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc, isDemo: false,
+    });
+    const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
+    const lifestyleLogs = Array.from({ length: 14 }, (_, i) => ({ localDate: day(i + 1), shortVideoMin: 30, updatedAtUtc: 'x' }));
+    const file = parsed(JSON.stringify({
+      format: 'mindindex-export', formatVersion: 1, exportedAtUtc: '2026-12-16T08:00:00Z', lifestyleLogs,
+      experiments: [old('done', 'completed', '2026-12-15T09:00:00Z'), old('stopped', 'cancelled', '2026-12-04T12:00:00Z'), old('open', 'active', null)],
+      experimentDays: [2, 9].map((n) => ({ experimentId: 'stopped', date: day(n), adherence: 'yes', updatedAtUtc: '2026-12-09T20:00:00Z' })),
+    }));
+    await restoreFromExport(file);
+
+    const shown = async (id: string, today: string) => {
+      const plan = (await experimentsRepo.get(id, false))!;
+      const view = buildExperimentView(plan, await experimentsRepo.days(id, false), today);
+      const logs = (await lifestyleRepo.list({ isDemo: false })).map((l) => ({ ...l, focus: null }));
+      return { phase: view.progress.phase, logged: view.adherence.logged, days: compareLifeOutcomes(logs, { ...plan, endDate: view.endDate }).shortVideoMin.duringN };
+    };
+    expect(await shown('done', '2026-12-16')).toEqual({ phase: 'finished', logged: 0, days: 14 });
+    expect(await shown('stopped', '2026-12-16')).toEqual({ phase: 'cancelled', logged: 1, days: 4 });
+    expect(await shown('open', '2026-12-14')).toEqual({ phase: 'running', logged: 0, days: 14 });
   });
 
   it('reads experiments from files made before plans existed', () => {

@@ -29,6 +29,7 @@ describe('buildExperimentView', () => {
     expect(buildExperimentView(exp, days, today)).toEqual({
       progress: { phase: 'finished', day: null, total: 14, daysUntilStart: null },
       endDate: exp.endDate,
+      shownEnd: exp.endDate,
       begun: true,
       adherence: { yes: 1, partly: 1, no: 1, elapsed: 14, logged: 3 },
       todayAdherence: null,
@@ -39,9 +40,9 @@ describe('buildExperimentView', () => {
     const at = (offset: number) => new Date(`${addDays(today, offset)}T12:00:00`).toISOString();
     const stopped = { ...exp, status: 'cancelled' as const, endedAtUtc: at(-18) };
     expect(buildExperimentView(stopped, days, today)).toMatchObject({
-      endDate: addDays(today, -18), begun: true, adherence: { yes: 1, partly: 1, no: 0, elapsed: 3, logged: 2 },
+      endDate: addDays(today, -18), shownEnd: addDays(today, -18), begun: true, adherence: { yes: 1, partly: 1, no: 0, elapsed: 3, logged: 2 },
     });
-    expect(buildExperimentView({ ...stopped, endedAtUtc: at(-25) }, [], today)).toMatchObject({ begun: false, adherence: { elapsed: 0 } });
+    expect(buildExperimentView({ ...stopped, endedAtUtc: at(-25) }, [], today)).toMatchObject({ begun: false, shownEnd: exp.endDate, adherence: { elapsed: 0 } });
     // An older record without a readable time keeps its planned end.
     for (const endedAtUtc of [null, 'x']) expect(buildExperimentView({ ...stopped, endedAtUtc }, days, today).endDate).toBe(exp.endDate);
   });

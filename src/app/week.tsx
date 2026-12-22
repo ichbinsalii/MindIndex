@@ -234,7 +234,7 @@ export default function WeekScreen() {
             </Section>
           ) : null}
 
-          <Section title={t('week.checkIns')}>
+          <Section title={t('week.days')}>
             <View
               style={{
                 flexDirection: 'row',

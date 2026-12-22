@@ -262,7 +262,7 @@ it('keeps guide navigation free of measurement excerpts and opens article bodies
 it('shows the medical scope and keeps all five About sections available on demand', async () => {
   await show(<About />);
   expect(screen.getByText(t('onboarding.limits'))).toBeTruthy();
-  for (const key of ['what', 'baseline', 'index', 'limits', 'never'] as const) {
+  for (const key of ['what', 'results', 'baseline', 'limits', 'never'] as const) {
     const title = t(`about.sections.${key}Title`);
     const body = t(`about.sections.${key}`);
     expect(screen.queryByText(body)).toBeNull();
@@ -325,6 +325,20 @@ it('shows sample history without inventing zero trials or allowing practice', as
   expect(sessionsRepo.get).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText(t('task.guide')));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[domain]', params: { domain: 'reaction' } });
+});
+
+it('names an older run as the latest scored one when a later run was not scored', async () => {
+  mockParams = { id: 'reaction_time' };
+  const own = mockDemo.sessions.filter((s) => s.assessmentId === 'reaction_time').map((s) => ({ ...s, isDemo: false }));
+  mockPersonalSessions = own;
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('task.latest'))).toBeTruthy();
+  await screen.unmount();
+  const last = own.at(-1)!;
+  mockPersonalSessions = [...own.slice(0, -1), { ...last, status: 'invalid', quality: 'invalid', invalidReasons: ['too_few_valid_trials'] }];
+  await show(<TaskDetail />);
+  expect(screen.queryByText(t('task.latest'))).toBeNull();
+  expect(screen.getByText(t('task.latestScored'))).toBeTruthy();
 });
 
 it('rejects non-task object properties in deep links', async () => {

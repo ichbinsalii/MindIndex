@@ -40,7 +40,7 @@ C6, C7 and C9 exceedances of P0-4 are recorded and conditionally accepted (D-060
 |---|---|---|
 | M0 Foundation, M1 Product shell, M2 Assessment engine | ✅ | Four tasks, scoring engine (`score-1.6.0`), SCORING_SPEC |
 | M3 Local-first storage | 🟡 | SQLCipher + SecureStore, export, restore from file, delete. Checked on the iOS simulator; real-device recovery and backgrounding still open |
-| M4 Analytics | ✅ | Personal experiments with report and next steps, weekly summary (`/week`), Trends with Compare, Insights with findings and pinned question, time-of-day flagging (not adjustment) |
+| M4 Analytics | ✅ | Habit plans (formerly personal experiments, D-067) with next steps, weekly summary (`/week`), Trends with Compare, Insights with findings and pinned question, time-of-day flagging (not adjustment) |
 | Reminders | 🟡 | One daily reminder, evening log, weekly summary; scheduling verified on the simulator, delivery and Android not yet |
 | Turkish localisation | 🟡 | Full EN/TR interface and guide; native-speaker review still needed |
 | PDF report, guide, demo mode, onboarding | ✅ | Demo data is labelled and isolated |

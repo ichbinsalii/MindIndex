@@ -82,7 +82,7 @@ export {
   shownValue,
   trialDesign,
 } from './shown-results';
-export type { PeriodResults, RecentAnchor, RecentResults, ResultCounts, ShownPoint, ShownSession } from './shown-results';
+export type { PeriodResults, RecentAnchor, RecentResults, ShownPoint } from './shown-results';
 
 export {
   localDateToDayNumber,

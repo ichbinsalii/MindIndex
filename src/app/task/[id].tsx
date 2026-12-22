@@ -119,7 +119,7 @@ export default function TaskDetail() {
         </Text>
       ) : (
         <Section
-          title={t('task.latest')}
+          title={t(own.at(-1) === latest ? 'task.latest' : 'task.latestScored')}
           accessory={
             <Text variant="caption" tone="tertiary">
               {formatDate(latest.localDate)}
