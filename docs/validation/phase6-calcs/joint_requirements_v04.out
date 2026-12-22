@@ -1,0 +1,69 @@
+A. Upper limit on f0 for R(w) <= 0.10, by the share w of null people and the display probability D of the others.
+   Best case F = 0:  f0 <= u (1-w) D / ((1-u) w)
+   w      D=0.15    D=0.3     D=0.5     D=0.8     D=1       
+   0.25   0.0500    0.1000    0.1667    0.2667    0.3333    
+   0.5    0.0167    0.0333    0.0556    0.0889    0.1111    
+   0.8    0.0042    0.0083    0.0139    0.0222    0.0278    
+   0.9    0.0019    0.0037    0.0062    0.0099    0.0123    
+   Non-null people have null domains too. With four domains of which two are null, F is about half of f0 or more, so the real
+   limits are lower. With F = f0/2:  f0 <= u (1-w) D / ((1-u) w + (1-w)/2)
+   0      0.0300    0.0600    0.1000    0.1600    0.2000    
+   0.25   0.0188    0.0375    0.0625    0.1000    0.1250    
+   0.5    0.0107    0.0214    0.0357    0.0571    0.0714    
+   0.8    0.0037    0.0073    0.0122    0.0195    0.0244    
+   0.9    0.0017    0.0035    0.0058    0.0093    0.0116    
+   Largest share w of null people that a rule with f0 = 0.05 and F = 0.025 can serve, by D:
+          D=0.3  w<=0.10    D=0.5  w<=0.36    D=0.8  w<=0.55    D=1    w<=0.62    
+
+B. The passive engine, high-persistence cells, session 5 records (person = dataset, any display over the looks)
+   Original (120, 2.948)    f0 0.0607, D 0.2170, F 0.0340;  R at w = 0: 0.157, 0.25: 0.229, 0.5: 0.341, 0.8: 0.602, 0.9: 0.760
+      even without null people (w = 0) the limit asks F <= 0.0217: not met
+   A (180, 2.948)           f0 0.0438, D 0.1985, F 0.0257;  R at w = 0: 0.130, 0.25: 0.189, 0.5: 0.287, 0.8: 0.537, 0.9: 0.708
+      even without null people (w = 0) the limit asks F <= 0.0199: not met
+   B (120, 3.10), 60 rows   f0 0.0396, D 0.1653, F 0.0210;  R at w = 0: 0.127, 0.25: 0.192, 0.5: 0.296, 0.8: 0.554, 0.9: 0.724
+      even without null people (w = 0) the limit asks F <= 0.0165: not met
+
+C. A tighter boundary on the same records (c varies, first look 180, all eight mixed cells; null cells C02-C08). R(0) is the reference
+   composition (every person has two associated and two null domains)
+   c      f0      D       F       R(0)    R(0.5)  correct per effect domain
+   2.5    0.1351  0.4645  0.0741  0.1596  0.3490  0.2561
+   2.7    0.0851  0.3634  0.0452  0.1245  0.2907  0.1965
+   2.948  0.0438  0.2499  0.0222  0.0890  0.2248  0.1348
+   3.1    0.0297  0.1955  0.0126  0.0646  0.1881  0.1059
+   3.3    0.0160  0.1335  0.0063  0.0468  0.1488  0.0711
+   3.5    0.0088  0.0931  0.0039  0.0416  0.1239  0.0487
+   3.7    0.0049  0.0594  0.0023  0.0379  0.1109  0.0306
+   4.0    0.0015  0.0300  0.0011  0.0375  0.0833  0.0151
+   4.5    0.0005  0.0086  0.0001  0.0145  0.0685  0.0044
+
+D. The randomized design under the same metric: one pre-specified domain, one analysis, so a non-null person is wrong only by sign.
+   R(w) = (w a + (1-w) F) / (w a + (1-w) (power + F)); a = level of the test; F from Check 9 (wrong sign and significant)
+check9: commit 1a91069, planned blocks 600, done 600, stopped by the CPU limit: False, process CPU 19.94 min (start-up included)
+   E0.2-daily30     OLS day 120  level 0.05: power 0.120, w 0.25: 0.200, w 0.5: 0.345, w 0.8: 0.640, w 0.9: 0.794;  level 0.01: power 0.035, w 0.25: 0.160, w 0.5: 0.276, w 0.8: 0.553, w 0.9: 0.727
+   E0.2-daily30     GLS day 120  level 0.05: power 0.175, w 0.25: 0.110, w 0.5: 0.239, w 0.8: 0.539, w 0.9: 0.722;  level 0.01: power 0.063, w 0.25: 0.073, w 0.5: 0.156, w 0.8: 0.397, w 0.9: 0.591
+   E0.4-daily30     OLS day 120  level 0.05: power 0.275, w 0.25: 0.057, w 0.5: 0.154, w 0.8: 0.421, w 0.9: 0.621;  level 0.01: power 0.112, w 0.25: 0.029, w 0.5: 0.082, w 0.8: 0.264, w 0.9: 0.446
+   E0.4-daily30     GLS day 120  level 0.05: power 0.465, w 0.25: 0.035, w 0.5: 0.097, w 0.8: 0.301, w 0.9: 0.492;  level 0.01: power 0.233, w 0.25: 0.014, w 0.5: 0.041, w 0.8: 0.146, w 0.9: 0.278
+   E0.2-dailyzero   OLS day 120  level 0.05: power 0.283, w 0.25: 0.061, w 0.5: 0.154, w 0.8: 0.416, w 0.9: 0.615;  level 0.01: power 0.128, w 0.25: 0.025, w 0.5: 0.072, w 0.8: 0.238, w 0.9: 0.412
+   E0.2-dailyzero   GLS day 120  level 0.05: power 0.442, w 0.25: 0.036, w 0.5: 0.102, w 0.8: 0.312, w 0.9: 0.505;  level 0.01: power 0.232, w 0.25: 0.014, w 0.5: 0.041, w 0.8: 0.147, w 0.9: 0.280
+   E0.4-dailyzero   OLS day 120  level 0.05: power 0.735, w 0.25: 0.022, w 0.5: 0.064, w 0.8: 0.214, w 0.9: 0.380;  level 0.01: power 0.515, w 0.25: 0.006, w 0.5: 0.019, w 0.8: 0.072, w 0.9: 0.149
+   E0.4-dailyzero   GLS day 120  level 0.05: power 0.872, w 0.25: 0.019, w 0.5: 0.054, w 0.8: 0.187, w 0.9: 0.340;  level 0.01: power 0.763, w 0.25: 0.004, w 0.5: 0.013, w 0.8: 0.050, w 0.9: 0.105
+   Power needed for R(w) <= 0.10 with F = 0: a w (1-u) / (u (1-w))
+   level 0.05  w 0.25: 0.15, w 0.5: 0.45, w 0.8: 1.80, w 0.9: 4.05
+   level 0.025 w 0.25: 0.07, w 0.5: 0.23, w 0.8: 0.90, w 0.9: 2.03
+   level 0.01  w 0.25: 0.03, w 0.5: 0.09, w 0.8: 0.36, w 0.9: 0.81
+   level 0.005 w 0.25: 0.01, w 0.5: 0.05, w 0.8: 0.18, w 0.9: 0.41
+
+E. What the three-zone rule with a = 0.05 and u = 0.10 asks in a large sample. A ratio between a and u is shown to exceed a, so it FAILS;
+   with the fixed grid of the lower test every true ratio above 0.0639 FAILS in an unlimited sample. Upper limit on f0 for R(w) <= 0.05, F = 0:
+   w      D=0.3     D=0.5     D=0.8     D=1       
+   0.25   0.0474    0.0789    0.1263    0.1579    
+   0.5    0.0158    0.0263    0.0421    0.0526    
+   0.8    0.0039    0.0066    0.0105    0.0132    
+   0.9    0.0018    0.0029    0.0047    0.0058    
+   candidate A (f0 0.0438, F 0.0222): D needed at w = 0.5 for R <= 0.1: 0.62
+   candidate A (f0 0.0438, F 0.0222): D needed at w = 0.5 for R <= 0.05: 1.28
+   1999 displays, observed share 0.08: FAIL
+   5000 displays, observed share 0.08: FAIL
+   1999 displays, observed share 0.06: PASS
+   5000 displays, observed share 0.06: PASS
+   20000 displays, observed share 0.06: PASS

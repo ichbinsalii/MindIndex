@@ -63,3 +63,43 @@ Otherwise OLS is primary, as the reviewer proposes. GLS is secondary in both cas
 
 - **Check 10** (family error of the display policies). The review ties it to the owner's decision to keep the passive engine, which is open.
 - The target run v0.3, the passive pilot, the full A-4 grid, anything on confirmation seeds.
+
+---
+
+# Results (appended after the run; sections 1 to 3 above are unchanged)
+
+Code commit of the run `913a709`. All 600 planned blocks completed, no shard stopped, **10.87 minutes of process CPU**. Outputs:
+`aggregate_s6_check11.out`, post hoc work `posthoc_s6.out`.
+
+| Rule | Result | Verdict |
+|---|---|---|
+| 0. Reproduction | 0 differences in 96,000 stored OLS estimates and p-values | met |
+| 1. Size | Pooled over nine configurations: FWD 0.0512 (0.0016), OLS 0.0495 (0.0016). No configuration flagged | met |
+| 2. Target under carryover, day 120 | FWD 0.976 [0.9500, 1.0021]. OLS 0.990 [0.960, 1.021]. GLS 0.828 [0.805, 0.851] | met, **with no margin** |
+| 3. Gain over OLS, "no video", day 120 | β 0.20: +0.077, lower bound +0.048. β 0.40: +0.070, lower bound +0.044 | met |
+| 4. Coverage | 0.943–0.958 for both estimators in all 20 configuration × day combinations, MNAR included | holds everywhere |
+
+**Decision by the pre-written rule:** all four conditions hold, so **FWD is proposed as the primary analysis.**
+
+**Read with these limits:**
+- **Rule 2 was met by 0.00004.** A different set of 600 datasets could have failed it. With both effect domains together, which was not the rule, FWD is
+  at 0.988 [0.967, 1.009] and GLS at 0.838 (post hoc).
+- **FWD is slightly attenuated against OLS** on the same data: −1.4% [−2.1, −0.6] at day 120 and −3.0% [−4.1, −1.9] at day 60 (post hoc). A
+  likely cause is that the weights are fitted to outcomes that contain the effect [H].
+- **The gain depends on persistence.** At ψ 0.3 there is none (−0.010 at day 120). At day 60 it is about 0.05 at most, and at r 0.5
+  it is negative there (−0.027).
+- The power figures belong to the same datasets as Check 9. They are not a second confirmation of it.
+- *Expectation 3* was right for β 0.40 (0.805) and β 0.20 (0.360).
+
+| Power, primary domain, day 120 | OLS | FWD | GLS (sharp null only) |
+|---|---|---|---|
+| No video, β 0.20 | 0.283 | 0.360 | 0.442 |
+| No video, β 0.40 | 0.735 | 0.805 | 0.872 |
+| 30 minutes less, β 0.20 | 0.120 | 0.137 | 0.175 |
+| 30 minutes less, β 0.40 | 0.275 | 0.362 | 0.465 |
+| No video, β 0.40, adherence 70% | 0.427 | 0.490 | 0.602 |
+| No video, β 0.40, carryover 0.5 | 0.698 | 0.797 | 0.792 |
+| No video, β 0.40, ψ 0.3 | 0.707 | 0.697 | 0.715 |
+| No video, β 0.40, r 0.5 | 0.517 | 0.568 | 0.585 |
+
+**Deviation:** none in design, seeds, size or rules.

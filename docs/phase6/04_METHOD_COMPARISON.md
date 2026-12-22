@@ -247,6 +247,16 @@ Details: `05_SIMULATION_PROTOCOL_v0.1.md` §6 and §11, `EXPLORATORY_S3_PLAN.md`
   "30 minutes less". The estimate is taken from OLS, because GLS does not keep the target under carryover.
 - Full record: `EXPLORATORY_S5_PLAN.md`; protocol v0.3.
 
+## 10. Session 6 evidence and corrections (2026-12-22)
+
+- **R1, randomized personal experiment.** One estimator now gives estimate, test and interval. The proposed one filters each outcome with earlier outcomes only and
+  uses the assignment as it is (`A4_DESIGN_SPEC_v0.3.md` §4). Against OLS it gains 0.07–0.08 of power at day 120 when the state persists and nothing when it
+  does not. GLS keeps only the role of a test of the sharp null [E].
+- **Correction:** §9 quotes GLS power for the randomized design. Those figures answer "is there any effect", not "how large is the effect of
+  yesterday's assignment".
+- **All methods.** A family error of 0.05 per person does not make displayed statements reliable when most people have no association
+  (`05_SIMULATION_PROTOCOL_v0.4.md` §8.4) [M]. That is a property of the decision rule and of the population, not of a method in this table.
+
 ## References
 
 DOIs resolved in Crossref on 2026-12-21: `docs/validation/phase6-calcs/crossref_2026-12-21.tsv`,

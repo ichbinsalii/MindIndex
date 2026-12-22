@@ -1,0 +1,25 @@
+A. Rule 2 with more digits (primary domain, carryover 0.5, day 120)
+   FWD / target 0.97608, SE 0.01329, 95% interval [0.95004, 1.00211]
+   Both effect domains together (dataset as the unit):
+   E0.4-dailyzero-carry50   day  60: OLS 1.014 [0.980, 1.048];  FWD 0.998 [0.968, 1.028];  GLS 0.842 [0.818, 0.867]
+   E0.4-dailyzero-carry50   day 120: OLS 0.995 [0.970, 1.020];  FWD 0.988 [0.967, 1.009];  GLS 0.838 [0.820, 0.856]
+   E0.4-dailyzero           day  60: OLS 0.992 [0.961, 1.024];  FWD 0.969 [0.942, 0.996];  GLS 0.962 [0.938, 0.986]
+   E0.4-dailyzero           day 120: OLS 0.992 [0.968, 1.015];  FWD 0.979 [0.959, 0.999];  GLS 0.980 [0.963, 0.996]
+
+B. Paired difference FWD - OLS as a share of the target, both effect domains, all effect configurations without carryover
+   day 60: -0.0302 [-0.0409, -0.0194]
+   day 120: -0.0137 [-0.0212, -0.0062]
+
+C. The G5-all ratio for the three estimators at day 120, one primary domain; w = share of people without any effect
+   E0.2-dailyzero  OLS  level 0.05: power 0.283, wrong sign 0.0017, w 0.25: 0.061, w 0.5: 0.154, w 0.8: 0.416;  level 0.01: power 0.128, wrong sign 0.0000, w 0.25: 0.025, w 0.5: 0.072, w 0.8: 0.238
+   E0.2-dailyzero  FWD  level 0.05: power 0.360, wrong sign 0.0000, w 0.25: 0.044, w 0.5: 0.122, w 0.8: 0.357;  level 0.01: power 0.157, wrong sign 0.0000, w 0.25: 0.021, w 0.5: 0.060, w 0.8: 0.203
+   E0.2-dailyzero  GLS  level 0.05: power 0.442, wrong sign 0.0000, w 0.25: 0.036, w 0.5: 0.102, w 0.8: 0.312;  level 0.01: power 0.232, wrong sign 0.0000, w 0.25: 0.014, w 0.5: 0.041, w 0.8: 0.147
+   E0.4-dailyzero  OLS  level 0.05: power 0.735, wrong sign 0.0000, w 0.25: 0.022, w 0.5: 0.064, w 0.8: 0.214;  level 0.01: power 0.515, wrong sign 0.0000, w 0.25: 0.006, w 0.5: 0.019, w 0.8: 0.072
+   E0.4-dailyzero  FWD  level 0.05: power 0.805, wrong sign 0.0000, w 0.25: 0.020, w 0.5: 0.058, w 0.8: 0.199;  level 0.01: power 0.618, wrong sign 0.0000, w 0.25: 0.005, w 0.5: 0.016, w 0.8: 0.061
+   E0.4-dailyzero  GLS  level 0.05: power 0.872, wrong sign 0.0000, w 0.25: 0.019, w 0.5: 0.054, w 0.8: 0.187;  level 0.01: power 0.763, wrong sign 0.0000, w 0.25: 0.004, w 0.5: 0.013, w 0.8: 0.050
+   E0.2-daily30    OLS  level 0.05: power 0.120, wrong sign 0.0133, w 0.25: 0.200, w 0.5: 0.345, w 0.8: 0.640;  level 0.01: power 0.035, wrong sign 0.0033, w 0.25: 0.160, w 0.5: 0.276, w 0.8: 0.553
+   E0.2-daily30    FWD  level 0.05: power 0.137, wrong sign 0.0067, w 0.25: 0.146, w 0.5: 0.293, w 0.8: 0.602;  level 0.01: power 0.042, wrong sign 0.0017, w 0.25: 0.107, w 0.5: 0.219, w 0.8: 0.500
+   E0.2-daily30    GLS  level 0.05: power 0.175, wrong sign 0.0050, w 0.25: 0.110, w 0.5: 0.239, w 0.8: 0.539;  level 0.01: power 0.063, wrong sign 0.0017, w 0.25: 0.073, w 0.5: 0.156, w 0.8: 0.397
+   E0.4-daily30    OLS  level 0.05: power 0.275, wrong sign 0.0000, w 0.25: 0.057, w 0.5: 0.154, w 0.8: 0.421;  level 0.01: power 0.112, wrong sign 0.0000, w 0.25: 0.029, w 0.5: 0.082, w 0.8: 0.264
+   E0.4-daily30    FWD  level 0.05: power 0.362, wrong sign 0.0000, w 0.25: 0.044, w 0.5: 0.121, w 0.8: 0.356;  level 0.01: power 0.182, wrong sign 0.0000, w 0.25: 0.018, w 0.5: 0.052, w 0.8: 0.180
+   E0.4-daily30    GLS  level 0.05: power 0.465, wrong sign 0.0000, w 0.25: 0.035, w 0.5: 0.097, w 0.8: 0.301;  level 0.01: power 0.233, wrong sign 0.0000, w 0.25: 0.014, w 0.5: 0.041, w 0.8: 0.146

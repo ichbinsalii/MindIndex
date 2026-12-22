@@ -56,8 +56,8 @@ namespaces before any Phase 6 simulation exists.
 | 5 | `p6target\|v0.3\|…` | **Reserved for the draft manifest v0.3. Not opened** | — |
 | 5 | `p6dev\|remedy\|…` (the 699 session 4 datasets, regenerated) | Code verification only: the fast P3R path against the stored fits. No new inference | `validation-runs/phase6/s5/regression-check4.json` |
 | 5 | `p6smoke\|check5\|…` to `p6smoke\|check9\|…`, `p6smoke\|fast\|…`, `p6smoke\|golden\|…`, `p6smoke\|early\|…`, `p6smoke\|carry\|…`, `p6smoke\|rnd\|…` | Cost measurement and unit tests | — |
-| 6 | `p6dev\|check9\|s5v1\|…` (ten of the 19 configurations × 600, regenerated) | Exploratory: Check 11, a paired re-analysis of recorded datasets. No new development seed. Registered with `EXPLORATORY_S6_PLAN.md` before the run | `validation-runs/phase6/s6/` |
-| 6 | `p6smoke\|check9\|…` (12 blocks), `p6smoke\|check11\|…` | Cost measurement and unit tests | — |
+| 6 | `p6dev\|check9\|s5v1\|…` (ten of the 19 configurations × 600, regenerated) | Exploratory: Check 11, a paired re-analysis of recorded datasets. No new development seed. Registered with `EXPLORATORY_S6_PLAN.md` before the run. All 600 blocks completed, code commit `913a709` | `validation-runs/phase6/s6/` |
+| 6 | `p6smoke\|check9\|…` (12 blocks), `p6smoke\|check11\|…`, `p6smoke\|target-v0.3\|unit\|…` | Cost measurement and unit tests | — |
 
 - The `p6target|v0.2|` pattern is spent. New or changed target cells need a new manifest version and
   its own prefix.

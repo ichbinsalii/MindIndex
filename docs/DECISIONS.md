@@ -754,3 +754,27 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   video on random days" is acceptable as a product experience, and the tolerated share of users with a wrong statement.
 - **Still not authorised:** the pilot, the target run v0.3, the full A-4 grid, protocol freeze, confirmation seeds, human-participant
   experiments, production integration, and closing any phase.
+
+## D-P6-06 Phase 6 review S5: limited development; session 6 scope and protocol v0.4 (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Conditional approval for limited development; the passive pilot is deferred. It recommends a session 6 that corrects the confirmed
+  defects, sets joint requirements for usefulness and reliability, and revises the randomized-design specification. Recorded verbatim in
+  `docs/phase6/reviews/S5-review.md`; response in `reviews/S5-response.md`.
+- **Adopted from the review:**
+  - G5-all (any wrong statement among people who are shown one) as a primary research gate, provisional limits 0.05 / 0.10;
+  - G4F-cell with a complete three-zone rule;
+  - one coherent primary analysis for the randomized design; GLS only as a test of the sharp null;
+  - six safeguards for the target run v0.3, whose execution stays off in the code;
+  - corrected ITT sign, missingness description and assignment wording;
+  - no passive pilot; measurement first, randomized design second.
+- **Results, exploratory:**
+  - with 5% false alarms per person, no engine can keep wrong displays below 10% when 80% of the people have no association (arithmetic);
+  - at β 0.20 no constant boundary studied makes the passive engine useful and reliable at once (post hoc);
+  - Check 11 (paired re-analysis, no new seed): the forward-filtered estimator met its pre-written rule, one condition without margin;
+  - coherent power of daily "no video" at day 120: 0.36 (β 0.20) and 0.81 (β 0.40). The 0.44 and 0.87 of D-P6-05 belong to the sharp null only.
+- **Proposed in v0.4, pending review:** the forward-filtered estimator as primary, the w* rule, no Check 10 under the present limits, level 0.01 for
+  the directional sentence, and stopping passive inferential statements.
+- **Pending with the owner:** whether passive inferential statements stop, whether "no short video on random days" is acceptable, the tolerated share of
+  wrong statements, U1, and the requests to the reliability study P1-R.
+- **Still not authorised:** the pilot, Check 10 without the owner's decision to keep the passive layer, the target run v0.3, the full A-4 grid, protocol
+  freeze, confirmation seeds, human-participant work, production integration, and closing any phase.

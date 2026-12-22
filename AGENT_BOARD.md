@@ -7,13 +7,15 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 6 research, session 6 (review S5 record, defect corrections, joint usefulness-reliability requirements, randomized-design spec v0.3, target-runner safeguards, protocol v0.4; no new simulation seeds, no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`, `tests/research/phase6/`, `tests/helpers/p6/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-22 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-22, Claude → Codex: Phase 6 session 6 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-06): protocol v0.4 (changes to v0.3, not
+  frozen), randomized-design specification v0.3, measurement strategy (paper only) and review package S6. Research code only; no production file
+  changed. The target run v0.3 stays switched off (`V03_EXECUTION_APPROVED`). The opt-in jobs (`P6_S6`, `P6_TARGETS03`) never run in `npm run check`. Row released.
 - 2026-12-22, Claude → Codex: Phase 6 session 5 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-05): exploratory Checks 5–9,
   protocol v0.3 (not frozen), randomized-design specification and review package S5. Research code only; no production file changed.
   `target-manifest-v0.3.json` is a draft that must not be executed. The opt-in jobs (`P6_S5`) never run in `npm run check`. Row released.

@@ -38,8 +38,15 @@ exact next task).
   - Passive usefulness by day 360: 0.08–0.23. Randomized "no video" days: 0.44–0.87 at day 120, depending on the effect.
   - Early-saving mechanism implemented; manifest v0.3 prepared, not executed.
   - Protocol v0.3 draft, not frozen; review package S5.
-- **Next up:** the owner's decisions listed in protocol v0.3 §11, and the independent review of v0.3
-  (`REVIEW_PACKAGE_S5.md`). No pilot, target run, freeze or further run before them.
+- Review S5: conditional approval for limited development; passive pilot dropped; measurement first (D-P6-06).
+- Session 6: done.
+  - Confirmed defects corrected (ITT sign, GLS test beside an OLS estimate, missingness description, wording, target-run safeguards).
+  - Joint requirement on usefulness and reliability. At β 0.20 the passive engine cannot meet it with any boundary studied.
+  - Check 11 (10.9 CPU-minutes, no new seed): one estimator for estimate, test and interval of the randomized design.
+  - Measurement strategy (paper only), linked to the Phase 4 reliability study P1-R.
+  - Protocol v0.4 draft, not frozen; review package S6.
+- **Next up:** the owner's decisions listed in protocol v0.4 §11, and the independent review of v0.4
+  (`REVIEW_PACKAGE_S6.md`). No pilot, target run, freeze or further run before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 
