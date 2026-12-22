@@ -5,9 +5,18 @@
 statsmodels oracle, Maestro smoke flow and OSV-Scanner job added (D-068, docs/TESTING.md).
 
 Reliability analysis on synthetic data added (`scripts/reliability`, D-069). No real data exist.
+Codex found three errors in it on PR #18; all are fixed and part of its self-check.
+
+Mutation testing, zizmor and a Dependabot cooldown added (D-070). A full code review with these tools
+is done. No app code was changed. Its findings are the rows "Review 2026-12-22" in
+`docs/KNOWN_ISSUES.md`.
 
 **Next up for this branch**
-- Reliability: independent review of the script, then the count model for the two d′ tasks.
+- Review findings that change no score: reuse the established baseline in `buildAnalytics`, local dates
+  for the recalibration marker and the report, date checks in `parseExport`, tests for the task runner.
+- Owner decisions: Daily and Full runs in one baseline, experiments that start before the baseline is
+  established.
+- Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
 - The npm audit gate fails since 2026-12-22 with an unchanged lockfile (it passed on main on
   2026-12-21): `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through expo-sharing →

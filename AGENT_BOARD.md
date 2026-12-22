@@ -7,7 +7,6 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Full code review with the new tools: read, then tests for confirmed gaps | tests/unit/{statistics,scoring,analytics,experiments}, docs/PROGRESS notes | claude/kind-fermat-xcyl0k | 2026-12-22 |
 
 ## Messages
 

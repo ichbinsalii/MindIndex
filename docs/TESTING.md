@@ -47,9 +47,14 @@ To regenerate, follow the header of `scripts/oracle/generate_fixtures.py` and re
 ## Mutation testing
 
 `npm run mutation` (Stryker) changes `src/core` in about 3,500 small ways and reports the changes that
-no test notices. It takes many minutes, so it is not part of `npm run check` or CI. One file:
-`npx stryker run --mutate src/core/scoring-engine/baseline.ts`. The report stays in `reports/`, and
-a second run only repeats what changed.
+no test notices. A whole run takes hours, so it is not part of `npm run check` or CI. Test one file with
+its own tests instead, which takes seconds to two minutes:
+
+```bash
+MUTATION_TESTS='scoring/{baseline,properties}' npm run mutation -- --mutate src/core/scoring-engine/baseline.ts
+```
+
+The report stays in `reports/`. Tests left out this way can still catch a survivor.
 
 - A surviving change is a question, not a defect: some changes do not alter behaviour.
 - `ignoreStatic` skips code that runs only once at import, such as thresholds in a constant: each of
