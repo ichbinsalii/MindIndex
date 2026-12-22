@@ -9,8 +9,10 @@ import { DayHistory } from '@/features/history/DayHistory';
 import { HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from '@/features/history/days';
 import { formatDate, setLanguage, t, tPlural } from '@/i18n';
 import { formatLifestyle } from '@/features/analytics/format';
-import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
+import { runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
+
+import { countRun, reactionRun } from '../helpers/countRuns';
 
 const today = '2026-12-14';
 const demo = generateDemo(today);
@@ -38,7 +40,10 @@ jest.mock('@/features/data/hooks', () => ({
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
 }));
-jest.mock('@/services/database/repositories', () => ({ runChecksRepo: { get: jest.fn() } }));
+jest.mock('@/services/database/repositories', () => ({
+  runChecksRepo: { get: jest.fn() },
+  sessionsRepo: { get: jest.fn().mockResolvedValue(null) },
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -160,6 +165,28 @@ it('shows each task, check context and interrupted repeats with no new score', a
   expect(runChecksRepo.get).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  ['a limited run', 9, 6, 'fair'],
+  ['a run stored as invalid', 8, 7, 'good'],
+] as const)('states the missed signals of %s', async (_name, hits, missed, timing) => {
+  const run = reactionRun(today, hits, missed, timing);
+  expect(run.status).toBe(timing === 'fair' ? 'completed' : 'invalid');
+  mockSessions = [run];
+  jest.mocked(runChecksRepo.get).mockResolvedValue(null);
+  jest.mocked(sessionsRepo.get).mockResolvedValueOnce(run);
+  await open();
+  expect(await screen.findByText(t('results.reaction', { missed, n: 15 }))).toBeTruthy();
+  expect(sessionsRepo.get).toHaveBeenCalledWith(run.id, true);
+  if (timing === 'fair') {
+    expect(screen.getByText('300 ms')).toBeTruthy();
+    expect(screen.getByText(t('quality.limited'))).toBeTruthy();
+  } else {
+    expect(screen.getByText(t('result.invalidTask'))).toBeTruthy();
+    expect(screen.queryByText('300 ms')).toBeNull();
+    for (const reason of run.invalidReasons) expect(screen.getByText(t(`result.invalidReason.${reason}` as never))).toBeTruthy();
+  }
+});
+
 it('never reads a personal check or renders personal entries in demo', async () => {
   mockIsDemo = true;
   mockSessions = [...demo.sessions, { ...demo.sessions[0]!, id: 'private', isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null, localDate: today, mode: 'single' }];
@@ -237,6 +264,31 @@ it('keeps each task calibration marker and hides the legend while no range exist
   expect(screen.getAllByText(t('quality.calibrating'))).toHaveLength(4);
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
+});
+
+it.each(['en', 'tr'] as const)('says that a value on a chart is a limited measurement (%s)', async (language) => {
+  setLanguage(language);
+  mockSessions = [reactionRun(today, 9, 6, 'fair')];
+  mockLogs = [{ ...emptyLog(today, ''), shortVideoMin: 30 }];
+  await openTrends();
+  const day = formatDate(today);
+  expect(screen.getByText(`${day} · ${t('quality.limited')}`)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('radio', { name: t('trends.compare') }));
+  await fireEvent.press(screen.getByRole('button', { name: t('domains.attention'), expanded: false }));
+  await fireEvent.press(screen.getByRole('radio', { name: t('domains.reaction') }));
+  expect(screen.getByText(`${t('common.ms', { n: 300 })} · ${t('quality.limited')}`)).toBeTruthy();
+});
+
+it('explains the shading only when a chart also holds results from another set-up', async () => {
+  const dates = Array.from({ length: 9 }, (_, i) => `2026-12-${String(6 + i).padStart(2, '0')}`);
+  mockSessions = dates.map((date, i) => countRun('sustained_attention', date, i % 3, 1));
+  await openTrends();
+  expect(screen.getByText(t('trends.recentLegend'), { exact: false })).toBeTruthy();
+  expect(screen.queryByText(t('trends.recentLegendSetup'), { exact: false })).toBeNull();
+  await screen.unmount();
+  mockSessions.unshift(countRun('sustained_attention', '2026-12-05', 1, 1, { install: 'old phone' }));
+  await openTrends();
+  expect(screen.getByText(t('trends.recentLegendSetup'), { exact: false })).toBeTruthy();
 });
 
 it('uses period-specific lifestyle copy and updates it with the selected range', async () => {

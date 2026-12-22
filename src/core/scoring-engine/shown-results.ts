@@ -6,7 +6,7 @@
 import { ATTENTION_CONFIG } from '../assessment-engine/tasks/sustainedAttention';
 import { NBACK_CONFIG } from '../assessment-engine/tasks/workingMemory';
 import type { AssessmentId, AssessmentMode, MetricValues } from '../assessment-engine/types';
-import { median } from '../statistics';
+import { dPrime, median } from '../statistics';
 import { DEFAULT_BASELINE_CONFIG, firstSessionPerDay } from './baseline';
 import { parseUtc } from './dates';
 import type { SessionQuality } from './task-scoring';
@@ -22,6 +22,7 @@ export interface ShownSession {
   assessmentId: AssessmentId;
   mode: AssessmentMode;
   metrics: MetricValues;
+  isDemo?: boolean;
 }
 
 /** Exact counts of a go/no-go or two-back run. */
@@ -55,17 +56,25 @@ function wholeCount(rate: number | undefined, trials: number): number | null {
 }
 
 /**
- * Counts from the stored metrics. Null for the other two tasks, and null when the stored number of
- * trials is not the planned one: then the rates cannot be turned back into counts.
+ * Counts from the stored metrics. Null for the other two tasks, and null unless the record fits the
+ * planned run: the same number of trials, whole counts from both rates, and the stored d′ that these
+ * counts give. d′ depends on how many trials were targets, so it exposes another split of the same
+ * number of trials (docs/SCORING_SPEC.md §9.11). Sample data has a simulated d′ and the whole counts
+ * closest to it, so only its counts are checked.
  */
-export function resultCounts({ assessmentId, mode, metrics }: ShownSession): ResultCounts | null {
+export function resultCounts({ assessmentId, mode, metrics, isDemo }: ShownSession): ResultCounts | null {
   const design = trialDesign(assessmentId, mode);
   if (!design || metrics.scored_trial_count !== design.targets + design.others) return null;
   const attention = assessmentId === 'sustained_attention';
   const hits = attention ? null : wholeCount(metrics.nback_hit_rate, design.targets);
   const missed = attention ? wholeCount(metrics.omission_rate, design.targets) : hits === null ? null : design.targets - hits;
   const tapped = wholeCount(attention ? metrics.commission_rate : metrics.nback_false_alarm_rate, design.others);
-  return missed === null || tapped === null ? null : { ...design, missed, tapped };
+  if (missed === null || tapped === null) return null;
+  if (isDemo) return { ...design, missed, tapped };
+  const expected = dPrime(design.targets - missed, missed, tapped, design.others - tapped);
+  const stored = attention ? metrics.dprime : metrics.nback_dprime;
+  if (expected === null || stored === undefined || !(Math.abs(stored - expected) < 1e-6)) return null;
+  return { ...design, missed, tapped };
 }
 
 /**

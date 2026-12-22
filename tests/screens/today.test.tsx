@@ -11,6 +11,7 @@ import type { StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
 import { recordedRun, scoredFields } from '../helpers/consistentSessions';
+import { asPersonal, reactionRun } from '../helpers/countRuns';
 
 const today = '2026-12-16';
 const sample = generateDemo(today);
@@ -43,6 +44,7 @@ jest.mock('@/features/data/hooks', () => ({
     refetch: mockRefetch,
   }),
   useExperiments: () => ({ data: [] }),
+  useLocalToday: () => '2026-12-16',
   useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
@@ -65,11 +67,10 @@ function completedBattery(mode: 'daily' | 'full'): StoredSession[] {
     if (!template) throw new Error(`Missing fixture for ${id}`);
     const start = Date.UTC(2026, 11, 16, 6, 35 + i * 2);
     return {
-      ...template,
+      ...asPersonal(template),
       id: `personal-${id}`,
       batteryId: 'personal-battery',
       mode,
-      isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
       localDate: today,
       startedAtUtc: new Date(start).toISOString(),
       endedAtUtc: new Date(start + 60000).toISOString(),
@@ -273,9 +274,7 @@ it('welcomes a returning person only after more than fourteen days', async () =>
 describe('task results of today', () => {
   const at = (id: AssessmentId, change: Partial<StoredSession> = {}) => {
     mockSessions = [
-      ...sample.sessions.filter((s) => s.localDate < today).map((s) => ({
-        ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
-      })),
+      ...sample.sessions.filter((s) => s.localDate < today).map((s) => asPersonal(s)),
       ...completedBattery('daily').map((s) => (s.assessmentId === id ? { ...s, ...change } : s)),
     ];
     mockAnalytics = buildAnalytics(mockSessions, today, []);
@@ -288,13 +287,27 @@ describe('task results of today', () => {
     at('reaction_time', run);
     mockTrials = { ...mockSessions.find((s) => s.assessmentId === 'reaction_time' && s.localDate === today)!, ...run };
     await render(<Today />);
-    expect(row('reaction')).toMatch(/^Reaction\. \d+ ms\. Missed signals: \d+ of \d+.*\. \d+ of your last 14 results before today: \d+–\d+ ms$/);
-    expect(row('attention')).toMatch(/\. \d+ mistakes?\. Missed circles: \d+ of 48 · Tapped diamonds: \d+ of 12\. \d+ of your last 14 results before today: /);
+    expect(row('reaction')).toMatch(/^Reaction\. \d+ ms\. Missed signals: \d+ of \d+.*\. \d+ of your last 14 usable results before today: \d+–\d+ ms$/);
+    expect(row('attention')).toMatch(/\. \d+ mistakes?\. Missed circles: \d+ of 48 · Tapped diamonds: \d+ of 12\. \d+ of your last 14 usable results before today: /);
     expect(row('working_memory')).toMatch(/\. \d+ mistakes?\. Missed matches: \d+ of 8 · Taps on other letters: \d+ of 18\. /);
     expect(row('processing_speed')).toMatch(/\. [\d.]+\/min\. /);
     for (const name of ['MindIndex', 'your usual']) expect(screen.queryByText(new RegExp(name))).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /^Attention\. / }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'sustained_attention' } });
+  });
+
+  it('sets no range beside a limited measurement, and counts signals of a run stored as invalid', async () => {
+    const limited = reactionRun(today, 9, 6, 'fair', { id: 'personal-reaction_time' });
+    at('reaction_time', limited);
+    mockTrials = limited;
+    await render(<Today />);
+    expect(row('reaction')).toBe(`Reaction. 300 ms. ${t('quality.limited')}. Missed signals: 6 of 15`);
+    await screen.unmount();
+    const invalid = reactionRun(today, 8, 7, 'good', { id: 'personal-reaction_time' });
+    at('reaction_time', invalid);
+    mockTrials = invalid;
+    await render(<Today />);
+    expect(row('reaction')).toMatch(new RegExp(`^Reaction\\. ${t('result.invalidTask')}\\. Missed signals: 7 of 15\\. `));
   });
 
   it('keeps the other tasks when one was not scored, and names every reason', async () => {
@@ -315,7 +328,7 @@ describe('task results of today', () => {
     mockAnalytics = buildAnalytics(mockSessions, today, []);
     await render(<Today />);
     expect(row('processing_speed')).toContain(`${t('spoken.noValue')}. `);
-    expect(row('processing_speed')).toMatch(/of your last 14 results before today/);
+    expect(row('processing_speed')).toMatch(/of your last 14 usable results before today/);
     expect(screen.getAllByText('—')).toHaveLength(1);
   });
 

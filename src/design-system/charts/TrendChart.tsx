@@ -12,6 +12,8 @@ import { Text } from '../primitives/Text';
 export interface TrendPoint {
   date: string;
   value: number | null;
+  /** Said wherever this value is read out, e.g. a limited measurement. */
+  note?: string;
 }
 
 interface TrendChartProps {
@@ -166,7 +168,7 @@ export function TrendPlot({
           {readout?.value != null ? formatValue(readout.value) : readout ? t('chartText.gap') : '—'}
         </Text>
         <Text variant="metricSm" tone="secondary">
-          {readout ? formatDate(readout.date) : ''}
+          {readout ? [formatDate(readout.date), readout.note].filter(Boolean).join(' · ') : ''}
         </Text>
       </View> : null}
       <View

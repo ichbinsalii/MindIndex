@@ -16,6 +16,8 @@ import {
   type ShownPoint,
 } from '@/core/scoring-engine';
 
+import { countMetrics, countTrials } from '../../helpers/countRuns';
+
 const MODES: AssessmentMode[] = ['daily', 'full', 'single'];
 const DAY0 = '2026-11-01';
 const day = (i: number) => addDays(DAY0, i)!;
@@ -37,29 +39,12 @@ const anchor = (i: number, change = {}) => ({ localDate: day(i), installId: 'pho
 const recent = (values: readonly number[], at = values.length) => recentResults('reaction_time', points(values), anchor(at));
 
 describe('shown quantity', () => {
-  function trials(id: AssessmentId, mode: AssessmentMode, missed: number, tapped: number): TrialRecord[] {
-    const { targets, others } = trialDesign(id, mode)!;
-    return Array.from({ length: targets + others }, (_, i): TrialRecord => {
-      const target = i < targets;
-      const wrong = target ? i < missed : i - targets < tapped;
-      const taps = target !== wrong;
-      return {
-        index: i, practice: false, stimulus: 'x', expectsResponse: target, response: taps ? 'tap' : null,
-        onsetMs: i * 1000, responseMs: taps ? i * 1000 + 400 : null, rtMs: taps ? 400 : null,
-        outcome: target ? (wrong ? 'miss' : 'hit') : wrong ? 'false_alarm' : 'correct_rejection', flags: [],
-      };
-    });
-  }
-
   it.each(['sustained_attention', 'working_memory_nback'] as const)('gives back the exact counts of every possible %s run', (id) => {
     for (const mode of MODES) {
       const { targets, others } = trialDesign(id, mode)!;
       for (let missed = 0; missed <= targets; missed++) {
         for (let tapped = 0; tapped <= others; tapped++) {
-          const { metrics } = computeSessionMetrics({
-            assessmentId: id, trials: trials(id, mode, missed, tapped), timeLimitMs: null, interruptionCount: 0, status: 'completed',
-            timing: { clock: 'performance.now', frameIntervalMedianMs: 16.7, frameIntervalP95Ms: 18, longFrameRatio: 0, quality: 'good' },
-          });
+          const { metrics } = countMetrics(id, countTrials(id, mode, missed, tapped));
           const counts = resultCounts({ assessmentId: id, mode, metrics });
           if (counts?.missed !== missed || counts.tapped !== tapped) {
             throw new Error(`${id} ${mode} ${missed}/${tapped} came back as ${JSON.stringify(counts)}`);
@@ -91,20 +76,39 @@ describe('shown quantity', () => {
   });
 
   it('states mistakes per daily run length, so a longer run stays comparable', () => {
-    const attention = (mode: AssessmentMode, missed: number, tapped: number): number | null => {
-      const { targets, others } = trialDesign('sustained_attention', mode)!;
-      return shownValue({
-        assessmentId: 'sustained_attention', mode,
-        metrics: { omission_rate: missed / targets, commission_rate: tapped / others, scored_trial_count: targets + others },
-      });
-    };
+    const attention = (mode: AssessmentMode, missed: number, tapped: number): number | null =>
+      shownValue({ assessmentId: 'sustained_attention', mode, metrics: countMetrics('sustained_attention', countTrials('sustained_attention', mode, missed, tapped)).metrics });
     expect(attention('daily', 1, 2)).toBe(3);
     expect(attention('full', 2, 3)).toBe(2.5);
     expect(attention('daily', 0, 0)).toBe(0);
   });
 
+  // Every split of the planned number of trials other than the planned one, with every outcome.
+  it.each(['sustained_attention', 'working_memory_nback'] as const)('recognises a %s run with another number of targets', (id) => {
+    const accepted: [number, number][] = [];
+    for (const mode of MODES) {
+      const { targets, others } = trialDesign(id, mode)!;
+      for (let other = 1; other < targets + others; other++) {
+        if (other === targets) continue;
+        const design = { targets: other, others: targets + others - other };
+        // Only rates that are whole on the planned numbers can be mistaken for a planned run.
+        for (let missed = 0; missed <= design.targets; missed++) {
+          if ((missed * targets) % design.targets) continue;
+          for (let tapped = 0; tapped <= design.others; tapped++) {
+            if ((tapped * others) % design.others) continue;
+            const { metrics } = countMetrics(id, countTrials(id, mode, missed, tapped, design));
+            if (resultCounts({ assessmentId: id, mode, metrics })) accepted.push([missed / design.targets, tapped / design.others]);
+          }
+        }
+      }
+    }
+    // Only a run with the same share of both kinds wrong passes: its total is right for any split.
+    expect(accepted.length).toBeGreaterThan(0);
+    for (const [missedShare, tappedShare] of accepted) expect(missedShare).toBeCloseTo(tappedShare, 12);
+  });
+
   it('returns null instead of guessing when counts cannot be derived', () => {
-    const base: MetricValues = { omission_rate: 1 / 48, commission_rate: 0, scored_trial_count: 60 };
+    const base = countMetrics('sustained_attention', countTrials('sustained_attention', 'daily', 1, 0)).metrics;
     const value = (metrics: MetricValues, id: AssessmentId = 'sustained_attention') => shownValue({ assessmentId: id, mode: 'daily', metrics });
     expect(value(base)).toBe(1);
     expect(value({ ...base, scored_trial_count: 59 })).toBeNull();
@@ -112,6 +116,8 @@ describe('shown quantity', () => {
     expect(value({ ...base, commission_rate: undefined } as never)).toBeNull();
     expect(value({ ...base, omission_rate: Number.NaN })).toBeNull();
     expect(value({ dprime: 2 })).toBeNull();
+    expect(value({ ...base, dprime: base.dprime! + 0.01 })).toBeNull();
+    expect(value({ ...base, dprime: undefined } as never)).toBeNull();
     expect(value({}, 'reaction_time')).toBeNull();
     expect(value({ rt_median_ms: 301.5 }, 'reaction_time')).toBe(301.5);
     expect(value({ correct_per_min: 36 }, 'symbol_match')).toBe(36);

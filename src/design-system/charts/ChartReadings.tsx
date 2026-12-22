@@ -78,11 +78,12 @@ export function ChartReadings({ points, formatValue, label, markers, band, child
             return (
               <View key={p.date}>
                 <Divider />
-                <View accessible accessibilityLabel={[day, value, marker].filter(Boolean).join('. ')}
+                <View accessible accessibilityLabel={[day, value, p.note, marker].filter(Boolean).join('. ')}
                   style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between',
                     columnGap: space.sm, paddingVertical: space.xs }}>
                   <Text variant="bodySm" tone="secondary">{day}</Text>
                   <Text variant="metricSm" tone={p.value === null ? 'tertiary' : 'primary'}>{value}</Text>
+                  {p.note ? <Text variant="caption" tone="secondary">{p.note}</Text> : null}
                   {marker ? <Text variant="caption" tone="secondary">{marker}</Text> : null}
                 </View>
               </View>

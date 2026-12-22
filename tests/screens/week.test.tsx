@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import WeekScreen from '@/app/week';
 import { addDays } from '@/core/scoring-engine';
 import { ASSESSMENT_DOMAIN } from '@/core/assessment-engine/types';
-import { formatShown, periodDetail } from '@/features/analytics/results';
+import { periodDetail, periodValue } from '@/features/analytics/results';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { formatLifestyle } from '@/features/analytics/format';
 import { buildWeeklySummary } from '@/features/analytics/weeklySummary';
@@ -141,7 +141,7 @@ it('shows the median, the days and the attempts of each task for the completed w
   expect(screen.getByText(t('week.byTask'))).toBeTruthy();
   for (const task of summary.tasks) {
     expect(task.median).not.toBeNull();
-    const label = [t(`domains.${ASSESSMENT_DOMAIN[task.id]}`), formatShown(task.id, task.median!), periodDetail(task)].join('. ');
+    const label = [t(`domains.${ASSESSMENT_DOMAIN[task.id]}`), periodValue(task.id, task), periodDetail(task)].join('. ');
     expect(screen.getByLabelText(label)).toBeTruthy();
   }
   expect(screen.getByText(t('rhythm.week.title'))).toBeTruthy();

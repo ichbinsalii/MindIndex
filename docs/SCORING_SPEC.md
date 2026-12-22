@@ -713,6 +713,12 @@ It describes two fixed groups of the person's own days. It performs no test.
   unit, the completeness counts above (except the window, given once), the signed difference
   with its direction, and the method version.
 
+- **Mixed set-ups.** `compare-1.0.0` does not separate installations or task versions. If the task
+  results in the window, or the baselines behind their points, come from more than one, Insights and
+  the report say so beside the difference (`mixedSetups`, D-067 review, point 3). The numbers are
+  unchanged. Leaving such days out would change the method and needs a new version and an owner
+  decision.
+
 Lifestyle values never change a task score. No stored output changes: comparisons are computed
 on display and not persisted.
 
@@ -744,16 +750,31 @@ Code: `src/core/scoring-engine/shown-results.ts`.
 
 - Counts come from the stored rates and the planned trial numbers (§3.2, §3.3). They are exact: a
   test runs every possible combination of misses and needless taps in every mode. If
-  `scored_trial_count` differs from the plan, or a rate gives no whole number, the result is null
-  and the screens say that the counts are missing. Nothing is guessed.
+  `scored_trial_count` differs from the plan, a rate gives no whole number, or the stored d′ is not
+  the d′ of these counts, the result is null and the screens say that the counts are missing.
+  Nothing is guessed. The d′ check exposes a run with the planned length but another number of
+  targets (D-067 review, point 1). One case passes it: the same share of both kinds wrong. Its total
+  is right, its two counts can be wrong. No generator of the app makes such a run. Sample data has a
+  simulated d′ and the whole counts closest to it, so it is exempt.
 - A longer run has more trials. Its mistakes are stated per daily run length (60 shapes, 26 letters).
 - Adding both kinds of mistakes with equal weight is a display choice, not a measurement model. d′
-  weighs them differently and stays the stored primary metric. Both counts are always shown next to
-  the sum, because the same sum can hide different behaviour.
+  weighs them differently and stays the stored primary metric. Where one run is shown, both counts
+  stand next to the sum, because the same sum can hide different behaviour. Medians, charts and the
+  daily table of the report show the sum only. **Fewer mistakes do not have to mean better
+  discrimination:** in a daily two-back, 1 of 8 matches found without a needless tap gives 7
+  mistakes, 7 of 8 found with 7 needless taps gives 8. No text may say that a lower sum is better.
 
 **Recent results (`recentResults`).** For a given day: the last 14 `usable` results **before** that
 day, first valid session per day, after the familiarisation session, after the latest recalibration,
 with the same task version and the same app installation. Missing days are not filled.
+
+- **Familiarisation** is one usable day per task, counted once from the start of the history or the
+  latest recalibration, as in the baseline. A new installation does not start a second one: the
+  person already knows the task. Only the range starts again from zero.
+- **Without a run today** the row uses the set-up of the latest result, so after a new installation
+  it still shows the old range until the first new result.
+- **Charts** draw the range across the whole width. If a chart also holds results from another
+  set-up, Trends says that the shading uses only those that match the latest result.
 
 - Fewer than 7: no range, only the number so far.
 - Otherwise the values are rounded as shown and sorted, and the lowest and highest ⌊n / 4⌋ are left
@@ -764,8 +785,14 @@ with the same task version and the same app installation. Missing days are not f
   a test, and a result outside it has no meaning by itself. With unchanged performance and no ties a
   new result falls outside with probability 1 − (n − 1 − 2⌊n / 4⌋) / (n + 1): 50 % for n = 7 and
   53 % for n = 14. The task page says so.
-- A run of limited quality still shows the sentence, because the sentence is about earlier results.
-  Practice runs, unchecked runs and runs that are not scored show none.
+- A run of limited quality shows its value, its label and its counts, but no range beside it. Limited
+  runs never enter a range, so setting one beside it would invite a comparison the measurement does
+  not support (changed after the D-067 review, point 4). Practice runs, unchecked runs and runs that
+  are not scored show none either.
+- Wherever a limited value is read (rows, history, chart readouts, daily table of the report) the
+  label stands with it. A reaction value stands with its missed signals on every screen and in the
+  report that shows a single run, also when the run was stored as `invalid`. Chart readouts show the
+  value only.
 
 **Answer counts (`answerCounts`).** For `symbol_match` the correct and wrong answers and the seconds
 shown on the screens are derived from the stored rate and error share in the same exact way.
@@ -773,7 +800,7 @@ shown on the screens are derived from the stored rate and error share in the sam
 **A week or a report period (`periodResults`).** Per task: the median of the usable days, taken from
 the values as shown; the number of usable days; the number of days of limited quality. No median is
 given when the usable days come from more than one app installation or task version. Runs that were
-not scored are counted and shown.
+not scored are counted and shown. Mistakes are stated with the run length they refer to.
 
 ## 10. Versioning policy
 

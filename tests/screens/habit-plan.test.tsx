@@ -1,10 +1,11 @@
 /** Habit plans: what a plan shows in each phase, including records of earlier versions (D-067). */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import HabitPlan from '@/app/experiments/[id]';
 import HabitPlans from '@/app/experiments/index';
-import type { ExperimentRecord } from '@/core/experiments';
+import NewPlan from '@/app/experiments/new';
+import { planExperiment, type ExperimentRecord } from '@/core/experiments';
 import { addDays } from '@/core/scoring-engine';
 import { formatDate, setLanguage, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
@@ -16,12 +17,14 @@ const noon = (n: number) => new Date(`${d(n)}T12:00:00`).toISOString();
 
 let mockLogs: LifestyleLog[] = [];
 let mockPlans: ExperimentRecord[] = [];
+let mockToday = '2026-12-14';
+let mockClock = '2026-12-14';
 let mockDays: { experimentId: string; date: string; adherence: 'yes' | 'partly' | 'no' }[] = [];
 
 jest.mock('react-native-gesture-handler');
 jest.mock('react-native-reanimated', () => jest.requireActual('../helpers/scrubberReanimated'));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: 'e1' }),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -29,13 +32,18 @@ jest.mock('@/features/data/hooks', () => ({
   useLifestyleLogs: () => ({ data: mockLogs, refetch: jest.fn() }),
   useExperimentDays: () => ({ data: mockDays, refetch: jest.fn() }),
   useExperiments: () => ({ data: mockPlans, refetch: jest.fn() }),
+  useLocalToday: () => mockToday,
 }));
+jest.mock('@/services/device', () => ({ newId: () => 'new-plan' }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: false }),
 }));
-jest.mock('@/utils/time', () => ({ ...jest.requireActual('@/utils/time'), todayLocal: () => '2026-12-14' }));
+jest.mock('@/utils/time', () => ({ ...jest.requireActual('@/utils/time'), todayLocal: () => mockClock }));
 jest.mock('@/services/database/repositories', () => ({
-  experimentsRepo: { get: jest.fn(), setStatus: jest.fn().mockResolvedValue(undefined) },
+  experimentsRepo: {
+    get: jest.fn(), setStatus: jest.fn().mockResolvedValue(undefined),
+    setDay: jest.fn().mockResolvedValue(undefined), create: jest.fn().mockResolvedValue(undefined),
+  },
 }));
 
 function plan(over: Partial<ExperimentRecord> = {}): ExperimentRecord {
@@ -71,6 +79,8 @@ beforeEach(() => {
   setLanguage('en');
   mockLogs = [];
   mockDays = [];
+  mockPlans = [];
+  mockToday = mockClock = TODAY;
 });
 
 it.each(['en', 'tr'] as const)('%s: a finished plan shows days followed and medians with their days', async (lang) => {
@@ -127,4 +137,27 @@ it('asks about today while the plan runs, and only waits before it starts', asyn
   await show({ ...running, startDate: d(3), endDate: d(16) });
   expect(screen.getByText(t('experiments.referenceNote'))).toBeTruthy();
   expect(screen.queryByText(t('experiments.everydayTitle'))).toBeNull();
+});
+
+it('follows the calendar day while a plan screen stays open', async () => {
+  const running = plan({ startDate: d(-3), endDate: d(0), durationDays: 14, status: 'active', endedAtUtc: null });
+  await show(running);
+  expect(screen.getByText(t('experiments.kinds.less_short_video.question'))).toBeTruthy();
+  await screen.unmount();
+  mockToday = d(1);
+  await show(running);
+  expect(screen.queryByText(t('experiments.kinds.less_short_video.question'))).toBeNull();
+  expect(screen.getAllByText(t('experiments.phase.finished')).length).toBeGreaterThan(0);
+});
+
+it('counts a new plan from the day it is saved, not from the day the screen was drawn', async () => {
+  mockClock = d(1);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  await render(<QueryClientProvider client={client}><NewPlan /></QueryClientProvider>);
+  await fireEvent.press(screen.getByRole('radio', { name: t('experiments.kinds.less_short_video.title') }));
+  await fireEvent.press(screen.getByRole('button', { name: t('experiments.confirm') }));
+  const saved = jest.mocked(experimentsRepo.create).mock.calls[0]![0];
+  const { referenceStart, startDate, endDate } = planExperiment(d(1), 14, []);
+  expect(saved).toMatchObject({ referenceStart, startDate, endDate });
+  expect(saved.startDate).not.toBe(planExperiment(TODAY, 14, []).startDate);
 });

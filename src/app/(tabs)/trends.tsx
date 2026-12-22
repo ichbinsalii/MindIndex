@@ -25,7 +25,7 @@ import { ExcludedHistory } from '@/features/history/ExcludedHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { latestShown, recentBefore } from '@/features/analytics/buildAnalytics';
-import { formatShown, highValuesUp } from '@/features/analytics/results';
+import { chartPoints, formatShown, highValuesUp } from '@/features/analytics/results';
 import { formatDate, t, tPlural } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
@@ -70,6 +70,10 @@ export default function Trends() {
     return [id, setup ? recentBefore(a, id, { ...setup, localDate: a.today }).range : null];
   })) as Record<AssessmentId, RecentResults['range']>;
   const anyRange = BATTERY_ORDER.some((id) => ranges[id] !== null);
+  // Drawn across the whole chart, so say so when the chart also holds results the range leaves out.
+  const setupChanged = BATTERY_ORDER.some((id) => ranges[id] !== null && new Set(a.tasks[id].shown
+    .filter((p) => p.localDate >= start && p.localDate <= a.today)
+    .map((p) => `${p.installId}\u0000${p.assessmentVersion}`)).size > 1);
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
   const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates, ...a.restoreDates];
@@ -121,12 +125,12 @@ export default function Trends() {
               </Text>
 
               <Text variant="caption" tone="tertiary" style={{ marginTop: space.xxs }}>
-                {[t('trends.reactionHint'), t('trends.mistakesHint'), anyRange && t('trends.recentLegend')].filter(Boolean).join(' ')}
+                {[t('trends.reactionHint'), t('trends.mistakesHint'), anyRange && t('trends.recentLegend'), anyRange && setupChanged && t('trends.recentLegendSetup')].filter(Boolean).join(' ')}
               </Text>
 
               {order.map((id) => {
                 const task = a.tasks[id];
-                const series = buildDailySeries(task.shown, start, a.today);
+                const series = chartPoints(task.shown, start, a.today);
                 return (
                   <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
                     <TrendChart

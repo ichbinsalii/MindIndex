@@ -16,7 +16,7 @@ import {
 import { reportFileName } from '@/services/files/tempFiles';
 import { todayLocal } from '@/utils/time';
 
-import { buildReportHtml } from './buildReport';
+import { buildReportHtml, reportReactionRuns } from './buildReport';
 
 /** A4 at 72 dpi. Native page margins come from `margins`; the CSS @page margin applies on web. */
 const A4 = { width: 595, height: 842 };
@@ -41,7 +41,10 @@ async function personalReportHtml(): Promise<string> {
     consistencyCheckDates(migrations),
     restoreDatesOf(notices),
   );
-  return buildReportHtml({ analytics, sessions, logs, today, generatedAtUtc: new Date().toISOString() });
+  const reactionTrials = new Map(await Promise.all(
+    reportReactionRuns(analytics, today).map(async (id) => [id, await sessionsRepo.trials(id)] as const),
+  ));
+  return buildReportHtml({ analytics, sessions, logs, today, reactionTrials, generatedAtUtc: new Date().toISOString() });
 }
 
 /**

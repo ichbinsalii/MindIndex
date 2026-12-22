@@ -8,12 +8,11 @@ import { setLanguage, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
 
 import { consistent } from '../../helpers/consistentSessions';
+import { asPersonal } from '../../helpers/countRuns';
 
 const today = '2026-12-14';
 const demo = generateDemo(today);
-const personal = demo.sessions.map((s): StoredSession => ({
-  ...s, isDemo: false, provenance: 'local', consistency: 'consistent', consistencyReason: null,
-}));
+const personal = demo.sessions.map((s) => asPersonal(s));
 const run = (id: StoredSession['assessmentId']) => personal.findLast((s) => s.assessmentId === id && s.quality === 'usable')!;
 
 beforeEach(() => setLanguage('en'));
@@ -71,7 +70,7 @@ describe('the earlier results next to a run', () => {
       const older = personal.find((s) => s.assessmentId === id && s.localDate === '2026-12-01' && s.quality === 'usable');
       if (!older) continue;
       const line = recentLine(a, id, older)!;
-      expect(line).toMatch(/of your last 14 results before Dec 1/);
+      expect(line).toMatch(/of your last 14 usable results before Dec 1/);
       const until = buildAnalytics(personal.filter((s) => s.localDate <= '2026-12-01'), '2026-12-01', []);
       expect(recentLine(until, id, older)!.split(': ')[1]).toBe(line.split(': ')[1]);
     }

@@ -8,14 +8,14 @@ import { addDays } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touchTarget, useTheme } from '@/design-system';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
-import { hasResult, notScoredReasons, resultDetail, resultValue } from '@/features/analytics/results';
+import { useRunLines } from '@/features/analytics/ResultLines';
+import { excludedReason, hasResult, resultValue } from '@/features/analytics/results';
 import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { formatDate, t } from '@/i18n';
-import { runChecksRepo } from '@/services/database/repositories';
+import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { RATING_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
-import { PROVENANCE_LABEL } from './ExcludedHistory';
 import { HISTORY_KEYS, RETIRED_HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from './days';
 
 function dateLabel(date: string) {
@@ -160,6 +160,27 @@ function HistoryLog({ log }: { log: LifestyleLog }) {
   );
 }
 
+function Run({ session: s, repeat }: { session: StoredSession; repeat: boolean }) {
+  const lines = useRunLines(s);
+  const excluded = excludedReason(s);
+  return (
+    <>
+      <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
+        <Text variant="bodySm">
+          {recordedTime(s)} · {t(`tasks.${s.assessmentId}.name`)}{repeat && ' · ' + t('history.repeat')}
+        </Text>
+        <Text variant="metric">{resultValue(s)}</Text>
+      </View>
+      {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
+      {hasResult(s) && s.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
+      {excluded && <Text variant="caption" tone="secondary">{excluded}</Text>}
+      {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
+        <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>
+      )}
+    </>
+  );
+}
+
 function DayDetail({ date, index, demo }: {
   date: string;
   index: ReturnType<typeof historyIndex>;
@@ -179,8 +200,6 @@ function DayDetail({ date, index, demo }: {
             const first = !s.batteryId || runs[i - 1]?.batteryId !== s.batteryId;
             const repeat = seen.has(s.assessmentId);
             seen.add(s.assessmentId);
-            const scored = hasResult(s);
-            const detail = resultDetail(s);
             return (
               <View key={s.id} style={{ gap: space.xxs }}>
                 {first && (
@@ -190,21 +209,7 @@ function DayDetail({ date, index, demo }: {
                     {!demo && s.batteryId && <CheckNote batteryId={s.batteryId} />}
                   </>
                 )}
-                <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
-                  <Text variant="bodySm">
-                    {recordedTime(s)} · {t(`tasks.${s.assessmentId}.name`)}{repeat && ' · ' + t('history.repeat')}
-                  </Text>
-                  <Text variant="metric">{resultValue(s)}</Text>
-                </View>
-                {detail && <Text variant="bodySm" tone="secondary">{detail}</Text>}
-                {!scored && <Text variant="bodySm" tone="secondary">{notScoredReasons(s).join(' ')}</Text>}
-                {scored && s.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
-                {!s.isDemo && s.consistency !== 'consistent' && (
-                  <Text variant="caption" tone="secondary">{`${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}</Text>
-                )}
-                {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
-                  <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>
-                )}
+                <Run session={s} repeat={repeat} />
               </View>
             );
           })}

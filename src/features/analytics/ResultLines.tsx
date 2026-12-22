@@ -6,14 +6,12 @@ import type { Analytics } from './buildAnalytics';
 import { hasResult, notScoredReasons, recentLine, resultDetail, signalDetail } from './results';
 import { t } from '@/i18n';
 
-/**
- * The lines under a task result: the counts behind it, every reason if it was not scored, and the
- * earlier results. `s` null means a day without a run. `recent` false leaves the earlier results
- * out where the same screen already states them.
- */
-export function useResultLines(analytics: Analytics, id: AssessmentId, s: StoredSession | null, recent = true): string[] {
-  // Demo sessions have no trials, so nothing can be said about missed signals there.
-  const needsTrials = s !== null && !s.isDemo && id === 'reaction_time' && s.status === 'completed';
+/** The counts behind one run and every reason if it was not scored. `s` null means no run. */
+export function useRunLines(s: StoredSession | null): string[] {
+  // A reaction run that was completed but not valid is stored as `invalid`; its missed signals are
+  // often the reason. Demo sessions have no trials, so nothing can be said about them there.
+  const needsTrials = s !== null && !s.isDemo && s.assessmentId === 'reaction_time' &&
+    (s.status === 'completed' || s.status === 'invalid');
   const trials = useSessionTrials(needsTrials ? s.id : null);
   const lines: (string | null)[] = [];
   if (s) {
@@ -25,6 +23,12 @@ export function useResultLines(analytics: Analytics, id: AssessmentId, s: Stored
     }
     if (!hasResult(s)) lines.push(...notScoredReasons(s));
   }
-  if (recent) lines.push(recentLine(analytics, id, s));
   return lines.filter((line): line is string => line !== null);
+}
+
+/** The lines under a task result: those of the run, then the earlier results. */
+export function useResultLines(analytics: Analytics, id: AssessmentId, s: StoredSession | null): string[] {
+  const lines = useRunLines(s);
+  const recent = recentLine(analytics, id, s);
+  return recent === null ? lines : [...lines, recent];
 }

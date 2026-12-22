@@ -25,14 +25,16 @@ import { StorageGate } from '@/features/data/StorageGate';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { setLanguage, t } from '@/i18n';
 import { getDb } from '@/services/database/db';
-import { baselineEventsRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
+import { baselineEventsRepo, runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
+
+import { asPersonal, countRun, reactionRun } from '../helpers/countRuns';
 
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
 
 let mockExperiments: ExperimentRecord[] = [];
 let mockAnalytics = mockCalibrated;
-let mockPersonalSessions: typeof mockDemo.sessions = [];
+let mockPersonalSessions: StoredSession[] = [];
 let mockParams: Record<string, string>;
 let mockIsDemo: boolean;
 
@@ -51,6 +53,7 @@ jest.mock('@/features/data/hooks', () => ({
   useAnalytics: () => ({ data: mockAnalytics, refetch: jest.fn() }),
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
   useExperiments: () => ({ data: mockExperiments }),
+  useLocalToday: () => '2026-12-14',
   useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
@@ -161,9 +164,7 @@ it('does not fetch personal recalibration dates while viewing the demo', async (
 it.each([true, false])('shows each run with the results before its own day, never an index or band (today: %s)', async (isToday) => {
   const batteryId = isToday ? 'demo-2026-12-14' : mockDemo.sessions.find((s) => s.localDate === '2026-12-01')!.batteryId!;
   mockParams = { batteryId };
-  const rows = mockDemo.sessions.filter((s) => s.batteryId === batteryId).map((s) => ({
-    ...s, isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
-  }));
+  const rows = mockDemo.sessions.filter((s) => s.batteryId === batteryId).map((s) => asPersonal(s));
   jest.mocked(sessionsRepo.byBattery).mockResolvedValueOnce(rows);
   jest.mocked(sessionsRepo.get).mockResolvedValue(null);
   await show(<Result />);
@@ -179,9 +180,9 @@ it.each([true, false])('shows each run with the results before its own day, neve
   expect(jest.mocked(sessionsRepo.get).mock.calls).toEqual([[reaction.id, true]]);
   expect(await screen.findByText(t('results.noSignals'))).toBeTruthy();
   const scored = rows.filter((s) => s.quality === 'usable').length;
-  expect(screen.getAllByText(isToday ? /of your last 14 results before today: / : /of your last 14 results before Dec 1/).length)
+  expect(screen.getAllByText(isToday ? /of your last 14 usable results before today: / : /of your last 14 usable results before Dec 1/).length)
     .toBeGreaterThanOrEqual(Math.min(scored, 1));
-  expect(screen.queryAllByText(/results before today/)).toHaveLength(isToday ? scored : 0);
+  expect(screen.queryAllByText(/usable results before today/)).toHaveLength(isToday ? scored : 0);
 });
 
 it('returns an empty state for an unavailable result instead of presenting a score', async () => {
@@ -339,6 +340,32 @@ it('names an older run as the latest scored one when a later run was not scored'
   await show(<TaskDetail />);
   expect(screen.queryByText(t('task.latest'))).toBeNull();
   expect(screen.getByText(t('task.latestScored'))).toBeTruthy();
+});
+
+it('says how the latest run was taken and whether it counts', async () => {
+  mockParams = { id: 'reaction_time' };
+  const limited = reactionRun('2026-12-13', 9, 6, 'fair');
+  mockPersonalSessions = [limited];
+  jest.mocked(sessionsRepo.get).mockResolvedValue(limited);
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('history.mode.daily'))).toBeTruthy();
+  expect(await screen.findByText(t('results.reaction', { missed: 6, n: 15 }))).toBeTruthy();
+  expect(screen.getByText(t('quality.limited'))).toBeTruthy();
+  expect(screen.queryByText(t('assess.singleBody'))).toBeNull();
+  await screen.unmount();
+  // A practice run followed by a run without a result: the page must not present practice as scored.
+  mockPersonalSessions = [
+    reactionRun('2026-12-13', 15, 0, 'good', { mode: 'single', batteryId: null }),
+    reactionRun('2026-12-14', 8, 7),
+  ];
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('task.latestScored'))).toBeTruthy();
+  expect(screen.getByText(t('history.mode.single'))).toBeTruthy();
+  expect(screen.getByText(t('assess.singleBody'))).toBeTruthy();
+  await screen.unmount();
+  mockPersonalSessions = [reactionRun('2026-12-14', 15, 0, 'good', { consistency: 'not_verifiable', consistencyReason: 'version', provenance: 'restored' })];
+  await show(<TaskDetail />);
+  expect(screen.getByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toBeTruthy();
 });
 
 it('rejects non-task object properties in deep links', async () => {

@@ -9,7 +9,7 @@ import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentD
 import { addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import { Button, Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
-import { useExperiments, useLifestyleLogs } from '@/features/data/hooks';
+import { useExperiments, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
 import { EXPERIMENT_TEMPLATES, MAX_PLAN_LENGTH, isExperimentKind, loggedDatesFor, type ExperimentKind } from '@/features/experiments/templates';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
@@ -27,7 +27,7 @@ function NewExperimentContent() {
   const qc = useQueryClient();
   const logs = useLifestyleLogs();
   const existing = useExperiments();
-  const today = todayLocal();
+  const today = useLocalToday();
   const params = useLocalSearchParams<{ kind?: string; duration?: string }>();
   const [kind, setKind] = useState<ExperimentKind | null>(() => (isExperimentKind(params.kind) ? params.kind : null));
   const [duration, setDuration] = useState<ExperimentDuration>(() =>
@@ -50,6 +50,8 @@ function NewExperimentContent() {
     if (!kind || hasActive) return;
     setSaving(true);
     setError(false);
+    // The day can have changed since the last render; a plan is always counted from the real day.
+    const plan = planExperiment(todayLocal(), duration, loggedDates);
     try {
       const id = newId();
       await experimentsRepo.create({

@@ -2,6 +2,7 @@ import type { AssessmentId, TrialRecord } from '@/core/assessment-engine/types';
 import {
   RECENT_MINIMUM,
   answerCounts,
+  buildDailySeries,
   dailyTrials,
   isEligibleForTrend,
   isQualifiedForCalibration,
@@ -11,6 +12,7 @@ import {
   shownValue,
   type PeriodResults,
   type RecentResults,
+  type ShownPoint,
 } from '@/core/scoring-engine';
 import { formatDate, formatNumber, t, tPlural, type TKey } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
@@ -48,6 +50,13 @@ export function directionHint(id: AssessmentId): string | null {
   return isCountTask(id) ? t('trends.mistakesHint') : null;
 }
 
+/** Chart points of a task, days without a result as gaps. A limited measurement says so where it is read. */
+export function chartPoints(shown: readonly ShownPoint[], from: string, to: string): (ReturnType<typeof buildDailySeries>[number] & { note?: string })[] {
+  const limited = new Set(shown.filter((p) => p.quality === 'limited').map((p) => p.sessionId));
+  return buildDailySeries(shown, from, to).map((p) =>
+    p.sessionId !== null && limited.has(p.sessionId) ? { ...p, note: t('quality.limited') } : p);
+}
+
 /** A run that counts as a result at all: finished and not invalid. */
 export const hasResult = (s: StoredSession) => s.status === 'completed' && s.quality !== 'invalid';
 
@@ -83,8 +92,8 @@ export function signalDetail(s: StoredSession, trials: readonly TrialRecord[]): 
   ].filter(Boolean).join(' · ');
 }
 
-/** Median of a period, or null when there is none to state. Runs of any length can be in it. */
-export const periodValue = (id: AssessmentId, p: PeriodResults) => (p.median === null ? null : formatShown(id, p.median));
+/** Median of a period, or null when there is none to state. Runs of any length can be in it, so mistakes name their run length. */
+export const periodValue = (id: AssessmentId, p: PeriodResults) => (p.median === null ? null : formatShown(id, p.median, true));
 
 /** Days and attempts behind a period value, and why there is no median when there is none. */
 export function periodDetail(p: PeriodResults & { unscored: number }): string {
@@ -94,6 +103,18 @@ export function periodDetail(p: PeriodResults & { unscored: number }): string {
     p.unscored ? tPlural('results.unscored', p.unscored) : null,
     p.mixed ? t('results.mixed') : null,
   ].filter(Boolean).join(' · ');
+}
+
+export const PROVENANCE_LABEL = {
+  local: 'trends.excludedLocal',
+  restored: 'trends.excludedRestored',
+  unknown: 'trends.excludedEarlier',
+} as const;
+
+/** Where a personal run that is kept but not counted comes from, and why it does not count. Else null. */
+export function excludedReason(s: Pick<StoredSession, 'isDemo' | 'consistency' | 'consistencyReason' | 'provenance'>): string | null {
+  if (s.isDemo || s.consistency === 'consistent') return null;
+  return `${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`;
 }
 
 /** Every stored reason why a run was not scored, each once. */
@@ -116,11 +137,12 @@ export function recentText(id: AssessmentId, recent: RecentResults, date: string
 
 /**
  * The earlier results next to a run, or next to today's empty row (`s` null). Only for a run that
- * counts itself. Too few earlier results are named today only, and not while the baseline tally
+ * could enter such a range itself: a limited measurement never does, so it is not set beside one.
+ * Without a run the set-up is that of the latest result. Too few earlier results are named today only, and not while the baseline tally
  * already counts the same days.
  */
 export function recentLine(analytics: Analytics, id: AssessmentId, s: StoredSession | null): string | null {
-  if (s && (!hasResult(s) || !isEligibleForTrend(s) || !isQualifiedForCalibration(s) || shownValue(s) === null)) return null;
+  if (s && (!hasResult(s) || s.quality !== 'usable' || !isEligibleForTrend(s) || !isQualifiedForCalibration(s) || shownValue(s) === null)) return null;
   const setup = s ? { installId: s.device.installId, assessmentVersion: s.assessmentVersion } : latestShown(analytics, id);
   if (!setup) return null;
   const localDate = s?.localDate ?? analytics.today;

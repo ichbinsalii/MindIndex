@@ -21,7 +21,7 @@ import {
 } from '@/design-system';
 import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
-import { useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
+import { useExperimentDays, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
@@ -29,7 +29,6 @@ import { SETUP_STEP_IDS, isExperimentKind, templateFor } from '@/features/experi
 import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { todayLocal } from '@/utils/time';
 
 const LIFE_METRICS: readonly LifeMetric[] = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'focus'];
 
@@ -66,7 +65,7 @@ export default function ExperimentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const demo = usePreferences((s) => s.demoMode);
-  const today = todayLocal();
+  const today = useLocalToday();
   const exp = useQuery({ queryKey: ['experiment', demo, id], queryFn: () => experimentsRepo.get(id ?? '', demo) });
   const days = useExperimentDays(exp.data?.id);
   const logs = useLifestyleLogs();

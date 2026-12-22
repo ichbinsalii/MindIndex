@@ -4,7 +4,6 @@ import { View } from 'react-native';
 
 import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { buildDailySeries } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
@@ -14,14 +13,15 @@ import {
   Row,
   Screen,
   Section,
+  Tag,
   Text,
   TrendChart,
   space,
 } from '@/design-system';
-import { latestShown, recentBefore, type Analytics } from '@/features/analytics/buildAnalytics';
+import { latestShown, recentBefore } from '@/features/analytics/buildAnalytics';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
-import { useResultLines } from '@/features/analytics/ResultLines';
-import { directionHint, formatShown, highValuesUp, recentLine, resultValue } from '@/features/analytics/results';
+import { useRunLines } from '@/features/analytics/ResultLines';
+import { chartPoints, directionHint, excludedReason, formatShown, hasResult, highValuesUp, recentLine, resultValue } from '@/features/analytics/results';
 import { summarizeQuality } from '@/features/analytics/taskDetail';
 import { useAnalytics, useSessions } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -71,7 +71,7 @@ export default function TaskDetail() {
   const range = setup ? recentBefore(a, taskId, { ...setup, localDate: a.today }).range : null;
   const earlier = recentLine(a, taskId, null);
   const direction = directionHint(taskId);
-  const series = buildDailySeries(task.shown, addDays(a.today, -29), a.today);
+  const series = chartPoints(task.shown, addDays(a.today, -29), a.today);
   const quality = summarizeQuality(own);
   const title = t(`tasks.${taskId}.name`);
   const domainLabel = t(`domains.${task.domain}`);
@@ -126,7 +126,7 @@ export default function TaskDetail() {
             </Text>
           }
         >
-          <LatestRun analytics={a} session={latest} />
+          <LatestRun session={latest} />
           {demo ? (
             <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.xs }}>
               {t('task.demoTrials')}
@@ -175,12 +175,19 @@ export default function TaskDetail() {
   );
 }
 
-function LatestRun({ analytics, session }: { analytics: Analytics; session: StoredSession }) {
-  // The history section above already states the earlier results.
-  const lines = useResultLines(analytics, session.assessmentId, session, false);
+/** The run itself: how it was taken and whether it counts. The history above states the earlier results. */
+function LatestRun({ session }: { session: StoredSession }) {
+  const excluded = excludedReason(session);
+  const lines = [
+    ...useRunLines(session),
+    ...(session.mode === 'single' ? [t('assess.singleBody')] : []),
+    ...(excluded ? [excluded] : []),
+  ];
   return (
     <View style={{ paddingVertical: space.xs, gap: 2 }}>
+      <Text variant="label" tone="tertiary">{t(`history.mode.${session.mode}`)}</Text>
       <Text variant="metric">{resultValue(session)}</Text>
+      {hasResult(session) && session.quality === 'limited' ? <Tag label={t('quality.limited')} tone="info" /> : null}
       {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
     </View>
   );

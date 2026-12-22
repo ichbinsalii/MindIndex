@@ -1,5 +1,5 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { formatShown, periodDetail } from '@/features/analytics/results';
+import { formatShown, periodDetail, periodValue } from '@/features/analytics/results';
 import { taskPeriods } from '@/features/analytics/weeklySummary';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
@@ -10,6 +10,9 @@ import { addDays } from '@/utils/time';
 
 const today = '2026-12-14';
 const generatedAtUtc = '2026-12-14T18:00:00.000Z';
+
+/** The value of a cell; notes below it are not captured. */
+const CELL = /<td>([^<]*)(?:<span[^>]*>[^<]*<\/span>)*<\/td>/g;
 
 function rows(html: string, section: string): string[] {
   const start = html.indexOf(section);
@@ -109,14 +112,14 @@ describe('personal report', () => {
 
       const daily = rows(html, t('report.tasksTitle'));
       daily.forEach((row, i) => {
-        const cells = [...row.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+        const cells = [...row.matchAll(CELL)].map((m) => m[1]);
         BATTERY_ORDER.forEach((id, k) => {
           const point = a.tasks[id].shown.find((p) => p.localDate === addDays(today, -i));
           if (point) expect(cells[k]!.replace(/([.,])0(?=\/)/, '')).toBe(formatShown(id, point.value));
         });
       });
       // The interrupted run leaves a dash in its own column only; the record without counts is named.
-      const day = [...daily[back]!.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      const day = [...daily[back]!.matchAll(CELL)].map((m) => m[1]);
       expect(day[1]).toBe(t('results.noCounts'));
       expect(day[2]).toBe('—');
       expect(day[3]).toMatch(/\d/);
@@ -124,7 +127,7 @@ describe('personal report', () => {
       const periods = rows(html, t('report.periodTitle'));
       taskPeriods(a, sessions, addDays(today, -27), today).forEach((p, i) => {
         expect(periods[i]).toContain(escapeHtml(periodDetail(p)));
-        expect(periods[i]!.replace(/([.,])0(?=\/)/, '')).toContain(`<td class="strong">${formatShown(p.id, p.median!)}</td>`);
+        expect(periods[i]!.replace(/([.,])0(?=\/)/, '')).toContain(`<td class="strong">${periodValue(p.id, p)}</td>`);
         if (p.id === 'working_memory_nback') expect(p.unscored).toBeGreaterThanOrEqual(1);
       });
     }

@@ -11,11 +11,14 @@
 - **Error made on the way:** commit `3b945c2` (step 3) was pushed while
   `tests/screens/anatomy.test.tsx` could not start. Corrected in `5d3193b`. Later commits were made
   only after every check had passed.
-- **Not done:** review by the other agent, check on a phone, new store pictures. The timing findings
+- **Review by Codex processed** (table "Review" in the same file): confirmed defects corrected with a
+  test each; two points need an owner decision (stored stop day, comparisons across phones).
+- **Not done:** re-check of the corrections by Codex, check on a phone, new store pictures. The timing findings
   F-S4A-1 to F-S4A-3 are still open and still block a release. No merge, no PR.
 
 **Next up**
-1. Codex: answer the review questions in `AGENT_BOARD.md` (newest message).
+1. Codex: re-check the corrections (newest message in `AGENT_BOARD.md`) and propose further work that
+   needs no owner decision.
 2. Claude: check each answer against the code before changing anything; correct confirmed defects.
 3. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`.
 

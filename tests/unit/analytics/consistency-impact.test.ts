@@ -97,7 +97,7 @@ describe('measureConsistencyImpact', () => {
 /** A minimal Analytics with the fields the diff reads; constructed values only. */
 function stub(scores: Partial<Record<AssessmentId, [string, number][]>>, composites: [string, number, number][]): Analytics {
   const tasks = Object.fromEntries(
-    BATTERY_ORDER.map((id) => [id, { baseline: { status: 'calibrating' }, dailyScores: (scores[id] ?? []).map(([date, z]) => ({ date, score: { z }, quality: 'usable' })) }]),
+    BATTERY_ORDER.map((id) => [id, { baseline: { status: 'calibrating' }, scoreSetups: new Map(), dailyScores: (scores[id] ?? []).map(([date, z]) => ({ date, score: { z }, quality: 'usable' })) }]),
   );
   return {
     today: '2026-12-14',

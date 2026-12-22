@@ -5,7 +5,6 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { buildDailySeries } from '@/core/scoring-engine';
 import { Segmented, Text, TrendPlot, space, touchTarget, useTheme } from '@/design-system';
 import { FocusPressable } from '@/design-system/primitives/Focus';
 import { formatDate, t } from '@/i18n';
@@ -13,7 +12,7 @@ import type { LifestyleLog } from '@/types/lifestyle';
 
 import type { Analytics } from './buildAnalytics';
 import { formatLifestyle } from './format';
-import { directionHint, formatShown, highValuesUp } from './results';
+import { chartPoints, directionHint, formatShown, highValuesUp } from './results';
 
 const habits = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'stress'] as const;
 type Habit = typeof habits[number];
@@ -57,7 +56,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask,
   const data = analytics.tasks[task];
   // One calendar for both plots. Choose a shared day when possible, never shift a missing value.
   const { results, daily, count, initial } = useMemo(() => {
-    const results = buildDailySeries(data.shown, start, analytics.today);
+    const results = chartPoints(data.shown, start, analytics.today);
     const daily = results.map(({ date }) => ({ date, value: logs.get(date)?.[habit] ?? null }));
     let shared = -1;
     let recorded = -1;
@@ -94,7 +93,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask,
     return {
       date: formatDate(results[i]?.date ?? analytics.today, { day: 'numeric', month: 'long', year: 'numeric' }),
       log: logValue == null ? t('chartText.gap') : formatLifestyle(habit, logValue),
-      task: taskValue == null ? t('chartText.gap') : formatShown(task, taskValue, true),
+      task: taskValue == null ? t('chartText.gap') : [formatShown(task, taskValue, true), results[i]?.note].filter(Boolean).join(' · '),
     };
   };
   // Arrow steps are discrete: confirm the new day and both values in one announcement.

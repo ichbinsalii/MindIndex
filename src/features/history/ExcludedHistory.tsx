@@ -1,15 +1,9 @@
 import { View } from 'react-native';
 
 import { Row, Section, Text, space } from '@/design-system';
-import { resultValue } from '@/features/analytics/results';
+import { excludedReason, resultValue } from '@/features/analytics/results';
 import { formatDate, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
-
-export const PROVENANCE_LABEL = {
-  local: 'trends.excludedLocal',
-  restored: 'trends.excludedRestored',
-  unknown: 'trends.excludedEarlier',
-} as const;
 
 /**
  * Personal sessions kept in history but excluded from calibration and scoring because they are
@@ -27,7 +21,7 @@ export function ExcludedHistory({ sessions, onExplain }: { sessions: readonly St
             <Text variant="metric">{resultValue(s)}</Text>
           </View>
           <Text variant="caption" tone="secondary">
-            {`${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}
+            {excludedReason(s)}
           </Text>
         </View>
       ))}

@@ -44,6 +44,8 @@ interface TaskAnalytics {
   shown: ShownPoint[];
   /** Per-day z vs. the baseline from earlier days only; null while calibrating. */
   dailyScores: { date: string; sessionId: string; value: number; score: RelativeScore | null; quality: BaselinePoint['quality'] }[];
+  /** Per scored day: the set-ups (installation and task version) of the run and of its baseline. */
+  scoreSetups: ReadonlyMap<string, readonly string[]>;
   todaySession: StoredSession | null;
   todayScore: RelativeScore | null;
   todayState: DataState;
@@ -152,9 +154,17 @@ export function buildAnalytics(
     const baseline = computeTaskBaseline(id, points, cfg);
     const higher = TASK_SCORING[id].higherIsBetter;
 
+    const setupOf = (sessionId: string) => {
+      const s = byId.get(sessionId)!;
+      return `${s.device.installId}\u0000${s.assessmentVersion}`;
+    };
+    const scoreSetups = new Map<string, readonly string[]>();
     const dailyScores = points.map((p) => {
       const prior = points.filter((q) => q.localDate < p.localDate);
       const b = computeTaskBaseline(id, prior, cfg);
+      if (b.status !== 'calibrating') {
+        scoreSetups.set(p.localDate, [...new Set([p.sessionId, ...b.reference.sessionIds].map(setupOf))]);
+      }
       const score = b.status === 'calibrating' ? null : relativeScore(p.value, b.reference, higher);
       return { date: p.localDate, sessionId: p.sessionId, value: p.value, score, quality: p.quality };
     });
@@ -186,6 +196,7 @@ export function buildAnalytics(
       points,
       shown,
       dailyScores,
+      scoreSetups,
       todaySession,
       todayScore: todayEntry?.score ?? null,
       todayState: dataState({

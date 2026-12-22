@@ -8,9 +8,9 @@
   reaction in milliseconds with the number of missed signals, attention and working memory as
   mistakes with their counts, processing speed as correct matches per minute. MindIndex remains the
   name of the app. Your records and the calculations behind them have not changed.
-- Beside today's result you see your own recent results, for example "8 of your last 14 results
-  before today: 312–339 ms". It appears from 7 results on. About half of ordinary results lie
-  outside this range, so a result outside it says nothing by itself, and the app says so. The labels
+- Beside today's result you see your own recent results, for example "8 of your last 14 usable results
+  before today: 312–339 ms". It appears from 7 results on. The range leaves out the lowest and the
+  highest quarter, so a result outside it says nothing by itself, and the app says so. The labels
   "above / within / below your usual" are gone.
 - A task that was not scored names every reason, and no longer affects how the other tasks are shown.
 - The week and the PDF report show, for each task, the median of the usable days, how many days that
@@ -24,7 +24,19 @@
 - Fixed: days after a plan was stopped were counted as days of the plan. The list of plans now also
   shows the day it was stopped instead of the planned end.
 - Fixed: when the last run of a task was not scored, the task page called an older run the "Latest
-  run". It now says "Latest scored run".
+  run". It now says "Latest run with a result", how the run was taken, and that a practice run is not
+  part of your baseline, trends or recent results.
+- Fixed: the day history did not show missed signals, and no screen counted them for a run that was
+  not valid. The PDF report now names them below each reaction time.
+- A limited measurement is now marked wherever its value is read, also in charts and in the PDF
+  report. It no longer stands beside the range of your earlier results.
+- A day comparison whose task results, or the baseline behind them, come from more than one phone,
+  app installation or task version now says so, on Insights and in the PDF report.
+- Weekly and report medians of mistakes name the run length they refer to ("1.6 mistakes per 26
+  letters").
+- Fixed: the note after a consistency check said that no score you can see is different. It had not
+  checked medians and ranges, and now says so.
+- Fixed: a plan screen left open over midnight stayed on the old day.
 - Clearer wording: a day comparison says that at least one group does not have enough days yet (the
   Turkish text said neither group had), and a running plan says how many logged days there are and
   how many are needed instead of "14/5".

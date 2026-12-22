@@ -6,7 +6,7 @@ import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 import { Divider, ErrorState, LoadingState, Row, Section, Text, space, touchTarget, useTheme } from '@/design-system';
 import { ComparisonPreamble, variableLabel } from '@/features/analytics/CompareSections';
 import { DayComparisonView } from '@/features/analytics/DayComparisonView';
-import { domainComparison, type ComparisonSource } from '@/features/analytics/dayComparisons';
+import { domainComparison, mixedSetups, type ComparisonSource } from '@/features/analytics/dayComparisons';
 import { LIFESTYLE_LABEL } from '@/features/analytics/format';
 import { t } from '@/i18n';
 import { missingInput, questions, type Question } from './questions';
@@ -31,6 +31,7 @@ function Evidence({ question, source }: { question: Question; source: Comparison
         variable={question.variable}
         variableLabel={variableLabel(question.variable)}
         outcome={{ kind: 'task', label: labels.domain }}
+        mixed={comparison !== null && mixedSetups(source, question.domain, comparison)}
       />
       {missing ? (
         <Text variant="bodySm" tone="secondary">{t(`research.missing.${missing}`, labels)}</Text>
