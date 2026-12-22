@@ -1,5 +1,4 @@
 import {
-  analyzeExperiment,
   experimentPhase,
   experimentProgress,
   planExperiment,
@@ -61,31 +60,6 @@ describe('phases and progress', () => {
     expect(experimentPhase(e, d(14))).toBe('finished');
     expect(experimentPhase({ ...e, status: 'cancelled' }, d(9))).toBe('cancelled');
     expect(experimentPhase({ ...e, status: 'completed' }, d(9))).toBe('finished');
-  });
-});
-
-describe('analyzeExperiment', () => {
-  it('uses only values inside each window', () => {
-    const e = rec();
-    const values = [
-      { date: d(-20), z: 9 }, // before reference: ignored
-      ...[-14, -11, -8, -5, -2].map((n) => ({ date: d(n), z: -0.5 })),
-      ...[0, 2, 4, 6, 8].map((n) => ({ date: d(n), z: 0.5 })),
-      { date: d(14), z: -9 }, // after end: ignored
-    ];
-    const a = analyzeExperiment(e, values);
-    expect(a.preDates).toHaveLength(5);
-    expect(a.duringDates).toHaveLength(5);
-    expect(a.comparison.status).toBe('ok');
-    if (a.comparison.status === 'ok') {
-      expect(a.comparison.difference).toBeCloseTo(1);
-      expect(a.comparison.rankBiserial).toBeGreaterThan(0);
-    }
-  });
-
-  it('reports insufficient data instead of a result', () => {
-    const a = analyzeExperiment(rec(), [{ date: d(-3), z: 0 }, { date: d(1), z: 1 }]);
-    expect(a.comparison).toMatchObject({ status: 'insufficient', reason: 'too_few_both' });
   });
 });
 

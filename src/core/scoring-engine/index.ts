@@ -62,14 +62,11 @@ export {
   MAX_SERIES_DAYS,
   analyzeAssociations,
   analyzeAssociationsWithLifestyle,
-  compareExperimentPeriods,
   DEFAULT_ASSOCIATION_CONFIG,
-  DEFAULT_EXPERIMENT_CONFIG,
 } from './analytics';
 export type {
   AssociationDay,
   AssociationAnalysis,
-  ExperimentComparison,
 } from './analytics';
 
 export {

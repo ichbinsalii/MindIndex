@@ -1,58 +1,33 @@
-import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { ASSESSMENT_DOMAIN, type DomainId } from '@/core/assessment-engine/types';
 import {
-  analyzeExperiment,
   experimentProgress,
+  lastPlanDay,
   summarizeAdherence,
   type AdherenceSummary,
-  type DayValue,
-  type ExperimentAnalysis,
   type ExperimentProgress,
   type ExperimentRecord,
 } from '@/core/experiments';
-import type { Analytics } from '@/features/analytics/buildAnalytics';
 import type { ExperimentDay } from '@/services/database/repositories';
+import { toLocalDate } from '@/utils/time';
 
 export interface ExperimentView {
-  experiment: ExperimentRecord;
   progress: ExperimentProgress;
+  /** Last day that counts for the plan: the day it was stopped, or its planned end. */
+  endDate: string;
+  /** False when the plan was stopped before its first day. */
+  begun: boolean;
   adherence: AdherenceSummary;
   todayAdherence: ExperimentDay['adherence'] | null;
-  /** Daily composite z (only days where the composite exists). */
-  overall: ExperimentAnalysis;
-  domains: { domain: DomainId; analysis: ExperimentAnalysis }[];
 }
 
-/**
- * Joins an experiment with the deterministic daily scores. Every number comes from the scoring
- * engine (`analytics`); this function only selects windows.
- */
-export function buildExperimentView(
-  experiment: ExperimentRecord,
-  analytics: Analytics,
-  days: readonly ExperimentDay[],
-  today: string,
-): ExperimentView {
-  const composite: DayValue[] = analytics.composites
-    .filter((c) => c.composite.status === 'ok')
-    .map((c) => ({ date: c.date, z: c.composite.status === 'ok' ? c.composite.zMean : 0 }));
-
-  const domains = BATTERY_ORDER.map((id) => {
-    const values: DayValue[] = analytics.tasks[id].dailyScores
-      .filter((d) => d.score !== null && d.quality === 'usable')
-      .map((d) => ({ date: d.date, z: d.score!.z }));
-    return { domain: ASSESSMENT_DOMAIN[id], analysis: analyzeExperiment(experiment, values) };
-  });
-
+/** What a habit plan shows about itself. It takes no test result, so none can enter (D-067). */
+export function buildExperimentView(experiment: ExperimentRecord, days: readonly ExperimentDay[], today: string): ExperimentView {
+  const ended = experiment.endedAtUtc === null ? NaN : Date.parse(experiment.endedAtUtc);
+  const endDate = lastPlanDay(experiment, Number.isNaN(ended) ? null : toLocalDate(new Date(ended)));
   return {
-    experiment,
     progress: experimentProgress(experiment, today),
-    adherence: summarizeAdherence(experiment, days, today),
+    endDate,
+    begun: today >= experiment.startDate && endDate >= experiment.startDate,
+    adherence: summarizeAdherence({ ...experiment, endDate }, days, today),
     todayAdherence: days.find((d) => d.date === today)?.adherence ?? null,
-    overall: analyzeExperiment(experiment, composite),
-    domains,
   };
 }
-
-/** MindIndex-scale points for a z difference (10 points ≈ one typical day-to-day swing). */
-export const zToPoints = (z: number) => Math.round(z * 10);

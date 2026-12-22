@@ -1,6 +1,7 @@
 /**
  * Validation metrics for a demo dataset, computed through the app's own analysis pipeline
- * (buildAnalytics → buildAssociations / buildExperimentView, compareLifeOutcomes). Test-only.
+ * (buildAnalytics → buildAssociations, compareLifeOutcomes). The comparison of test scores between the
+ * two periods is no longer part of the app; it comes from ./experimentAnalysis. Test-only.
  */
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
@@ -9,11 +10,11 @@ import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { spearman } from '@/core/statistics';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { buildAssociations } from '@/features/analytics/associations';
-import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import { demoPracticeGain, type DemoDataset } from '@/features/demo/generateDemo';
 import type { StoredSession } from '@/services/database/repositories';
 import { ACTIVE_ANALYSIS_KEYS, type LifestyleLog } from '@/types/lifestyle';
 import { addDays } from '@/utils/time';
+import { scoreComparison } from './experimentAnalysis';
 
 export interface MetricsInput {
   today: string;
@@ -109,12 +110,7 @@ export function demoMetrics(input: MetricsInput) {
 
   let experimentSummary = null;
   if (experiment) {
-    const view = buildExperimentView(
-      experiment,
-      analytics,
-      input.experimentDays.map((d) => ({ experimentId: experiment.id, ...d })),
-      today,
-    );
+    const view = scoreComparison(experiment, analytics);
     const cmp = (a: typeof view.overall) =>
       a.comparison.status === 'ok'
         ? {

@@ -22,7 +22,7 @@ import {
   weekStartOf,
 } from '@/features/analytics/weeklySummary';
 import { generateLegacyDemo } from '../../helpers/legacyDemoFixture';
-import { buildExperimentView } from '@/features/experiments/buildExperimentView';
+import { scoreComparison } from '../../helpers/experimentAnalysis';
 import type { StoredSession } from '@/services/database/repositories';
 
 const today = '2026-12-14';
@@ -363,9 +363,7 @@ describe('practice session isolation', () => {
       isDemo: true,
     };
 
-    expect(buildExperimentView(experiment, actual, [], today)).toEqual(
-      buildExperimentView(experiment, expected, [], today),
-    );
+    expect(scoreComparison(experiment, actual)).toEqual(scoreComparison(experiment, expected));
   });
 
   it('does not create device or assessment-version markers from practice', () => {

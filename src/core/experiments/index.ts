@@ -1,14 +1,10 @@
 /**
- * Personal experiments: an observational before/after comparison of the user's own data.
- * Pure TypeScript (no I/O, `today` passed in). NOT a randomized trial — see SCORING_SPEC §9.3.
+ * Habit plans (stored as "experiments"): the days of a plan, how often it was kept and the
+ * everyday measures before and during it. Test results are not compared (D-067).
+ * Pure TypeScript (no I/O, `today` passed in). See SCORING_SPEC §9.3 and §9.7.
  */
-import {
-  DEFAULT_EXPERIMENT_CONFIG,
-  addDays,
-  compareExperimentPeriods,
-  daysBetween,
-  type ExperimentComparison,
-} from '../scoring-engine';
+import { addDays, daysBetween } from '../scoring-engine';
+import { MIN_LOGGED_DAYS } from './lifeOutcomes';
 
 export const EXPERIMENT_DURATIONS = [7, 14, 21, 28] as const;
 export type ExperimentDuration = (typeof EXPERIMENT_DURATIONS)[number];
@@ -59,17 +55,17 @@ function inRange(date: string, from: string, to: string): boolean {
 }
 
 /**
- * Chooses the periods for a new experiment.
+ * Chooses the periods for a new habit plan.
  * - If the `durationDays` before today already contain ≥ `minPerPeriod` logged days, that window is
- *   the reference and the experiment starts today.
- * - Otherwise a reference period of `durationDays` starts today and the experiment follows it.
+ *   the reference and the plan starts today.
+ * - Otherwise a reference period of `durationDays` starts today and the plan follows it.
  * The periods depend on the daily log only, never on a task result (D-067).
  */
 export function planExperiment(
   today: string,
   durationDays: number,
   loggedDates: readonly string[],
-  minPerPeriod: number = DEFAULT_EXPERIMENT_CONFIG.minPerPeriod,
+  minPerPeriod: number = MIN_LOGGED_DAYS,
 ): ExperimentPlan {
   if (!Number.isInteger(durationDays) || durationDays < 1) throw new Error('durationDays must be a positive integer');
   const lookBackStart = req(addDays(today, -durationDays));
@@ -102,6 +98,14 @@ export function experimentPhase(e: Pick<ExperimentRecord, 'status' | 'startDate'
   return 'running';
 }
 
+/**
+ * Last day that belongs to the plan. A plan stopped early ends on the day it was stopped, so later
+ * records are not counted as days of the plan. `endedOn` is the local date of `endedAtUtc`.
+ */
+export function lastPlanDay(e: Pick<ExperimentRecord, 'status' | 'endDate'>, endedOn: string | null): string {
+  return e.status === 'cancelled' && endedOn !== null && endedOn < e.endDate ? endedOn : e.endDate;
+}
+
 export interface ExperimentProgress {
   phase: ExperimentPhase;
   /** 1-based experiment day while running; null otherwise. */
@@ -121,59 +125,23 @@ export function experimentProgress(e: ExperimentRecord, today: string): Experime
   };
 }
 
-export interface DayValue {
-  date: string;
-  /** Sign-adjusted: positive = better than the user's own reference. */
-  z: number;
-}
-
-export interface ExperimentAnalysis {
-  comparison: ExperimentComparison;
-  preDates: string[];
-  duringDates: string[];
-}
-
-/**
- * Splits daily values into the reference and experiment windows and compares them.
- * Values outside both windows are ignored. Days after `today` cannot exist, so a running
- * experiment is compared on the days observed so far.
- */
-export function analyzeExperiment(
-  e: Pick<ExperimentRecord, 'referenceStart' | 'startDate' | 'endDate'>,
-  values: readonly DayValue[],
-  minPerPeriod: number = DEFAULT_EXPERIMENT_CONFIG.minPerPeriod,
-): ExperimentAnalysis {
-  const refEnd = req(addDays(e.startDate, -1));
-  const pre = values.filter((v) => inRange(v.date, e.referenceStart, refEnd));
-  const during = values.filter((v) => inRange(v.date, e.startDate, e.endDate));
-  return {
-    comparison: compareExperimentPeriods(
-      pre.map((v) => v.z),
-      during.map((v) => v.z),
-      { minPerPeriod },
-    ),
-    preDates: pre.map((v) => v.date),
-    duringDates: during.map((v) => v.date),
-  };
-}
-
 export interface AdherenceSummary {
   yes: number;
   partly: number;
   no: number;
-  /** Experiment days so far (today included), capped at the duration. */
+  /** Days of the plan so far (today included), up to its last day. */
   elapsed: number;
   logged: number;
 }
 
 export function summarizeAdherence(
-  e: Pick<ExperimentRecord, 'startDate' | 'endDate' | 'durationDays'>,
+  e: Pick<ExperimentRecord, 'startDate' | 'endDate'>,
   days: readonly { date: string; adherence: Adherence }[],
   today: string,
 ): AdherenceSummary {
   const inWindow = days.filter((d) => inRange(d.date, e.startDate, e.endDate) && d.date <= today);
-  const sinceStart = daysBetween(e.startDate, today);
-  const elapsed = sinceStart === null || sinceStart < 0 ? 0 : Math.min(e.durationDays, sinceStart + 1);
+  const sinceStart = daysBetween(e.startDate, today < e.endDate ? today : e.endDate);
+  const elapsed = sinceStart === null || sinceStart < 0 ? 0 : sinceStart + 1;
   return {
     yes: inWindow.filter((d) => d.adherence === 'yes').length,
     partly: inWindow.filter((d) => d.adherence === 'partly').length,

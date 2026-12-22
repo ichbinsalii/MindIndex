@@ -27,6 +27,6 @@ is `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md` on the research branch. This file
 | 3 | Today, task page, result screen, Trends and its comparison view | done |
 | 4 | Week, day history, onboarding picture, milestone | done |
 | 5 | PDF report | done |
-| 6 | Habit plans | |
+| 6 | Habit plans | done |
 | 7 | Texts EN and TR, documents, changelog | |
 | 8 | Remove unused code, guard test, visual check, review by the other agent | |

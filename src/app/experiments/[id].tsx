@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { compareLifeOutcomes, type Adherence, type ExperimentAnalysis, type LifeMetric } from '@/core/experiments';
+import { compareLifeOutcomes, MIN_LOGGED_DAYS, type Adherence, type LifeMetric } from '@/core/experiments';
 import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
@@ -21,21 +21,17 @@ import {
 } from '@/design-system';
 import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
-import { useAnalytics, useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
+import { useExperimentDays, useLifestyleLogs } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
-import { buildExperimentView, zToPoints } from '@/features/experiments/buildExperimentView';
+import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
 import { SETUP_STEP_IDS, isExperimentKind, templateFor } from '@/features/experiments/templates';
-import { formatDate, formatNumber, t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
-/** Days needed in each period before everyday measures are compared (SCORING_SPEC §9.7). */
-const LIFE_MIN_DAYS = 5;
 const LIFE_METRICS: readonly LifeMetric[] = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'focus'];
-
-const signed = (n: number) => t('experiments.difference', { sign: n > 0 ? '+' : n < 0 ? '−' : '±', n: Math.abs(n) });
 
 function PeriodValues({
   before,
@@ -66,35 +62,6 @@ function PeriodValues({
   );
 }
 
-function Comparison({ analysis, asIndex }: { analysis: ExperimentAnalysis; asIndex: boolean }) {
-  const c = analysis.comparison;
-  if (c.status === 'insufficient') {
-    return (
-      <Text variant="bodySm" tone="secondary">
-        {t('experiments.insufficient', { pre: c.nPre, during: c.nDuring, need: c.required })}
-      </Text>
-    );
-  }
-  const fmt = (z: number) => (asIndex ? formatNumber(100 + zToPoints(z)) : signed(zToPoints(z)));
-  const overlap =
-    c.rankBiserial >= 0.5 ? 'overlapHigh' : c.rankBiserial <= -0.5 ? 'overlapLow' : 'overlapMixed';
-  return (
-    <View style={{ gap: space.xs }}>
-      <Text variant="metric">{signed(zToPoints(c.difference))}</Text>
-      <PeriodValues
-        before={fmt(c.preMedian)}
-        during={fmt(c.duringMedian)}
-        nPre={c.nPre}
-        nDuring={c.nDuring}
-      />
-      <Text variant="bodySm" tone="secondary">
-        {t(`experiments.${overlap}`)}
-      </Text>
-
-    </View>
-  );
-}
-
 export default function ExperimentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
@@ -103,15 +70,14 @@ export default function ExperimentDetail() {
   const exp = useQuery({ queryKey: ['experiment', demo, id], queryFn: () => experimentsRepo.get(id ?? '', demo) });
   const days = useExperimentDays(exp.data?.id);
   const logs = useLifestyleLogs();
-  const { data: a, isError, refetch } = useAnalytics();
   const [confirm, setConfirm] = useState(false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const e = exp.data ?? null;
-  const view = e && a && days.data ? buildExperimentView(e, a, days.data, today) : null;
+  const view = e && days.data ? buildExperimentView(e, days.data, today) : null;
 
-  // A finished experiment is closed once, when first viewed after its last day.
+  // A finished plan is closed once, when first viewed after its last day.
   useEffect(() => {
     if (!failed && !demo && e && view && view.progress.phase === 'finished' && e.status === 'active') {
       void experimentsRepo.setStatus(e.id, 'completed', new Date().toISOString()).then(() => qc.invalidateQueries()).catch(() => setFailed(true));
@@ -125,11 +91,11 @@ export default function ExperimentDetail() {
     </View>
   );
 
-  if (exp.isLoading || days.isLoading || (!a && !isError)) {
+  if (exp.isLoading || days.isLoading) {
     return <Screen title={t('experiments.title')} accessory={header}><LoadingState /></Screen>;
   }
-  if (exp.isError || days.isError || isError || !e || !view || !isExperimentKind(e.kind)) {
-    return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => { refetch(); void exp.refetch(); if (e) void days.refetch(); }} /></Screen>;
+  if (exp.isError || days.isError || !e || !view || !isExperimentKind(e.kind)) {
+    return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => { void exp.refetch(); if (e) void days.refetch(); }} /></Screen>;
   }
 
   const p = view.progress;
@@ -165,7 +131,7 @@ export default function ExperimentDetail() {
     }
   };
 
-  // Everyday measures from the daily log, compared the same way (§9.7). Descriptive only.
+  // Everyday measures from the daily log (§9.7): day counts and medians, no test.
   const variable = templateFor(e.kind)?.variable ?? null;
   const everyday = (() => {
     if (!logs.data) return null;
@@ -176,8 +142,8 @@ export default function ExperimentDetail() {
       shortVideoMin: log.shortVideoMin,
       focus: eligibleValue('focus', log.focus),
     }));
-    const outcomes = compareLifeOutcomes(days, e, LIFE_MIN_DAYS);
-    // The measure the experiment is about comes first.
+    const outcomes = compareLifeOutcomes(days, { ...e, endDate: view.endDate });
+    // The measure the plan is about comes first.
     const order = [...LIFE_METRICS].sort((x, y) => Number(y === variable) - Number(x === variable));
     return order.map((m) => ({ metric: m, outcome: outcomes[m] }));
   })();
@@ -188,7 +154,7 @@ export default function ExperimentDetail() {
     <Screen title={t(`experiments.kinds.${e.kind}.title`)} kicker={phaseText} accessory={header}>
 
       <Text variant="caption" tone="tertiary" style={{ marginTop: space.xs }}>
-        {`${formatDate(e.startDate)} – ${formatDate(e.endDate)}`}
+        {`${formatDate(e.startDate)} – ${formatDate(view.begun ? view.endDate : e.endDate)}`}
       </Text>
 
       {e.ifThenPlan || (active && !demo) ? (
@@ -209,7 +175,7 @@ export default function ExperimentDetail() {
       ) : null}
 
       {p.phase === 'reference' ? (
-        <Section title={t('experiments.planTitle')}>
+        <Section title={t('experiments.before')}>
           <Text variant="body" tone="secondary" style={{ paddingVertical: space.sm }}>
             {t('experiments.referenceNote')}
           </Text>
@@ -237,7 +203,10 @@ export default function ExperimentDetail() {
         </Text>
       ) : null}
 
-      {p.phase !== 'reference' && everyday ? (
+      {view.begun && !everyday ? (
+        logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : <LoadingState />
+      ) : null}
+      {view.begun && everyday ? (
         <Section title={t('experiments.everydayTitle')}>
           <Text variant="caption" tone="tertiary" style={{ paddingTop: space.sm }}>
             {t('experiments.everydayNote')}
@@ -248,20 +217,15 @@ export default function ExperimentDetail() {
               <View style={{ gap: space.xs, paddingVertical: space.sm }}>
                 <Text variant="body">{t(LIFESTYLE_LABEL[metric])}</Text>
                 {o.status === 'ok' ? (
-                  <>
-                    <PeriodValues
-                      before={formatLifestyle(metric, o.preMedian)}
-                      during={formatLifestyle(metric, o.duringMedian)}
-                      nPre={o.preN}
-                      nDuring={o.duringN}
-                    />
-                    <Text variant="bodySm" tone="secondary">
-                      {t(`experiments.${o.wording === 'higher' ? 'overlapHigh' : o.wording === 'lower' ? 'overlapLow' : 'overlapMixed'}`)}
-                    </Text>
-                  </>
+                  <PeriodValues
+                    before={formatLifestyle(metric, o.preMedian)}
+                    during={formatLifestyle(metric, o.duringMedian)}
+                    nPre={o.preN}
+                    nDuring={o.duringN}
+                  />
                 ) : (
                   <Text variant="bodySm" tone="secondary">
-                    {t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: LIFE_MIN_DAYS })}
+                    {t('experiments.everydayInsufficient', { pre: o.preN, during: o.duringN, need: MIN_LOGGED_DAYS })}
                   </Text>
                 )}
               </View>
@@ -270,71 +234,11 @@ export default function ExperimentDetail() {
         </Section>
       ) : null}
 
-      {p.phase !== 'reference' ? (
-        <>
-          <Section title={p.phase === 'running' ? t('experiments.results') : t('experiments.resultsFinal')}>
-            <View style={{ paddingVertical: space.sm, gap: space.xs }}>
-              <Text variant="label" tone="secondary">
-                {t('experiments.overall')}
-              </Text>
-              {a?.overallBaselineStatus === 'calibrating' ? (
-                <Text variant="bodySm" tone="secondary">
-                  {t('today.establishing')}
-                </Text>
-              ) : null}
-              <Comparison analysis={view.overall} asIndex />
-              <Text variant="caption" tone="secondary">
-                {t('experiments.shortLimits')}
-              </Text>
-            </View>
-          </Section>
-          <Section title={t('experiments.byTask')}>
-            {view.domains.map((d, i) => (
-              <View key={d.domain}>
-                {i > 0 ? <Divider /> : null}
-                <View style={{ gap: space.xs, paddingVertical: space.sm }}>
-                  <Text variant="body">{t(`domains.${d.domain}`)}</Text>
-                  <Comparison analysis={d.analysis} asIndex={false} />
-                </View>
-              </View>
-            ))}
-          </Section>
-        </>
-      ) : null}
-
       <Section>
         <Disclosure title={t('experiments.limitsTitle')}>
           <Text variant="bodySm" tone="secondary">
-            {t('experiments.method')}
+            {t('experiments.method', { need: MIN_LOGGED_DAYS })}
           </Text>
-          {p.phase !== 'reference' ? (
-            <>
-              {view.overall.comparison.status === 'ok' ? (
-                <Text variant="bodySm" tone="secondary">
-                  {t('experiments.details', {
-                    label: t('experiments.overall'),
-                    r: formatNumber(view.overall.comparison.rankBiserial, 2),
-                    nPre: view.overall.comparison.nPre,
-                    nDuring: view.overall.comparison.nDuring,
-                  })}
-                </Text>
-              ) : null}
-              {view.domains.map(({ domain, analysis }) => {
-                const c = analysis.comparison;
-                if (c.status !== 'ok') return null;
-                return (
-                  <Text key={domain} variant="bodySm" tone="secondary">
-                    {t('experiments.details', {
-                      label: t(`domains.${domain}`),
-                      r: formatNumber(c.rankBiserial, 2),
-                      nPre: c.nPre,
-                      nDuring: c.nDuring,
-                    })}
-                  </Text>
-                );
-              })}
-            </>
-          ) : null}
           <Text variant="bodySm" tone="secondary">
             {t('experiments.limits')}
           </Text>

@@ -1,13 +1,9 @@
 import { addDays } from '@/core/scoring-engine';
-import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { generateDemo } from '@/features/demo/generateDemo';
-import { buildExperimentView, zToPoints } from '@/features/experiments/buildExperimentView';
+import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 
 const today = '2026-12-14';
 
 describe('buildExperimentView', () => {
-  const { sessions } = generateDemo(today);
-  const analytics = buildAnalytics(sessions, today, []);
   const exp = {
     id: 'x',
     kind: 'less_short_video',
@@ -23,22 +19,34 @@ describe('buildExperimentView', () => {
     isDemo: true,
   };
 
-  it('compares composite days inside each window only', () => {
-    const v = buildExperimentView(exp, analytics, [], today);
-    expect(v.progress.phase).toBe('finished');
-    for (const d of v.overall.preDates) expect(d >= exp.referenceStart && d < exp.startDate).toBe(true);
-    for (const d of v.overall.duringDates) expect(d >= exp.startDate && d <= exp.endDate).toBe(true);
-    expect(v.domains).toHaveLength(4);
+  const days = [
+    { experimentId: 'x', date: addDays(today, -20)!, adherence: 'yes' as const },
+    { experimentId: 'x', date: addDays(today, -19)!, adherence: 'partly' as const },
+    { experimentId: 'x', date: addDays(today, -7)!, adherence: 'no' as const },
+  ];
+
+  it('shows the state of the plan and the days it was kept, and no result of a task (D-067)', () => {
+    expect(buildExperimentView(exp, days, today)).toEqual({
+      progress: { phase: 'finished', day: null, total: 14, daysUntilStart: null },
+      endDate: exp.endDate,
+      begun: true,
+      adherence: { yes: 1, partly: 1, no: 1, elapsed: 14, logged: 3 },
+      todayAdherence: null,
+    });
   });
 
-  it('is deterministic', () => {
-    const a = buildExperimentView(exp, analytics, [], today);
-    const b = buildExperimentView(exp, buildAnalytics(sessions, today, []), [], today);
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  it('ends a stopped plan on the day it was stopped', () => {
+    const at = (offset: number) => new Date(`${addDays(today, offset)}T12:00:00`).toISOString();
+    const stopped = { ...exp, status: 'cancelled' as const, endedAtUtc: at(-18) };
+    expect(buildExperimentView(stopped, days, today)).toMatchObject({
+      endDate: addDays(today, -18), begun: true, adherence: { yes: 1, partly: 1, no: 0, elapsed: 3, logged: 2 },
+    });
+    expect(buildExperimentView({ ...stopped, endedAtUtc: at(-25) }, [], today)).toMatchObject({ begun: false, adherence: { elapsed: 0 } });
+    // An older record without a readable time keeps its planned end.
+    for (const endedAtUtc of [null, 'x']) expect(buildExperimentView({ ...stopped, endedAtUtc }, days, today).endDate).toBe(exp.endDate);
   });
 
-  it('converts z to MindIndex points', () => {
-    expect(zToPoints(0.46)).toBe(5);
-    expect(zToPoints(-1.04)).toBe(-10);
+  it('finds the note of today', () => {
+    expect(buildExperimentView(exp, days, addDays(today, -19)!).todayAdherence).toBe('partly');
   });
 });
