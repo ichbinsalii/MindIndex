@@ -1,0 +1,147 @@
+Check 4b: 410 datasets, code commit(s) ['95c98b7b22316ed05a0f36a699e37ee7440d1142'], 28.9 CPU-min
+
+A. Design-null targets: non-coverage of 0 by the 95% interval, pooled over design-null domains [95% cluster bootstrap]
+   C24 {'days': 365, 'psi': 0.8, 'reliability': 0.8, 'rhoX': 0.9, 'beta': 0.2, 'missing': 'mcar', 'reportRatio': 0.2, 'stress': 'none'}
+     look  n(analyses)  mean rows  P3                     P3R                    P7-ML                  P7-REML-t            
+       60          320         34  0.158 [0.116, 0.204]  0.070 [0.046, 0.099]  0.158 [0.120, 0.201]  0.088 [0.060, 0.123]
+      120          320         68  0.103 [0.072, 0.138]  0.041 [0.022, 0.062]  0.075 [0.050, 0.103]  0.031 [0.016, 0.053]
+      240          320        136  0.100 [0.069, 0.134]  0.059 [0.034, 0.091]  0.081 [0.050, 0.113]  0.069 [0.044, 0.097]
+      360          320        205  0.084 [0.053, 0.116]  0.050 [0.028, 0.078]  0.059 [0.034, 0.084]  0.050 [0.028, 0.075]
+   D02 {'days': 365, 'psi': 0.8, 'reliability': 1, 'rhoX': 0.9, 'beta': 0.2, 'missing': 'mcar', 'reportRatio': 0.2, 'stress': 'none'}
+     look  n(analyses)  mean rows  P3                     P3R                    P7-ML                  P7-REML-t            
+       60          180         34  0.162 [0.115, 0.216]  0.027 [0.007, 0.054]  0.081 [0.041, 0.128]  0.054 [0.020, 0.088]
+      120          180         68  0.106 [0.067, 0.150]  0.067 [0.033, 0.106]  0.072 [0.039, 0.111]  0.056 [0.028, 0.089]
+      240          180        137  0.083 [0.044, 0.128]  0.050 [0.022, 0.089]  0.067 [0.028, 0.111]  0.061 [0.022, 0.106]
+      360          180        205  0.044 [0.017, 0.072]  0.028 [0.006, 0.056]  0.067 [0.033, 0.106]  0.061 [0.028, 0.100]
+   R01 {'days': 365, 'psi': 0.8, 'reliability': 0.8, 'rhoX': 0.9, 'beta': 0.2, 'missing': 'mcar', 'reportRatio': 0, 'stress': 'none'}
+     look  n(analyses)  mean rows  P3                     P3R                    P7-ML                  P7-REML-t            
+       60          320         34  0.149 [0.108, 0.198]  0.063 [0.037, 0.093]  0.160 [0.119, 0.205]  0.078 [0.045, 0.116]
+      120          320         68  0.144 [0.106, 0.184]  0.069 [0.041, 0.100]  0.097 [0.066, 0.131]  0.066 [0.041, 0.097]
+      240          320        136  0.125 [0.084, 0.166]  0.075 [0.047, 0.106]  0.069 [0.044, 0.100]  0.050 [0.025, 0.075]
+      360          320        205  0.087 [0.056, 0.122]  0.056 [0.034, 0.081]  0.059 [0.034, 0.084]  0.044 [0.025, 0.069]
+   K1 (<= 0.065 at looks >= 120, <= 0.080 at look 60):
+     P3         FAIL [('C24', 60, 0.158), ('C24', 120, 0.103), ('C24', 240, 0.1), ('C24', 360, 0.084), ('D02', 60, 0.162), ('D02', 120, 0.106), ('D02', 240, 0.083), ('R01', 60, 0.149), ('R01', 120, 0.144), ('R01', 240, 0.125), ('R01', 360, 0.087)]
+     P3R        FAIL [('D02', 120, 0.067), ('R01', 120, 0.069), ('R01', 240, 0.075)]
+     P7-ML      FAIL [('C24', 60, 0.158), ('C24', 120, 0.075), ('C24', 240, 0.081), ('D02', 60, 0.081), ('D02', 120, 0.072), ('D02', 240, 0.067), ('D02', 360, 0.067), ('R01', 60, 0.16), ('R01', 120, 0.097), ('R01', 240, 0.069)]
+     P7-REML-t  FAIL [('C24', 60, 0.088), ('C24', 240, 0.069), ('R01', 120, 0.066)]
+
+B. Tail at the design null, pooled over cells: share |t| > c (imprecise; nominal two-sided normal 0.0112 at 2.535, 0.0024 at 3.03)
+     c 2.535 look  60: P3 0.0843  P3R 0.0286  P7-ML 0.0714  P7-REML-t 0.0329
+     c 2.535 look 120: P3 0.0585  P3R 0.0195  P7-ML 0.0341  P7-REML-t 0.0220
+     c 2.535 look 240: P3 0.0390  P3R 0.0159  P7-ML 0.0244  P7-REML-t 0.0146
+     c 2.535 look 360: P3 0.0232  P3R 0.0122  P7-ML 0.0159  P7-REML-t 0.0122
+     c 3.03 look  60: P3 0.0486  P3R 0.0043  P7-ML 0.0386  P7-REML-t 0.0043
+     c 3.03 look 120: P3 0.0268  P3R 0.0061  P7-ML 0.0134  P7-REML-t 0.0012
+     c 3.03 look 240: P3 0.0134  P3R 0.0012  P7-ML 0.0049  P7-REML-t 0.0049
+     c 3.03 look 360: P3 0.0085  P3R 0.0037  P7-ML 0.0049  P7-REML-t 0.0024
+
+C. Mean 95% interval width at design-null domains (all intervals at their own reference), ratio to P3
+     C24 look  60: P3 0.913 (1.00)  P3R 1.209 (1.32)  P7-ML 0.761 (0.83)  P7-REML-t 0.903 (0.99)
+     C24 look 120: P3 0.725 (1.00)  P3R 0.895 (1.23)  P7-ML 0.564 (0.78)  P7-REML-t 0.613 (0.84)
+     C24 look 240: P3 0.558 (1.00)  P3R 0.636 (1.14)  P7-ML 0.400 (0.72)  P7-REML-t 0.418 (0.75)
+     C24 look 360: P3 0.471 (1.00)  P3R 0.513 (1.09)  P7-ML 0.328 (0.70)  P7-REML-t 0.337 (0.72)
+     D02 look  60: P3 0.860 (1.00)  P3R 1.170 (1.36)  P7-ML 0.606 (0.70)  P7-REML-t 0.702 (0.82)
+     D02 look 120: P3 0.701 (1.00)  P3R 0.873 (1.25)  P7-ML 0.433 (0.62)  P7-REML-t 0.464 (0.66)
+     D02 look 240: P3 0.539 (1.00)  P3R 0.610 (1.13)  P7-ML 0.299 (0.55)  P7-REML-t 0.310 (0.57)
+     D02 look 360: P3 0.463 (1.00)  P3R 0.506 (1.09)  P7-ML 0.245 (0.53)  P7-REML-t 0.250 (0.54)
+     R01 look  60: P3 1.166 (1.00)  P3R 1.587 (1.36)  P7-ML 1.019 (0.87)  P7-REML-t 1.251 (1.07)
+     R01 look 120: P3 0.898 (1.00)  P3R 1.128 (1.26)  P7-ML 0.745 (0.83)  P7-REML-t 0.826 (0.92)
+     R01 look 240: P3 0.686 (1.00)  P3R 0.789 (1.15)  P7-ML 0.534 (0.78)  P7-REML-t 0.563 (0.82)
+     R01 look 360: P3 0.562 (1.00)  P3R 0.617 (1.10)  P7-ML 0.431 (0.77)  P7-REML-t 0.447 (0.80)
+
+D. Non-null targets (decided sign only): P3/P3R non-coverage and bias against theta_E3; P7 rows show the estimand mismatch, not bias
+     C24 look  60: theta +0.1680, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.169 [0.127, 0.215]  bias     +0.0183 [-0.0231, +0.0602]  mean SE 0.2335  |bias|/SE 0.08  mean estimate / beta 0.932
+        P3R        non-coverage 0.067 [0.039, 0.099]  bias     +0.0183 [-0.0221, +0.0617]  mean SE 0.3133  |bias|/SE 0.06  mean estimate / beta 0.932
+        P7-ML      non-coverage 0.155 [0.113, 0.201]  mismatch -0.0301 [-0.0664, +0.0060]  mean SE 0.2013  |mismatch|/SE 0.15  mean estimate / beta 0.690
+        P7-REML-t  non-coverage 0.085 [0.053, 0.120]  mismatch -0.0448 [-0.0771, -0.0141]  mean SE 0.2275  |mismatch|/SE 0.20  mean estimate / beta 0.616
+     C24 look 120: theta +0.1670, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.094 [0.066, 0.128]  bias     -0.0079 [-0.0350, +0.0182]  mean SE 0.1861  |bias|/SE 0.04  mean estimate / beta 0.795
+        P3R        non-coverage 0.059 [0.037, 0.087]  bias     -0.0079 [-0.0323, +0.0198]  mean SE 0.2293  |bias|/SE 0.03  mean estimate / beta 0.795
+        P7-ML      non-coverage 0.106 [0.075, 0.141]  mismatch -0.0542 [-0.0732, -0.0356]  mean SE 0.1463  |mismatch|/SE 0.37  mean estimate / beta 0.564
+        P7-REML-t  non-coverage 0.069 [0.044, 0.097]  mismatch -0.0618 [-0.0818, -0.0427]  mean SE 0.1556  |mismatch|/SE 0.40  mean estimate / beta 0.526
+     C24 look 240: theta +0.1657, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.081 [0.053, 0.113]  bias     +0.0093 [-0.0107, +0.0289]  mean SE 0.1413  |bias|/SE 0.07  mean estimate / beta 0.875
+        P3R        non-coverage 0.059 [0.034, 0.084]  bias     +0.0093 [-0.0105, +0.0300]  mean SE 0.1612  |bias|/SE 0.06  mean estimate / beta 0.875
+        P7-ML      non-coverage 0.106 [0.072, 0.144]  mismatch -0.0480 [-0.0608, -0.0350]  mean SE 0.1035  |mismatch|/SE 0.46  mean estimate / beta 0.588
+        P7-REML-t  non-coverage 0.094 [0.062, 0.131]  mismatch -0.0524 [-0.0654, -0.0395]  mean SE 0.1070  |mismatch|/SE 0.49  mean estimate / beta 0.567
+     C24 look 360: theta +0.1668, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.069 [0.044, 0.097]  bias     -0.0032 [-0.0194, +0.0136]  mean SE 0.1203  |bias|/SE 0.03  mean estimate / beta 0.818
+        P3R        non-coverage 0.059 [0.034, 0.087]  bias     -0.0032 [-0.0192, +0.0131]  mean SE 0.1317  |bias|/SE 0.02  mean estimate / beta 0.818
+        P7-ML      non-coverage 0.128 [0.094, 0.166]  mismatch -0.0564 [-0.0668, -0.0466]  mean SE 0.0845  |mismatch|/SE 0.67  mean estimate / beta 0.552
+        P7-REML-t  non-coverage 0.122 [0.091, 0.156]  mismatch -0.0587 [-0.0693, -0.0486]  mean SE 0.0864  |mismatch|/SE 0.68  mean estimate / beta 0.540
+     D02 look  60: theta +0.1535, analyses 180 (left out, indeterminate 0)
+        P3         non-coverage 0.142 [0.088, 0.196]  bias     +0.0029 [-0.0508, +0.0528]  mean SE 0.2036  |bias|/SE 0.01  mean estimate / beta 0.782
+        P3R        non-coverage 0.047 [0.014, 0.088]  bias     +0.0029 [-0.0499, +0.0551]  mean SE 0.2750  |bias|/SE 0.01  mean estimate / beta 0.782
+        P7-ML      non-coverage 0.101 [0.054, 0.149]  mismatch -0.0404 [-0.0750, -0.0059]  mean SE 0.1557  |mismatch|/SE 0.26  mean estimate / beta 0.565
+        P7-REML-t  non-coverage 0.054 [0.020, 0.101]  mismatch -0.0516 [-0.0843, -0.0188]  mean SE 0.1729  |mismatch|/SE 0.30  mean estimate / beta 0.510
+     D02 look 120: theta +0.1601, analyses 180 (left out, indeterminate 0)
+        P3         non-coverage 0.111 [0.067, 0.161]  bias     +0.0240 [-0.0138, +0.0598]  mean SE 0.1769  |bias|/SE 0.14  mean estimate / beta 0.920
+        P3R        non-coverage 0.022 [0.006, 0.044]  bias     +0.0240 [-0.0117, +0.0619]  mean SE 0.2253  |bias|/SE 0.11  mean estimate / beta 0.920
+        P7-ML      non-coverage 0.111 [0.067, 0.161]  mismatch -0.0636 [-0.0818, -0.0441]  mean SE 0.1117  |mismatch|/SE 0.57  mean estimate / beta 0.482
+        P7-REML-t  non-coverage 0.083 [0.050, 0.122]  mismatch -0.0670 [-0.0875, -0.0478]  mean SE 0.1176  |mismatch|/SE 0.57  mean estimate / beta 0.465
+     D02 look 240: theta +0.1627, analyses 180 (left out, indeterminate 0)
+        P3         non-coverage 0.050 [0.022, 0.083]  bias     -0.0029 [-0.0288, +0.0217]  mean SE 0.1380  |bias|/SE 0.02  mean estimate / beta 0.799
+        P3R        non-coverage 0.028 [0.006, 0.056]  bias     -0.0029 [-0.0277, +0.0237]  mean SE 0.1580  |bias|/SE 0.02  mean estimate / beta 0.799
+        P7-ML      non-coverage 0.172 [0.117, 0.233]  mismatch -0.0721 [-0.0858, -0.0602]  mean SE 0.0777  |mismatch|/SE 0.93  mean estimate / beta 0.453
+        P7-REML-t  non-coverage 0.161 [0.106, 0.222]  mismatch -0.0740 [-0.0869, -0.0613]  mean SE 0.0796  |mismatch|/SE 0.93  mean estimate / beta 0.443
+     D02 look 360: theta +0.1639, analyses 180 (left out, indeterminate 0)
+        P3         non-coverage 0.067 [0.033, 0.106]  bias     +0.0051 [-0.0131, +0.0241]  mean SE 0.1180  |bias|/SE 0.04  mean estimate / beta 0.845
+        P3R        non-coverage 0.039 [0.017, 0.067]  bias     +0.0051 [-0.0138, +0.0230]  mean SE 0.1298  |bias|/SE 0.04  mean estimate / beta 0.845
+        P7-ML      non-coverage 0.228 [0.161, 0.300]  mismatch -0.0746 [-0.0859, -0.0639]  mean SE 0.0635  |mismatch|/SE 1.17  mean estimate / beta 0.446
+        P7-REML-t  non-coverage 0.217 [0.150, 0.289]  mismatch -0.0760 [-0.0868, -0.0648]  mean SE 0.0646  |mismatch|/SE 1.18  mean estimate / beta 0.439
+     R01 look  60: theta +0.1922, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.175 [0.131, 0.224]  bias     +0.0576 [+0.0023, +0.1116]  mean SE 0.2871  |bias|/SE 0.20  mean estimate / beta 1.249
+        P3R        non-coverage 0.078 [0.048, 0.112]  bias     +0.0576 [+0.0014, +0.1102]  mean SE 0.3929  |bias|/SE 0.15  mean estimate / beta 1.249
+        P7-ML      non-coverage 0.172 [0.127, 0.220]  mismatch +0.0500 [+0.0068, +0.0976]  mean SE 0.2603  |mismatch|/SE 0.19  mean estimate / beta 1.211
+        P7-REML-t  non-coverage 0.086 [0.049, 0.123]  mismatch +0.0335 [-0.0112, +0.0758]  mean SE 0.3056  |mismatch|/SE 0.11  mean estimate / beta 1.129
+     R01 look 120: theta +0.1943, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.106 [0.075, 0.138]  bias     +0.0483 [+0.0146, +0.0838]  mean SE 0.2243  |bias|/SE 0.22  mean estimate / beta 1.213
+        P3R        non-coverage 0.037 [0.019, 0.059]  bias     +0.0483 [+0.0123, +0.0840]  mean SE 0.2780  |bias|/SE 0.17  mean estimate / beta 1.213
+        P7-ML      non-coverage 0.084 [0.056, 0.116]  mismatch +0.0256 [-0.0007, +0.0502]  mean SE 0.1904  |mismatch|/SE 0.13  mean estimate / beta 1.100
+        P7-REML-t  non-coverage 0.053 [0.031, 0.078]  mismatch +0.0234 [-0.0019, +0.0492]  mean SE 0.2070  |mismatch|/SE 0.11  mean estimate / beta 1.088
+     R01 look 240: theta +0.1938, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.106 [0.075, 0.141]  bias     +0.0071 [-0.0174, +0.0321]  mean SE 0.1711  |bias|/SE 0.04  mean estimate / beta 1.004
+        P3R        non-coverage 0.050 [0.028, 0.075]  bias     +0.0071 [-0.0189, +0.0321]  mean SE 0.1953  |bias|/SE 0.04  mean estimate / beta 1.004
+        P7-ML      non-coverage 0.072 [0.047, 0.103]  mismatch -0.0017 [-0.0184, +0.0150]  mean SE 0.1355  |mismatch|/SE 0.01  mean estimate / beta 0.960
+        P7-REML-t  non-coverage 0.059 [0.037, 0.084]  mismatch -0.0027 [-0.0192, +0.0144]  mean SE 0.1416  |mismatch|/SE 0.02  mean estimate / beta 0.955
+     R01 look 360: theta +0.1949, analyses 320 (left out, indeterminate 0)
+        P3         non-coverage 0.072 [0.047, 0.100]  bias     -0.0034 [-0.0230, +0.0162]  mean SE 0.1410  |bias|/SE 0.02  mean estimate / beta 0.957
+        P3R        non-coverage 0.050 [0.028, 0.075]  bias     -0.0034 [-0.0243, +0.0169]  mean SE 0.1548  |bias|/SE 0.02  mean estimate / beta 0.957
+        P7-ML      non-coverage 0.044 [0.025, 0.066]  mismatch -0.0099 [-0.0235, +0.0032]  mean SE 0.1096  |mismatch|/SE 0.09  mean estimate / beta 0.925
+        P7-REML-t  non-coverage 0.034 [0.016, 0.053]  mismatch -0.0103 [-0.0235, +0.0020]  mean SE 0.1131  |mismatch|/SE 0.09  mean estimate / beta 0.923
+   K2 P3: FAIL (cell, look, non-coverage, |bias|/SE) [('C24', 120, 0.094, 0.04), ('C24', 240, 0.081, 0.07), ('C24', 360, 0.069, 0.03), ('D02', 120, 0.111, 0.14), ('D02', 360, 0.067, 0.04), ('R01', 120, 0.106, 0.22), ('R01', 240, 0.106, 0.04), ('R01', 360, 0.072, 0.02)]
+   K2 P3R: FAIL (cell, look, non-coverage, |bias|/SE) [('D02', 120, 0.022, 0.11), ('R01', 120, 0.037, 0.17)]
+
+E. Flags and refusals
+     C24 look  60: refused P3 0.113 P3R 0.113 P7-ML 0.113; flatQ REML 0.35, ML 0.46; q at 1 (>= 0.999): REML 0.32, ML 0.46
+     C24 look 120: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.07, ML 0.10; q at 1 (>= 0.999): REML 0.19, ML 0.27
+     C24 look 240: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.05, ML 0.08
+     C24 look 360: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.02, ML 0.03
+     D02 look  60: refused P3 0.178 P3R 0.178 P7-ML 0.178; flatQ REML 0.09, ML 0.15; q at 1 (>= 0.999): REML 0.53, ML 0.65
+     D02 look 120: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.01, ML 0.01; q at 1 (>= 0.999): REML 0.58, ML 0.72
+     D02 look 240: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.61, ML 0.69
+     D02 look 360: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.57, ML 0.66
+     R01 look  60: refused P3 0.162 P3R 0.162 P7-ML 0.162; flatQ REML 0.34, ML 0.48; q at 1 (>= 0.999): REML 0.26, ML 0.40
+     R01 look 120: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.09, ML 0.14; q at 1 (>= 0.999): REML 0.18, ML 0.27
+     R01 look 240: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.07, ML 0.09
+     R01 look 360: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.02, ML 0.03
+   Non-coverage at design null given the REML flatQ flag, pooled over cells:
+     P3         look  60: flat (n  230) 0.170 [0.123, 0.216]; not flat (n  590) 0.149 [0.118, 0.183]
+     P3         look 120: flat (n   59) 0.237 [0.133, 0.345]; not flat (n  761) 0.110 [0.088, 0.132]
+     P3         look 240: flat (n    1) 0.000 [0.000, 0.000]; not flat (n  819) 0.106 [0.085, 0.129]
+     P3         look 360: flat (n    0)       -             ; not flat (n  820) 0.077 [0.057, 0.096]
+     P3R        look  60: flat (n  230) 0.100 [0.066, 0.140]; not flat (n  590) 0.038 [0.021, 0.056]
+     P3R        look 120: flat (n   59) 0.186 [0.098, 0.293]; not flat (n  761) 0.047 [0.032, 0.063]
+     P3R        look 240: flat (n    1) 0.000 [0.000, 0.000]; not flat (n  819) 0.063 [0.046, 0.082]
+     P3R        look 360: flat (n    0)       -             ; not flat (n  820) 0.048 [0.034, 0.063]
+     P7-REML-t  look  60: flat (n  230) 0.091 [0.057, 0.129]; not flat (n  590) 0.070 [0.048, 0.095]
+     P7-REML-t  look 120: flat (n   59) 0.136 [0.052, 0.224]; not flat (n  761) 0.043 [0.029, 0.060]
+     P7-REML-t  look 240: flat (n    1) 0.000 [0.000, 0.000]; not flat (n  819) 0.060 [0.044, 0.077]
+     P7-REML-t  look 360: flat (n    0)       -             ; not flat (n  820) 0.050 [0.035, 0.066]
+
+G. Runtime per fit (ms, mean): P3 | P3R (also gives P7-REML-t) | P7-ML | P7-ML with fine-grid profile
+     look  60:    21.7 |    49.2 |    46.6 | -
+     look 120:    40.2 |    78.6 |    76.3 | -
+     look 240:    72.4 |   120.9 |   118.2 | -
+     look 360:   103.8 |   161.8 |   158.6 | -

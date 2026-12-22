@@ -1,0 +1,9 @@
+A. Two-sided constant c for a family level 0.05 split over D x E paths (common interval for both statement types)
+   first look  looks   D4E1    D4E2    D4E3    per path (0.05)
+          60     11   3.032   3.251   3.373   2.535
+          90     10   2.989   3.211   3.335   2.486
+         120      9   2.948   3.172   3.297   2.439
+
+B. The same nominal per-look tail expressed on t(n - k), k = 7
+   c = 3.032: two-sided normal tail 0.00243; t critical value at rows 30: 3.40, 34: 3.34, 51: 3.22, 68: 3.16, 136: 3.09, 205: 3.07
+   c = 2.948: two-sided normal tail 0.00320; t critical value at rows 30: 3.29, 34: 3.24, 51: 3.12, 68: 3.07, 136: 3.00, 205: 2.98

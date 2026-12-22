@@ -115,7 +115,7 @@ for cid in cids:
         print(f"     {L:>4}  {len(it):>11}  {np.mean([r['n'] for r in it]):>9.0f}  " + '  '.join(fmt(x) for x in res))
 print('   K1 (<= 0.065 at looks >= 120, <= 0.080 at look 60):')
 for m in METHODS:
-    f = [(cid, L, round(k1[(cid, m, L)], 3)) for cid in cids for L in LOOKS if not k1[(cid, m, L)] <= (0.080 if L == 60 else 0.065)]
+    f = [(cid, L, round(float(k1[(cid, m, L)]), 3)) for cid in cids for L in LOOKS if not k1[(cid, m, L)] <= (0.080 if L == 60 else 0.065)]
     print(f"     {m:<10} {'PASS' if not f else 'FAIL ' + str(f)}")
 
 print('\nB. Tail at the design null, pooled over cells: share |t| > c (imprecise; nominal two-sided normal 0.0112 at 2.535, 0.0024 at 3.03)')
@@ -151,9 +151,9 @@ if any(not r['null'] for r in rows):
                 nc = clustered(it, miss(m))
                 tag = 'bias    ' if m in ('P3', 'P3R') else 'mismatch'
                 print(f"        {m:<10} non-coverage {fmt(nc)}  {tag} {diff[0]:+.4f} [{diff[1]:+.4f}, {diff[2]:+.4f}]  mean SE {ms:.4f}  |{tag.strip()}|/SE {abs(diff[0]) / ms:.2f}"
-                      f"  mean estimate / beta {np.mean([r['meth'][m][1] for r in it]) / CELL[cid]['beta']:.3f}")
+                      f"  mean estimate / beta {np.mean([r['meth'][m][1] for r in it if r['meth'][m][0]]) / CELL[cid]['beta']:.3f}")
                 if m in ('P3', 'P3R') and L >= 120 and (nc[0] > 0.065 or abs(diff[0]) > 0.1 * ms):
-                    k2[m].append((cid, L, round(nc[0], 3), round(abs(diff[0]) / ms, 2)))
+                    k2[m].append((cid, L, round(float(nc[0]), 3), round(float(abs(diff[0]) / ms), 2)))
     for m in ('P3', 'P3R'):
         print(f"   K2 {m}: {'PASS' if not k2[m] else 'FAIL (cell, look, non-coverage, |bias|/SE) ' + str(k2[m])}")
 

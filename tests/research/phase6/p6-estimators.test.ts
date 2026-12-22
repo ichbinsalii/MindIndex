@@ -20,7 +20,8 @@ import {
   type EstimateOk,
 } from '../../helpers/p6/estimators';
 import { buildE3Rows } from '../../helpers/p6/rows';
-import { simulateP6 } from '../../helpers/p6/generatorV3';
+import { p6CellKey, simulateP6 } from '../../helpers/p6/generatorV3';
+import { runOracleSe } from '../../helpers/p6/bench';
 import { b1Prequential, buildIttRows, r1Randomization } from '../../helpers/p6/prototypes';
 import {
   accumulateTargetBlocks,
@@ -307,6 +308,37 @@ describe('P2, P3, P7 on a generated dataset', () => {
     expect(p2FixedB(short, 1).status).toBe('refused');
     expect(p3Sandwich(short).status).toBe('refused');
     expect(p7StateSpace(short).status).toBe('refused');
+  });
+});
+
+describe('oracle SE (Check 4c)', () => {
+  const cell = {
+    days: 365,
+    psi: 0.3,
+    reliability: 0.5,
+    rhoX: 0.3,
+    beta: 0,
+    missing: 'mcar' as const,
+    reportRatio: 0.2,
+    stress: 'none' as const,
+  };
+  it('matches the spread of OLS estimates across datasets, and refuses non-null cells', () => {
+    const est: number[] = [];
+    const se: number[] = [];
+    for (let r = 0; r < 120; r++) {
+      const ds = simulateP6(cell, `p6smoke|oracle-se|unit|${p6CellKey(cell)}|${r}`);
+      const rows = buildE3Rows(ds.days, 'reaction', { conditioning: 'm1', windowDays: 360 });
+      est.push(olsFit(rows.Z, rows.y, rows.xIndex)!.beta[rows.xIndex] as number);
+      const o = runOracleSe(cell, 'unit', r, 'p6smoke');
+      se.push(o[o.length - 1]![2]);
+    }
+    const mean = est.reduce((a, b) => a + b, 0) / est.length;
+    const sd = Math.sqrt(est.reduce((a, b) => a + (b - mean) ** 2, 0) / (est.length - 1));
+    const rms = Math.sqrt(se.reduce((a, b) => a + b * b, 0) / se.length);
+    // sd of 120 values has a relative SE of about 6.5%.
+    expect(sd / rms).toBeGreaterThan(0.8);
+    expect(sd / rms).toBeLessThan(1.2);
+    expect(() => runOracleSe({ ...cell, beta: 0.1 }, 'unit', 0, 'p6smoke')).toThrow(/design-null/);
   });
 });
 

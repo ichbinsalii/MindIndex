@@ -9,7 +9,7 @@
  */
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 import { hashStringToSeed } from '@/core/statistics';
-import { p2FixedB, p3Reml, p3Sandwich, p7StateSpace, type Estimate } from './estimators';
+import { denseQuadratic, olsFit, p2FixedB, p3Reml, p3Sandwich, p7StateSpace, type Estimate } from './estimators';
 import { simulateP6, type P6Cell, p6CellKey } from './generatorV3';
 import { b1Prequential, buildIttRows, r1Randomization } from './prototypes';
 import { buildE3Rows, type Conditioning } from './rows';
@@ -255,3 +255,27 @@ export const REMEDY_PLAN: Record<'remedy4a' | 'remedy4b', { id: string; reps: nu
     { id: 'D02', reps: 90, profileReps: 0 },
   ],
 };
+
+/**
+ * Check 4c job (EXPLORATORY_S4_PLAN.md §6; descriptive): oracle SE of the OLS coefficient at every analysed look, i.e.
+ * √(x̃'Σx̃) / x̃'x̃ with the generator's true error covariance (AR(1) state of variance 1 at ψ, session variance
+ * (1 − r) / r). β = 0 cells only, so the outcome error is exactly that process. One domain: the rows of the four domains
+ * share the calendar scheme. Entry: [look, rows, SE].
+ */
+export function runOracleSe(cell: P6Cell, cellId: string, rep: number, stage: 'p6dev' | 'p6smoke'): [number, number, number][] {
+  if (cell.beta !== 0 || cell.stress !== 'none') throw new Error('oracle SE needs a design-null cell without stress');
+  const ds = simulateP6(cell, `${stage}|oracle-se|${cellId}|${p6CellKey(cell)}|${rep}`);
+  const out: [number, number, number][] = [];
+  for (const look of MONTHLY_LOOKS) {
+    const rows = buildE3Rows(ds.days, 'reaction', { conditioning: 'm1', windowDays: look });
+    if (rows.y.length < 30) continue;
+    const ols = olsFit(rows.Z, rows.y, rows.xIndex);
+    if (!ols) continue;
+    const quad = denseQuadratic(rows.t, ols.xTilde, cell.psi, cell.reliability);
+    out.push([look, rows.y.length, Math.sqrt(quad / cell.reliability) / ols.sxx]);
+  }
+  return out;
+}
+
+export const ORACLE_SE_CELLS = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'D01'] as const;
+export const ORACLE_SE_REPS = 100;

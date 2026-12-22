@@ -1,0 +1,79 @@
+Check 4a: 289 datasets, code commit(s) ['95c98b7b22316ed05a0f36a699e37ee7440d1142'], 29.9 CPU-min
+
+A. Design-null targets: non-coverage of 0 by the 95% interval, pooled over design-null domains [95% cluster bootstrap]
+   C04 {'days': 365, 'psi': 0.8, 'reliability': 0.5, 'rhoX': 0.9, 'beta': 0, 'missing': 'mcar', 'reportRatio': 0.2, 'stress': 'none'}
+     look  n(analyses)  mean rows  P3                     P3R                    P7-ML                  P7-REML-t            
+       60          560         33  0.155 [0.122, 0.188]  0.082 [0.058, 0.108]  0.168 [0.133, 0.206]  0.095 [0.069, 0.124]
+      120          560         67  0.114 [0.087, 0.141]  0.062 [0.043, 0.086]  0.125 [0.096, 0.155]  0.089 [0.064, 0.116]
+      240          560        135  0.075 [0.054, 0.098]  0.050 [0.032, 0.070]  0.071 [0.052, 0.091]  0.055 [0.039, 0.073]
+      360          560        203  0.054 [0.037, 0.073]  0.032 [0.018, 0.046]  0.055 [0.036, 0.075]  0.050 [0.032, 0.070]
+   D01 {'days': 365, 'psi': 0.8, 'reliability': 1, 'rhoX': 0.9, 'beta': 0, 'missing': 'mcar', 'reportRatio': 0.2, 'stress': 'none'}
+     look  n(analyses)  mean rows  P3                     P3R                    P7-ML                  P7-REML-t            
+       60          596         33  0.169 [0.134, 0.203]  0.067 [0.047, 0.089]  0.124 [0.098, 0.154]  0.067 [0.045, 0.091]
+      120          596         68  0.126 [0.099, 0.153]  0.042 [0.029, 0.057]  0.074 [0.054, 0.096]  0.054 [0.037, 0.074]
+      240          596        136  0.074 [0.050, 0.099]  0.040 [0.023, 0.059]  0.050 [0.032, 0.072]  0.042 [0.027, 0.060]
+      360          596        204  0.076 [0.054, 0.099]  0.049 [0.032, 0.067]  0.054 [0.035, 0.074]  0.045 [0.029, 0.065]
+   K1 (<= 0.065 at looks >= 120, <= 0.080 at look 60):
+     P3         FAIL [('C04', 60, 0.155), ('C04', 120, 0.114), ('C04', 240, 0.075), ('D01', 60, 0.169), ('D01', 120, 0.126), ('D01', 240, 0.074), ('D01', 360, 0.076)]
+     P3R        FAIL [('C04', 60, 0.082)]
+     P7-ML      FAIL [('C04', 60, 0.168), ('C04', 120, 0.125), ('C04', 240, 0.071), ('D01', 60, 0.124), ('D01', 120, 0.074)]
+     P7-REML-t  FAIL [('C04', 60, 0.095), ('C04', 120, 0.089)]
+
+B. Tail at the design null, pooled over cells: share |t| > c (imprecise; nominal two-sided normal 0.0112 at 2.535, 0.0024 at 3.03)
+     c 2.535 look  60: P3 0.0932  P3R 0.0318  P7-ML 0.0752  P7-REML-t 0.0307
+     c 2.535 look 120: P3 0.0450  P3R 0.0182  P7-ML 0.0303  P7-REML-t 0.0182
+     c 2.535 look 240: P3 0.0268  P3R 0.0104  P7-ML 0.0173  P7-REML-t 0.0164
+     c 2.535 look 360: P3 0.0173  P3R 0.0104  P7-ML 0.0130  P7-REML-t 0.0121
+     c 3.03 look  60: P3 0.0456  P3R 0.0095  P7-ML 0.0360  P7-REML-t 0.0138
+     c 3.03 look 120: P3 0.0251  P3R 0.0061  P7-ML 0.0147  P7-REML-t 0.0087
+     c 3.03 look 240: P3 0.0087  P3R 0.0009  P7-ML 0.0069  P7-REML-t 0.0052
+     c 3.03 look 360: P3 0.0069  P3R 0.0009  P7-ML 0.0017  P7-REML-t 0.0000
+
+C. Mean 95% interval width at design-null domains (all intervals at their own reference), ratio to P3
+     C04 look  60: P3 1.221 (1.00)  P3R 1.554 (1.27)  P7-ML 1.105 (0.91)  P7-REML-t 1.347 (1.10)
+     C04 look 120: P3 0.868 (1.00)  P3R 1.048 (1.21)  P7-ML 0.780 (0.90)  P7-REML-t 0.865 (1.00)
+     C04 look 240: P3 0.640 (1.00)  P3R 0.724 (1.13)  P7-ML 0.555 (0.87)  P7-REML-t 0.585 (0.91)
+     C04 look 360: P3 0.533 (1.00)  P3R 0.580 (1.09)  P7-ML 0.454 (0.85)  P7-REML-t 0.471 (0.88)
+     D01 look  60: P3 0.853 (1.00)  P3R 1.147 (1.34)  P7-ML 0.609 (0.71)  P7-REML-t 0.705 (0.83)
+     D01 look 120: P3 0.703 (1.00)  P3R 0.881 (1.25)  P7-ML 0.437 (0.62)  P7-REML-t 0.469 (0.67)
+     D01 look 240: P3 0.548 (1.00)  P3R 0.623 (1.14)  P7-ML 0.305 (0.56)  P7-REML-t 0.315 (0.58)
+     D01 look 360: P3 0.464 (1.00)  P3R 0.507 (1.09)  P7-ML 0.248 (0.53)  P7-REML-t 0.254 (0.55)
+
+E. Flags and refusals
+     C04 look  60: refused P3 0.193 P3R 0.193 P7-ML 0.193; flatQ REML 0.63, ML 0.71; q at 1 (>= 0.999): REML 0.24, ML 0.41
+     C04 look 120: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.47, ML 0.60; q at 1 (>= 0.999): REML 0.15, ML 0.25
+     C04 look 240: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.12, ML 0.19; q at 1 (>= 0.999): REML 0.03, ML 0.06
+     C04 look 360: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.03, ML 0.05; q at 1 (>= 0.999): REML 0.01, ML 0.01
+     D01 look  60: refused P3 0.174 P3R 0.174 P7-ML 0.174; flatQ REML 0.09, ML 0.14; q at 1 (>= 0.999): REML 0.52, ML 0.62
+     D01 look 120: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.01; q at 1 (>= 0.999): REML 0.59, ML 0.70
+     D01 look 240: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.52, ML 0.61
+     D01 look 360: refused P3 0.000 P3R 0.000 P7-ML 0.000; flatQ REML 0.00, ML 0.00; q at 1 (>= 0.999): REML 0.53, ML 0.59
+   Non-coverage at design null given the REML flatQ flag, pooled over cells:
+     P3         look  60: flat (n  404) 0.176 [0.135, 0.218]; not flat (n  752) 0.152 [0.121, 0.184]
+     P3         look 120: flat (n  265) 0.140 [0.096, 0.186]; not flat (n  891) 0.114 [0.093, 0.136]
+     P3         look 240: flat (n   66) 0.061 [0.014, 0.123]; not flat (n 1090) 0.075 [0.059, 0.092]
+     P3         look 360: flat (n   15) 0.067 [0.000, 0.200]; not flat (n 1141) 0.065 [0.051, 0.080]
+     P3R        look  60: flat (n  404) 0.097 [0.068, 0.126]; not flat (n  752) 0.057 [0.039, 0.078]
+     P3R        look 120: flat (n  265) 0.087 [0.053, 0.122]; not flat (n  891) 0.042 [0.029, 0.054]
+     P3R        look 240: flat (n   66) 0.045 [0.000, 0.105]; not flat (n 1090) 0.045 [0.032, 0.059]
+     P3R        look 360: flat (n   15) 0.067 [0.000, 0.200]; not flat (n 1141) 0.040 [0.029, 0.053]
+     P7-REML-t  look  60: flat (n  404) 0.101 [0.075, 0.132]; not flat (n  752) 0.065 [0.045, 0.087]
+     P7-REML-t  look 120: flat (n  265) 0.094 [0.056, 0.134]; not flat (n  891) 0.064 [0.048, 0.081]
+     P7-REML-t  look 240: flat (n   66) 0.015 [0.000, 0.049]; not flat (n 1090) 0.050 [0.038, 0.064]
+     P7-REML-t  look 360: flat (n   15) 0.067 [0.000, 0.200]; not flat (n 1141) 0.047 [0.034, 0.061]
+
+F. ML profile subset, paired on the same analyses (design null)
+     C04 look  60 (n 24, failed 0): profile 0.167 [0.042, 0.333]; P7-ML 0.292 [0.125, 0.500]; P7-REML-t 0.042 [0.000, 0.125]; P3R 0.083 [0.000, 0.167]; mean width profile 1.048, P7-ML 0.894
+     C04 look 120 (n 40, failed 0): profile 0.125 [0.025, 0.225]; P7-ML 0.175 [0.075, 0.275]; P7-REML-t 0.125 [0.050, 0.200]; P3R 0.100 [0.025, 0.175]; mean width profile 0.796, P7-ML 0.756
+     C04 look 240 (n 40, failed 0): profile 0.050 [0.000, 0.125]; P7-ML 0.050 [0.000, 0.125]; P7-REML-t 0.025 [0.000, 0.075]; P3R 0.050 [0.000, 0.125]; mean width profile 0.577, P7-ML 0.561
+     C04 look 360 (n 40, failed 0): profile 0.075 [0.000, 0.150]; P7-ML 0.075 [0.000, 0.150]; P7-REML-t 0.075 [0.000, 0.150]; P3R 0.050 [0.000, 0.125]; mean width profile 0.467, P7-ML 0.458
+     D01 look  60 (n 40, failed 0): profile 0.075 [0.000, 0.150]; P7-ML 0.150 [0.050, 0.250]; P7-REML-t 0.050 [0.000, 0.125]; P3R 0.100 [0.025, 0.175]; mean width profile 0.670, P7-ML 0.624
+     D01 look 120 (n 40, failed 0): profile 0.050 [0.000, 0.125]; P7-ML 0.075 [0.000, 0.150]; P7-REML-t 0.050 [0.000, 0.125]; P3R 0.025 [0.000, 0.075]; mean width profile 0.471, P7-ML 0.453
+     D01 look 240 (n 40, failed 0): profile 0.050 [0.000, 0.125]; P7-ML 0.075 [0.000, 0.175]; P7-REML-t 0.050 [0.000, 0.125]; P3R 0.050 [0.000, 0.125]; mean width profile 0.322, P7-ML 0.315
+     D01 look 360 (n 40, failed 0): profile 0.050 [0.000, 0.125]; P7-ML 0.050 [0.000, 0.125]; P7-REML-t 0.050 [0.000, 0.125]; P3R 0.025 [0.000, 0.075]; mean width profile 0.262, P7-ML 0.258
+
+G. Runtime per fit (ms, mean): P3 | P3R (also gives P7-REML-t) | P7-ML | P7-ML with fine-grid profile
+     look  60:    20.8 |    48.5 |    46.2 |  1657.4 (27.4 x P7-ML)
+     look 120:    40.6 |    80.3 |    77.6 |  1732.3 (22.2 x P7-ML)
+     look 240:    73.6 |   123.6 |   121.2 |  1853.6 (14.9 x P7-ML)
+     look 360:   105.5 |   166.2 |   163.2 |  1948.4 (11.9 x P7-ML)
