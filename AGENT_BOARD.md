@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Stryker (mutation tests) and zizmor (workflow audit) | package.json, package-lock.json, stryker.config.json, jest.stryker.config.js, knip.json, .gitignore, .github/workflows/, docs/TESTING.md, docs/DECISIONS.md, PROGRESS.md, tests/unit/{statistics,scoring} | claude/kind-fermat-xcyl0k | 2026-12-22 |
 
 ## Messages
 
