@@ -166,7 +166,7 @@ export function firstSessionPerDay<T extends Omit<BaselinePoint, 'installId'>>(
 }
 
 /**
- * Builds the baseline from points of ONE assessmentId + variant. Callers must
+ * Builds the baseline from points of ONE assessmentId + variant + run length. Callers must
  * exclude demo data and invalid sessions; 'limited' points may be passed —
  * they are excluded from the reference but included in the rolling window.
  */
@@ -186,6 +186,14 @@ export function practiceDrift(values: readonly number[], scale: number, higherIs
   const slope = theilSenSlope(values);
   if (slope === null) return null;
   return ((higherIsBetter ? slope : -slope) * (values.length - 1)) / scale;
+}
+
+/** A full reference is frozen; a smaller one still changes with every new session. */
+export function isEstablishedReference(
+  reference: Pick<BaselineReference, 'n'>,
+  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
+): boolean {
+  return reference.n >= sanitizeConfig(cfg).referenceSessions;
 }
 
 /** Only sessions strictly after this instant count. */
@@ -329,7 +337,7 @@ export function computeBaseline(
   const deviceChanged = latest !== undefined && (installCounts.get(latest.installId) ?? 0) < maxCount;
 
   return {
-    status: refPoints.length < config.referenceSessions ? 'provisional' : 'established',
+    status: isEstablishedReference({ n: refPoints.length }, config) ? 'established' : 'provisional',
     familiarizationUsed: fam,
     learningTrend,
     reference: toReference(refPoints, minScale),

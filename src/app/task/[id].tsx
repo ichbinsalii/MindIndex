@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { TASK_SCORING, buildDailySeries } from '@/core/scoring-engine';
+import { TASK_SCORING, buildDailySeries, type RunLength } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
@@ -20,6 +20,7 @@ import {
 } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
+import { RunLengthSwitch } from '@/features/analytics/RunLengthSwitch';
 import { summarizeQuality } from '@/features/analytics/taskDetail';
 import { useAnalytics, useSessions } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -36,6 +37,7 @@ export default function TaskDetail() {
   const { data: a, isError, refetch } = useAnalytics();
   const sessions = useSessions();
   const taskId = isTask(id) ? id : null;
+  const [pickedLength, setLength] = useState<RunLength | null>(null);
 
   const own = useMemo(
     () =>
@@ -65,8 +67,10 @@ export default function TaskDetail() {
 
   const task = a.tasks[taskId];
   const scoring = TASK_SCORING[taskId];
-  const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
-  const series = buildDailySeries(task.points, addDays(a.today, -29), a.today);
+  const length = pickedLength ?? a.mainLength;
+  const { baseline, points } = task.byLength[length];
+  const ref = baseline.status === 'calibrating' ? null : baseline.reference;
+  const series = buildDailySeries(points, addDays(a.today, -29), a.today);
   const quality = summarizeQuality(own);
   const fmt = (v: number) => formatTaskValue(taskId, v);
   const title = t(`tasks.${taskId}.name`);
@@ -76,6 +80,7 @@ export default function TaskDetail() {
     // In some languages the domain and the task share a name (tr: "İşlem hızı"); show it once.
     <Screen kicker={domainLabel !== title ? domainLabel : undefined} title={title} accessory={header}>
       <Section title={t('task.history')}>
+        <RunLengthSwitch analytics={a} value={length} onChange={setLength} />
         <TrendChart
           series={taskId}
           points={series}
@@ -88,15 +93,15 @@ export default function TaskDetail() {
           emptyLabel={t('trends.inspectEmpty')}
         />
         <View style={{ marginTop: space.sm, gap: 2 }}>
-          <Text variant="bodySm">{t(`task.baseline.${task.baseline.status}`)}</Text>
-          {task.baseline.status !== 'calibrating' && task.baseline.learningTrend !== 'none' ? (
+          <Text variant="bodySm">{t(`task.baseline.${baseline.status}`)}</Text>
+          {baseline.status !== 'calibrating' && baseline.learningTrend !== 'none' ? (
             <Text variant="caption" tone="secondary">
-              {t(`task.learning.${task.baseline.learningTrend}`)}
+              {t(`task.learning.${baseline.learningTrend}`)}
             </Text>
           ) : null}
-          {task.baseline.status !== 'calibrating' && task.baseline.familiarizationUsed > 1 ? (
+          {baseline.status !== 'calibrating' && baseline.familiarizationUsed > 1 ? (
             <Text variant="caption" tone="tertiary">
-              {t('task.learning.familiarization', { n: task.baseline.familiarizationUsed })}
+              {t('task.learning.familiarization', { n: baseline.familiarizationUsed })}
             </Text>
           ) : null}
           {ref ? (

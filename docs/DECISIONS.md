@@ -425,3 +425,16 @@ allow without participants. Nothing in the app uses it, and no threshold or scor
   (85 files) are identical with both versions.
 - **`.gitleaksignore`** lists single reviewed findings, never a file or a rule.
 - **Workflow files are parsed by a test**, because GitHub silently runs no checks from an invalid one.
+
+## D-072 Separate baselines for Daily and Full, experiments wait for the baseline (2026-12-22, owner approved)
+
+- **Separate baselines** rather than a conversion between lengths. A conversion factor would depend on
+  the person's error rate and would need data that do not exist. Scoring only the first part of a Full
+  run was also considered: its share of targets varies from run to run, and the extra trials would be
+  wasted. The price is that a Full run has no score until eight earlier Full days exist.
+- **One session a day over both lengths stays.** Otherwise a second, longer run could replace a weak
+  first one, and tiredness from the first would enter the second.
+- **Experiments start only with an established baseline**, and the comparison leaves out earlier days.
+  The second part also covers experiments that are already running and restored backups.
+- `SCORING_VERSION` is `score-1.7.0`. A golden hash from before shows that histories of Daily runs
+  alone keep every number.

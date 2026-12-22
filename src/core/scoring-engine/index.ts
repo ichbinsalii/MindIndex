@@ -4,7 +4,8 @@
  * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
-export { isEligibleForTrend } from './eligibility';
+export { isEligibleForTrend, runLengthOf, RUN_LENGTHS } from './eligibility';
+export type { RunLength } from './eligibility';
 export { nbackTally } from './nbackTally';
 export type { NBackTally } from './nbackTally';
 
@@ -20,6 +21,7 @@ export {
   computeBaseline,
   baselineFingerprint,
   firstSessionPerDay,
+  isEstablishedReference,
   practiceDrift,
   DEFAULT_BASELINE_CONFIG,
 } from './baseline';

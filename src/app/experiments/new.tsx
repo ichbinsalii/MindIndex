@@ -6,7 +6,7 @@ import { TextInput, View } from 'react-native';
 import { FocusPressable as Pressable, useFocusRing } from '@/design-system/primitives/Focus';
 
 import { EXPERIMENT_DURATIONS, experimentPhase, planExperiment, type ExperimentDuration } from '@/core/experiments';
-import { addDays } from '@/core/scoring-engine';
+import { DEFAULT_BASELINE_CONFIG, addDays } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import { Button, Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Segmented, Text, radius, space, textVariants, touchTarget, useTheme } from '@/design-system';
 import { useAnalytics, useExperiments } from '@/features/data/hooks';
@@ -40,7 +40,7 @@ function NewExperimentContent() {
   const [error, setError] = useState(false);
 
   const scoredDates = useMemo(
-    () => (a ? a.composites.filter((c) => c.composite.status === 'ok').map((c) => c.date) : []),
+    () => (a ? a.composites.filter((c) => c.composite.status === 'ok' && c.established).map((c) => c.date) : []),
     [a],
   );
   const plan = useMemo(() => planExperiment(today, duration, scoredDates), [today, duration, scoredDates]);
@@ -49,8 +49,11 @@ function NewExperimentContent() {
     return p === 'reference' || p === 'running';
   });
 
+  // Until the baseline is frozen it moves with every session, which can look like an effect.
+  const ready = a?.overallBaselineStatus === 'established';
+
   const start = async () => {
-    if (!kind || hasActive) return;
+    if (!kind || hasActive || !ready) return;
     setSaving(true);
     setError(false);
     try {
@@ -218,30 +221,36 @@ function NewExperimentContent() {
         </View>
       </Section>
 
-      <Section title={t('experiments.planTitle')}>
-        <View style={{ gap: space.sm, paddingVertical: space.sm }}>
-          <Row
-            label={t('experiments.before')}
-            detail={`${formatDate(plan.referenceStart)} – ${formatDate(refEnd)}`}
-          />
-          <Divider />
-          <Row
-            label={t('experiments.during')}
-            detail={`${formatDate(plan.startDate)} – ${formatDate(plan.endDate)}`}
-          />
-          {!plan.startsNow ? (
-            <Text variant="bodySm" tone="secondary">
-              {t('experiments.referenceNote')}
-            </Text>
-          ) : null}
-          {a.overallBaselineStatus === 'calibrating' ? (
-            <Text variant="bodySm" tone="secondary">
-              {t('experiments.needsBaseline')}
-            </Text>
-          ) : null}
-
-        </View>
-      </Section>
+      {!ready ? (
+        <Section title={t('experiments.notYet')}>
+          <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.sm }}>
+            {t('experiments.needsBaseline', {
+              min: DEFAULT_BASELINE_CONFIG.familiarizationSessions + DEFAULT_BASELINE_CONFIG.referenceSessions,
+              max: DEFAULT_BASELINE_CONFIG.maxFamiliarizationSessions + DEFAULT_BASELINE_CONFIG.referenceSessions,
+              done: a.progress[a.mainLength].baselineDays,
+            })}
+          </Text>
+        </Section>
+      ) : (
+        <Section title={t('experiments.planTitle')}>
+          <View style={{ gap: space.sm, paddingVertical: space.sm }}>
+            <Row
+              label={t('experiments.before')}
+              detail={`${formatDate(plan.referenceStart)} – ${formatDate(refEnd)}`}
+            />
+            <Divider />
+            <Row
+              label={t('experiments.during')}
+              detail={`${formatDate(plan.startDate)} – ${formatDate(plan.endDate)}`}
+            />
+            {!plan.startsNow ? (
+              <Text variant="bodySm" tone="secondary">
+                {t('experiments.referenceNote')}
+              </Text>
+            ) : null}
+          </View>
+        </Section>
+      )}
 
       {error ? (
         <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="bodySm" tone="warning" style={{ marginTop: space.sm }}>
@@ -256,7 +265,7 @@ function NewExperimentContent() {
       <Button
         label={t('experiments.confirm')}
         onPress={() => void start()}
-        disabled={!kind || hasActive}
+        disabled={!kind || hasActive || !ready}
         loading={saving}
         style={{ marginTop: space.md }}
       />

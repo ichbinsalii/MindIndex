@@ -7,7 +7,10 @@ import {
   dataState,
   firstSessionPerDay,
   isEligibleForTrend,
+  isEstablishedReference,
   relativeScore,
+  runLengthOf,
+  RUN_LENGTHS,
   taskReferencesBeforeEachDay,
   timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
@@ -17,6 +20,7 @@ import {
   type CompositeResult,
   type DataState,
   type RelativeScore,
+  type RunLength,
   type TimeOfDayContext,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
@@ -27,17 +31,39 @@ import { localDateOf } from '@/utils/time';
  * (no I/O, `today` passed in) so screens and tests get identical numbers.
  *
  * Leakage rule: a day's session is scored against a baseline built ONLY from earlier days.
+ * Length rule: Daily and Full runs are scored only against earlier runs of the same length.
  */
+export type RunPoint = BaselinePoint & { length: RunLength };
+
+interface LengthSeries {
+  /** Baseline including every day up to and including today (for calibration progress). */
+  baseline: BaselineResult;
+  /** The day's points that came from runs of this length, chronological. */
+  points: RunPoint[];
+}
+
+/** How far the baseline of one run length is, over all tasks. */
+interface LengthProgress {
+  /** Earliest status across tasks: only as calibrated as the least-calibrated task. */
+  status: BaselineResult['status'];
+  /** Days until the first MindIndex can appear (max over tasks). */
+  remaining: number;
+  required: number;
+  done: number;
+  /** Usable days collected for the baseline so far (min over tasks). */
+  baselineDays: number;
+}
+
 interface TaskAnalytics {
   assessmentId: AssessmentId;
   domain: DomainId;
   variant: string;
-  /** Baseline including every day up to and including today (for calibration progress). */
-  baseline: BaselineResult;
-  /** Scored points (first valid session per day), chronological. */
-  points: BaselinePoint[];
-  /** Per-day z vs. the baseline from earlier days only; null while calibrating. */
-  dailyScores: { date: string; sessionId: string; value: number; score: RelativeScore | null; quality: BaselinePoint['quality'] }[];
+  /** Scored points (first valid session per day, whatever its length), chronological. */
+  points: RunPoint[];
+  /** The same points split by run length, each with its own baseline. Never mix them in one chart. */
+  byLength: Record<RunLength, LengthSeries>;
+  /** Per-day z vs. the baseline from earlier days of the same length; null while calibrating. */
+  dailyScores: DailyScore[];
   todaySession: StoredSession | null;
   todayScore: RelativeScore | null;
   todayState: DataState;
@@ -45,9 +71,22 @@ interface TaskAnalytics {
   todayTimeOfDay: TimeOfDayContext | null;
 }
 
+interface DailyScore {
+  date: string;
+  sessionId: string;
+  length: RunLength;
+  value: number;
+  score: RelativeScore | null;
+  /** The reference behind `score` was already frozen that day. */
+  established: boolean;
+  quality: BaselinePoint['quality'];
+}
+
 interface DayComposite {
   date: string;
   composite: CompositeResult;
+  /** Every task score in the composite came from an established baseline. */
+  established: boolean;
 }
 
 export interface Analytics {
@@ -57,11 +96,15 @@ export interface Analytics {
   /** True once every battery task has a completed session today. */
   dailyDoneToday: boolean;
   composites: DayComposite[];
-  /** Sessions-to-go until the first MindIndex can appear (max over tasks). */
+  progress: Record<RunLength, LengthProgress>;
+  /** The run length whose baseline is furthest along (then more days, then Daily). */
+  mainLength: RunLength;
+  /** Length of today's run that counts; null before one is taken. */
+  todayLength: RunLength | null;
+  /** The four below describe `mainLength`. */
   calibrationRemaining: number;
   calibrationRequired: number;
   calibrationDone: number;
-  /** Earliest baseline status across tasks — the app is only as calibrated as its least-calibrated task. */
   overallBaselineStatus: BaselineResult['status'];
   /** Tasks whose results were still improving with practice when the baseline was formed (SCORING_SPEC §6.1). */
   learningTrendTasks: AssessmentId[];
@@ -92,6 +135,26 @@ export function toPoint(s: StoredSession): BaselinePoint | null {
   };
 }
 
+function furthestStatus(byLength: Record<RunLength, LengthSeries>): BaselineResult['status'] {
+  return RUN_LENGTHS.map((l) => byLength[l].baseline.status).sort((a, b) => STATUS_RANK[b] - STATUS_RANK[a])[0]!;
+}
+
+/** Progress of one length over all tasks. */
+function lengthProgress(tasks: Record<AssessmentId, TaskAnalytics>, length: RunLength): LengthProgress {
+  const baselines = BATTERY_ORDER.map((id) => tasks[id].byLength[length].baseline);
+  const required = DEFAULT_BASELINE_CONFIG.familiarizationSessions + DEFAULT_BASELINE_CONFIG.minSessions;
+  const remaining = Math.max(...baselines.map((b) => (b.status === 'calibrating' ? b.remaining : 0)));
+  return {
+    status: baselines.map((b) => b.status).sort((a, b) => STATUS_RANK[a] - STATUS_RANK[b])[0]!,
+    remaining,
+    required,
+    done: Math.max(0, required - remaining),
+    baselineDays: Math.min(
+      ...baselines.map((b) => (b.status === 'calibrating' ? b.validSessions : b.familiarizationUsed + b.reference.n)),
+    ),
+  };
+}
+
 export function buildAnalytics(
   sessions: readonly StoredSession[],
   today: string,
@@ -107,28 +170,45 @@ export function buildAnalytics(
   for (const id of BATTERY_ORDER) {
     const variant = TASKS[id].variantFor('daily');
     const own = eligibleSessions.filter((s) => s.assessmentId === id && s.variant === variant);
-    const raw = own.map(toPoint).filter((p): p is BaselinePoint => p !== null);
-    const points = firstSessionPerDay(raw) as BaselinePoint[];
-    const baseline = computeTaskBaseline(id, points, cfg);
+    const raw = own.flatMap((s): RunPoint[] => {
+      const point = toPoint(s);
+      const length = runLengthOf(s);
+      return point && length ? [{ ...point, length }] : [];
+    });
+    // One session per day over both lengths, so a second run can never replace the first.
+    const points: RunPoint[] = firstSessionPerDay(raw);
     const higher = TASK_SCORING[id].higherIsBetter;
 
-    const references = taskReferencesBeforeEachDay(id, points, cfg);
-    const dailyScores = points.map((p, i) => {
-      const reference = references[i] ?? null;
-      const score = reference && relativeScore(p.value, reference, higher);
-      return { date: p.localDate, sessionId: p.sessionId, value: p.value, score, quality: p.quality };
-    });
+    const byLength = {} as Record<RunLength, LengthSeries>;
+    const scored = new Map<string, DailyScore>();
+    for (const length of RUN_LENGTHS) {
+      const series = points.filter((p) => p.length === length);
+      byLength[length] = { baseline: computeTaskBaseline(id, series, cfg), points: series };
+      const references = taskReferencesBeforeEachDay(id, series, cfg);
+      series.forEach((p, i) => {
+        const reference = references[i] ?? null;
+        scored.set(p.sessionId, {
+          date: p.localDate,
+          sessionId: p.sessionId,
+          length,
+          value: p.value,
+          score: reference && relativeScore(p.value, reference, higher),
+          established: reference !== null && isEstablishedReference(reference, cfg),
+          quality: p.quality,
+        });
+      });
+    }
+    const dailyScores = points.map((p) => scored.get(p.sessionId)!);
 
     const todayAll = own.filter((s) => s.localDate === today).sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
     const todayPoint = points.find((p) => p.localDate === today) ?? null;
     const todaySession =
       (todayPoint ? todayAll.find((s) => s.id === todayPoint.sessionId) : todayAll.at(-1)) ?? null;
     const todayEntry = dailyScores.find((d) => d.date === today) ?? null;
-    const priorBaseline = computeTaskBaseline(
-      id,
-      points.filter((q) => q.localDate < today),
-      cfg,
-    );
+    const todayLength = todaySession && runLengthOf(todaySession);
+    const priorStatus = todayLength
+      ? computeTaskBaseline(id, byLength[todayLength].points.filter((q) => q.localDate < today), cfg).status
+      : null;
 
     const hourById = new Map(own.map((s) => [s.id, s.localHour]));
     const historyHours = points
@@ -142,15 +222,15 @@ export function buildAnalytics(
       todayTimeOfDay,
       domain: ASSESSMENT_DOMAIN[id],
       variant,
-      baseline,
       points,
+      byLength,
       dailyScores,
       todaySession,
       todayScore: todayEntry?.score ?? null,
       todayState: dataState({
         sessionStatus: todaySession?.status ?? null,
         quality: todaySession?.quality ?? null,
-        baselineStatus: todaySession ? priorBaseline.status : baseline.status,
+        baselineStatus: priorStatus ?? furthestStatus(byLength),
       }),
     };
   }
@@ -160,20 +240,26 @@ export function buildAnalytics(
   for (const id of BATTERY_ORDER) for (const d of tasks[id].dailyScores) if (d.score) dates.add(d.date);
   const composites: DayComposite[] = [...dates].sort().map((date) => {
     const domains: Partial<Record<DomainId, { z: number; quality: BaselinePoint['quality'] }>> = {};
+    const established = new Set<DomainId>();
     for (const id of BATTERY_ORDER) {
       const d = tasks[id].dailyScores.find((x) => x.date === date);
-      if (d?.score) domains[ASSESSMENT_DOMAIN[id]] = { z: d.score.z, quality: d.quality };
+      if (!d?.score) continue;
+      domains[ASSESSMENT_DOMAIN[id]] = { z: d.score.z, quality: d.quality };
+      if (d.established) established.add(ASSESSMENT_DOMAIN[id]);
     }
-    return { date, composite: computeComposite(domains) };
+    const composite = computeComposite(domains);
+    return { date, composite, established: composite.domainsUsed.every((d) => established.has(d)) };
   });
 
-  const remaining = BATTERY_ORDER.map((id) => {
-    const b = tasks[id].baseline;
-    return b.status === 'calibrating' ? b.remaining : 0;
-  });
-  const required = DEFAULT_BASELINE_CONFIG.familiarizationSessions + DEFAULT_BASELINE_CONFIG.minSessions;
-  const calibrationRemaining = Math.max(...remaining);
-  const overall = BATTERY_ORDER.map((id) => tasks[id].baseline.status).sort((a, b) => STATUS_RANK[a] - STATUS_RANK[b])[0]!;
+  const progress = { daily: lengthProgress(tasks, 'daily'), full: lengthProgress(tasks, 'full') };
+  const days = (length: RunLength) =>
+    new Set(BATTERY_ORDER.flatMap((id) => tasks[id].byLength[length].points.map((p) => p.localDate))).size;
+  const mainLength: RunLength =
+    (STATUS_RANK[progress.full.status] - STATUS_RANK[progress.daily.status] || days('full') - days('daily')) > 0
+      ? 'full'
+      : 'daily';
+  const main = progress[mainLength];
+  const todayRun = BATTERY_ORDER.map((id) => tasks[id].todaySession).find((s) => s !== null);
 
   // Context markers for charts use the same eligible population.
   const sorted = [...eligibleSessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
@@ -202,12 +288,15 @@ export function buildAnalytics(
     todayComposite,
     dailyDoneToday,
     composites,
-    calibrationRemaining,
-    calibrationRequired: required,
-    calibrationDone: Math.max(0, required - calibrationRemaining),
-    overallBaselineStatus: overall,
+    progress,
+    mainLength,
+    todayLength: todayRun ? runLengthOf(todayRun) : null,
+    calibrationRemaining: main.remaining,
+    calibrationRequired: main.required,
+    calibrationDone: main.done,
+    overallBaselineStatus: main.status,
     learningTrendTasks: BATTERY_ORDER.filter((id) => {
-      const b = tasks[id].baseline;
+      const b = tasks[id].byLength[mainLength].baseline;
       return b.status !== 'calibrating' && b.learningTrend !== 'none';
     }),
     totalSessions: sessions.length,

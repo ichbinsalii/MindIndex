@@ -22,6 +22,7 @@ import {
 import { hasPersonalWeekActivity, lastCompletedWeekStart } from '@/features/analytics/weeklySummary';
 import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
+import { lengthNote, noIndexReason, otherLengthToday } from '@/features/dashboard/noIndexReason';
 import { TaskMark } from '@/features/dashboard/TaskMark';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
@@ -50,6 +51,7 @@ export default function Today() {
 
   const composite = a.todayComposite;
   const calibrating = a.overallBaselineStatus === 'calibrating';
+  const otherLength = otherLengthToday(a);
   // useAnalytics derives a.today from useLocalToday, including midnight and foreground refreshes.
   const todayLog = logs.data ? logFor(logs.data, a.today) : null;
   const logsReady = !demo && !logs.isLoading && !logs.isError && logs.data !== undefined;
@@ -111,12 +113,17 @@ export default function Today() {
               {t('today.establishing')}
             </Text>
             <CalibrationTally done={a.calibrationDone} required={a.calibrationRequired} />
+            {otherLength ? (
+              <Text variant="caption" tone="secondary" style={{ marginTop: space.sm }}>
+                {lengthNote(a, otherLength)}
+              </Text>
+            ) : null}
           </>
         ) : composite && composite.status === 'ok' ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <Text variant="label" tone="secondary">{t('today.indexLabel')}</Text>
-              {a.overallBaselineStatus === 'provisional' ? <Tag label={t('today.provisional')} /> : null}
+              {a.progress[a.todayLength ?? a.mainLength].status === 'provisional' ? <Tag label={t('today.provisional')} /> : null}
             </View>
             <Text
               variant="figure"
@@ -137,7 +144,7 @@ export default function Today() {
               —
             </Text>
             <Text variant="bodySm" tone="secondary">
-              {composite ? t('today.noIndexReason.too_few_domains') : t('today.notYetToday')}
+              {noIndexReason(a)}
             </Text>
           </>
         )}

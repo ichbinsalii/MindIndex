@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Daily check-ins and full assessments now each have their own baseline (`score-1.7.0`). A full
+  assessment has more trials, which alone could make it look better than your usual. If you only take
+  daily check-ins, no number changes. If you also took full ones, those days show raw results until
+  eight earlier full assessments exist. Trends and the task page let you switch between the two.
+- Experiments can start once your baseline is established, after 15 to 20 days with an assessment, and
+  compare only days scored against that fixed baseline. Before, a baseline that was still forming could
+  look like an effect. Running experiments follow the same rule and say how many days are left out.
+- On the day your baseline is completed, Today no longer says that there was no session.
 - Long histories open much faster: past days no longer rebuild your baseline one by one. No score changes.
 - The recalibration mark in Trends, the date on the PDF report and the export date on the restore
   screen show your local day. Just after midnight they could show the day before.

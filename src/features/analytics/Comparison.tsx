@@ -5,7 +5,7 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { buildDailySeries, TASK_SCORING } from '@/core/scoring-engine';
+import { buildDailySeries, TASK_SCORING, type RunLength } from '@/core/scoring-engine';
 import { Segmented, Text, TrendPlot, space, touchTarget, useTheme } from '@/design-system';
 import { FocusPressable } from '@/design-system/primitives/Focus';
 import { formatDate, t } from '@/i18n';
@@ -18,6 +18,8 @@ const habits = ['shortVideoMin', 'sleepHours', 'screenTimeMin', 'stress'] as con
 type Habit = typeof habits[number];
 interface Props {
   analytics: Analytics;
+  /** Which runs the task plot shows. */
+  length: RunLength;
   start: string;
   logs: ReadonlyMap<string, LifestyleLog>;
   markers: string[];
@@ -50,10 +52,11 @@ type Selection = {
   setPickedDate: (date: string) => void;
 };
 
-function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
+function Pair({ analytics, length, start, logs, markers, habit, task, setHabit, setTask, pickedDate, setPickedDate }: Props & Selection) {
   const [open, setOpen] = useState<'habit' | 'task' | null>(null);
   const { color } = useTheme();
-  const data = analytics.tasks[task];
+  const { domain, byLength } = analytics.tasks[task];
+  const data = byLength[length];
   // One calendar for both plots. Choose a shared day when possible, never shift a missing value.
   const { results, daily, count, initial } = useMemo(() => {
     const results = buildDailySeries(data.points, start, analytics.today);
@@ -86,7 +89,7 @@ function Pair({ analytics, start, logs, markers, habit, task, setHabit, setTask,
     void Haptics.selectionAsync().catch(() => undefined);
   };
   const logTitle = t(`chartText.${habit}`);
-  const taskTitle = t(`domains.${data.domain}`);
+  const taskTitle = t(`domains.${domain}`);
   const readout = (i: number) => {
     const logValue = daily[i]?.value;
     const taskValue = results[i]?.value;

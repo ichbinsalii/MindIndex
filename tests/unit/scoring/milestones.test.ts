@@ -38,7 +38,7 @@ describe('buildAnalytics — learning-trend tasks', () => {
 
   it('lists exactly the tasks whose baseline reports a learning trend', () => {
     for (const [id, task] of Object.entries(a.tasks)) {
-      const b = task.baseline;
+      const b = task.byLength[a.mainLength].baseline;
       const flagged = b.status !== 'calibrating' && b.learningTrend !== 'none';
       expect(a.learningTrendTasks.includes(id as never)).toBe(flagged);
     }

@@ -10,15 +10,15 @@ Codex found four errors in it on PR #18; all are fixed and part of its self-chec
 Mutation testing, zizmor and a Dependabot cooldown added (D-070). A full code review with these tools
 found seven points. The five that change no score are fixed (D-071): speed of `buildAnalytics`, local
 dates, backup validation (closes F-05 and F-06), tests for the task runner and frame timing, one
-untranslated text.
+untranslated text. The two that change results are fixed too, with the owner's approval (D-072,
+`score-1.7.0`): separate baselines for Daily and Full runs, and experiments that wait for an
+established baseline.
 
 The red GitHub checks are dealt with too: `security.yml` was invalid YAML since the zizmor job was
 added on this branch, `plist` is overridden to a patched version, and the one gitleaks false positive
 is listed in `.gitleaksignore`. CI now runs the tests in Europe/Istanbul.
 
 **Next up for this branch**
-- Owner decisions, both change results (`docs/KNOWN_ISSUES.md`, "Review 2026-12-22"): Daily and Full
-  runs in one baseline, and experiments that start before the baseline is established.
 - Owner setting: switch on the dependency graph on GitHub, so that "Dependency review" can run.
 - Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.

@@ -37,6 +37,17 @@ describe('personal report', () => {
     expect(taskRows[0]!.match(/<td>—<\/td>/g) ?? []).toHaveLength(0);
   });
 
+  it('marks days with a full assessment, whose raw values come from more trials', () => {
+    const { sessions } = generateDemo(today);
+    const html = (list: typeof sessions) =>
+      buildReportHtml({ analytics: buildAnalytics(list, today, []), logs: [], today, generatedAtUtc });
+    expect(html(sessions)).not.toContain(t('history.mode.full'));
+    const last = sessions.map((s) => s.localDate).sort().at(-1)!;
+    const marked = rows(html(sessions.map((s) => (s.localDate === last ? { ...s, mode: 'full' as const } : s))), 'Daily results')
+      .filter((r) => r.includes(t('history.mode.full')));
+    expect(marked).toHaveLength(1);
+  });
+
   it('never prints NaN, undefined, Infinity or a raw key', () => {
     const { sessions, logs } = generateDemo(today);
     const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { MAX_SERIES_DAYS, TASK_SCORING, buildDailySeries, isValidLocalDate } from '@/core/scoring-engine';
+import { MAX_SERIES_DAYS, TASK_SCORING, buildDailySeries, isValidLocalDate, type RunLength } from '@/core/scoring-engine';
 import {
   EmptyState,
   ErrorState,
@@ -19,6 +19,7 @@ import {
 } from '@/design-system';
 import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
 import { Comparison } from '@/features/analytics/Comparison';
+import { RunLengthSwitch } from '@/features/analytics/RunLengthSwitch';
 import { DayHistory } from '@/features/history/DayHistory';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { LIFESTYLE_LABEL, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
@@ -37,6 +38,7 @@ export default function Trends() {
   const [view, setView] = useState<'charts' | 'compare'>('charts');
   const [range, setRange] = useState<Range>('d30');
   const [lifeVar, setLifeVar] = useState<LifestyleVariable>('sleepHours');
+  const [pickedLength, setLength] = useState<RunLength | null>(null);
 
   const loggedDays = useMemo(() => new Map(
     (logs.data ?? []).filter((log) => isValidLocalDate(log.localDate)).map((log) => [log.localDate, log]),
@@ -61,6 +63,7 @@ export default function Trends() {
     );
   }
 
+  const length = pickedLength ?? a.mainLength;
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
   const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates];
@@ -109,7 +112,10 @@ export default function Trends() {
 
       {view === 'compare' ? (
         logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : !logs.data ? <LoadingState /> : (
-          <Comparison analytics={a} start={start} logs={loggedDays} markers={markers} />
+          <>
+            <RunLengthSwitch analytics={a} value={length} onChange={setLength} />
+            <Comparison analytics={a} length={length} start={start} logs={loggedDays} markers={markers} />
+          </>
         )
       ) : (
         <>
@@ -139,7 +145,8 @@ export default function Trends() {
                 </Section>
               ) : null}
 
-              {order.some((id) => a.tasks[id].baseline.status !== 'calibrating') ? (
+              <RunLengthSwitch analytics={a} value={length} onChange={setLength} />
+              {order.some((id) => a.tasks[id].byLength[length].baseline.status !== 'calibrating') ? (
                 <Text variant="caption" tone="tertiary" style={{ marginTop: space.md }}>
                   {t('trends.usualRange')}
                 </Text>
@@ -147,8 +154,9 @@ export default function Trends() {
 
               {order.map((id) => {
                 const task = a.tasks[id];
-                const series = buildDailySeries(task.points, start, a.today);
-                const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
+                const { baseline, points } = task.byLength[length];
+                const series = buildDailySeries(points, start, a.today);
+                const ref = baseline.status === 'calibrating' ? null : baseline.reference;
                 return (
                   <Section key={id} title={t(`domains.${task.domain}`)} accessory={<Text variant="caption" tone="secondary">{t(`domainUnits.${task.domain}`)}</Text>}>
                     <TrendChart

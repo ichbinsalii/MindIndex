@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { isEligibleForTrend, TASK_SCORING } from '@/core/scoring-engine';
+import { isEligibleForTrend, runLengthOf, TASK_SCORING } from '@/core/scoring-engine';
 import { Button, Divider, ErrorState, LoadingState, Row, Screen, Section, Tag, Text, space } from '@/design-system';
 import { formatTaskValue } from '@/features/analytics/format';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
+import { lengthNote } from '@/features/dashboard/noIndexReason';
 import { useAnalytics } from '@/features/data/hooks';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
@@ -73,7 +74,9 @@ function ResultContent() {
   const sessions = q.data;
   // A practice run never counts, so it must not read as calibration progress or an index.
   const practice = sessions.every((s) => !isEligibleForTrend(s));
-  const calibrating = a.overallBaselineStatus === 'calibrating';
+  // The run is compared only with runs of its own length, so that baseline decides.
+  const length = runLengthOf(sessions[0]!) ?? a.mainLength;
+  const calibrating = a.progress[length].status === 'calibrating';
   // Current comparisons belong only to the matching battery and session.
   const belongsToRun = !practice && !batteryId.startsWith('session:') && Object.values(a.tasks).every((task) =>
     !task.todayScore || task.todaySession?.batteryId === batteryId,
@@ -87,7 +90,7 @@ function ResultContent() {
         </Text>
       ) : calibrating ? (
         <Text variant="bodySm" tone="secondary">
-          {t('result.calibratingWhat')}
+          {length === a.mainLength ? t('result.calibratingWhat') : `${t('result.calibratingWhat')} ${lengthNote(a, length)}`}
         </Text>
       ) : null}
 
@@ -111,7 +114,7 @@ function ResultContent() {
                 </View>
                 {scored ? (
                   !calibrating && belongsToRun && isTodaysScored &&
-                  task.baseline.status !== 'calibrating' && task.todayState !== 'calibrating' && task.todayScore ? (
+                  task.byLength[length].baseline.status !== 'calibrating' && task.todayState !== 'calibrating' && task.todayScore ? (
                     <Text variant="bodySm" tone="secondary">
                       {t(`today.bands.${task.todayScore.band}`)}
                     </Text>

@@ -26,7 +26,7 @@ import { DemoBadge } from '@/features/demo/DemoBadge';
 import { buildExperimentView, zToPoints } from '@/features/experiments/buildExperimentView';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
 import { SETUP_STEP_IDS, isExperimentKind, templateFor } from '@/features/experiments/templates';
-import { formatDate, formatNumber, t } from '@/i18n';
+import { formatDate, formatNumber, t, tPlural } from '@/i18n';
 import { experimentsRepo } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
@@ -283,6 +283,11 @@ export default function ExperimentDetail() {
                 </Text>
               ) : null}
               <Comparison analysis={view.overall} asIndex />
+              {view.leftOut > 0 ? (
+                <Text variant="caption" tone="secondary">
+                  {tPlural('experiments.leftOut', view.leftOut)}
+                </Text>
+              ) : null}
               <Text variant="caption" tone="secondary">
                 {t('experiments.shortLimits')}
               </Text>

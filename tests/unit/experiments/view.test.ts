@@ -31,6 +31,31 @@ describe('buildExperimentView', () => {
     expect(v.domains).toHaveLength(4);
   });
 
+  it('compares only days scored against an established baseline', () => {
+    const first = analytics.composites.find((c) => c.established)!.date;
+    const early = { ...exp, referenceStart: addDays(first, -7)!, startDate: addDays(first, 7)!, endDate: addDays(first, 20)! };
+    const v = buildExperimentView(early, analytics, [], today);
+    const expected = (from: string, to: string, established: boolean) => analytics.composites
+      .filter((c) => c.composite.status === 'ok' && c.established === established && c.date >= from && c.date <= to)
+      .map((c) => c.date);
+    expect(v.overall.preDates[0]).toBe(first);
+    expect(v.overall.preDates).toEqual(expected(first, addDays(early.startDate, -1)!, true));
+    expect(v.leftOut).toBe(expected(early.referenceStart, early.endDate, false).length);
+    expect(v.leftOut).toBeGreaterThan(0);
+    for (const { analysis, domain } of v.domains) {
+      const task = Object.values(analytics.tasks).find((x) => x.domain === domain)!;
+      const frozen = new Set(task.dailyScores.filter((d) => d.established).map((d) => d.date));
+      for (const d of [...analysis.preDates, ...analysis.duringDates]) expect(frozen.has(d)).toBe(true);
+    }
+  });
+
+  it('leaves nothing out of the demo experiment', () => {
+    const demo = generateDemo(today);
+    const v = buildExperimentView(demo.experiment!, analytics, [], today);
+    expect(v.leftOut).toBe(0);
+    expect(v.overall.comparison.status).toBe('ok');
+  });
+
   it('is deterministic', () => {
     const a = buildExperimentView(exp, analytics, [], today);
     const b = buildExperimentView(exp, buildAnalytics(sessions, today, []), [], today);

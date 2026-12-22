@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.6.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.7.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -127,7 +127,7 @@ Valid when all of these hold:
 - ≥ **10** non-targets (`too_few_nontargets`)
 - ≥ **1** response (`no_responses`)
 
-Baselines are never shared across difficulty variants (e.g. 1-back vs 2-back).
+Baselines are never shared across difficulty variants (e.g. 1-back vs 2-back) or run lengths (§6).
 
 ### 3.4 Processing speed (`symbol_match`, domain `processing_speed`)
 
@@ -184,7 +184,7 @@ require validation.
 ## 6. Personal baseline (`computeBaseline`, `computeTaskBaseline`)
 
 **Input.** `BaselinePoint`s (sessionId, startedAtUtc, localDate, value, installId, quality) for
-**one** assessmentId + variant. The caller excludes demo data (`isDemo`) and invalid sessions. Points
+**one** assessmentId + variant + run length. The caller excludes demo data (`isDemo`) and invalid sessions. Points
 with quality `limited` may be passed in.
 
 **Session-mode eligibility (since `score-1.5.0`).** Only Daily (`mode === 'daily'`)
@@ -206,6 +206,28 @@ eligibility rule and all derived comparisons are rebuilt from eligible sessions.
 Historical baselines, progress and displayed scores may therefore change.
 Nothing is deleted, and stored session metrics, trials and original scoring
 versions are preserved.
+
+**Separate baselines per run length (since `score-1.7.0`).** Daily and Full runs have different
+numbers of trials. The log-linear correction inside d′ depends on that number: a perfect run gives
+4.09 (Daily) or 4.62 (Full) in attention, and 3.53 or 4.06 in 2-back. With one shared baseline and
+unchanged ability, a Full run scored up to 0.9 z higher near the ceiling (simulated). The spread of
+every metric also depends on the number of trials. Therefore:
+
+- `runLengthOf` gives `daily` or `full`. Each length has its own familiarisation, reference, rolling
+  window and status. A run is scored only against earlier days of the same length.
+- The first valid eligible session of a day still represents that day over **both** lengths. A Full
+  run before the daily check-in takes the day. A later run of the other length does not count.
+- While the baseline of a length is calibrating, runs of that length show raw results and no z,
+  band or MindIndex, even if the other length is established.
+- A composite may combine tasks from both lengths on one day (an unfinished Full run followed by a
+  Daily one). Each z is already relative to its own length.
+- `mainLength` leads the screens (calibration progress, default chart, experiment start): the length
+  with the furthest baseline status, then the one with more days, then Daily.
+- Charts of raw task values never mix lengths. The report marks days with a Full run.
+
+A history of Daily runs alone keeps every score, baseline and composite of `score-1.6.0` (tested).
+In a mixed history, Full days lose their score until eight earlier Full days exist, and references
+that contained Full runs are rebuilt. Stored sessions and trials do not change.
 
 **Config** (`DEFAULT_BASELINE_CONFIG`, all engineering assumptions requiring validation):
 
@@ -431,9 +453,18 @@ to…", "more observations are needed").
 - This is an observational before/after comparison, **not a randomized trial**. Expectation
   effects, practice effects, seasonality and regression to the mean are not controlled.
 - **Windows (`src/core/experiments`).** `planExperiment` uses the `durationDays` before today as
-  the reference when it already holds ≥ `minPerPeriod` days with a composite; otherwise a reference
+  the reference when it already holds ≥ `minPerPeriod` established days (below); otherwise a reference
   period of `durationDays` starts today and the experiment follows it. Reference = `[referenceStart,
   startDate − 1]`, experiment = `[startDate, endDate]`, all inclusive local dates.
+- **Established days only (since `score-1.7.0`).** An experiment can start once the baseline of
+  `mainLength` is `established`. The comparison uses only days whose reference was already frozen
+  (`isEstablishedReference`), in both periods, also for experiments started earlier. Before that,
+  every new session moves the reference, and the two periods are measured against different ones. In
+  simulated 14-day experiments with no change at all, started as early as the rules allowed, "most
+  experiment days were above/below" appeared in 16% of them without learning and in 24–29% with
+  learning in the first weeks. With this rule it is 1–3% (300 per case). For 7-day experiments it
+  falls from 17–23% to 12–13% (150 per case): seven days a side stay a rough comparison. Days left
+  out are counted on the screen. Everyday measures (§9.7) need no baseline and use all logged days.
 - **Inputs.** Overall: the daily composite `zMean` on days where the composite is `ok`. Per task:
   the day z of `usable` first-of-day sessions. Displayed in MindIndex points (`10 × z`).
 - **Wording.** `|r_rb| ≥ 0.5` → "most experiment days were above/below most reference days";
@@ -563,7 +594,7 @@ Weekly snapshots are outside this version of the comparison.
 
 ### 9.8 Reliability thresholds
 
-**Status:** Engineering assumptions under `score-1.6.0`. These rules determine
+**Status:** Engineering assumptions under `score-1.7.0`. These rules determine
 data sufficiency and comparability. Their presence does not establish measurement
 reliability. This section documents existing behaviour without changing scores.
 
@@ -579,7 +610,7 @@ File names below are relative to `src/core/scoring-engine/`.
 | `session-metrics.ts` — `VALIDITY_RULES.working_memory_nback` | ≥5 targets, ≥10 non-targets and ≥1 response. |
 | `session-metrics.ts` — `VALIDITY_RULES.symbol_match` | ≥10 responses, error rate ≤50% and a determinable positive duration. |
 | `session-metrics.ts` — `computeSessionMetrics`, `TIMING_UNSTABLE_REASON_SHARE` | Poor timing invalidates reaction time and limits other otherwise valid tasks. Fair timing limits reaction time. An interruption during an otherwise valid completed session limits quality. At ≥25% unstable scored trials, an already invalid completed session can receive a timing explanation first. This percentage does not independently invalidate a session. |
-| `eligibility.ts` — `isEligibleForTrend` | Daily and Full only. Exclude Single practice before first-eligible-session selection. |
+| `eligibility.ts` — `isEligibleForTrend`, `runLengthOf` | Daily and Full only, each with its own baseline. Exclude Single practice before first-eligible-session selection. |
 | `baseline.ts` — `DEFAULT_BASELINE_CONFIG` | Initially exclude 1 usable day for familiarisation. Require 7 subsequent usable days for a provisional reference and 14 for an established reference. On a full task reference, improving drift ≥1 reference-scale unit extends familiarisation one day at a time, up to 6 days. Freeze at the cap even if improvement persists. |
 | `baseline.ts` — `computeBaseline` | Only usable first eligible day-sessions enter the reference. A limited first session retains that day's position. The rolling window includes usable and limited sessions, up to 7 by default. Reference slope requires ≥5 points. |
 | `task-scoring.ts` — `TASK_SCORING` | Minimum reference scales are max(10 ms, 3% of absolute median) for reaction time, 0.15 for each d′ task and max(1, 3% of absolute median) for symbol match. |
@@ -647,6 +678,10 @@ or displayed output changes and `SCORING_VERSION` is not bumped. Full specificat
 calibration and the Phase 2/3 proposals: `docs/STATISTICAL_ENGINE_SPEC.md`.
 
 ## 10. Versioning policy
+
+`score-1.7.0` gives Daily and Full runs separate baselines (§6) and compares experiment periods only
+on days with an established baseline (§9.3). Task formulas and normalized metrics are unchanged, and
+so is every score in a history of Daily runs alone. No recalibration is needed.
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
 session eligibility, calibration, baseline selection and performance scoring remain

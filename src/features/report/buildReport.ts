@@ -101,6 +101,11 @@ function taskValueOn(a: Analytics, id: AssessmentId, date: string): number | nul
   return d && Number.isFinite(d.value) ? d.value : null;
 }
 
+/** Full runs have more trials, so their raw values are not comparable with Daily ones. */
+function isFullDay(a: Analytics, date: string): boolean {
+  return BATTERY_ORDER.some((id) => a.tasks[id].dailyScores.some((x) => x.date === date && x.length === 'full'));
+}
+
 function medianIndex(a: Analytics, from: string, to: string): { value: number | null; n: number } {
   const values = a.composites
     .filter((c) => c.date >= from && c.date <= to && c.composite.status === 'ok')
@@ -156,7 +161,8 @@ export function buildReportHtml(input: ReportInput): string {
         const v = taskValueOn(a, id, d);
         return `<td>${v === null ? DASH : h(taskValue(id, v))}</td>`;
       }).join('');
-      return `<tr><td class="date">${date(d)}</td><td class="strong">${idx === null ? DASH : idx}</td>${cells}</tr>`;
+      const full = isFullDay(a, d) ? ` · ${h(t('history.mode.full'))}` : '';
+      return `<tr><td class="date">${date(d)}${full}</td><td class="strong">${idx === null ? DASH : idx}</td>${cells}</tr>`;
     })
     .join('');
   const logTables = LOG_TABLES.map((columns) => {
