@@ -41,6 +41,8 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/jest-runner": "10.2.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
@@ -66,6 +68,7 @@
     "audit:prod": "npm audit --package-lock-only --omit=dev --audit-level=high",
     "check": "npm run typecheck && npm run lint && npm test -- --ci && npm run test:bridge && npm run test:security",
     "lint:unused": "knip",
+    "mutation": "stryker run",
     "e2e": "MAESTRO_CLI_NO_ANALYTICS=1 maestro test .maestro/smoke.yaml",
     "e2e:web": "MAESTRO_CLI_NO_ANALYTICS=1 maestro test --headless .maestro/smoke-web.yaml"
   },

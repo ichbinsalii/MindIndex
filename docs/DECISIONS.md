@@ -402,3 +402,11 @@ allow without participants. Nothing in the app uses it, and no threshold or scor
 - **It must be able to refuse.** The self-check caught the first version splitting two things that were
   the same by construction (19 of 60 studies). It now refuses in 59 of 60.
 - Data collection, consent and the choice of thresholds stay with the owner and the ethics review.
+
+## D-070 Stryker and zizmor (2026-12-22, owner request)
+
+- **Stryker** 10.2.0 (exact version, development only) for `src/core`. It adds 149 packages to the
+  lockfile and changed no existing version. The dashboard reporter is off, so results stay local.
+- **zizmor** 1.33.1 audits `.github` in the Security workflow. It is installed by file hash, runs
+  offline with a read-only token and only reports. Its one finding, that Dependabot offers releases on
+  the day they appear, is fixed with a seven-day wait. Security updates are not delayed.

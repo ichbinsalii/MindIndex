@@ -62,6 +62,18 @@ jobs:
           scan-args: |-
             --lockfile=package-lock.json
 
+  zizmor:
+    name: 'zizmor (workflow audit, informational)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: pip install --require-hashes --only-binary :all: -r scripts/security/zizmor-requirements.txt
+      # Findings are printed and do not fail the job. A crash of the tool does.
+      - run: zizmor --offline --no-exit-codes .github
+
   secrets:
     name: Secret scanning
     runs-on: ubuntu-latest

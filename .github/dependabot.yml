@@ -7,6 +7,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A malicious release is usually found within days. Security updates are not delayed by this.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       dev-tooling:
@@ -22,3 +25,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

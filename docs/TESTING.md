@@ -44,6 +44,15 @@ Agreement shows that a formula is implemented correctly, not that the method is 
 
 To regenerate, follow the header of `scripts/oracle/generate_fixtures.py` and review the diff.
 
+## Mutation testing
+
+`npm run mutation` (Stryker) changes `src/core` in about 3,500 small ways and reports the changes that
+no test notices. It takes many minutes, so it is not part of `npm run check` or CI. One file:
+`npx stryker run --mutate src/core/scoring-engine/baseline.ts`. The report stays in `reports/`.
+
+- A surviving change is a question, not a defect: some changes do not alter behaviour.
+- The research prototypes (`temporal-*`, `dependent.ts`) and tests that need React Native are left out.
+
 ## Reliability analysis (research tooling, synthetic data only)
 
 `scripts/reliability/analyze.py` estimates how far apart two scores of an unchanged person are: session
