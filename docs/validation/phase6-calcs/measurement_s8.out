@@ -1,0 +1,85 @@
+A. d-prime tasks: one session. "noise" = SD of trial sampling / slope, in units of true d-prime; MDC95 = change between two single
+   sessions that trial sampling alone exceeds in 5% of the pairs (1.96 sqrt2 noise)
+   task       form                      true hit, FA   true d'  mean   SD     slope  noise  MDC95  P(perfect)
+   attention  daily 48 go / 12 no-go    0.99, 0.30      2.85    2.64  0.46   0.72   0.63   1.75   0.01
+   attention  36 / 21, same time        0.99, 0.30      2.85    2.57  0.38   0.69   0.55   1.52   0.00
+   attention  full 96 / 24              0.99, 0.30      2.85    2.77  0.38   0.84   0.46   1.26   0.00
+   attention  daily 48 go / 12 no-go    0.97, 0.10      3.16    3.05  0.51   0.81   0.63   1.75   0.07
+   attention  36 / 21, same time        0.97, 0.10      3.16    3.06  0.48   0.83   0.58   1.60   0.04
+   attention  full 96 / 24              0.97, 0.10      3.16    3.13  0.43   0.95   0.45   1.25   0.00
+   attention  daily 48 go / 12 no-go    0.99, 0.10      3.61    3.34  0.48   0.63   0.76   2.10   0.17
+   attention  36 / 21, same time        0.99, 0.10      3.61    3.31  0.43   0.65   0.66   1.84   0.08
+   attention  full 96 / 24              0.99, 0.10      3.61    3.51  0.44   0.81   0.54   1.49   0.03
+   2-back     daily 8 targets / 18      0.95, 0.05      3.29    2.90  0.49   0.57   0.86   2.39   0.26
+   2-back     11 / 15, same trials      0.95, 0.05      3.29    2.95  0.50   0.59   0.85   2.35   0.26
+   2-back     full 15 / 35              0.95, 0.05      3.29    3.12  0.48   0.76   0.64   1.77   0.08
+   2-back     daily 8 targets / 18      0.85, 0.10      2.32    2.22  0.58   0.85   0.69   1.90   0.04
+   2-back     11 / 15, same trials      0.85, 0.10      2.32    2.23  0.57   0.87   0.66   1.83   0.03
+   2-back     full 15 / 35              0.85, 0.10      2.32    2.28  0.48   0.96   0.50   1.40   0.00
+   2-back     daily 8 targets / 18      0.70, 0.15      1.56    1.53  0.58   0.96   0.60   1.67   0.00
+   2-back     11 / 15, same trials      0.70, 0.15      1.56    1.53  0.55   0.96   0.57   1.59   0.00
+   2-back     full 15 / 35              0.70, 0.15      1.56    1.55  0.43   0.99   0.43   1.20   0.00
+
+B. Simple reaction time, 15 trials (29 stands for the 30 of a full session; the median of an odd number is exact). Ex-Gaussian (mu, sigma, tau) in ms, illustrative
+   distribution     n    SD of the median (now)  MDC95   | change that equals 1 SD of sampling, in ms: a shift of all responses / of the slow tail (tau)
+                                                         |    median         mean           mean speed 1/RT
+   (250, 25, 30)    15     11.1 ms                 30.9   |    11.1 /  15.0   10.1 /  10.1    9.5 /  11.5
+   (250, 25, 30)    29      8.0 ms                 22.2   |     8.0 /  11.0    7.3 /   7.3    6.8 /   8.3
+   (270, 30, 60)    15     17.8 ms                 49.2   |    17.8 /  25.2   17.3 /  17.3   14.6 /  19.7
+   (270, 30, 60)    29     12.7 ms                 35.2   |    12.7 /  18.5   12.5 /  12.5   10.5 /  14.2
+   (290, 40, 100)   15     28.0 ms                 77.5   |    28.0 /  40.1   27.8 /  27.8   21.5 /  32.4
+   (290, 40, 100)   29     19.9 ms                 55.2   |    19.9 /  29.3   20.0 /  20.0   15.5 /  23.3
+   foreperiod: 15 independent draws from 1 to 4 s have a mean with SD 0.22 s; with a slope of 10 or 30 ms per s this adds 2.2 or 6.7 ms
+
+C. Symbol match: correct answers per minute (pure trial sampling, independent response times)
+   mean response time, CV, accuracy     45 s: trials, score, SD, MDC95        90 s: SD, MDC95
+   1.2 s, 0.35, 0.97                     33.0   42.7   2.70    7.5                1.90    5.3
+   1.6 s, 0.40, 0.95                     25.4   32.1   2.80    7.8                1.97    5.5
+   2.0 s, 0.50, 0.92                     20.6   25.3   3.11    8.6                2.20    6.1
+   one answer more or less changes the score by 1.33 per minute
+
+D. What a longer test can gain. Share rho of the variance between occasions that is not trial sampling, from Sliwinski et al. (2018):
+   symbol search 12 trials 0.53, n-back 12 trials 0.41. Spearman-Brown to the MindIndex number of trials (other tasks, other scores, five
+   occasions a day: a scenario, not an estimate for MindIndex). Days needed fall by the ratio of the shares, effects fixed in units of the state
+   symbol match  rho: 26 trials 0.71, 52 trials 0.83; days: daily to full form -15%, to an endless test -29%; smallest detectable effect 0.63 / 0.78 -> 0.58 / 0.72 (full), 0.53 / 0.66 (endless)
+   2-back        rho: 26 trials 0.60, 50 trials 0.74; days: daily to full form -19%, to an endless test -40%; smallest detectable effect 0.63 / 0.78 -> 0.57 / 0.70 (full), 0.49 / 0.60 (endless)
+
+E. Published effects in SDs of a single session within one person: d_z of a before-after comparison times sqrt(2) (a LOWER value if people
+   respond differently: the SD of the differences then contains more than session noise)
+   No mobile internet for 2 weeks, sustained attention d-prime, ITT (Castelo 2025)    0.23 -> 0.33   if half of that variance were differences between people: 0.46
+   the same, people who complied                                                      0.26 -> 0.37   if half of that variance were differences between people: 0.52
+   Total sleep loss, best PVT measure, 10 min (Basner & Dinges 2011)                  1.94 -> 2.74   if half of that variance were differences between people: 3.88
+   Partial sleep loss, weakest of the best PVT measures                               0.88 -> 1.24   if half of that variance were differences between people: 1.76
+   Nightly wakefulness +30 min, symbol search, older adults (Buxton 2026: 0.4626 ms per min): 13.9 ms; within-person SD of one test in
+   another sample (Sliwinski 2018, variance 0.364 s^2): 603 ms -> 0.023 SD
+
+F. Days for 80% power for a true effect d (SDs of the daily score): 120 (e / d)^2 with e = 0.63 (level 0.05) and 0.78 (level 0.01), 25% missing
+   d 0.55:    157 /    241 days; chance to see it in 120 days, level 0.01: 0.43
+   d 0.33:    437 /    670 days; chance to see it in 120 days, level 0.01: 0.13
+   d 0.27:    653 /   1001 days; chance to see it in 120 days, level 0.01: 0.08
+   d 0.20:   1191 /   1825 days; chance to see it in 120 days, level 0.01: 0.04
+   d 0.10:   4763 /   7301 days; chance to see it in 120 days, level 0.01: 0.02
+
+   Chance to state the correct direction at level 0.01 (OLS, 25% missing; replaces the decision table of 07 section 9)
+   true effect     60 d    90 d   120 d   180 d   240 d
+   0.10 SD         0.01    0.01    0.02    0.02    0.03
+   0.20 SD         0.02    0.03    0.04    0.07    0.10
+   0.30 SD         0.04    0.07    0.10    0.18    0.26
+   0.35 SD         0.06    0.10    0.15    0.26    0.37
+   0.40 SD         0.08    0.13    0.21    0.36    0.50
+   0.50 SD         0.13    0.23    0.35    0.57    0.74
+   0.60 SD         0.20    0.36    0.52    0.77    0.90
+   0.70 SD         0.29    0.50    0.69    0.90    0.97
+   0.80 SD         0.39    0.64    0.82    0.97    1.00
+
+G. The average effect over many people is another question. SD of the average, independent days, everybody 60 days, 25% missing (45 observed),
+   individual effects with SD g: sqrt((4 / 45 + g^2) / people). People for 80% power at 0.05, two-sided
+   average effect 0.10: g 0: 70, g 0.2: 102, g 0.3: 141
+   average effect 0.20: g 0: 18, g 0.2: 26, g 0.3: 36
+   average effect 0.33: g 0: 7, g 0.2: 10, g 0.3: 13
+
+H. Labels of the app (band limit z = 1, scores.ts) for a person in whom nothing changes, normal scores, reference median and scale known exactly:
+   "below usual" on 15.9% of the days in one domain; in at least one of four independent domains on 50% of the days; a mean of 7 days has
+   0.38 of the error of one day if the errors are independent
+   Scale floors (task-scoring.ts) against trial sampling of one daily session: reaction 10 ms against 11 to 28, d-prime 0.15 against 0.46 to 0.58,
+   symbol match 1 per minute against 2.7 to 3.1. If the scaled MAD of the reference falls to the floor, the label reacts to 1 or 2 single answers

@@ -1,0 +1,30 @@
+A. Largest possible size of the redraw test of "no lag-1 effect on any day" if the information V = sum (h_t r_t)^2 can be moved
+   by earlier assignments within a range of the ratio rho = largest / smallest (large-sample limit, attained by the worst case)
+   rho             1.0     1.1    1.25     1.5       2       4      10
+   level 0.05   0.0500  0.0840  0.1070  0.1334  0.1694  0.2443  0.3306
+   level 0.01   0.0100  0.0189  0.0253  0.0330  0.0440  0.0679  0.0974
+   check: reviewer's two-look process has rho 2 and the limits 0.0831 and 0.0177, below the largest values
+   check: fair-coin walk stopped at any day from 2,000 to 4,000 (rho 2, level 0.05): 0.1673; finer grid for the table value: 0.1697
+   Linear carryover c on residuals of SD s: relative SD of V over the assignments is about c / (s sqrt(n)):
+   c/s 0.25, n 90: 0.026, c/s 0.5, n 90: 0.053, c/s 1, n 90: 0.105
+
+B. Missing scores: exact mean of the estimate, true effect 1 on every day, residual level mu (error of the prediction on all days)
+   observed with probability 0.6 or 0.9. "ratio" divides by the number of observed days, "fixed" by its expected number
+   mechanism                                       n    mu 0: ratio, fixed     mu 1: ratio, fixed    (mu 1: ratio - 1) * n
+   independent of the assignments                  6    0.9998, 1.0000         0.9998, 1.0000         -0.00
+   independent of the assignments                  9    1.0000, 1.0000         1.0000, 1.0000         -0.00
+   independent of the assignments                 12    1.0000, 1.0000         1.0000, 1.0000         -0.00
+   depends on an OLDER assignment (review M2 B)    6    0.9998, 1.0000         1.0661, 1.0000          0.40
+   depends on an OLDER assignment (review M2 B)    9    1.0000, 1.0000         1.0444, 1.0000          0.40
+   depends on an OLDER assignment (review M2 B)   12    1.0000, 1.0000         1.0333, 1.0000          0.40
+   depends on THIS assignment (selection)          6    0.9998, 1.0000         0.5999, 0.6000         -2.40
+   depends on THIS assignment (selection)          9    1.0000, 1.0000         0.6000, 0.6000         -3.60
+   depends on THIS assignment (selection)         12    1.0000, 1.0000         0.6000, 0.6000         -4.80
+   So the denominator alone adds (p0 - p1) mu / (n pbar) = 0.40 mu / n: +0.0033 mu at 120 planned days
+
+C. Table B of fwd_bias_s7.out for PRED with the two constant assignments kept (they are defined for PRED). Same 40 random noise paths per row:
+   exact over assignments and redraws, Monte Carlo over the paths (standard error in brackets)
+   sharp null                             0.04980 (0.00000)
+   effects +-1.5 by day, average 0        0.04002 (0.00134)
+   effect follows the state, average 0    0.04438 (0.00069)
+   lag-1 zero, carryover 1.5              0.04945 (0.00042)

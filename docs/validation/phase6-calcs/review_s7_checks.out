@@ -1,0 +1,31 @@
+D1. The reviewer's process: residual size 1; after half of the days 0 if the imbalance is significant then, else 1
+   n      level 0.05   level 0.01
+   120    0.05331      0.01257
+   240    0.06774      0.01409
+   1000   0.07546      0.01500
+   4000   0.07888      0.01666
+   The worst case of the same idea: the residual becomes 0 as soon as the imbalance is significant (first check after 10 days)
+   n      level 0.05   level 0.01
+   120    0.2232       0.0569
+   240    0.2811       0.0751
+   1000   0.3933       0.1148
+   4000   0.4898       0.1540
+
+   A test that stays valid for every such process: E = (exp(l S - l^2 V / 2) + exp(-l S - l^2 V / 2)) / 2 with S = sum h_t r_t,
+   V = sum (h_t r_t)^2, reject if E >= 1/level (needs only that each h_t r_t is symmetric given the past). Threshold for |S| / sqrt(V):
+   level 0.05: 2.716 (l sqrt(V) = 2.72) instead of 1.960; effect for 80% power larger by the factor 1.27
+   level 0.01: 3.255 (l sqrt(V) = 3.25) instead of 2.576; effect for 80% power larger by the factor 1.20
+
+4.4. Certified w* of FWD, level 0.01, beta 0.40, by null configuration
+   Z-daily30       f0 0.0117, certified up to 0.7000000000000001, refuted from 0.93
+   Z-daily60-mnar  f0 0.0117, certified up to 0.7000000000000001, refuted from 0.9500000000000001
+   both            f0 0.0117, certified up to 0.73, refuted from 0.91
+
+5.2. Equivalent k with psi estimated and with psi known (r 0.5, psi 0.8, two sessions a day)
+   30 x 7: SE 0.6764, k 1.23;  psi known: SE 0.1059, k 50.13
+   20 x 10: SE 0.3625, k 4.28;  psi known: SE 0.0913, k 67.44
+   10 x 20: SE 0.1433, k 27.41;  psi known: SE 0.0761, k 97.09
+
+7.2, 7.3. Check 12 rules, 1,500 datasets, exact
+   level 0.05: passes up to 95 rejections, chance 0.99065 if calibrated, four cells 0.9631; balance rule met with chance 0.9189
+   level 0.01: passes up to 20 rejections, chance 0.91808 if calibrated, four cells 0.7104; balance rule met with chance 0.5800

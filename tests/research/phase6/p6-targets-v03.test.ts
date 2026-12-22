@@ -109,6 +109,9 @@ describe('target run v0.3 safeguards', () => {
       [/invalid CPU/, { ...good, ends: [ends[0]!, { ...ends[1]!, cpuMin: -9 }] }],
       [/invalid CPU/, { ...good, ends: [ends[0]!, { ...ends[1]!, cpuMin: NaN }] }],
       [/wrong CPU limit/, { ...good, ends: ends.map((e) => ({ ...e, cpuLimitMin: 30 })) }],
+      // Review S7 D3: a missing or NaN limit made every comparison false.
+      [/wrong CPU limit/, { ...good, ends: [{ ...ends[0]!, cpuMin: 1 }, { end: true, shard: '1/2', cpuMin: 16, commit } as unknown as TargetEnd] }],
+      [/wrong CPU limit/, { ...good, ends: [{ ...ends[0]!, cpuMin: 1 }, { ...ends[1]!, cpuMin: 16, cpuLimitMin: NaN }] }],
       [/above its limit/, { ...good, ends: [{ ...ends[0]!, cpuMin: 1 }, { ...ends[1]!, cpuMin: 16 }] }],
     ];
     bad.forEach(([message, fresh]) => expect(() => joinTargets(m, old, fresh)).toThrow(message));

@@ -50,8 +50,16 @@ exact next task).
   - OLS is the provisional reference of the randomized design. Filtered estimators need the day's test before the day's assignment.
   - 120 days need an effect of 0.63 to 0.78 SD of the daily score for 80% power.
   - Certification rule for display reliability (future runs only), protocol v0.5 draft, measurement analysis specification, review package S7.
-- **Next up:** the owner's decisions listed in protocol v0.5 §11, and the independent review of v0.5
-  (`REVIEW_PACKAGE_S7.md`). No pilot, target run, freeze or further run before them.
+- Review S7: conditional approval for corrective and measurement work; individual randomized design paused (D-P6-08).
+- Session 8: done. No simulation, no development seed.
+  - The general claim that the redraw test is conservative for the weak null is withdrawn; conditions and a bound replace it.
+  - Certification code follows the conflict rule; target runner refuses missing CPU limits; interval tests cover every assignment.
+  - Measurement precision of the four tasks calculated from their specification; analysis specification for the first real data.
+  - Literature: the strongest related effect found is about 0.33 SD of a daily score; 0.63 to 0.78 would be needed. Recommendation: stop the
+    individual experiment on short videos (owner and reviewer decide).
+  - Review package S8.
+- **Next up:** the owner's decisions in `docs/phase6/reviews/S7-response.md` §5, and the independent review of session 8
+  (`REVIEW_PACKAGE_S8.md`). No simulation, target run, pilot, freeze or data collection before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

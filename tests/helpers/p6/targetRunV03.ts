@@ -105,10 +105,12 @@ export function joinTargets(m: TargetManifest, old: { sha256: string; lines: rea
   const n = fresh.ends.length;
   const labels = new Set(fresh.ends.map((e) => e.shard));
   if (n < 1 || labels.size !== n || fresh.ends.some((_, k) => !labels.has(`${k}/${n}`))) throw new Error('the end lines are not exactly the shards 0/n to (n-1)/n');
+  const limit = V03_TOTAL_CPU_MIN / n;
   for (const e of fresh.ends) {
     if (e.end !== true || !Number.isFinite(e.cpuMin) || !(e.cpuMin > 0)) throw new Error(`shard ${e.shard}: invalid CPU figure`);
-    if (Math.abs(e.cpuLimitMin - V03_TOTAL_CPU_MIN / n) > 1e-9) throw new Error(`shard ${e.shard}: wrong CPU limit`);
-    if (e.cpuMin > e.cpuLimitMin) throw new Error(`shard ${e.shard}: ${e.cpuMin.toFixed(2)} min is above its limit`);
+    if (!Number.isFinite(e.cpuLimitMin) || !(Math.abs(e.cpuLimitMin - limit) <= 1e-9)) throw new Error(`shard ${e.shard}: wrong CPU limit`);
+    // Compared with the limit computed here, never with the reported one.
+    if (!(e.cpuMin <= limit)) throw new Error(`shard ${e.shard}: ${e.cpuMin.toFixed(2)} min is above its limit`);
   }
   const cpu = fresh.ends.reduce((t, e) => t + e.cpuMin, 0);
   if (!(cpu <= V03_TOTAL_CPU_MIN)) throw new Error(`total process CPU ${cpu.toFixed(1)} min is above the limit`);

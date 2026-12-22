@@ -804,3 +804,22 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
   the smallest effect that would matter to a user.
 - **Still not authorised:** Check 10, Check 12, the target run v0.3, the pilot, the full A-4 grid, protocol freeze, confirmation seeds, human-participant work,
   production integration, and closing any phase.
+
+## D-P6-08 Phase 6 review S7: corrections, measurement and plausibility; session 8 scope (2026-12-22, independent review relayed by the owner)
+
+- **Review.** Conditional approval for corrective and measurement development; the individual randomized design is paused. Recorded verbatim in
+  `docs/phase6/reviews/S7-review.md`; response in `reviews/S7-response.md`. Session 8 opened no development seed and ran no simulation.
+- **Adopted from the review:**
+  - "different effects make the redraw test conservative in large samples" is withdrawn. Four claims are kept apart: unbiased equation, exact sharp-null
+    test, weak-null validity under conditions, calibration in named simulations;
+  - one certification procedure with three states; REFUTED is final at once, CERTIFIED only at the planned size;
+  - values of w* from null cells that do not match the effect cells carry the mark "unmatched null";
+  - predictors are fixed in advance or come from a separate earlier period; seven conditions for "test first, instruction afterwards";
+  - Check 12 is not run.
+- **Results (calculations, records and literature; exploratory):**
+  - the size without conditions can reach 0.22 (level 0.05) or 0.057 (level 0.01) at 120 days in the worst case;
+  - an endless test would lower the needed effect only from 0.78 to about 0.60 to 0.66 SD of the daily score (scenario);
+  - the strongest related published effect is about 0.33 SD, after two weeks without mobile internet.
+- **Proposed, pending the owner and the reviewer:** stop the individual experiment on short videos and next-day scores; for one person and small next-day effects
+  describe and abstain; move the weight to measurement.
+- **Not changed:** production scoring, analytics, app, protocols v0.1 to v0.5, earlier verdicts. No phase is closed.

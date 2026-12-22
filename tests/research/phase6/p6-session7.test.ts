@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { assignmentEffect, coveredAtLeast, forwardFilter, redrawAcceptance, type EffectResult, type Interval } from '../../helpers/p6/randomizedPrimary';
+import { assignmentEffect, coveredAtLeast, forwardFilter, redrawAcceptance, statedDirection, type EffectResult, type Interval } from '../../helpers/p6/randomizedPrimary';
 
 const trend = (days: readonly number[]) => [days.map(() => 1), days.map((d) => Math.log(1 + d)), days.map((d) => d / 100)];
 const bits = (k: number, n: number) => Uint8Array.from({ length: n }, (_, i) => (k >> i) & 1);
@@ -18,9 +18,11 @@ function checkRegion(y: readonly number[], a: Uint8Array, days: readonly number[
   const r = assignmentEffect(y, a, Z, f, reds, alpha);
   if (!Number.isFinite(r.est)) return r;
   const limits = r.region.flat().filter(Number.isFinite);
-  const taus = [...limits.flatMap((v) => [v - 1e-6, v + 1e-6]), ...Array.from({ length: 41 }, (_, i) => r.est + (i - 20) * 0.37), -1e4, 1e4];
+  // The step grows with the limit: a limit of size 1,000 comes from a redraw whose weight almost equals that of the data.
+  const step = (v: number) => 1e-6 * Math.max(1, Math.abs(v));
+  const taus = [...limits.flatMap((v) => [v - step(v), v + step(v)]), ...Array.from({ length: 41 }, (_, i) => r.est + (i - 20) * 0.37), -1e4, 1e4];
   for (const tau of taus) {
-    if (limits.some((v) => Math.abs(v - tau) < 9e-7)) continue;
+    if (limits.some((v) => Math.abs(v - tau) < 0.9 * step(v))) continue;
     const p = assignmentEffect(y.map((v, i) => v - tau * (a[i] as number)), a, Z, f, reds, alpha).p;
     if (p > alpha !== has(r.region, tau)) throw new Error(`tau ${tau}: p ${p}, region ${JSON.stringify(r.region)}`);
   }
@@ -65,7 +67,23 @@ describe('inversion of the randomization test', () => {
     checkRegion(y, a, days, 0.8, 0.8, reds, 0.01);
   });
 
-  it('agrees with the test itself for every assignment of small designs', () => {
+  it('second counterexample of review S6: the region excludes 0, its hull does not, and no direction is stated', () => {
+    const days = Array.from({ length: 10 }, (_, i) => i + 1);
+    const a = bits(8, 10);
+    const y = days.map((d, i) => (a[i] as number) + 0.5 * Math.sin(d));
+    const reds = [15, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14, 24, 25, 26, 27, 28, 29, 32, 33].map((k) => bits(k, 10));
+    const r = checkRegion(y, a, days, 0.8, 0.8, reds, 0.05);
+    expect(r.est).toBeCloseTo(0.544543, 6);
+    expect(r.p).toBe(0.05);
+    expect(r.region).toHaveLength(2);
+    expect(r.region[0]![0]).toBe(-Infinity);
+    expect(r.region[0]![1]).toBeCloseTo(-2.639534, 6);
+    expect(r.region[1]![0]).toBeCloseTo(0.108327, 6);
+    expect(r.region[1]![1]).toBe(Infinity);
+    expect(statedDirection(r, 0.05)).toBe(0);
+  });
+
+  it('agrees with the test itself for every assignment of a small design', () => {
     const days = [1, 2, 3, 5, 6, 8, 9];
     const all = Array.from({ length: 128 }, (_, k) => bits(k, 7));
     const reds = all.slice(0, 119);
@@ -73,18 +91,22 @@ describe('inversion of the randomization test', () => {
     let unbounded = 0;
     let hullOnly = 0;
     for (const [psi, q] of [[0, 0], [0.8, 0.8], [0.95, 0.95]] as const)
-      for (let k = 1; k < 127; k += 3) {
+      for (let k = 1; k < 127; k++) {
         const a = all[k] as Uint8Array;
         const y = days.map((d, i) => 0.8 * (a[i] as number) + Math.sin(1.7 * d + k));
         const r = checkRegion(y, a, days, psi, q, reds, 0.05);
         if (!Number.isFinite(r.est)) continue;
         if (r.region.length > 1) gaps++;
         if (r.lo === -Infinity || r.hi === Infinity) unbounded++;
-        if (r.p <= 0.05 && r.lo <= 0 && r.hi >= 0) hullOnly++;
+        if (r.p <= 0.05 && r.lo <= 0 && r.hi >= 0) {
+          hullOnly++;
+          expect(statedDirection(r, 0.05)).toBe(0);
+        } else expect(statedDirection(r, 0.05)).toBe(r.p <= 0.05 ? Math.sign(r.est) : 0);
       }
     expect(unbounded).toBeGreaterThan(0);
     expect(gaps).toBeGreaterThan(0);
-    expect(hullOnly).toBe(0);
+    // Rejecting 0 while the hull contains 0 is correct mathematics; the rule above handles it.
+    expect(hullOnly).toBe(4);
   });
 
   it('refuses a level that the number of redraws cannot reach', () => {

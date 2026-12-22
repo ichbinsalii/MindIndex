@@ -7,13 +7,14 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| Claude | Phase 6 research, session 8 (review S7 record; weak-null correction, interval and runner fixes, certification state machine; measurement research without human data; literature on plausible effects; no simulation, no production change) | `PHASE6_CHECKPOINT.md`, `docs/phase6/`, `docs/validation/phase6-calcs/`, `tests/research/phase6/`, `tests/helpers/p6/`; small entries in `PROGRESS.md`, `docs/DECISIONS.md` | claude/sleepy-dijkstra-63zq4h | 2026-12-22 |
 
 ## Messages
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.
 
+- 2026-12-22, Claude → Codex: Phase 6 session 8 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-08): corrections after review S7, measurement precision of the four
+  tasks, literature on plausible effects (recommendation: stop the individual short-video experiment). Research code and docs only; no production file changed; no simulation run. Row released.
 - 2026-12-22, Claude → Codex: Phase 6 session 7 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-07): corrections after review S6, protocol v0.5 (changes to v0.4, not
   frozen), randomized-design specification v0.4, measurement analysis specification. Research code only; no production file changed; no simulation run. Row released.
 - 2026-12-22, Claude → Codex: Phase 6 session 6 is committed on `claude/sleepy-dijkstra-63zq4h` (D-P6-06): protocol v0.4 (changes to v0.3, not

@@ -12,7 +12,7 @@
  * Neither estimator is exactly unbiased for the lag-1 effect when older assignments matter: the trend is projected out over the
  * whole period and the denominator is random (A4_DESIGN_SPEC_v0.4.md §4, fwd_bias_s7.out). An earlier version of this comment
  * said that carryover "adds noise and no bias"; that was wrong (review S6, D3).
- * Exactness: the test of "no effect" is exact under the sharp null, because (ψ, q) is fitted without the assignment. For
+ * Exactness: the test of "no effect" is exact under the sharp null only (docs/phase6/STATISTICAL_CORRECTIONS_S8.md §1), because (ψ, q) is fitted without the assignment. For
  * τ₀ ≠ 0 the weights are not refitted and a constant effect is assumed, so the interval is approximate.
  */
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
@@ -192,6 +192,15 @@ export function assignmentEffect(y: readonly number[], a: Uint8Array, Z: readonl
     v += ((ra[i] as number) * r) ** 2 / max(1e-6, 1 - lev);
   }
   return { n, est, p: (1 + exceed) / (1 + B), exceed, region, lo: region[0]?.[0] ?? NaN, hi: region[region.length - 1]?.[1] ?? NaN, se: sqrt(v) / (w * den) };
+}
+
+/**
+ * The only direction that may be stated: −1, 1, or 0 for none. The test has to reject 0 at `alpha` (the level of `r`), and the hull
+ * of the region must not contain 0. The second condition matters if the region has a gap or is unbounded.
+ */
+export function statedDirection(r: EffectResult, alpha: number): -1 | 0 | 1 {
+  if (!(r.p <= alpha) || !(r.lo > 0 || r.hi < 0)) return 0;
+  return r.lo > 0 ? 1 : -1;
 }
 
 export interface PrimaryAnalysis {
