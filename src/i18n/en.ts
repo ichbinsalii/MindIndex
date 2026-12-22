@@ -604,7 +604,6 @@ export const en = {
     during: 'During',
     beforeCount: 'Before · n = {n}',
     duringCount: 'During · n = {n}',
-    needsBaseline: 'Performance comparisons require an established baseline.',
     confirm: 'Start',
     cancel: 'Stop experiment',
     cancelTitle: 'Stop this experiment?',

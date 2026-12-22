@@ -22,8 +22,8 @@ is `docs/phase6/14_APP_SIMPLIFICATION_PLAN.md` on the research branch. This file
 | # | Step | State |
 |---|---|---|
 | 0 | Pin every calculated value (`tests/unit/analytics/simplification-pin.test.ts`) | done |
-| 1 | Pure function for the recent results | |
-| 2 | A plan starts today and no longer depends on test scores | |
+| 1 | Pure function for the shown quantity and the recent results | done |
+| 2 | The start day of a plan comes from logged days, not from test scores | done |
 | 3 | Today, task page, result screen | |
 | 4 | Week, Trends, day history, onboarding picture, milestone | |
 | 5 | PDF report | |

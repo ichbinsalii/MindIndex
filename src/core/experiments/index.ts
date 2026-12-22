@@ -42,7 +42,7 @@ export interface ExperimentPlan {
   referenceStart: string;
   startDate: string;
   endDate: string;
-  /** Scored days already inside the look-back window. */
+  /** Logged days already inside the look-back window. */
   referenceDaysAvailable: number;
   /** True when enough past data exists to start today; otherwise a reference period comes first. */
   startsNow: boolean;
@@ -60,20 +60,21 @@ function inRange(date: string, from: string, to: string): boolean {
 
 /**
  * Chooses the periods for a new experiment.
- * - If the `durationDays` before today already contain ≥ `minPerPeriod` scored days, that window is
+ * - If the `durationDays` before today already contain ≥ `minPerPeriod` logged days, that window is
  *   the reference and the experiment starts today.
  * - Otherwise a reference period of `durationDays` starts today and the experiment follows it.
+ * The periods depend on the daily log only, never on a task result (D-067).
  */
 export function planExperiment(
   today: string,
   durationDays: number,
-  scoredDates: readonly string[],
+  loggedDates: readonly string[],
   minPerPeriod: number = DEFAULT_EXPERIMENT_CONFIG.minPerPeriod,
 ): ExperimentPlan {
   if (!Number.isInteger(durationDays) || durationDays < 1) throw new Error('durationDays must be a positive integer');
   const lookBackStart = req(addDays(today, -durationDays));
   const yesterday = req(addDays(today, -1));
-  const available = new Set(scoredDates.filter((d) => inRange(d, lookBackStart, yesterday))).size;
+  const available = new Set(loggedDates.filter((d) => inRange(d, lookBackStart, yesterday))).size;
   if (available >= minPerPeriod) {
     return {
       referenceStart: lookBackStart,

@@ -30,15 +30,15 @@ function rec(over: Partial<ExperimentRecord> = {}): ExperimentRecord {
 }
 
 describe('planExperiment', () => {
-  it('starts today when the look-back window has enough scored days', () => {
-    const scored = [-14, -12, -10, -8, -6, -2].map(d);
-    const p = planExperiment(today, 14, scored);
+  it('starts today when the look-back window has enough logged days', () => {
+    const logged = [-14, -12, -10, -8, -6, -2].map(d);
+    const p = planExperiment(today, 14, logged);
     expect(p).toEqual({ referenceStart: d(-14), startDate: today, endDate: d(13), referenceDaysAvailable: 6, startsNow: true });
   });
 
   it('puts a reference period first when past data is thin; ignores today and older days', () => {
-    const scored = [d(-20), d(-3), d(-2), today, today];
-    const p = planExperiment(today, 7, scored);
+    const logged = [d(-20), d(-3), d(-2), today, today];
+    const p = planExperiment(today, 7, logged);
     expect(p.startsNow).toBe(false);
     expect(p.referenceDaysAvailable).toBe(2);
     expect(p.referenceStart).toBe(today);

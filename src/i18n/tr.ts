@@ -605,7 +605,6 @@ export const tr: Dictionary = {
     during: 'Deney',
     beforeCount: 'Önce · n = {n}',
     duringCount: 'Deney · n = {n}',
-    needsBaseline: 'Performans karşılaştırması için önce referans düzeyin oluşmalı.',
     confirm: 'Başla',
     cancel: 'Deneyi durdur',
     cancelTitle: 'Bu deney durdurulsun mu?',
