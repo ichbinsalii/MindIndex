@@ -12,6 +12,10 @@
  * on the outcome (none or MCAR). Then Y ⟂ (X, C) and E[X_{t−1} | t] is linear in (1, weekend(t − 1)), so the X
  * coefficient of the population projection is exactly 0. The MC estimate is then only a check (|θ̂| < 4·MCSE).
  * Any other target is never treated as an exact null.
+ * Session 5: early saving whose probability depends on the latent state (generator 3.1, `early.stateSlope` ≠ 0) links the
+ * recorded exposure to the persistent state of every domain, so no domain of such a cell is a design null, whatever
+ * its β. State-independent early saving keeps the design null: S is independent of Y, and E[S·X_{t−1} | t] is still
+ * linear in (1, weekend(t − 1)).
  */
 import type { DomainId } from '@/core/assessment-engine/types';
 import { buildE3Rows, type Conditioning } from './rows';
@@ -39,7 +43,12 @@ export interface TargetEstimate {
 }
 
 export function isDesignNull(cell: P6Cell, beta: number): boolean {
-  return beta === 0 && !['confound-weak', 'confound-strong', 'feedback'].includes(cell.stress) && cell.missing !== 'informative';
+  return (
+    beta === 0 &&
+    !['confound-weak', 'confound-strong', 'feedback'].includes(cell.stress) &&
+    cell.missing !== 'informative' &&
+    (!cell.early || cell.early.stateSlope === 0)
+  );
 }
 
 function solveSym(A: Float64Array, b: Float64Array, k: number): Float64Array | null {

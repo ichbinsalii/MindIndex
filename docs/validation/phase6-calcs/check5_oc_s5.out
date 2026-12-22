@@ -1,0 +1,25 @@
+2000 datasets per cell, N = 8000 per domain x look comparison: PASS up to 515 (0.0644), FAIL from 543 (0.0679)
+A. One domain x look comparison (exact binomial)
+   true rate   P(PASS)   P(FAIL)
+   0.050       1.0000    0.0000
+   0.055       0.9999    0.0000
+   0.060       0.9515    0.0019
+   0.065       0.4216    0.1538
+   0.070       0.0245    0.7776
+   0.075       0.0001    0.9933
+   0.080       0.0000    1.0000
+B. Whole check (all 24 comparisons), 1,000 simulated tables per row
+   true rate in the four cells        P(overall PASS)   P(overall FAIL)   P(INCONCLUSIVE)
+   [0.05, 0.05, 0.05, 0.05]           1.000             0.000             0.000
+   [0.053, 0.053, 0.053, 0.053]       1.000             0.000             0.000
+   [0.055, 0.055, 0.055, 0.055]       0.993             0.001             0.006
+   [0.058, 0.058, 0.058, 0.058]       0.860             0.001             0.139
+   [0.06, 0.06, 0.06, 0.06]           0.374             0.040             0.586
+   [0.065, 0.065, 0.065, 0.065]       0.000             0.921             0.079
+   [0.075, 0.075, 0.075, 0.075]       0.000             1.000             0.000
+   [0.05, 0.05, 0.05, 0.06]           0.860             0.004             0.136
+   [0.05, 0.05, 0.05, 0.07]           0.001             0.970             0.029
+   [0.05, 0.05, 0.05, 0.08]           0.000             1.000             0.000
+C. Expected counts for the secondary questions
+   adjusted tail 0.00320: 102 exceedances expected per look over 32000 analyses
+   family rate 0.05 in one cell: SE 0.0049; one-sided bounds +-0.0080

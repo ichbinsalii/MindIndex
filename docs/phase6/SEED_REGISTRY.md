@@ -51,6 +51,9 @@ namespaces before any Phase 6 simulation exists.
 | 4 | `p6dev\|remedy\|…` (289 + 410 datasets) | Exploratory: Checks 4a and 4b, P7 remedy | `validation-runs/phase6/s4/remedy4*` |
 | 4 | `p6dev\|oracle-se\|…` (9 × 100) | Exploratory: Check 4c, oracle precision | `validation-runs/phase6/s4/oracle4c*` |
 | 4 | `p6smoke\|target-timing\|…`, `p6smoke\|oracle-se\|unit\|…` | Cost measurement; unit test | — |
+| 5 | `p6dev\|check5\|s5v1\|…`, `p6dev\|check6\|…`, `p6dev\|check7\|…`, `p6dev\|check8\|…`, `p6dev\|check9\|…` (cell id, cell key, replicate; Check 9 also the design) | Exploratory: session 5 Checks 5–9. Registered and pushed with `EXPLORATORY_S5_PLAN.md` before any of them was opened | `validation-runs/phase6/s5/` |
+| 5 | `p6dev\|remedy\|…` (the 699 session 4 datasets, regenerated) | Code verification only: the fast P3R path against the stored fits. No new inference | `validation-runs/phase6/s5/regression-check4.json` |
+| 5 | `p6smoke\|check5\|…` to `p6smoke\|check9\|…`, `p6smoke\|fast\|…`, `p6smoke\|golden\|…`, `p6smoke\|early\|…`, `p6smoke\|carry\|…`, `p6smoke\|rnd\|…` | Cost measurement and unit tests | — |
 
 - The `p6target|v0.2|` pattern is spent. New or changed target cells need a new manifest version and
   its own prefix.
