@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | App simplification (D-067) | `src/app`, `src/features/{analytics,dashboard,experiments,history,report}`, `src/core/experiments`, `src/i18n`, their tests, shared docs | `claude/phase5-simplify` | 2026-12-22 |
 
 ## Messages
 

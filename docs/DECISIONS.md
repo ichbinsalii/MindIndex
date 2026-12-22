@@ -1150,3 +1150,25 @@ change a contract and are recorded here.
 
 **Consequences.** `docs/SECURITY_AUDIT.md` F-05/F-06 marked resolved for new imports;
 `docs/SECURITY_HARDENING_PLAN.md` §6 holds the per-item status and evidence level.
+
+## D-067 Index off the screens, habit plans instead of score comparisons (2026-12-22, owner decision)
+
+**Context.** The Phase 6 research (`claude/sleepy-dijkstra-63zq4h`, D-P6-08 to D-P6-11) and an
+independent review found that (1) the MindIndex number mixes four abilities, can hide opposite
+changes and can move from 105 to 107 when one task is merely missing; (2) personal experiments
+compare test scores over 7 to 28 days without random order, where practice alone produces a
+difference.
+
+**Decision (owner).**
+1. The MindIndex number leaves the screens and the report. Four tasks appear in their own units.
+   MindIndex remains the name of the app.
+2. Personal experiments become habit plans: plan, days followed, notes and everyday measures stay;
+   the comparison of test scores goes.
+3. The camera timing check (R2, R2-S) is approved in principle. This ends the deferral in D-065;
+   date, second phone and the approval of its criteria are open. F-S4A-1 to F-S4A-3 stay release
+   blockers.
+
+**Limits.** No change of task design, scoring formulas, `SCORING_VERSION`, timing flags, schema or
+stored records. No merge, release or phase closure follows from this decision.
+
+**Plan and choices made while building:** `docs/release/APP_SIMPLIFICATION.md`.

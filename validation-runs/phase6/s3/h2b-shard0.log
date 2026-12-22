@@ -1,0 +1,5 @@
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        469.016 s
+Ran all test suites matching tests/research/phase6/p6-explore.test.ts with tests matching "phase 6 exploratory shard".
