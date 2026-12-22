@@ -410,3 +410,18 @@ allow without participants. Nothing in the app uses it, and no threshold or scor
 - **zizmor** 1.33.1 audits `.github` in the Security workflow. It is installed by file hash, runs
   offline with a read-only token and only reports. Its one finding, that Dependabot offers releases on
   the day they appear, is fixed with a seven-day wait. Security updates are not delayed.
+
+## D-071 Fixes from the review of 2026-12-22
+
+- **One pass over past days.** `referencesBeforeEachDay` returns the same references as a separate
+  `computeBaseline` for each day and reuses an established one, which later days cannot change. Travel
+  across the date line falls back to the day-by-day calculation. A property test compares both, so no
+  number and no `SCORING_VERSION` changes.
+- **Local days.** An instant is shown as a day only through `localDateOf`. CI runs in Europe/Istanbul,
+  because these errors are invisible in UTC.
+- **Backups.** A file with a value the app could not have written is refused as a whole. Empty device
+  names and retired question ids are accepted, so no real backup is lost.
+- **plist override** instead of waiting for `simple-plist`. The generated iOS and Android projects
+  (85 files) are identical with both versions.
+- **`.gitleaksignore`** lists single reviewed findings, never a file or a rule.
+- **Workflow files are parsed by a test**, because GitHub silently runs no checks from an invalid one.

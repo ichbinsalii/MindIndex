@@ -1,5 +1,6 @@
-import type { AssessmentId, TrialRecord } from '@/core/assessment-engine/types';
+import type { AssessmentId, DeviceInfo, TimingReport, TrialFlag, TrialOutcome, TrialRecord } from '@/core/assessment-engine/types';
 import type { Adherence, ExperimentRecord } from '@/core/experiments';
+import { isValidLocalDate, parseUtc } from '@/core/scoring-engine';
 import type { BaselineEvent, RunCheck, StoredSession } from '@/services/database/repositories';
 import {
   RATING_KEYS,
@@ -21,6 +22,7 @@ import {
  * - Demo records are rejected: an export never contains them, so their presence means the file
  *   was edited or is not ours.
  * - Consent records are never restored: consent is a decision on this device, not data.
+ * - Dates must exist in the calendar and timestamps must be readable: screens calculate with both.
  * - Ids must be unique and experiment days must belong to an experiment in the file.
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
@@ -82,8 +84,10 @@ class Invalid extends Error {
   }
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TASKS: readonly AssessmentId[] = ['reaction_time', 'sustained_attention', 'working_memory_nback', 'symbol_match'];
+const OUTCOMES: readonly TrialOutcome[] = ['hit', 'miss', 'correct_rejection', 'false_alarm', 'false_start', 'correct', 'incorrect'];
+const QUESTION_ID = /^[a-z][a-zA-Z0-9_-]{0,39}$/;
+const FLAGS: readonly TrialFlag[] = ['interrupted', 'timing_unstable', 'anticipation'];
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -101,12 +105,25 @@ function strOrNull(o: Obj, k: string, at: string): string | null {
 }
 function date(o: Obj, k: string, at: string): string {
   const v = str(o, k, at);
-  if (!DATE.test(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+  if (!isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
+}
+function instant(o: Obj, k: string, at: string): string {
+  const v = str(o, k, at);
+  if (parseUtc(v) === null) throw new Invalid('invalid_records', `${at}.${k}`);
+  return v;
+}
+function instantOrNull(o: Obj, k: string, at: string): string | null {
+  return o[k] === null || o[k] === undefined ? null : instant(o, k, at);
 }
 function num(o: Obj, k: string, at: string): number {
   const v = o[k];
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+  return v;
+}
+function within(o: Obj, k: string, at: string, min: number, max: number): number {
+  const v = num(o, k, at);
+  if (!Number.isInteger(v) || v < min || v > max) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
 function numOrNull(o: Obj, k: string, at: string, min = -Infinity, max = Infinity): number | null {
@@ -137,7 +154,9 @@ function trial(v: unknown, at: string): TrialRecord {
   if (typeof o.practice !== 'boolean') throw new Invalid('invalid_records', `${at}.practice`);
   const expects = o.expectsResponse;
   if (expects !== null && typeof expects !== 'boolean') throw new Invalid('invalid_records', `${at}.expectsResponse`);
-  if (!Array.isArray(o.flags)) throw new Invalid('invalid_records', `${at}.flags`);
+  if (!Array.isArray(o.flags) || !o.flags.every((f): f is TrialFlag => FLAGS.includes(f as TrialFlag))) {
+    throw new Invalid('invalid_records', `${at}.flags`);
+  }
   const index = num(o, 'index', at);
   if (!Number.isInteger(index) || index < 0) throw new Invalid('invalid_records', `${at}.index`);
   return {
@@ -149,8 +168,32 @@ function trial(v: unknown, at: string): TrialRecord {
     onsetMs: num(o, 'onsetMs', at),
     responseMs: numOrNull(o, 'responseMs', at),
     rtMs: numOrNull(o, 'rtMs', at),
-    outcome: str(o, 'outcome', at) as TrialRecord['outcome'],
-    flags: o.flags as TrialRecord['flags'],
+    outcome: oneOf(o, 'outcome', OUTCOMES, at),
+    flags: o.flags,
+  };
+}
+
+function device(v: unknown, at: string): DeviceInfo {
+  const o = obj(v, at);
+  // The platform names these, and an empty name must not cost anyone their backup.
+  const label = (k: string) => (o[k] === '' ? '' : strOrNull(o, k, at));
+  return {
+    platform: oneOf(o, 'platform', ['ios', 'android', 'web', 'unknown'] as const, at),
+    osVersion: label('osVersion'),
+    model: label('model'),
+    deviceClass: oneOf(o, 'deviceClass', ['phone', 'tablet', 'desktop', 'unknown'] as const, at),
+    installId: str(o, 'installId', at),
+  };
+}
+
+function timing(v: unknown, at: string): TimingReport {
+  const o = obj(v, at);
+  return {
+    clock: str(o, 'clock', at),
+    frameIntervalMedianMs: numOrNull(o, 'frameIntervalMedianMs', at, 0),
+    frameIntervalP95Ms: numOrNull(o, 'frameIntervalP95Ms', at, 0),
+    longFrameRatio: numOrNull(o, 'longFrameRatio', at, 0, 1),
+    quality: oneOf(o, 'quality', ['good', 'fair', 'poor'] as const, at),
   };
 }
 
@@ -159,7 +202,7 @@ function session(v: unknown, at: string): ImportSession {
   personal(o, at);
   const trials = list(o.trials, `${at}.trials`).map((x, i) => trial(x, `${at}.trials[${i}]`));
   if (new Set(trials.map((x) => x.index)).size !== trials.length) throw new Invalid('invalid_records', `${at}.trials: duplicate index`);
-  if (!Array.isArray(o.invalidReasons)) throw new Invalid('invalid_records', `${at}.invalidReasons`);
+  if (!Array.isArray(o.invalidReasons) || !o.invalidReasons.every((r): r is string => typeof r === 'string')) throw new Invalid('invalid_records', `${at}.invalidReasons`);
   const metrics = obj(o.metrics, `${at}.metrics`);
   for (const [k, m] of Object.entries(metrics)) {
     if (typeof m !== 'number' || !Number.isFinite(m)) throw new Invalid('invalid_records', `${at}.metrics.${k}`);
@@ -173,16 +216,16 @@ function session(v: unknown, at: string): ImportSession {
     mode: oneOf(o, 'mode', ['daily', 'full', 'single'] as const, at),
     batteryId: strOrNull(o, 'batteryId', at),
     seed: num(o, 'seed', at),
-    startedAtUtc: str(o, 'startedAtUtc', at),
-    endedAtUtc: strOrNull(o, 'endedAtUtc', at),
+    startedAtUtc: instant(o, 'startedAtUtc', at),
+    endedAtUtc: instantOrNull(o, 'endedAtUtc', at),
     localDate: date(o, 'localDate', at),
-    utcOffsetMin: num(o, 'utcOffsetMin', at),
-    localHour: num(o, 'localHour', at),
-    device: obj(o.device, `${at}.device`) as unknown as ImportSession['device'],
+    utcOffsetMin: within(o, 'utcOffsetMin', at, -840, 840),
+    localHour: within(o, 'localHour', at, 0, 23),
+    device: device(o.device, `${at}.device`),
     status: oneOf(o, 'status', ['completed', 'interrupted', 'invalid', 'abandoned'] as const, at),
-    invalidReasons: o.invalidReasons as string[],
+    invalidReasons: o.invalidReasons,
     interruptionCount: num(o, 'interruptionCount', at),
-    timing: obj(o.timing, `${at}.timing`) as unknown as ImportSession['timing'],
+    timing: timing(o.timing, `${at}.timing`),
     metrics: metrics as ImportSession['metrics'],
     quality: oneOf(o, 'quality', ['usable', 'limited', 'invalid'] as const, at),
     // Historical scoring versions are kept as they were; results are recomputed on read.
@@ -233,7 +276,7 @@ function lifestyle(v: unknown, at: string, version: 1 | 2): LifestyleLog {
     mood: rating('mood'),
     energy: rating('energy'),
     focus: rating('focus'),
-    updatedAtUtc: str(o, 'updatedAtUtc', at),
+    updatedAtUtc: instant(o, 'updatedAtUtc', at),
     isDemo: false,
   };
 }
@@ -249,8 +292,8 @@ function experiment(v: unknown, at: string): ExperimentRecord {
     startDate: date(o, 'startDate', at),
     endDate: date(o, 'endDate', at),
     status: oneOf(o, 'status', ['active', 'completed', 'cancelled'] as const, at),
-    createdAtUtc: str(o, 'createdAtUtc', at),
-    endedAtUtc: strOrNull(o, 'endedAtUtc', at),
+    createdAtUtc: instant(o, 'createdAtUtc', at),
+    endedAtUtc: instantOrNull(o, 'endedAtUtc', at),
     // Added in schema v6; older files have neither.
     ifThenPlan: o.ifThenPlan === undefined ? null : strOrNull(o, 'ifThenPlan', at),
     setupDone: setupSteps(o.setupDone, at),
@@ -274,7 +317,7 @@ function experimentDay(v: unknown, at: string): ImportExperimentDay {
   const o = obj(v, at);
   const experimentId = typeof o.experiment_id === 'string' ? str(o, 'experiment_id', at) : str(o, 'experimentId', at);
   const day = typeof o.local_date === 'string' ? date(o, 'local_date', at) : date(o, 'date', at);
-  const updated = typeof o.updated_at_utc === 'string' ? str(o, 'updated_at_utc', at) : str(o, 'updatedAtUtc', at);
+  const updated = typeof o.updated_at_utc === 'string' ? instant(o, 'updated_at_utc', at) : instant(o, 'updatedAtUtc', at);
   return { experimentId, date: day, adherence: oneOf(o, 'adherence', ['yes', 'partly', 'no'] as const, at), updatedAtUtc: updated };
 }
 
@@ -288,7 +331,7 @@ function runCheck(v: unknown, at: string): RunCheck {
     localDate: date(o, 'localDate', at),
     focus: opt('focus', ['focused', 'some', 'distracted'] as const),
     setting: opt('setting', ['quiet', 'some', 'noisy'] as const),
-    createdAtUtc: str(o, 'createdAtUtc', at),
+    createdAtUtc: instant(o, 'createdAtUtc', at),
     isDemo: false,
   };
 }
@@ -301,7 +344,7 @@ function profile(v: unknown): UserProfile | null {
   return {
     goals: goals as string[],
     habits: obj(o.habits ?? {}, 'profile.habits') as UserProfile['habits'],
-    createdAtUtc: str(o, 'createdAtUtc', 'profile'),
+    createdAtUtc: instant(o, 'createdAtUtc', 'profile'),
   };
 }
 
@@ -341,12 +384,16 @@ export function parseExport(text: string): ParseResult {
     const baselineEvents = list(root.baselineEvents, 'baselineEvents').map((x, i) => {
       const at = `baselineEvents[${i}]`;
       const o = obj(x, at);
-      return { id: str(o, 'id', at), kind: oneOf(o, 'kind', ['recalibration'] as const, at), atUtc: str(o, 'atUtc', at), note: strOrNull(o, 'note', at) };
+      return { id: str(o, 'id', at), kind: oneOf(o, 'kind', ['recalibration'] as const, at), atUtc: instant(o, 'atUtc', at), note: strOrNull(o, 'note', at) };
     });
     const experiments = list(root.experiments, 'experiments').map((x, i) => experiment(x, `experiments[${i}]`));
     const experimentDays = list(root.experimentDays, 'experimentDays').map((x, i) => experimentDay(x, `experimentDays[${i}]`));
     const runChecks = list(root.runChecks, 'runChecks').map((x, i) => runCheck(x, `runChecks[${i}]`));
-    const researchQuestion = typeof root.researchQuestion === 'string' && root.researchQuestion ? root.researchQuestion : null;
+    // A preset id, never free text (PRIVACY.md). Retired ids stay valid, so the id is not looked up.
+    const researchQuestion = strOrNull(root, 'researchQuestion', 'export');
+    if (researchQuestion !== null && !QUESTION_ID.test(researchQuestion)) {
+      throw new Invalid('invalid_records', 'researchQuestion');
+    }
 
     unique(sessions.map((s) => s.id), 'sessions');
     unique(lifestyleLogs.map((l) => l.localDate), 'lifestyleLogs');

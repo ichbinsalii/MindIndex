@@ -16,7 +16,7 @@ import {
   type LifestyleLog,
   type LifestyleVariable,
 } from '@/types/lifestyle';
-import { addDays } from '@/utils/time';
+import { addDays, localDateOf } from '@/utils/time';
 
 /**
  * Printable personal report (PDF). Pure: the caller passes personal data only (never demo),
@@ -216,7 +216,7 @@ export function buildReportHtml(input: ReportInput): string {
     ? `<ul class="findings">${findings.join('')}</ul>`
     : `<p class="muted">${h(t('report.noFindings'))}</p>`;
 
-  const generated = formatDate(input.generatedAtUtc.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' });
+  const generated = formatDate(localDateOf(input.generatedAtUtc) ?? today, { day: 'numeric', month: 'long', year: 'numeric' });
 
   return `<!DOCTYPE html>
 <html lang="${h(t('report.lang'))}">

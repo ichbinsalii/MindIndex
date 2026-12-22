@@ -147,6 +147,7 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Impact:** PRIVACY.md says the field is "one optional preset id, no free text". A crafted file can store arbitrary text (up to the 25 MB file limit) that is never shown (unknown ids are ignored by `questions.ts:17`) but is re-exported. Data-minimisation and storage-bloat issue, no code execution.
 - **Remediation:** accept only ids from `src/features/research/questions.ts`; otherwise store null.
 - **Verification:** remove `.failing` from the F-05 tests.
+- **Fixed 2026-12-22:** only a short id is accepted, anything else rejects the file. Retired ids from older files stay valid.
 
 #### F-06 · Low · Import does not shape-check several nested fields; imported metrics drive scores
 - **Where:** `parseExport.ts:152-153` (trial `outcome` cast, `flags` elements unchecked), `:176` (timestamps not ISO-checked), `:180` (`localHour` unbounded), `:181`, `:185` (`device`, `timing` any object), `:303` (`habits`).
@@ -154,6 +155,7 @@ Severity reflects impact × likelihood for this app today (offline, single user,
 - **Impact:** a crafted backup can plant arbitrary session metrics and odd values in the user's own history; scores are computed from stored `metrics`, not recomputed from trials. Integrity of the user's own view only (no other user exists).
 - **Remediation:** validate `outcome` and `flags` against the type unions, timestamps with an ISO-8601 check, `localHour` 0–23, `utcOffsetMin` −840…840, `device`/`timing` field by field; optionally recompute metrics from trials on restore and reject mismatches.
 - **Verification:** remove `.failing` from the F-06 tests.
+- **Fixed 2026-12-22:** all named fields are checked except `habits`. Calendar dates must exist. Metrics are still taken from the file.
 
 #### F-08 · Low · Delete-all keeps the database key, contrary to PRIVACY.md
 - **Where:** `src/services/database/db.ts:62-79`; `docs/PRIVACY.md:77` ("Also removes the local key").
@@ -290,7 +292,7 @@ Items 4–10 still await approval.
 | 2 | F-07 | **Done.** Path containment in the applier, protected paths behind a flag | `scripts/agents/apply-codex-answer.py` (dev tooling) | S |
 | 3 | F-02, S-02 | **F-02 done:** no npm scripts under allow_edits, exact check rules. S-02 open | bridge + AGENTS.md | S–M |
 | 4 | F-03, F-04 | `blockedPermissions`, `faceIDPermission: false`; re-introspect | `app.json` (native config) | S |
-| 5 | F-05, F-06 | Tighten `parseExport` validation | `src/features/backup/parseExport.ts` (**production**) | M |
+| 5 | F-05, F-06 | **Done** (2026-12-22). Tighten `parseExport` validation; metrics are not recomputed on restore | `src/features/backup/parseExport.ts` (**production**) | M |
 | 6 | F-08 | Correct PRIVACY.md **or** delete file + key on wipe (owner choice) | `docs/PRIVACY.md` or `src/services/database/db.ts` (**production**) | S / M |
 | 7 | F-09 | Privacy cover on background | `src/app/_layout.tsx` (**production**) | M |
 | 8 | F-13 | Lost-key recovery screen (destructive, owner decision) | `StorageGate.tsx` (**production**) | M |

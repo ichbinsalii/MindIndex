@@ -8,6 +8,7 @@ import {
   firstSessionPerDay,
   isEligibleForTrend,
   relativeScore,
+  taskReferencesBeforeEachDay,
   timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
   type BaselineConfig,
@@ -19,6 +20,7 @@ import {
   type TimeOfDayContext,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
+import { localDateOf } from '@/utils/time';
 
 /**
  * Glue between stored sessions and the pure scoring engine. Pure function of its inputs
@@ -110,10 +112,10 @@ export function buildAnalytics(
     const baseline = computeTaskBaseline(id, points, cfg);
     const higher = TASK_SCORING[id].higherIsBetter;
 
-    const dailyScores = points.map((p) => {
-      const prior = points.filter((q) => q.localDate < p.localDate);
-      const b = computeTaskBaseline(id, prior, cfg);
-      const score = b.status === 'calibrating' ? null : relativeScore(p.value, b.reference, higher);
+    const references = taskReferencesBeforeEachDay(id, points, cfg);
+    const dailyScores = points.map((p, i) => {
+      const reference = references[i] ?? null;
+      const score = reference && relativeScore(p.value, reference, higher);
       return { date: p.localDate, sessionId: p.sessionId, value: p.value, score, quality: p.quality };
     });
 
@@ -211,6 +213,6 @@ export function buildAnalytics(
     totalSessions: sessions.length,
     deviceChangeDates,
     versionChangeDates,
-    recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
+    recalibrationDates: recalibrations.map(localDateOf).filter((d): d is string => d !== null),
   };
 }

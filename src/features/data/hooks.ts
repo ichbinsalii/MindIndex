@@ -11,7 +11,7 @@ import {
   sessionsRepo,
 } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { todayLocal } from '@/utils/time';
+import { localDateOf, todayLocal } from '@/utils/time';
 
 /** Refresh calendar-based screens at local midnight and on foreground. */
 export function useLocalToday(): string {
@@ -159,16 +159,8 @@ export function useWeekCalibration(weekEnd: string) {
       ? []
       : events.data
           .filter((event) => {
-            const date = new Date(event.atUtc);
-            if (!Number.isFinite(date.getTime())) return false;
-
-            const localDate = [
-              String(date.getFullYear()).padStart(4, '0'),
-              String(date.getMonth() + 1).padStart(2, '0'),
-              String(date.getDate()).padStart(2, '0'),
-            ].join('-');
-
-            return localDate <= weekEnd;
+            const date = localDateOf(event.atUtc);
+            return date !== null && date <= weekEnd;
           })
           .map((event) => event.atUtc);
 

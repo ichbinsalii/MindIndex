@@ -37,7 +37,8 @@ beforeEach(async () => {
 });
 afterEach(() => sql.close());
 
-const now = new Date('2026-12-18T15:30:00.000Z');
+// Local evening: after the simulated morning battery in every time zone.
+const now = new Date(2026, 11, 18, 18, 30);
 const today = toLocalDate(now);
 
 /** Demo records anchored at `date`; an earlier anchor is generated as if seeded on that day. */

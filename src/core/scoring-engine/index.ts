@@ -32,6 +32,7 @@ export type {
 
 export {
   computeTaskBaseline,
+  taskReferencesBeforeEachDay,
   relativeScore,
   computeComposite,
   dataState,

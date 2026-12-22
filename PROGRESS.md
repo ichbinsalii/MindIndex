@@ -8,21 +8,19 @@ Reliability analysis on synthetic data added (`scripts/reliability`, D-069). No 
 Codex found three errors in it on PR #18; all are fixed and part of its self-check.
 
 Mutation testing, zizmor and a Dependabot cooldown added (D-070). A full code review with these tools
-is done. No app code was changed. Its findings are the rows "Review 2026-12-22" in
-`docs/KNOWN_ISSUES.md`.
+found seven points. The five that change no score are fixed (D-071): speed of `buildAnalytics`, local
+dates, backup validation (closes F-05 and F-06), tests for the task runner and frame timing, one
+untranslated text.
+
+The red GitHub checks are dealt with too: `security.yml` was invalid YAML since the zizmor job was
+added on this branch, `plist` is overridden to a patched version, and the one gitleaks false positive
+is listed in `.gitleaksignore`. CI now runs the tests in Europe/Istanbul.
 
 **Next up for this branch**
-- Review findings that change no score: reuse the established baseline in `buildAnalytics`, local dates
-  for the recalibration marker and the report, date checks in `parseExport`, tests for the task runner.
-- Owner decisions: Daily and Full runs in one baseline, experiments that start before the baseline is
-  established.
+- Owner decisions, both change results (`docs/KNOWN_ISSUES.md`, "Review 2026-12-22"): Daily and Full
+  runs in one baseline, and experiments that start before the baseline is established.
 - Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
-- The npm audit gate fails since 2026-12-22 with an unchanged lockfile (it passed on main on
-  2026-12-21): `plist` 3.1.1 (high, GHSA-rwwr-mcmf-whxp) through expo-sharing →
-  @expo/config-plugins → xcode → simple-plist. Not changed here.
-- gitleaks fails on main too: one finding in `tests/native/cipher.c`, commit ee051a3, the string of
-  hexadecimal digits passed to `strspn`. It is not a key. Not changed here.
 
 ## Statistical engine, Phase 2 (2026-12-19, PR #13, conditionally approved by GPT as a research prototype with a negative result)
 

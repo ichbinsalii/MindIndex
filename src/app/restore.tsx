@@ -12,6 +12,7 @@ import { reviewActivityChanged } from '@/services/notifications/reviewActivity';
 import { shareExport } from '@/services/database/exportFile';
 import { RestoreConflictError, currentDataSummary, restoreFromExport, type CurrentDataSummary } from '@/services/database/restore';
 import { usePreferences } from '@/stores/preferences';
+import { localDateOf } from '@/utils/time';
 
 type State =
   | { step: 'idle' }
@@ -105,7 +106,7 @@ export default function Restore() {
             <Text variant="caption" tone="tertiary" style={{ paddingTop: space.xs }}>
               {state.name}
             </Text>
-            <Line label={t('restore.exportedOn')} value={state.summary.exportedAtUtc ? day(state.summary.exportedAtUtc.slice(0, 10)) : '—'} />
+            <Line label={t('restore.exportedOn')} value={day(state.summary.exportedAtUtc && localDateOf(state.summary.exportedAtUtc))} />
             <Line label={t('restore.period')} value={`${day(state.summary.firstDate)} – ${day(state.summary.lastDate)}`} />
             <Line label={t('restore.sessions')} value={t('restore.sessionsValue', { n: state.summary.sessions, d: state.summary.testDays })} />
             <Line label={t('restore.logDays')} value={String(state.summary.logDays)} />

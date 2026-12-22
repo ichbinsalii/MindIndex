@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Long histories open much faster: past days no longer rebuild your baseline one by one. No score changes.
+- The recalibration mark in Trends, the date on the PDF report and the export date on the restore
+  screen show your local day. Just after midnight they could show the day before.
+- Restoring a backup now refuses a damaged or edited file with impossible dates, unreadable times or
+  unknown values, and changes nothing. Files exported by the app are accepted as before.
+- The waiting time in the reaction time introduction follows the app language.
+
 - The demo now shows 60 simulated days. Task results improve with practice and then level off.
   Relationships between sleep, stress and the tasks are modest and noisy, some days have only a
   log or only tasks, and the sample experiment includes days with partial or no adherence. Its
