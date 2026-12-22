@@ -1,0 +1,3 @@
+# Reviewed false positives, one finding per line (commit:file:rule:line). Never a file or a rule.
+# The set of hexadecimal digits passed to strspn() in a test program. Not a key.
+ee051a35cc72e4978123dd7f2896cdcd9a5aa015:tests/native/cipher.c:generic-api-key:52
