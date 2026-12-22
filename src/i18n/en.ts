@@ -554,6 +554,7 @@ export const en = {
     beforeDays: 'Before: {dates}.',
     afterDays: 'After: {dates}.',
     afterStarts: 'The days after it count from tomorrow.',
+    afterStartsOn: 'This day has not come yet. The days after it count from {date}.',
     others: 'These days also contain another marker: {dates}.',
     beforeCount: 'Before · n = {n}',
     afterCount: 'After · n = {n}',

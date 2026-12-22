@@ -179,6 +179,16 @@ describe('the markers in Trends', () => {
     expect(screen.queryByRole('button', { name: t('changes.add') })).toBeNull();
   });
 
+  it.each(['en', 'tr'] as const)('%s: names the real first day after an earlier plan that has not begun', async (lang) => {
+    setLanguage(lang);
+    mockRecords = { data: [marker(6)] };
+    await show(<ChangeMarkers />);
+    await fireEvent.press(screen.getByRole('button', { name: title(6) }));
+    expect(screen.queryByText(t('changes.afterStarts'), { exact: false })).toBeNull();
+    expect(screen.getByText(formatDate(d(7)), { exact: false })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('changes.add') })).toBeTruthy();
+  });
+
   it('shows the sample marker without a way to add one in the demo', async () => {
     mockDemo = true;
     mockRecords = { data: [marker(-10, { isDemo: true })] };

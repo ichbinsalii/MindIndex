@@ -561,14 +561,19 @@ export const experimentsRepo = {
     );
     return rows.map(rowToExperiment);
   },
-  /** Stores a marker. False, and nothing stored, when its day already has one. */
-  async mark(e: ExperimentRecord): Promise<boolean> {
+  /**
+   * Stores a marker. False, and nothing stored, when its day already has one. Only `shownKinds` take
+   * the day: a restored habit that no screen shows could neither be seen nor taken back.
+   */
+  async mark(e: ExperimentRecord, shownKinds: readonly string[]): Promise<boolean> {
     return serializeWrite(async () => {
       const db = await getDb();
       const taken = await db.getFirstAsync<{ id: string }>(
-        "SELECT id FROM personal_experiments WHERE start_date = ? AND is_demo = ? AND status <> 'cancelled'",
+        `SELECT id FROM personal_experiments WHERE start_date = ? AND is_demo = ? AND status <> 'cancelled'
+         AND kind IN (${shownKinds.map(() => '?').join(', ')})`,
         e.startDate,
         e.isDemo ? 1 : 0,
+        ...shownKinds,
       );
       if (taken) return false;
       await writeExperiment(db, e);

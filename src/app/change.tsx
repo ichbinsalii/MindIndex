@@ -57,7 +57,7 @@ function MarkChangeContent() {
     ifThenPlan: null,
     setupDone: [],
     isDemo: false,
-  }));
+  }, CHANGE_KINDS.map((x) => x.kind)));
   const takeBack = (id: string) => write(() => experimentsRepo.takeBack(id, todayLocal()));
 
   const error = failed ? (

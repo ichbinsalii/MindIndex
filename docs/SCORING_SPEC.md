@@ -484,7 +484,8 @@ what the habit does. The former comparison (`compareExperimentPeriods`: medians 
 rank-biserial r) is no longer part of the app. It lives in `tests/helpers/experimentAnalysis.ts` for
 the acceptance checks of the demo generator.
 
-- **Placing.** Only on the current local day, one marker a day. It cannot be moved. It can be taken
+- **Placing.** Only on the current local day, one marker a day. A stored record whose habit this
+  version does not know is not shown and does not take the day. It cannot be moved. It can be taken
   back only while its day has not passed. Otherwise the day could be chosen after seeing the values.
 - **Periods.** Fixed when the marker is placed: `MARKER_WINDOW_DAYS` = **28** days on each side.
   Before = `[day − 28, day − 1]`, after = `[day + 1, day + 28]`, inclusive local dates, up to today.

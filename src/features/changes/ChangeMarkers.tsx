@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { MARKER_WINDOW_DAYS, MIN_LOGGED_DAYS } from '@/core/experiments';
+import { addDays } from '@/core/scoring-engine';
 import { Button, Disclosure, Divider, ErrorState, LoadingState, Section, Text, space } from '@/design-system';
 import { formatLifestyle } from '@/features/analytics/format';
 import { useExperiments, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
@@ -35,7 +36,7 @@ export function ChangeMarkers() {
           <View key={c.id}>
             {i > 0 ? <Divider /> : null}
             <Disclosure title={`${longDate(c.date)} · ${t(`changes.kinds.${c.kind}`)}`}>
-              <BeforeAfter change={c} logs={logs.data} />
+              <BeforeAfter change={c} logs={logs.data} today={today} />
             </Disclosure>
           </View>
         ))}
@@ -65,11 +66,15 @@ export function ChangeMarkers() {
   return <Section title={t('changes.title')}>{body()}</Section>;
 }
 
-function BeforeAfter({ change, logs }: { change: Change; logs: readonly LifestyleLog[] }) {
+function BeforeAfter({ change, logs, today }: { change: Change; logs: readonly LifestyleLog[]; today: string }) {
   const range = (d: { from: string; to: string }) => `${formatDate(d.from)} – ${formatDate(d.to)}`;
   const before = t('changes.beforeDays', { dates: range(change.before) });
   if (!change.after) {
-    return <Text variant="bodySm" tone="secondary">{`${before} ${t('changes.afterStarts')}`}</Text>;
+    // A plan of an earlier version can have been scheduled for a later day.
+    const starts = change.date > today
+      ? t('changes.afterStartsOn', { date: formatDate(addDays(change.date, 1) ?? change.date) })
+      : t('changes.afterStarts');
+    return <Text variant="bodySm" tone="secondary">{`${before} ${starts}`}</Text>;
   }
   const measures = everydayAround(change, logs);
   return (

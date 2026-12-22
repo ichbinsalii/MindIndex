@@ -555,6 +555,7 @@ export const tr: Dictionary = {
     beforeDays: 'Önce: {dates}.',
     afterDays: 'Sonra: {dates}.',
     afterStarts: 'Sonraki günler yarından itibaren sayılır.',
+    afterStartsOn: 'Bu gün henüz gelmedi. Sonraki günler şu tarihten itibaren sayılır: {date}.',
     others: 'Bu günlerde başka bir işaret de var: {dates}.',
     beforeCount: 'Önce · n = {n}',
     afterCount: 'Sonra · n = {n}',
