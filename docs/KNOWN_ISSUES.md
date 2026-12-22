@@ -29,6 +29,5 @@
 | Analytics | Opt-in switch hidden: no analytics SDK exists. Restore both together with a privacy-policy update. | By design |
 | Release | Privacy policy and store copy are drafts (`docs/release/`), not legally reviewed. | Owner + lawyer |
 | Dependencies | `package.json` overrides `plist` to 5.1.3, because `simple-plist` still asks for 3.x, which has a published weakness (GHSA-rwwr-mcmf-whxp). It is used only when the native projects are generated, and those came out identical with both versions. Remove the override once `npm ls plist` shows 5.0.1 or later without it. | Watch |
-| GitHub | The check "Dependency review" fails because the dependency graph is switched off in the repository settings (Security analysis). It runs since the repository is public. | Owner setting |
 | Scores | A Full run shows no MindIndex until eight earlier Full days exist, and it takes the day of the daily check-in. Someone who takes one Full run a week waits about two months. The Assess screen says so. | By design (D-072) |
 | Experiments | In 7-day experiments with no change at all, "most experiment days were above/below" still appears in about 12% (simulated); with 14 days it is 1–3%. | Watch |

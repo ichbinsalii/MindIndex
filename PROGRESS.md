@@ -19,7 +19,6 @@ added on this branch, `plist` is overridden to a patched version, and the one gi
 is listed in `.gitleaksignore`. CI now runs the tests in Europe/Istanbul.
 
 **Next up for this branch**
-- Owner setting: switch on the dependency graph on GitHub, so that "Dependency review" can run.
 - Reliability: the count model for the two d′ tasks.
 - Run `npm run e2e` on the iOS simulator and an Android emulator.
 
