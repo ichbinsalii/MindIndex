@@ -4,7 +4,7 @@ import type { Analytics } from './buildAnalytics';
 
 type MilestoneId =
   | 'first_session'
-  | 'first_index'
+  | 'baseline_set'
   | 'days_7'
   | 'days_30'
   | 'days_100';
@@ -30,11 +30,9 @@ export function personalMilestones(analytics: Analytics, sessions: readonly Stor
   const out: Milestone[] = [];
   if (days[0]) out.push({ id: 'first_session', date: days[0] });
 
-  const firstIndex = analytics.composites
-    .filter((c) => c.composite.status === 'ok')
-    .map((c) => c.date)
-    .sort()[0];
-  if (firstIndex) out.push({ id: 'first_index', date: firstIndex });
+  // The first day on which every task had a finished baseline behind it.
+  const ready = Object.values(analytics.tasks).map((task) => task.dailyScores.find((d) => d.score !== null)?.date);
+  if (ready.every((date) => date !== undefined)) out.push({ id: 'baseline_set', date: [...ready].sort().at(-1)! });
 
   for (const [id, n] of DAY_COUNTS) {
     const d = days[n - 1];

@@ -46,6 +46,8 @@ jest.mock('@/features/data/hooks', () => ({
   useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
+}));
+jest.mock('@/features/data/useSessionTrials', () => ({
   useSessionTrials: (id: string | null) => ({ data: id === null ? undefined : mockTrials, isPending: false }),
 }));
 jest.mock('@/stores/preferences', () => ({

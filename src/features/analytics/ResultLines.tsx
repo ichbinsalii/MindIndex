@@ -1,5 +1,5 @@
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { useSessionTrials } from '@/features/data/hooks';
+import { useSessionTrials } from '@/features/data/useSessionTrials';
 import type { StoredSession } from '@/services/database/repositories';
 
 import type { Analytics } from './buildAnalytics';

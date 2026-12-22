@@ -6,6 +6,7 @@
 import { ATTENTION_CONFIG } from '../assessment-engine/tasks/sustainedAttention';
 import { NBACK_CONFIG } from '../assessment-engine/tasks/workingMemory';
 import type { AssessmentId, AssessmentMode, MetricValues } from '../assessment-engine/types';
+import { median } from '../statistics';
 import { DEFAULT_BASELINE_CONFIG, firstSessionPerDay } from './baseline';
 import { parseUtc } from './dates';
 import type { SessionQuality } from './task-scoring';
@@ -171,4 +172,27 @@ export function recentResults(
   const lo = values[outside]!;
   const hi = values[n - 1 - outside]!;
   return { n, range: { lo, hi, within: values.filter((v) => v >= lo && v <= hi).length } };
+}
+
+export interface PeriodResults {
+  /** Days whose first valid result is usable, and days whose first valid result is limited. */
+  usable: number;
+  limited: number;
+  /** Median of the usable results as shown. Null without one, or when `mixed`. */
+  median: number | null;
+  /** The usable results come from more than one phone, installation or task version. */
+  mixed: boolean;
+}
+
+/** What a period (both ends included) adds up to for one task. No comparison with another period. */
+export function periodResults(id: AssessmentId, points: readonly ShownPoint[], from: string, to: string): PeriodResults {
+  const days = firstSessionPerDay(points).filter((p) => p.localDate >= from && p.localDate <= to);
+  const usable = days.filter((p) => p.quality === 'usable');
+  const mixed = new Set(usable.map((p) => `${p.installId}\u0000${p.assessmentVersion}`)).size > 1;
+  return {
+    usable: usable.length,
+    limited: days.length - usable.length,
+    median: mixed ? null : median(usable.map((p) => roundShown(id, p.value))),
+    mixed,
+  };
 }

@@ -9,6 +9,7 @@ import {
   resultCounts,
   roundShown,
   shownValue,
+  type PeriodResults,
   type RecentResults,
 } from '@/core/scoring-engine';
 import { formatDate, formatNumber, t, tPlural, type TKey } from '@/i18n';
@@ -79,6 +80,19 @@ export function signalDetail(s: StoredSession, trials: readonly TrialRecord[]): 
   return [
     t('results.reaction', { missed: count('miss'), n: scored.length }),
     early > 0 ? t('results.tooEarly', { n: early }) : null,
+  ].filter(Boolean).join(' · ');
+}
+
+/** Median of a period, or null when there is none to state. Runs of any length can be in it. */
+export const periodValue = (id: AssessmentId, p: PeriodResults) => (p.median === null ? null : formatShown(id, p.median));
+
+/** Days and attempts behind a period value, and why there is no median when there is none. */
+export function periodDetail(p: PeriodResults & { unscored: number }): string {
+  return [
+    tPlural('results.usableDays', p.usable),
+    p.limited ? tPlural('results.limitedDays', p.limited) : null,
+    p.unscored ? tPlural('results.unscored', p.unscored) : null,
+    p.mixed ? t('results.mixed') : null,
   ].filter(Boolean).join(' · ');
 }
 

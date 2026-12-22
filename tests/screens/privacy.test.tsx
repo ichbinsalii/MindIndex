@@ -54,7 +54,6 @@ jest.mock('@/features/data/hooks', () => ({
   useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
-  useSessionTrials: (id: string | null) => jest.requireActual('@/features/data/hooks').useSessionTrials(id),
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),

@@ -6,7 +6,7 @@ import type { TrialOutcome } from '@/core/assessment-engine/types';
 import { VALIDITY_RULES } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, space, touchTarget, useTheme } from '@/design-system';
 import { formatNumber, t } from '@/i18n';
-import { useSessionTrials } from '@/features/data/hooks';
+import { useSessionTrials } from '@/features/data/useSessionTrials';
 import type { StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 

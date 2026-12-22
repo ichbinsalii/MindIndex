@@ -77,6 +77,7 @@ export {
   RECENT_WINDOW,
   SHOWN_RESULTS_VERSION,
   answerCounts,
+  periodResults,
   dailyTrials,
   recentResults,
   resultCounts,
@@ -84,7 +85,7 @@ export {
   shownValue,
   trialDesign,
 } from './shown-results';
-export type { RecentAnchor, RecentResults, ResultCounts, ShownPoint, ShownSession } from './shown-results';
+export type { PeriodResults, RecentAnchor, RecentResults, ResultCounts, ShownPoint, ShownSession } from './shown-results';
 
 export {
   localDateToDayNumber,

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
+import { ASSESSMENT_DOMAIN } from '@/core/assessment-engine/types';
 import { addDays, localDateToDayNumber, weekOverWeek } from '@/core/scoring-engine';
 import { CloseAction } from '@/components/CloseAction';
 import {
@@ -17,6 +18,7 @@ import {
   touchTarget,
   useTheme,
 } from '@/design-system';
+import { periodDetail, periodValue } from '@/features/analytics/results';
 import {
   buildWeeklySummary,
   hasWeekActivity,
@@ -31,7 +33,7 @@ import {
 } from '@/features/data/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { WeekOverWeekSection } from '@/features/rhythm/Observations';
-import { formatDate, formatNumber, t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 
 function isDate(value: unknown): value is string {
   return (
@@ -152,10 +154,6 @@ export default function WeekScreen() {
         });
 
   const empty = !hasWeekActivity(s);
-  const showScores =
-    !calibration.calibrating &&
-    a.overallBaselineStatus !== 'calibrating' &&
-    s.checkInDays > 0;
 
   return (
     <Screen title={t('week.title')} accessory={header}>
@@ -209,74 +207,31 @@ export default function WeekScreen() {
             </Section>
           ) : null}
 
-          {showScores ? (
-            <>
-              <Section title={t('week.index')}>
-                <View
-                  style={{
-                    paddingVertical: space.sm,
-                    gap: space.xs,
-                  }}
-                >
-                  {s.compositeMedian !== null ? (
-                    <>
-                      <Text variant="figureSm">
-                        {formatNumber(s.compositeMedian)}
-                      </Text>
-                      <Text variant="caption" tone={s.previousCompositeMedian !== null ? 'primary' : 'secondary'}>
-                        {s.previousCompositeMedian !== null
-                          ? `${t('week.typical')} · ${t('week.typicalPrev', {
-                              n: s.previousCompositeMedian,
-                            })}`
-                          : t('week.typical')}
-                      </Text>
-                      <Text variant="bodySm" tone="secondary">
-                        {t('week.bandDays', {
-                          above: s.bandDays.above_usual,
-                          within: s.bandDays.within_usual,
-                          below: s.bandDays.below_usual,
-                        })}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text variant="bodySm" tone="tertiary">
-                      {t('week.noIndex')}
-                    </Text>
-                  )}
-                </View>
-              </Section>
-
-              <Section title={t('week.byTask')}>
-                {s.domains.map((d, i) => (
-                  <View key={d.domain}>
+          {s.tasks.some((task) => task.usable + task.limited + task.unscored > 0) ? (
+            <Section title={t('week.byTask')}>
+              {s.tasks.map((task, i) => {
+                const name = t(`domains.${ASSESSMENT_DOMAIN[task.id]}`);
+                const value = periodValue(task.id, task);
+                const detail = periodDetail(task);
+                return (
+                  <View key={task.id}>
                     {i > 0 ? <Divider /> : null}
                     <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'baseline',
-                        paddingVertical: space.md,
-                        gap: space.sm,
-                      }}
+                      accessible
+                      accessibilityLabel={[name, value ?? t('spoken.noValue'), detail].join('. ')}
+                      style={{ paddingVertical: space.md, gap: space.xxs }}
                     >
-                      <View style={{ flex: 1, gap: space.xs }}>
-                        <Text variant="body">
-                          {t(`domains.${d.domain}`)}
-                        </Text>
-                        <Text variant="bodySm" tone={d.band ? 'primary' : 'tertiary'}>
-                          {d.band
-                            ? t(`today.bands.${d.band}`)
-                            : t('week.noDays')}
-                        </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm }}>
+                        <Text variant="body">{name}</Text>
+                        <Text variant="metric" tone={value ? 'primary' : 'tertiary'}>{value ?? '—'}</Text>
                       </View>
-                      <Text variant="metricSm" tone="secondary">
-                        {t('week.domainDays', { n: d.days })}
-                      </Text>
+                      <Text variant="bodySm" tone="secondary">{detail}</Text>
                     </View>
                   </View>
-                ))}
-              </Section>
-            </>
+                );
+              })}
+              <Text variant="caption" tone="secondary">{t('week.medianNote')}</Text>
+            </Section>
           ) : null}
 
           <Section title={t('week.checkIns')}>
@@ -303,11 +258,6 @@ export default function WeekScreen() {
               <Text variant="body">{t('week.logged')}</Text>
               <Text variant="metric" tone="secondary">{`${s.loggedDays} / 7`}</Text>
             </View>
-            {s.unscoredRuns > 0 ? (
-              <Text variant="caption" tone="secondary">
-                {t('week.unscored', { n: s.unscoredRuns })}
-              </Text>
-            ) : null}
           </Section>
 
           <WeekOverWeekSection weeks={weeks} />

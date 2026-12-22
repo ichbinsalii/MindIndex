@@ -11,7 +11,11 @@ describe('personalMilestones', () => {
     const m = personalMilestones(a, sessions);
     const ids = m.map((x) => x.id);
     expect(ids).toContain('first_session');
-    expect(ids).toContain('first_index');
+    // Set on the first day on which every task had a finished baseline behind it.
+    const scoredFrom = Object.values(a.tasks).map((task) => task.dailyScores.find((d) => d.score !== null)!.date);
+    expect(m.find((x) => x.id === 'baseline_set')!.date).toBe([...scoredFrom].sort().at(-1));
+    expect(personalMilestones(buildAnalytics(sessions.filter((s) => s.assessmentId !== 'symbol_match'), today, []), sessions).map((x) => x.id))
+      .not.toContain('baseline_set');
     expect(ids).toContain('days_7');
     expect([...m].map((x) => x.date)).toEqual([...m].map((x) => x.date).sort());
     const first = m.find((x) => x.id === 'first_session')!.date;

@@ -6,6 +6,7 @@ import {
   SHOWN_RESULTS_VERSION,
   addDays,
   answerCounts,
+  periodResults,
   computeSessionMetrics,
   recentResults,
   resultCounts,
@@ -191,5 +192,29 @@ describe('recent results', () => {
 
   it('pins the defaults and the version', () => {
     expect([RECENT_WINDOW, RECENT_MINIMUM, SHOWN_RESULTS_VERSION]).toEqual([14, 7, 'shown-1.0.0']);
+  });
+});
+
+describe('results of a period', () => {
+  const day = (i: number, value: number, change: Partial<ShownPoint> = {}): ShownPoint => ({
+    sessionId: `p${i}`, startedAtUtc: `${addDays('2026-01-05', i)}T08:00:00Z`, localDate: addDays('2026-01-05', i)!, value,
+    quality: 'usable', installId: 'a', assessmentVersion: '1', ...change,
+  });
+
+  it('takes the median of the usable days inside both ends, on the values as shown', () => {
+    const points = [day(0, 900), day(1, 300.4), day(2, 310.4), day(3, 290, { quality: 'limited' }), day(4, 320.2), day(5, 100)];
+    expect(periodResults('reaction_time', points, addDays('2026-01-05', 1)!, addDays('2026-01-05', 4)!))
+      .toEqual({ usable: 3, limited: 1, median: 310, mixed: false });
+    expect(periodResults('reaction_time', points, '2026-02-01', '2026-02-07')).toEqual({ usable: 0, limited: 0, median: null, mixed: false });
+  });
+
+  it('gives no median when the usable days come from two set-ups', () => {
+    for (const change of [{ installId: 'b' }, { assessmentVersion: '2' }]) {
+      expect(periodResults('symbol_match', [day(1, 40), day(2, 50, change)], '2026-01-05', '2026-01-11'))
+        .toEqual({ usable: 2, limited: 0, median: null, mixed: true });
+    }
+    // A limited day on another phone is not part of the median, so it does not remove it.
+    expect(periodResults('symbol_match', [day(1, 40), day(2, 50, { installId: 'b', quality: 'limited' })], '2026-01-05', '2026-01-11'))
+      .toEqual({ usable: 1, limited: 1, median: 40, mixed: false });
   });
 });

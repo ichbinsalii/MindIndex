@@ -1,12 +1,11 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import { ASSESSMENT_DOMAIN, type DomainId } from '@/core/assessment-engine/types';
-import { median } from '@/core/statistics';
+import type { AssessmentId } from '@/core/assessment-engine/types';
 import {
-  BAND_THRESHOLD,
   addDays,
   isEligibleForTrend,
   localDateToDayNumber,
-  type RelativeBand,
+  periodResults,
+  type PeriodResults,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
 import { hasRecordedValue } from '@/core/lifestyle/eligibility';
@@ -21,14 +20,8 @@ export interface WeeklySummary {
   checkInDays: number;
   /** Runs this week that were not scored (interrupted, invalid). */
   unscoredRuns: number;
-  /** Days with a MindIndex. */
-  compositeDays: number;
-  /** Median MindIndex of the week, and of the week before (null when absent). */
-  compositeMedian: number | null;
-  previousCompositeMedian: number | null;
-  /** MindIndex days by band (100 ± 10 is the usual range). */
-  bandDays: Record<RelativeBand, number>;
-  domains: { domain: DomainId; days: number; medianZ: number | null; band: RelativeBand | null }[];
+  /** Per task, in its own unit: median, days and runs that were not scored. */
+  tasks: (PeriodResults & { id: AssessmentId; unscored: number })[];
   /** Distinct nonempty historical log dates. Metric eligibility is counted by weekOverWeek. */
   loggedDays: number;
 }
@@ -99,8 +92,6 @@ export function hasWeekActivity(
   );
 }
 const within = (d: string, a: string, b: string) => d >= a && d <= b;
-const bandOf = (z: number): RelativeBand =>
-  z >= BAND_THRESHOLD ? 'above_usual' : z <= -BAND_THRESHOLD ? 'below_usual' : 'within_usual';
 
 /**
  * Descriptive weekly summary. Every number comes from the scoring engine's daily outputs in
@@ -113,45 +104,23 @@ export function buildWeeklySummary(
   weekStart: string,
 ): WeeklySummary {
   const weekEnd = addDays(weekStart, 6)!;
-  const prevStart = addDays(weekStart, -7)!;
-  const prevEnd = addDays(weekStart, -1)!;
 
   const week = sessions.filter((s) => isEligibleForTrend(s) && within(s.localDate, weekStart, weekEnd));
   const checkInDays = new Set(week.filter((s) => s.status === 'completed').map((s) => s.localDate)).size;
-  const unscoredRuns = week.filter((s) => s.status !== 'completed' || s.quality === 'invalid').length;
+  const unscored = week.filter((s) => s.status !== 'completed' || s.quality === 'invalid');
 
-  const comps = (a: string, b: string) =>
-    analytics.composites.flatMap((c) =>
-      c.composite.status === 'ok' && within(c.date, a, b) ? [{ zMean: c.composite.zMean, index: c.composite.index }] : [],
-    );
-  const thisWeek = comps(weekStart, weekEnd);
-  const lastWeek = comps(prevStart, prevEnd);
-  const bandDays: Record<RelativeBand, number> = { above_usual: 0, within_usual: 0, below_usual: 0 };
-  for (const c of thisWeek) bandDays[bandOf(c.zMean)] += 1;
-
-  const domains = BATTERY_ORDER.map((id) => {
-    const zs = analytics.tasks[id].dailyScores
-      .filter((d) => d.score !== null && d.quality === 'usable' && within(d.date, weekStart, weekEnd))
-      .map((d) => d.score!.z);
-    const m = median(zs);
-    return { domain: ASSESSMENT_DOMAIN[id], days: zs.length, medianZ: m, band: m === null ? null : bandOf(m) };
-  });
-
-  const med = (xs: number[]) => {
-    const m = median(xs);
-    return m === null ? null : Math.round(m);
-  };
+  const tasks = BATTERY_ORDER.map((id) => ({
+    id,
+    ...periodResults(id, analytics.tasks[id].shown, weekStart, weekEnd),
+    unscored: unscored.filter((s) => s.assessmentId === id).length,
+  }));
 
   return {
     weekStart,
     weekEnd,
     checkInDays,
-    unscoredRuns,
-    compositeDays: thisWeek.length,
-    compositeMedian: med(thisWeek.map((c) => c.index)),
-    previousCompositeMedian: med(lastWeek.map((c) => c.index)),
-    bandDays,
-    domains,
+    unscoredRuns: unscored.length,
+    tasks,
     loggedDays: new Set(
       logs
         .filter((l) => within(l.localDate, weekStart, weekEnd) && hasRecordedValue(l))

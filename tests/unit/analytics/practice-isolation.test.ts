@@ -308,11 +308,9 @@ describe('practice session isolation', () => {
 
     expect(week.checkInDays).toBe(0);
     expect(week.unscoredRuns).toBe(0);
-    expect(week.compositeDays).toBe(0);
-    expect(week.compositeMedian).toBeNull();
-    expect(week.domains.every((domain) => domain.days === 0)).toBe(
-      true,
-    );
+    for (const task of week.tasks) {
+      expect(task).toMatchObject({ usable: 0, limited: 0, unscored: 0, median: null });
+    }
   });
 
   it('preserves weekly summaries and performance associations', () => {
@@ -491,5 +489,5 @@ it('counts distinct nonempty weekly history dates separately from analytical eli
   ], start);
   expect(week.loggedDays).toBe(3);
   expect(week.checkInDays).toBe(0);
-  expect(week.compositeDays).toBe(0);
+  expect(week.tasks.every((task) => task.usable + task.limited === 0)).toBe(true);
 });
