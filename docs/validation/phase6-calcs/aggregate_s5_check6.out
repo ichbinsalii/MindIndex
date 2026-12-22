@@ -1,0 +1,36 @@
+check5: commit 1a91069, planned blocks 2000, done 2000, stopped by the CPU limit: False, process CPU 17.70 min (start-up included)
+check6: commit 1a91069, planned blocks 1000, done 1000, stopped by the CPU limit: False, process CPU 16.23 min (start-up included)
+
+1. Conditional non-coverage of the unadjusted 95% interval, with and without the flag, WITHIN each design-null cell
+   look 120: C02 flag 0.054(0.003, n 7360) / none 0.027(0.006, n 640);  C04 flag 0.086(0.005, n 3638) / none 0.039(0.003, n 4362);  C06 flag 0.054(0.003, n 6564) / none 0.026(0.004, n 1436);  C08 flag 0.131(0.015, n 505) / none 0.048(0.003, n 7495)
+   look 180: C02 flag 0.054(0.003, n 7144) / none 0.022(0.005, n 856);  C04 flag 0.085(0.006, n 2004) / none 0.043(0.003, n 5996);  C06 flag 0.055(0.003, n 5951) / none 0.033(0.004, n 2049);  C08 flag n 66 / none 0.050(0.003, n 7934)
+   look 240: C02 flag 0.050(0.003, n 7000) / none 0.027(0.005, n 1000);  C04 flag 0.097(0.009, n 1024) / none 0.049(0.003, n 6976);  C06 flag 0.050(0.003, n 5402) / none 0.033(0.004, n 2598);  C08 flag n 9 / none 0.052(0.003, n 7991)
+   look 360: C02 flag 0.048(0.003, n 6589) / none 0.025(0.004, n 1411);  C04 flag 0.110(0.019, n 264) / none 0.049(0.003, n 7736);  C06 flag 0.050(0.004, n 4259) / none 0.038(0.003, n 3741);  C08 flag n 0 / none 0.044(0.002, n 8000)
+
+2. Safety at the design null, statements over the nine looks
+   policy A C02: any false statement 127/2000 = 0.0635 [0.0548, 0.0732] PASS;  false statements per analysed look x domain 0.00332;  non-coverage of shown analyses 0.0476 (0.0017);  refused 0.000, at look 120 0.000, at 360 0.000
+   policy A C04: any false statement 152/2000 = 0.0760 [0.0665, 0.0865] FAIL;  false statements per analysed look x domain 0.00443;  non-coverage of shown analyses 0.0535 (0.0017);  refused 0.000, at look 120 0.000, at 360 0.000
+   policy A C06: any false statement 97/2000 = 0.0485 [0.0408, 0.0572] PASS;  false statements per analysed look x domain 0.00294;  non-coverage of shown analyses 0.0459 (0.0017);  refused 0.000, at look 120 0.000, at 360 0.000
+   policy A C08: any false statement 110/2000 = 0.0550 [0.0469, 0.0641] PASS;  false statements per analysed look x domain 0.00308;  non-coverage of shown analyses 0.0508 (0.0017);  refused 0.000, at look 120 0.000, at 360 0.000
+   policy B C02: any false statement 7/2000 = 0.0035 [0.0016, 0.0066] PASS;  false statements per analysed look x domain 0.00097;  non-coverage of shown analyses 0.0243 (0.0026);  refused 0.871, at look 120 0.920, at 360 0.824
+   policy B C04: any false statement 85/2000 = 0.0425 [0.0353, 0.0507] PASS;  false statements per analysed look x domain 0.00309;  non-coverage of shown analyses 0.0461 (0.0017);  refused 0.177, at look 120 0.455, at 360 0.033
+   policy B C06: any false statement 17/2000 = 0.0085 [0.0054, 0.0127] PASS;  false statements per analysed look x domain 0.00115;  non-coverage of shown analyses 0.0336 (0.0022);  refused 0.674, at look 120 0.821, at 360 0.532
+   policy B C08: any false statement 96/2000 = 0.0480 [0.0404, 0.0566] PASS;  false statements per analysed look x domain 0.00280;  non-coverage of shown analyses 0.0497 (0.0017);  refused 0.011, at look 120 0.063, at 360 0.000
+   paired A - B C02: +0.0600 (0.0053);  datasets false under A only 120, under B only 0
+   paired A - B C04: +0.0335 (0.0040);  datasets false under A only 67, under B only 0
+   paired A - B C06: +0.0400 (0.0044);  datasets false under A only 80, under B only 0
+   paired A - B C08: +0.0070 (0.0019);  datasets false under A only 14, under B only 0
+
+3. Usefulness, effect domains of the beta = 0.20 cells (theta_E3 about 0.16)
+   C17: A: by 360 0.1245 (0.0077), at 360 0.0790, looks with a correct statement 0.408, any false 0.0230, refused 0.000 | B: by 360 0.0235 (0.0033), at 360 0.0125, looks with a correct statement 0.051, any false 0.0020, refused 0.877
+   C18: A: by 360 0.1025 (0.0069), at 360 0.0550, looks with a correct statement 0.282, any false 0.0180, refused 0.000 | B: by 360 0.0105 (0.0024), at 360 0.0045, looks with a correct statement 0.021, any false 0.0020, refused 0.875
+   C19: A: by 360 0.1300 (0.0079), at 360 0.0760, looks with a correct statement 0.428, any false 0.0160, refused 0.000 | B: by 360 0.1170 (0.0076), at 360 0.0720, looks with a correct statement 0.356, any false 0.0150, refused 0.171
+   C20: A: by 360 0.0785 (0.0064), at 360 0.0355, looks with a correct statement 0.230, any false 0.0500, refused 0.000 | B: by 360 0.0650 (0.0058), at 360 0.0345, looks with a correct statement 0.181, any false 0.0320, refused 0.173
+   C21: A: by 360 0.2320 (0.0099), at 360 0.1630, looks with a correct statement 0.827, any false 0.0190, refused 0.000 | B: by 360 0.1005 (0.0069), at 360 0.0650, looks with a correct statement 0.263, any false 0.0040, refused 0.688
+   C22: A: by 360 0.1635 (0.0088), at 360 0.1015, looks with a correct statement 0.497, any false 0.0290, refused 0.000 | B: by 360 0.0565 (0.0054), at 360 0.0365, looks with a correct statement 0.127, any false 0.0050, refused 0.672
+   C23: A: by 360 0.2290 (0.0102), at 360 0.1625, looks with a correct statement 0.828, any false 0.0300, refused 0.000 | B: by 360 0.2280 (0.0102), at 360 0.1625, looks with a correct statement 0.820, any false 0.0290, refused 0.012
+   C24: A: by 360 0.0805 (0.0063), at 360 0.0470, looks with a correct statement 0.257, any false 0.0390, refused 0.000 | B: by 360 0.0790 (0.0063), at 360 0.0470, looks with a correct statement 0.249, any false 0.0380, refused 0.012
+   pooled over cells: A 0.1426, B 0.0850; relative loss of B 0.404, one-sided 95% upper bound 0.422
+
+4. RULE (written before the run)
+   No policy is recommended. A zones ['PASS', 'FAIL', 'PASS', 'PASS'], B zones ['PASS', 'PASS', 'PASS', 'PASS'], usefulness condition for B met: False

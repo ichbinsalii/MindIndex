@@ -14,7 +14,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { simulateP6 } from '../../helpers/p6/generatorV3';
-import { accumulateTargetBlocks, finalizeTargets } from '../../helpers/p6/target';
+import { accumulateTargetBlocks, finalizeTargets, isDesignNull } from '../../helpers/p6/target';
 import { runTargetCell, validateManifest, type TargetManifest } from '../../helpers/p6/targetRun';
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 
@@ -64,6 +64,19 @@ describe('phase 6 target manifest', () => {
     const blocks = accumulateTargetBlocks(cell, mini.specs, mini.looks, domains, `${root}${rec.key}|ds`, 0, 20, 5);
     const direct = finalizeTargets(cell, blocks, mini.specs, mini.looks, domains, 2);
     direct.forEach((e, i) => expect(rec.targets[i]![3]).toBeCloseTo(e.theta, 12));
+  });
+
+  it('manifest v0.3 (draft): valid, 60 cells, 13 of them new, and the 47 old cells unchanged', () => {
+    const v3 = JSON.parse(readFileSync(join(__dirname, '../../../docs/phase6/target-manifest-v0.3.json'), 'utf8')) as TargetManifest;
+    expect(() => validateManifest(v3)).not.toThrow();
+    expect(() => validateManifest({ ...v3, seedPattern: manifest.seedPattern })).toThrow(/seed pattern/);
+    expect(v3.cells).toHaveLength(60);
+    expect(v3.cells.filter((c) => c.computedIn === 'v0.2').map(({ id, role, cell }) => ({ id, role, cell }))).toEqual(manifest.cells);
+    const fresh = v3.cells.filter((c) => !c.computedIn);
+    expect(fresh.map((c) => c.id)).toEqual(['X01', 'U01', 'U02', 'U03', 'U04', 'H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08']);
+    // The cut-off counts the new design-null targets only: cell × domain pairs × 11 looks × 3 specs.
+    const pairs = fresh.reduce((s, c) => s + DOMAIN_IDS.filter((d) => isDesignNull(c.cell, ['reaction', 'working_memory'].includes(d) ? c.cell.beta : 0)).length, 0);
+    expect(pairs * 11 * 3).toBe(v3.designNullCount);
   });
 
   it('the generator refuses the sealed confirmation namespace', () => {

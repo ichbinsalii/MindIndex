@@ -1,0 +1,14 @@
+{
+  "commit": "1a91069a4e2c2d05e33ad4431bf7119643410f78",
+  "datasets": 699,
+  "fits": 10732,
+  "refusalMismatch": 0,
+  "flatMismatch": 0,
+  "maxAbsEst": 0,
+  "maxRelSe": 0,
+  "maxAbsPsi": 0,
+  "maxAbsQ": 0,
+  "maxAbsGls": 0,
+  "notIdentical": 0,
+  "cpuMs": 58992
+}

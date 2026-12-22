@@ -29,7 +29,7 @@ elig = {}
 for c in CELLS:
     d = data[c]
     elig[c] = d['ok'].mean(0)
-    print(f"   {c}: median rows {[int(np.median(d['n'][:, li[L]])) for L in MAIN]}, refused share per look {[round(1 - v, 4) for v in elig[c]]}")
+    print(f"   {c}: median rows {[int(np.median(d['n'][:, li[L]])) for L in MAIN]}, refused share per look {[round(float(1 - v), 4) for v in elig[c]]}")
 enough = {(c, L): data[c]['ok'][:, li[L]].sum() >= 0.8 * PLANNED for c in CELLS for L in MAIN}
 
 print('\n1. PRIMARY: unadjusted 95% interval, non-coverage of 0. Zones: PASS U<0.075 and L<=0.06; FAIL simultaneous L>0.06')

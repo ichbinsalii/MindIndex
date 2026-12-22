@@ -1,0 +1,36 @@
+check5: commit 1a91069, planned blocks 2000, done 2000, stopped by the CPU limit: False, process CPU 17.70 min (start-up included)
+check6: commit 1a91069, planned blocks 1000, done 1000, stopped by the CPU limit: False, process CPU 16.23 min (start-up included)
+
+A. Dependence between looks. Boundary v0.2 assumes information proportional to days (120/360 = 0.333 at the first look)
+   reference path rate at c = 2.948, information proportional to days: 0.0124
+   C02: information at look 120 / 360 = 0.243; corr(120, 360) of the estimates 0.492 (Brownian with that information 0.493, linear 0.577); corr(120, 150) 0.856 (linear 0.894); path rate with exact normal margins: 0.0136 (estimates), 0.0135 (t statistics); observed 0.0159
+   C04: information at look 120 / 360 = 0.298; corr(120, 360) of the estimates 0.452 (Brownian with that information 0.546, linear 0.577); corr(120, 150) 0.845 (linear 0.894); path rate with exact normal margins: 0.0140 (estimates), 0.0140 (t statistics); observed 0.0195
+   C06: information at look 120 / 360 = 0.248; corr(120, 360) of the estimates 0.488 (Brownian with that information 0.498, linear 0.577); corr(120, 150) 0.850 (linear 0.894); path rate with exact normal margins: 0.0138 (estimates), 0.0137 (t statistics); observed 0.0130
+   C08: information at look 120 / 360 = 0.316; corr(120, 360) of the estimates 0.468 (Brownian with that information 0.562, linear 0.577); corr(120, 150) 0.850 (linear 0.894); path rate with exact normal margins: 0.0139 (estimates), 0.0139 (t statistics); observed 0.0140
+
+B. Constant that gives 0.0125 per path under the measured dependence of the estimates, and its effect on the Check 5 and 6 data
+   C02 2.981, C04 2.991, C06 2.986, C08 2.988; linear information 2.949
+   constant   first look | any false statement per dataset, by null cell (limits: L <= 0.06, U < 0.075)                | correct by 360, beta 0.20 cells (relative to now)
+   2.948      120        | C02 0.0635 [0.0548, 0.0732]  C04 0.0760 [0.0665, 0.0865]  C06 0.0485 [0.0408, 0.0572]  C08 0.0550 [0.0469, 0.0641] | 0.1426 (1.00)
+   3.000      120        | C02 0.0510 [0.0432, 0.0598]  C04 0.0700 [0.0608, 0.0801]  C06 0.0395 [0.0326, 0.0474]  C08 0.0475 [0.0399, 0.0561] | 0.1324 (0.93)
+   3.050      120        | C02 0.0470 [0.0395, 0.0555]  C04 0.0610 [0.0524, 0.0705]  C06 0.0355 [0.0290, 0.0431]  C08 0.0415 [0.0344, 0.0496] | 0.1222 (0.86)
+   3.100      120        | C02 0.0395 [0.0326, 0.0474]  C04 0.0520 [0.0441, 0.0609]  C06 0.0320 [0.0258, 0.0393]  C08 0.0370 [0.0303, 0.0447] | 0.1116 (0.78)
+   3.150      120        | C02 0.0315 [0.0253, 0.0387]  C04 0.0485 [0.0408, 0.0572]  C06 0.0300 [0.0240, 0.0371]  C08 0.0320 [0.0258, 0.0393] | 0.1021 (0.72)
+   3.200      120        | C02 0.0270 [0.0213, 0.0338]  C04 0.0440 [0.0367, 0.0523]  C06 0.0270 [0.0213, 0.0338]  C08 0.0270 [0.0213, 0.0338] | 0.0919 (0.64)
+   2.904      150        | C02 0.0600 [0.0515, 0.0695]  C04 0.0710 [0.0618, 0.0812]  C06 0.0460 [0.0385, 0.0545]  C08 0.0510 [0.0432, 0.0598] | 0.1484 (1.04)
+   2.866      180        | C02 0.0620 [0.0534, 0.0716]  C04 0.0665 [0.0576, 0.0764]  C06 0.0455 [0.0381, 0.0539]  C08 0.0465 [0.0390, 0.0550] | 0.1534 (1.08)
+
+C. Among displayed statements, how many are wrong? Policy A, c = 2.948, looks 120-360, unadjusted for development use
+   Unit for the interval: the dataset (ratio of sums). A user type with beta = 0.20 has two effect and two null domains here.
+   C17: statements per dataset 0.87 (3.7 when any); wrong share 0.066 (0.017);  datasets with any statement 0.239, of these with a wrong one 0.096;  effect domains only: datasets with a display 0.224, wrong sign in 0.004;  wrong share at null shares .25/.5/.75/.9: 0.02/0.07/0.17/0.38
+   C18: statements per dataset 0.60 (2.9 when any); wrong share 0.062 (0.019);  datasets with any statement 0.205, of these with a wrong one 0.088;  effect domains only: datasets with a display 0.191, wrong sign in 0.000;  wrong share at null shares .25/.5/.75/.9: 0.02/0.06/0.16/0.37
+   C19: statements per dataset 0.89 (3.7 when any); wrong share 0.036 (0.010);  datasets with any statement 0.241, of these with a wrong one 0.066;  effect domains only: datasets with a display 0.231, wrong sign in 0.004;  wrong share at null shares .25/.5/.75/.9: 0.01/0.04/0.10/0.24
+   C20: statements per dataset 0.56 (3.1 when any); wrong share 0.184 (0.029);  datasets with any statement 0.183, of these with a wrong one 0.273;  effect domains only: datasets with a display 0.144, wrong sign in 0.014;  wrong share at null shares .25/.5/.75/.9: 0.07/0.18/0.40/0.66
+   C21: statements per dataset 1.69 (4.2 when any); wrong share 0.021 (0.006);  datasets with any statement 0.405, of these with a wrong one 0.047;  effect domains only: datasets with a display 0.392, wrong sign in 0.000;  wrong share at null shares .25/.5/.75/.9: 0.01/0.02/0.06/0.16
+   C22: statements per dataset 1.05 (3.5 when any); wrong share 0.054 (0.012);  datasets with any statement 0.302, of these with a wrong one 0.096;  effect domains only: datasets with a display 0.283, wrong sign in 0.000;  wrong share at null shares .25/.5/.75/.9: 0.02/0.05/0.15/0.34
+   C23: statements per dataset 1.72 (4.4 when any); wrong share 0.035 (0.008);  datasets with any statement 0.391, of these with a wrong one 0.077;  effect domains only: datasets with a display 0.374, wrong sign in 0.000;  wrong share at null shares .25/.5/.75/.9: 0.01/0.03/0.10/0.25
+   C24: statements per dataset 0.60 (3.4 when any); wrong share 0.145 (0.027);  datasets with any statement 0.178, of these with a wrong one 0.219;  effect domains only: datasets with a display 0.149, wrong sign in 0.007;  wrong share at null shares .25/.5/.75/.9: 0.05/0.14/0.34/0.60
+
+D. Adjusted tail of T0 at look 120, Checks 5 and 8 together (separate seeds, same cells)
+check8: commit 1a91069, planned blocks 1600, done 1600, stopped by the CPU limit: False, process CPU 15.77 min (start-up included)
+   246/57600 = 0.00427 (0.00027), 90% interval [0.00382, 0.00472], 1.34 x nominal

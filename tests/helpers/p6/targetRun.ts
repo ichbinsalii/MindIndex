@@ -2,6 +2,7 @@
  * Phase 6 target run (manifest docs/phase6/target-manifest-v0.2.json; spec docs/phase6/TARGET_RUN_SPEC_v0.2.md).
  * Research only. The manifest lists every cell; this module turns it into P6Cells and runs one cell with the
  * two-stage size rule. The opt-in runner is tests/research/phase6/p6-targets.test.ts.
+ * Session 5: manifest v0.3 (draft, TARGET_RUN_SPEC_v0.3.md) is validated here but the runner only executes v0.2.
  */
 import { DOMAIN_IDS, type DomainId } from '@/core/assessment-engine/types';
 import { p6CellKey, type P6Cell, type P6Missing, type P6Stress } from './generatorV3';
@@ -32,15 +33,17 @@ export interface TargetManifest {
   /** Bonferroni t(19) cut-off over every design-null target at analysed looks, all specs. */
   designNullC: number;
   designNullCount: number;
-  cells: { id: string; role: string; cell: P6Cell }[];
+  /** `computedIn`: the cell's targets already exist (manifest v0.3 keeps the 47 cells of v0.2 for reference). */
+  cells: { id: string; role: string; cell: P6Cell; computedIn?: string }[];
 }
 
 const STRESSES: readonly P6Stress[] = ['none', 'confound-weak', 'confound-strong', 'feedback', 'slip', 'level-shift', 't5'];
 const MISSING: readonly P6Missing[] = ['none', 'mcar', 'informative'];
 
 export function validateManifest(m: TargetManifest): void {
-  if (m.manifest !== 'p6-target-manifest-0.2') throw new Error('unknown manifest version');
-  if (!m.seedPattern.startsWith('p6target|v0.2|')) throw new Error('seed pattern must be p6target|v0.2|…');
+  const version = /^p6-target-manifest-(0\.[23])$/.exec(m.manifest)?.[1];
+  if (!version) throw new Error('unknown manifest version');
+  if (!m.seedPattern.startsWith(`p6target|v${version}|`)) throw new Error(`seed pattern must be p6target|v${version}|…`);
   if (m.stage1Datasets % (m.batches * m.blockSize) !== 0) throw new Error('stage 1 must fill whole batches of blocks');
   if (m.datasetUnit % (m.batches * m.blockSize) !== 0) throw new Error('the dataset unit must fill whole batches of blocks');
   if (m.maxDatasets % m.datasetUnit !== 0) throw new Error('the cap must be a multiple of the dataset unit');
@@ -57,6 +60,9 @@ export function validateManifest(m: TargetManifest): void {
     keys.add(key);
     if (!STRESSES.includes(c.cell.stress) || !MISSING.includes(c.cell.missing)) throw new Error(`bad cell ${c.id}`);
     if (c.cell.assignment) throw new Error('targets are for observational cells only');
+    if (version === '0.2' && (c.cell.early || c.cell.carryover || c.computedIn)) throw new Error('not a manifest v0.2 cell');
+    const e = c.cell.early;
+    if (e && !(e.share > 0 && e.share < 1 && e.sMin > 0 && e.sMin <= 1 && Number.isFinite(e.stateSlope))) throw new Error(`bad early saving in ${c.id}`);
   }
 }
 

@@ -1,0 +1,79 @@
+check8: commit 1a91069, planned blocks 1600, done 1600, stopped by the CPU limit: False, process CPU 15.77 min (start-up included)
+
+1. Non-coverage, unadjusted 95% interval, nominal 0.05 (cluster SE)
+   look 60 pooled: oracle 0.05197 (0.00157)  T0 0.05779 (0.00161)  T1 0.05242 (0.00153)  T2 0.06276 (0.00169)
+        C02: oracle 0.05558  T0 0.05791  T1 0.05647  T2 0.05342
+        C04: oracle 0.05054  T0 0.06359  T1 0.05670  T2 0.06848
+        C06: oracle 0.04860  T0 0.04806  T1 0.04519  T2 0.04788
+        C08: oracle 0.05317  T0 0.06173  T1 0.05135  T2 0.08157
+   look 90 pooled: oracle 0.05023 (0.00142)  T0 0.05656 (0.00150)  T1 0.04895 (0.00139)  T2 0.05977 (0.00154)
+   look 120 pooled: oracle 0.04805 (0.00140)  T0 0.05258 (0.00145)  T1 0.04535 (0.00134)  T2 0.05488 (0.00148)
+        C02: oracle 0.04922  T0 0.04984  T1 0.04625  T2 0.04844
+        C04: oracle 0.04359  T0 0.05563  T1 0.04609  T2 0.06141
+        C06: oracle 0.04953  T0 0.04984  T1 0.04813  T2 0.04922
+        C08: oracle 0.04984  T0 0.05500  T1 0.04094  T2 0.06047
+   look 180 pooled: oracle 0.04914 (0.00139)  T0 0.04863 (0.00136)  T1 0.04195 (0.00126)  T2 0.05070 (0.00139)
+   look 360 pooled: oracle 0.04875 (0.00141)  T0 0.04820 (0.00139)  T1 0.04336 (0.00131)  T2 0.04926 (0.00140)
+        C02: oracle 0.04641  T0 0.04359  T1 0.04172  T2 0.04594
+        C04: oracle 0.04594  T0 0.04828  T1 0.04016  T2 0.05000
+        C06: oracle 0.05359  T0 0.04953  T1 0.04688  T2 0.05125
+        C08: oracle 0.04906  T0 0.05141  T1 0.04469  T2 0.04984
+
+1. Non-coverage, adjusted boundary, nominal 0.00320 (cluster SE)
+   look 60 pooled: oracle 0.00284 (0.00036)  T0 0.00479 (0.00046)  T1 0.00397 (0.00042)  T2 0.00339 (0.00039)
+        C02: oracle 0.00360  T0 0.00468  T1 0.00432  T2 0.00306
+        C04: oracle 0.00290  T0 0.00525  T1 0.00417  T2 0.00290
+        C06: oracle 0.00269  T0 0.00341  T1 0.00305  T2 0.00251
+        C08: oracle 0.00218  T0 0.00583  T1 0.00437  T2 0.00510
+   look 90 pooled: oracle 0.00328 (0.00036)  T0 0.00469 (0.00043)  T1 0.00387 (0.00039)  T2 0.00344 (0.00037)
+   look 120 pooled: oracle 0.00289 (0.00033)  T0 0.00383 (0.00039)  T1 0.00254 (0.00031)  T2 0.00270 (0.00033)
+        C02: oracle 0.00313  T0 0.00297  T1 0.00266  T2 0.00172
+        C04: oracle 0.00141  T0 0.00359  T1 0.00250  T2 0.00234
+        C06: oracle 0.00375  T0 0.00438  T1 0.00344  T2 0.00328
+        C08: oracle 0.00328  T0 0.00438  T1 0.00156  T2 0.00344
+   look 180 pooled: oracle 0.00250 (0.00032)  T0 0.00301 (0.00035)  T1 0.00238 (0.00031)  T2 0.00223 (0.00030)
+   look 360 pooled: oracle 0.00316 (0.00035)  T0 0.00297 (0.00034)  T1 0.00211 (0.00029)  T2 0.00230 (0.00030)
+        C02: oracle 0.00281  T0 0.00297  T1 0.00281  T2 0.00281
+        C04: oracle 0.00250  T0 0.00281  T1 0.00172  T2 0.00203
+        C06: oracle 0.00328  T0 0.00297  T1 0.00266  T2 0.00250
+        C08: oracle 0.00406  T0 0.00313  T1 0.00125  T2 0.00187
+
+2. The variance estimate against the oracle variance (same design): mean and median ratio, effective df from the spread 2 mean^2 / var
+   look 60 C02: refused 0.131, median n-k 27; mean ratio 1.068, median 0.983, moment df 10; Satterthwaite undefined 0.681, median 14; flatQ 0.935
+   look 60 C04: refused 0.137, median n-k 27; mean ratio 0.979, median 0.887, moment df 8; Satterthwaite undefined 0.555, median 10; flatQ 0.763
+   look 60 C06: refused 0.129, median n-k 27; mean ratio 1.077, median 0.998, moment df 11; Satterthwaite undefined 0.689, median 12; flatQ 0.896
+   look 60 C08: refused 0.142, median n-k 27; mean ratio 0.963, median 0.872, moment df 7; Satterthwaite undefined 0.559, median 8; flatQ 0.414
+   look 90 C02: refused 0.000, median n-k 44; mean ratio 1.074, median 1.016, moment df 17; Satterthwaite undefined 0.611, median 18; flatQ 0.926
+   look 90 C04: refused 0.000, median n-k 44; mean ratio 0.995, median 0.909, moment df 10; Satterthwaite undefined 0.408, median 11; flatQ 0.599
+   look 90 C06: refused 0.000, median n-k 44; mean ratio 1.085, median 1.021, moment df 15; Satterthwaite undefined 0.602, median 16; flatQ 0.858
+   look 90 C08: refused 0.000, median n-k 44; mean ratio 1.000, median 0.912, moment df 9; Satterthwaite undefined 0.389, median 9; flatQ 0.175
+   look 120 C02: refused 0.000, median n-k 61; mean ratio 1.074, median 1.024, moment df 22; Satterthwaite undefined 0.573, median 22; flatQ 0.913
+   look 120 C04: refused 0.000, median n-k 61; mean ratio 1.006, median 0.925, moment df 11; Satterthwaite undefined 0.289, median 13; flatQ 0.452
+   look 120 C06: refused 0.000, median n-k 61; mean ratio 1.084, median 1.029, moment df 20; Satterthwaite undefined 0.576, median 19; flatQ 0.816
+   look 120 C08: refused 0.000, median n-k 61; mean ratio 1.019, median 0.934, moment df 10; Satterthwaite undefined 0.270, median 11; flatQ 0.064
+   look 180 C02: refused 0.000, median n-k 95; mean ratio 1.066, median 1.027, moment df 32; Satterthwaite undefined 0.525, median 31; flatQ 0.887
+   look 180 C04: refused 0.000, median n-k 95; mean ratio 1.011, median 0.947, moment df 15; Satterthwaite undefined 0.158, median 17; flatQ 0.249
+   look 180 C06: refused 0.000, median n-k 95; mean ratio 1.071, median 1.038, moment df 32; Satterthwaite undefined 0.535, median 28; flatQ 0.738
+   look 180 C08: refused 0.000, median n-k 95; mean ratio 1.023, median 0.954, moment df 13; Satterthwaite undefined 0.143, median 15; flatQ 0.007
+   look 360 C02: refused 0.000, median n-k 198; mean ratio 1.048, median 1.027, moment df 63; Satterthwaite undefined 0.448, median 60; flatQ 0.815
+   look 360 C04: refused 0.000, median n-k 198; mean ratio 1.006, median 0.978, moment df 30; Satterthwaite undefined 0.028, median 31; flatQ 0.034
+   look 360 C06: refused 0.000, median n-k 197; mean ratio 1.049, median 1.028, moment df 63; Satterthwaite undefined 0.485, median 57; flatQ 0.528
+   look 360 C08: refused 0.000, median n-k 198; mean ratio 1.005, median 0.969, moment df 28; Satterthwaite undefined 0.036, median 29; flatQ 0.000
+
+3. Median critical value relative to T0 (interval width inflation)
+   look 60, tail 0.0500: C02 T1 1.000 T2 1.016  C04 T1 1.000 T2 0.981  C06 T1 1.000 T2 1.005  C08 T1 1.000 T2 0.946
+   look 60, tail 0.0032: C02 T1 1.000 T2 1.042  C04 T1 1.000 T2 1.017  C06 T1 1.000 T2 1.036  C08 T1 1.000 T2 0.993
+   look 90, tail 0.0500: C02 T1 1.000 T2 1.008  C04 T1 1.032 T2 0.974  C06 T1 1.000 T2 1.001  C08 T1 1.057 T2 0.963
+   look 90, tail 0.0032: C02 T1 1.000 T2 1.037  C04 T1 1.067 T2 1.019  C06 T1 1.000 T2 1.035  C08 T1 1.122 T2 1.017
+   look 120, tail 0.0500: C02 T1 1.000 T2 1.004  C04 T1 1.052 T2 0.977  C06 T1 1.000 T2 0.999  C08 T1 1.076 T2 0.979
+   look 120, tail 0.0032: C02 T1 1.000 T2 1.030  C04 T1 1.111 T2 1.025  C06 T1 1.000 T2 1.031  C08 T1 1.164 T2 1.039
+   look 180, tail 0.0500: C02 T1 1.000 T2 0.999  C04 T1 1.054 T2 0.986  C06 T1 1.000 T2 0.997  C08 T1 1.066 T2 0.997
+   look 180, tail 0.0032: C02 T1 1.000 T2 1.020  C04 T1 1.113 T2 1.036  C06 T1 1.000 T2 1.021  C08 T1 1.141 T2 1.059
+   look 360, tail 0.0500: C02 T1 1.006 T2 0.996  C04 T1 1.034 T2 0.998  C06 T1 1.006 T2 0.998  C08 T1 1.037 T2 1.005
+   look 360, tail 0.0032: C02 T1 1.012 T2 1.006  C04 T1 1.070 T2 1.035  C06 T1 1.012 T2 1.010  C08 T1 1.077 T2 1.046
+
+4. RULE (written before the run)
+   T0 at look 120, adjusted tail 0.00383 (0.00039): correction not shown to be needed
+   T0: tail upper bound 0.00447 (limit 0.00480), unadjusted 0.0526 (0.04 to 0.06), largest median width ratio at looks 180 and 360 1.000 (limit 1.05) -> meets the rule
+   T1: tail upper bound 0.00305 (limit 0.00480), unadjusted 0.0454 (0.04 to 0.06), largest median width ratio at looks 180 and 360 1.141 (limit 1.05) -> does not meet the rule
+   T2: tail upper bound 0.00323 (limit 0.00480), unadjusted 0.0549 (0.04 to 0.06), largest median width ratio at looks 180 and 360 1.059 (limit 1.05) -> does not meet the rule

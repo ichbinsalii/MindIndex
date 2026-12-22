@@ -1,0 +1,38 @@
+A. Decision limits: datasets with a display n, allowed number with a false display
+   n      PASS up to (new grid)   PASS up to (v0.2 uniform grid)   PASS up to (Clopper-Pearson, descriptive)   FAIL from
+      30          none                    none                                0                            6
+      42             0                       0                                0                            7
+      50             0                       0                                1                            8
+      75             1                       1                                2                            10
+     100             3                       2                                4                            13
+     150             6                       5                                8                            17
+     200             9                       9                               12                            20
+     300            16                      16                               21                            28
+     500            31                      31                               38                            42
+    1000            69                      72                               84                            74
+   fewest displays for a PASS without any false display: {'new grid': 37, 'uniform grid': 42}
+
+B. Operating characteristics by exact binomial sums given n displays (homogeneous error share p)
+   n     p=0.01              p=0.03              p=0.05              p=0.075             p=0.1               p=0.15              
+   100   0.982/0.000         0.647/0.000         0.258/0.001         0.053/0.036         0.008/0.198         0.000/0.753         (PASS/FAIL)
+   160   0.999/0.000         0.793/0.000         0.307/0.003         0.040/0.093         0.003/0.434         0.000/0.957         (PASS/FAIL)
+   300   1.000/0.000         0.990/0.000         0.667/0.001         0.090/0.137         0.003/0.678         0.000/0.999         (PASS/FAIL)
+   500   1.000/0.000         1.000/0.000         0.906/0.001         0.154/0.244         0.002/0.900         0.000/1.000         (PASS/FAIL)
+   1000  1.000/0.000         1.000/0.000         0.997/0.001         0.258/0.565         0.000/0.998         0.000/1.000         (PASS/FAIL)
+
+C. False-decision checks at the boundary with heterogeneous cells (equal weights, 200 datasets per cell, 40,000 simulations)
+   16 cells, d 0.15, p equal                  PASS at R = u: 0.0014 (limit 0.05)
+   16 cells, d 0.15, p equal                  FAIL at R = a: 0.0011 (limit 0.05)
+   8 cells d 0.30 p 0; 8 cells d 0.05         PASS at R = u: 0.0009 (limit 0.05)
+   8 cells d 0.30 p 0; 8 cells d 0.05         FAIL at R = a: 0.0008 (limit 0.05)
+   15 cells d 0.10 p 0; 1 cell d 0.40         PASS at R = u: 0.0010 (limit 0.05)
+   15 cells d 0.10 p 0; 1 cell d 0.40         FAIL at R = a: 0.0006 (limit 0.05)
+
+D. Mixture metric (wrong statements / all statements), dataset as the unit, counts divided by M
+   A dataset with D statements, all correct, multiplies the upper e-value by at most 1 + (D/M) u/(1-u). Error-free datasets with
+   displays needed for a PASS:
+   M = 36 (all four domains x nine looks): 1 statements each: 1258; 3 statements each: 421; 9 statements each: 142
+   M = 18 (two domains x nine looks): 1 statements each: 630; 3 statements each: 211; 9 statements each: 72
+   M =  4 (four domains at one look): 1 statements each: 142; 3 statements each: 49
+   M =  1 (indicator): 1 statements each: 37
+   So the metric over the whole sequence cannot be gated at pilot size. It can at one look (M = 4), or per dataset (G5).
