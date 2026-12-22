@@ -3,7 +3,7 @@
 Resume file for Phase 6. Read `AGENTS.md`, then this file, then `PROGRESS.md`. Technical
 documentation is in English; checkpoint reports to the owner are in Turkish.
 
-## Status (end of session 8, 2026-12-22)
+## Status (end of session 9, 2026-12-22)
 
 - **Track:** independent research track authorised by the owner's Phase 6 directive (2026-12-21),
   recorded as D-P6-01 in `docs/DECISIONS.md`. Review S1 gave conditional approval (D-P6-02);
@@ -11,7 +11,8 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   for the target run and bounded P7 checks, and deferred the pilot (D-P6-04); review S4 gave conditional
   approval for session 5 and put the randomized design before the pilot (D-P6-05); review S5 gave conditional approval for limited
   development and dropped the pilot (D-P6-06); review S6 gave conditional approval for corrective development (D-P6-07);
-  review S7 gave conditional approval for corrective and measurement work and paused the individual randomized design (D-P6-08).
+  review S7 gave conditional approval for corrective and measurement work and paused the individual randomized design (D-P6-08);
+  review S8 gave conditional approval for a paper-only, measurement-focused stage, and the owner retired the individual design from active work (D-P6-09).
 - **Session 1:** root-cause analysis and identification, with no simulation.
 - **Session 2:**
   - errata on recorded covariates;
@@ -68,6 +69,12 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   - precision of the four tasks from their specification, evidence matrix, analysis specification (`08_TASK_MEASUREMENT_PRECISION.md`);
   - literature on plausible effects; recommendation to stop the individual experiment (`09_EFFECT_PLAUSIBILITY.md`);
   - response to review S7, review package S8.
+- **Session 9** (paper only; no simulation, no seed, no change under `src/` or `tests/`):
+  - corrections D1 to D6 of review S8 (`STATISTICAL_CORRECTIONS_S9.md`);
+  - `08_TASK_MEASUREMENT_v0.2.md` and `09_EFFECT_PLAUSIBILITY_v0.2.md` replace the first versions, which stay as records;
+  - `10_FIRST_DATA_PROTOCOL_v0.1.md` (draft, not frozen, no data);
+  - `11_LIMITATIONS_AND_NEGATIVE_FINDINGS.md`, `12_REPORTING_AND_CLAIMS.md`, `13_INTEGRATION_AND_ROADMAP.md`;
+  - response to review S8, review package S9.
 - No production code, scoring, analytics, configuration or user data was changed. No confirmation
   seed was used.
 - **Phase gates:** Phase 5 stays open (its state is on `claude/phase5-w1`, tip `294d84a`, decisions
@@ -79,17 +86,19 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
   |---|---|---|
   | 1 | Failure analysis | Draft, reviewed (S1); errata applied |
   | 2 | Formulation | Draft, reviewed (S1); errata applied |
-  | 3 | Literature | Partial; effect sizes added in `09_EFFECT_PLAUSIBILITY.md` (S8) |
+  | 3 | Literature | Partial; effect sizes in `09_EFFECT_PLAUSIBILITY_v0.2.md` (S9), focused and not systematic |
   | 4 | Method comparison | Draft (S2), §7 added (S3), §8 added with corrections (S4) |
   | 6 | Protocol | v0 to v0.2, historical; v0.3 (S5) with the changes of v0.4 (S6) and v0.5 (S7), draft |
   | 7 | Implementation | Research code: generator v3, P2, P3, P7, targets, B1/R1 prototypes (S3); P3R, target runner, remedy jobs (S4); fast engine, generator 3.1, randomized analysis (S5); coherent randomized analysis, target-run safeguards (S6); corrected inversion, hard run limits (S7); validation of run limits, direction rule (S8) |
   | 8 | Validation results | Targets v0.2 (S4). Everything else is exploratory (S2–S6) |
   | 9 | Computational feasibility | Measured budget, updated in protocol v0.3 §11 |
-  | 13 | Review packages | S1 to S8 |
-  | 5, 10, 11, 12 | — | Not started |
+  | 13 | Review packages | S1 to S9 |
+  | 10 | Limitations and negative findings | Draft `11` (S9), awaiting review |
+  | 5 | Architecture that describes and abstains, claim matrix | Draft `12` (S9), awaiting review |
+  | 11, 12 | Integration proposal, roadmap | Draft `13` (S9), awaiting review; nothing implemented |
 
-- **Waiting for:** the owner's decisions (`reviews/S7-response.md` §5) and the independent review of session 8
-  (`REVIEW_PACKAGE_S8.md`). No simulation, target run, pilot, freeze or data collection before them.
+- **Waiting for:** the owner's decisions (`reviews/S8-response.md` §6) and the independent review of session 9
+  (`REVIEW_PACKAGE_S9.md`). No simulation, freeze, data collection or production change before them.
 
 ## Branch and commits
 
@@ -127,7 +136,10 @@ documentation is in English; checkpoint reports to the owner are in Turkish.
 | Session 7 board claim, review S6 record | `0783d9e` |
 | Session 7 corrections, protocol v0.5, response, review package S7 | `b3487db` |
 | Session 8 board claim, review S7 record | `fb0bf10` |
-| Session 8 corrections, measurement and literature documents, response, review package S8 | the commit after `fb0bf10` (see `git log`) |
+| Session 8 corrections, measurement and literature documents, response, review package S8 | `e70c45d` |
+| Session 9 board claim, review S8 record | `233f0cd` |
+| Session 9 documents and calculations | `0656955` |
+| Review package S9 and tracking files | the commit after `0656955` (see `git log`) |
 | Production baseline | `origin/main` `49d6ddf` (PR stack #14–#17 unmerged) |
 | Phase 5 reference | `claude/phase5-w1` `294d84a` (read-only reference; not merged here) |
 
@@ -189,9 +201,18 @@ code off the Phase 5 branch. Phase 5 decisions D-056 to D-066 are not on this br
 | `docs/phase6/05_SIMULATION_PROTOCOL_v0.5.md` | **Current draft:** changes to v0.4; §8.3 certification, §8.4 w* with uncertainty, §11 decisions, §12 corrections |
 | `docs/phase6/05_SIMULATION_PROTOCOL_v0.4.md` | Changes to v0.3, still valid where v0.5 is silent; §0 maps review S5, §8.4 joint requirement, §11 decisions, §12 corrections |
 | `docs/phase6/A4_DESIGN_SPEC_v0.4.md` | **Current randomized-design specification;** replaces v0.1 to v0.3 |
-| `docs/phase6/STATISTICAL_CORRECTIONS_S8.md` | **Current.** Amends A-4 v0.4 (weak null, missing scores, tuning) and protocol v0.5 §8.3, §8.4 (certification) |
-| `docs/phase6/08_TASK_MEASUREMENT_PRECISION.md` | **Current.** Error of one session per task, evidence matrix, analysis of the first real data; replaces `07` §9 |
-| `docs/phase6/09_EFFECT_PLAUSIBILITY.md` | **Current.** Published effects against the needed effect; recommendation to stop the individual experiment |
+| `docs/phase6/STATISTICAL_CORRECTIONS_S9.md` | **Current.** D1 to D6 of review S8; restates the size bound with a proof |
+| `docs/phase6/08_TASK_MEASUREMENT_v0.2.md` | **Current.** Error of one session, evidence for the four tasks, timing and missed signals, labels of the app |
+| `docs/phase6/09_EFFECT_PLAUSIBILITY_v0.2.md` | **Current.** Literature, planning table, reopening conditions of the individual experiment |
+| `docs/phase6/10_FIRST_DATA_PROTOCOL_v0.1.md` | **Current draft, not frozen, no data.** Analysis protocol for P1-R |
+| `docs/phase6/11_LIMITATIONS_AND_NEGATIVE_FINDINGS.md` | What failed, why, what was corrected, what is not pursued |
+| `docs/phase6/12_REPORTING_AND_CLAIMS.md` | Reporting architecture, abstention, claim matrix, wording EN/TR, proposed conclusion |
+| `docs/phase6/13_INTEGRATION_AND_ROADMAP.md` | Integration proposal and order of work. Nothing implemented |
+| `docs/phase6/reviews/S8-review.md`, `S8-response.md`; `docs/phase6/REVIEW_PACKAGE_S9.md` | Review S8 verbatim, response, next package |
+| `docs/validation/phase6-calcs/corrections_s9.py` (+`.out`), `crossref_2026-12-22_s9.tsv` | Session 9 calculations and reference check |
+| `docs/phase6/STATISTICAL_CORRECTIONS_S8.md` | Current except §1 (one column) and §2, see S9. Amends A-4 v0.4 (weak null, missing scores, tuning) and protocol v0.5 §8.3, §8.4 (certification) |
+| `docs/phase6/08_TASK_MEASUREMENT_PRECISION.md` | Superseded by v0.2; kept as a record |
+| `docs/phase6/09_EFFECT_PLAUSIBILITY.md` | Superseded by v0.2; kept as a record |
 | `docs/phase6/reviews/S7-review.md`, `S7-response.md`; `docs/phase6/REVIEW_PACKAGE_S8.md` | Review S7 verbatim, response, next package |
 | `docs/validation/phase6-calcs/review_s7_checks.py`, `corrections_s8.py`, `certification_s8.py`, `measurement_s8.py` (+`.out`), `crossref_2026-12-22_s8.tsv` | Session 8 calculations and reference check |
 | `docs/phase6/07_MEASUREMENT_ANALYSIS_SPEC.md` | **Current, except §9** (see `08` §7). What can be identified, effective sizes, requests to P1-R, decision table. Paper only |
@@ -318,6 +339,17 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
     - **The needed effect is not plausible on present evidence.** Strongest related result: about 0.33 SD after two weeks without mobile internet (one trial, converted). No study of one day without short videos and next-day
       performance was found. Recommendation: stop the individual experiment.
     - The app's label "below usual" would appear on about 16% of the days per domain for a person in whom nothing changes.
+    - *Corrected in session 9:* the d′ range, the converted effect and "not plausible"; see item 16.
+
+16. **Session 9 [M][D][L][F][J].**
+    - **Item 15 is corrected:** two sessions of an unchanged person differ by up to 1.3 to 1.6 d′ (not 1.7 to 2.4). √2 · d_z is no bound. The needed effect is *not shown and not excluded*;
+      the randomized contrast of Castelo et al. is 0.42 (0.07 to 0.78) SDs of one session only under strong assumptions. Numbers for sleep loss are withdrawn.
+    - The size bound of S8 holds in a limit class (many small steps, bounded information ratio), where it is sharp. It gives no guarantee at 90 to 120 days.
+    - Subtracting an estimated sampling variance of d′ is biased (factor 1.16 to 2.84). A count model replaces it in the protocol.
+    - **The reaction score and the lapse count ignore missed signals.** Not changed.
+    - **On the only phone tested, no reaction session was valid** (Phase 5, F-S4A-1; measurement deferred, D-065). This comes before any study.
+    - "Below your usual" means one task on the result screen and the mean of four on Today and Week. "10 points is one typical swing" holds only if all four move together completely.
+    - Proposal: rank among the reference days instead of bands. Nothing from the inference work goes into the app.
 
 ## Decisions
 
@@ -334,7 +366,9 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
   no passive pilot.
 - D-P6-07: review S6, corrective development; OLS as the provisional reference; certification rule for future runs only; Check 10 dropped.
 - D-P6-08: review S7, corrective and measurement work; individual design paused; weak-null claim withdrawn; Check 12 not run.
-- Proposed in session 8, pending: stop the individual experiment on short videos; describe and abstain for one person and small next-day effects; weight on measurement.
+- D-P6-09: review S8; **the owner retires the 120-day individual experiment from active development**; paper-only session 9.
+- Proposed in session 9, pending: timing measurement first; rank instead of bands; correct two wordings; new text of the conclusion; a reliability study only if more than description is wanted.
+- Proposed in session 8; answered by review S8 (`reviews/S8-review.md`): stop the individual experiment; describe and abstain; weight on measurement.
 - Proposed in protocol v0.5; answered by review S7 (`reviews/S7-review.md`): PRED as the candidate, the certification rule, the measurement analysis specification.
 - Proposed in protocol v0.4; answered by review S6 (`reviews/S6-review.md`): the forward-filtered estimator as primary, the w* rule, no Check 10 under the present limits,
   level 0.01 for the directional sentence, no passive inferential statements.
@@ -380,13 +414,13 @@ The closed-form scripts are deterministic and run in seconds: `python3 -I <scrip
 10. Which effect sizes, reliabilities and persistence do real users have? They decide the usefulness of both engines, and no simulation can
     answer it. [U]
 
-## Exact next task (session 9)
+## Exact next task (session 10)
 
-1. Get the owner's decisions (`docs/phase6/reviews/S7-response.md` §5): stop the individual experiment; stop passive statements for one person as a goal; weight on measurement.
-2. Obtain the independent review of session 8 (`docs/phase6/REVIEW_PACKAGE_S8.md`). Record it verbatim under `docs/phase6/reviews/` and respond point by point, with a classified critique.
-3. If both agree: write deliverables 10 (limitations), 5 (architecture that describes and abstains), 11 (integration proposal) and 12 (roadmap) from the results so far. Writing them needs no simulation. They close no phase.
-4. Work that needs no further approval inside the research track: analysis code for `08_TASK_MEASUREMENT_PRECISION.md` §6, checked on synthetic data including cases that must answer "not identified".
-5. Not authorised: any simulation, Check 10 or 12, target run v0.3, pilot, protocol freeze, confirmation seeds, data collection, production change.
+1. Get the owner's decisions (`docs/phase6/reviews/S8-response.md` §6), first of all whether the timing measurement of Phase 5 (R2, R2-S; D-065) can take place.
+2. Obtain the independent review of session 9 (`docs/phase6/REVIEW_PACKAGE_S9.md`). Record it verbatim under `docs/phase6/reviews/` and respond point by point, with a classified critique.
+3. Correct the existing documents where the review finds errors. No new document is planned.
+4. Needs its own approval: analysis code for `10_FIRST_DATA_PROTOCOL_v0.1.md` on constructed examples (synthetic data); every change of wording, score or task in the app; any contact with participants.
+5. Not authorised: any simulation, Check 10 or 12, target run v0.3, pilot, protocol freeze, confirmation seeds, data collection, production change, closing a phase.
 
 ## Constraints that carry over
 

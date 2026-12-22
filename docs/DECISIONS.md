@@ -823,3 +823,22 @@ Phase 6 decisions use the `D-P6-nn` namespace, so they cannot collide with the P
 - **Proposed, pending the owner and the reviewer:** stop the individual experiment on short videos and next-day scores; for one person and small next-day effects
   describe and abstain; move the weight to measurement.
 - **Not changed:** production scoring, analytics, app, protocols v0.1 to v0.5, earlier verdicts. No phase is closed.
+
+## D-P6-09 Phase 6 review S8: individual experiment leaves the active roadmap; session 9 scope (2026-12-22, owner decision relayed with the independent review)
+
+- **Review.** Conditional approval for the measurement-focused, paper-only stage. Recorded verbatim in `docs/phase6/reviews/S8-review.md`; response in
+  `reviews/S8-response.md`. Session 9 used no seed, ran no simulation and changed nothing under `src/` or `tests/`.
+- **Decided by the owner (review §6):** the 120-day individual randomized experiment on short videos and next-day scores is retired from active development. Its
+  mathematics, code, negative results and the ways to reopen it are kept.
+- **Adopted from the review (corrections):** D1 to D6 (`docs/phase6/STATISTICAL_CORRECTIONS_S9.md`). `08` and `09` have a version 0.2; the first versions stay as records.
+- **Results (calculation, literature, code reading; no validation):**
+  - no study found shows a next-day effect of the needed size, and none excludes it;
+  - two sessions of an unchanged person can differ by 1.3 to 1.6 units of d′, 31 to 78 ms or 8 answers per minute through trial sampling alone;
+  - the reaction score ignores missed signals;
+  - on the only phone tested (Phase 5, F-S4A-1) no reaction session was valid. That measurement stays deferred (D-065).
+- **Recommended, not decided:**
+  - timing measurement first; then correct wordings; balanced forms; a reliability study only if more than description is wanted;
+  - rank among the person's reference days instead of bands on a scale;
+  - no estimator, test or interval of Phase 6 goes into the app;
+  - a new text of the research conclusion (`docs/phase6/12_REPORTING_AND_CLAIMS.md` §10).
+- **Not changed:** production scoring, analytics, app, protocols, earlier verdicts, D-056 to D-066. No phase is closed.

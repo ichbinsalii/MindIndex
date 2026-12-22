@@ -58,8 +58,15 @@ exact next task).
   - Literature: the strongest related effect found is about 0.33 SD of a daily score; 0.63 to 0.78 would be needed. Recommendation: stop the
     individual experiment on short videos (owner and reviewer decide).
   - Review package S8.
-- **Next up:** the owner's decisions in `docs/phase6/reviews/S7-response.md` §5, and the independent review of session 8
-  (`REVIEW_PACKAGE_S8.md`). No simulation, target run, pilot, freeze or data collection before them.
+- Review S8: conditional approval for the paper-only, measurement-focused stage; the owner retires the 120-day individual experiment (D-P6-09).
+- Session 9: done. Paper only: no simulation, no seed, no change under `src/` or `tests/`.
+  - Defects D1 to D6 of review S8 confirmed and corrected; size bound restated with a proof that holds in the limit only.
+  - Task assessment and effect plausibility as v0.2; analysis protocol for the first real data (draft); limitations; reporting architecture with claim
+    matrix; integration proposal and roadmap.
+  - New: the reaction score ignores missed signals; "below your usual" follows two rules (task and index); Phase 5's timing finding is the first blocker.
+  - Review package S9.
+- **Next up:** the owner's decisions in `docs/phase6/reviews/S8-response.md` §6, and the independent review of session 9
+  (`REVIEW_PACKAGE_S9.md`). No simulation, freeze, data collection or production change before them.
 
 ## Phase 4: comprehensive technical and psychometric audit (2026-12-20, branch claude/sharp-hawking-73lsex, read-only audit, docs only; accepted after review round 3, revision 3 = closure)
 

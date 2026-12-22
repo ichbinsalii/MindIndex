@@ -60,6 +60,7 @@ namespaces before any Phase 6 simulation exists.
 | 6 | `p6smoke\|check9\|…` (12 blocks), `p6smoke\|check11\|…`, `p6smoke\|target-v0.3\|unit\|…` | Cost measurement and unit tests | — |
 | 7 | `p6smoke\|target-v0.3\|…` (7 cells × 20 datasets, and unit tests). **No development seed was opened** | Test of the target runner's limits | — |
 | 8 | None. No Phase 6 seed of any namespace was used outside the existing unit tests | Calculations, corrections, literature | — |
+| 9 | None. No Phase 6 seed of any namespace was used outside the existing unit tests | Paper only: corrections, literature, specifications | — |
 
 - The `p6target|v0.2|` pattern is spent. New or changed target cells need a new manifest version and
   its own prefix.
