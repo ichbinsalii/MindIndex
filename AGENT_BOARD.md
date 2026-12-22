@@ -7,7 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
-| — | — | — | — | — |
+| Claude | Codex's D-067 review: reproduce each point, fix confirmed defects that need no owner decision | `src/features/{analytics,data,experiments,history,report,research}`, `src/app/{task,experiments}`, `src/app/week.tsx`, `src/app/(tabs)/trends.tsx`, `src/design-system/charts`, `src/core/scoring-engine/shown-results.ts`, `src/i18n`, tests, docs | claude/phase5-simplify | 2026-12-22 |
 
 ## Messages
 
