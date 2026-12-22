@@ -744,6 +744,44 @@ method and `compare-1.0.0` are unchanged by it.
 Any change to the window, bands, minimum, quantile type or fixed sets requires a new
 `DAY_COMPARISON_VERSION`, tests and an entry here.
 
+### 9.11 Shown results and recent results (`shown-1.0.0`, displayed since D-067)
+
+What the screens and the report show for a task. **Descriptive only:** nothing here enters a
+baseline, a relative score, a comparison or the composite, and `SCORING_VERSION` does not change.
+Code: `src/core/scoring-engine/shown-results.ts`.
+
+**Quantity per task (`shownValue`).**
+
+| Task | Shown quantity | Decimals |
+|---|---|---|
+| `reaction_time` | `rt_median_ms` | 0 |
+| `symbol_match` | `correct_per_min` | 1 |
+| `sustained_attention` | mistakes = missed circles + taps on a diamond | 1 |
+| `working_memory_nback` | mistakes = missed matches + taps on a letter that did not match | 1 |
+
+- Counts come from the stored rates and the planned trial numbers (§3.2, §3.3). They are exact: a
+  test runs every possible combination of misses and needless taps in every mode. If
+  `scored_trial_count` differs from the plan, or a rate gives no whole number, the result is null
+  and the screens say that the counts are missing. Nothing is guessed.
+- A longer run has more trials. Its mistakes are stated per daily run length (60 shapes, 26 letters).
+- Adding both kinds of mistakes with equal weight is a display choice, not a measurement model. d′
+  weighs them differently and stays the stored primary metric. Both counts are always shown next to
+  the sum, because the same sum can hide different behaviour.
+
+**Recent results (`recentResults`).** For a given day: the last 14 `usable` results **before** that
+day, first valid session per day, after the familiarisation session, after the latest recalibration,
+with the same task version and the same app installation. Missing days are not filled.
+
+- Fewer than 7: no range, only the number so far.
+- Otherwise the values are rounded as shown and sorted, and the lowest and highest ⌊n / 4⌋ are left
+  out. `lo` and `hi` are the ends of the rest, so both are results the person had. `within` counts
+  the results in [lo, hi], ties included, so at least half of the n results are inside.
+- 14 and 7 equal `referenceSessions` and `minSessions`. They are engineering defaults without
+  validation. The range is a description of a few days. It is not a norm, a prediction interval or
+  a test, and a result outside it has no meaning by itself. With unchanged performance and no ties a
+  new result falls outside with probability 1 − (n − 1 − 2⌊n / 4⌋) / (n + 1): 50 % for n = 7 and
+  53 % for n = 14. The task page says so.
+
 ## 10. Versioning policy
 
 `score-1.7.0` (P0-4, D-058) changes session eligibility only: a personal session enters

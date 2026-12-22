@@ -8,7 +8,9 @@ import {
   firstSessionPerDay,
   isEligibleForTrend,
   isQualifiedForCalibration,
+  recentResults,
   relativeScore,
+  shownValue,
   timeOfDayContext,
   DEFAULT_BASELINE_CONFIG,
   type BaselineConfig,
@@ -16,7 +18,10 @@ import {
   type BaselineResult,
   type CompositeResult,
   type DataState,
+  type RecentAnchor,
+  type RecentResults,
   type RelativeScore,
+  type ShownPoint,
   type TimeOfDayContext,
 } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
@@ -35,6 +40,8 @@ interface TaskAnalytics {
   baseline: BaselineResult;
   /** Scored points (first valid session per day), chronological. */
   points: BaselinePoint[];
+  /** The same sessions as `points`, in the quantity the screens show (SCORING_SPEC §9.11). */
+  shown: ShownPoint[];
   /** Per-day z vs. the baseline from earlier days only; null while calibrating. */
   dailyScores: { date: string; sessionId: string; value: number; score: RelativeScore | null; quality: BaselinePoint['quality'] }[];
   todaySession: StoredSession | null;
@@ -42,6 +49,16 @@ interface TaskAnalytics {
   todayState: DataState;
   /** Today's session hour vs. the usual hour of earlier scored sessions (context only). */
   todayTimeOfDay: TimeOfDayContext | null;
+}
+
+/** Shown results of the days before `anchor`, for a row that shows the anchor's own result. */
+export function recentBefore(analytics: Analytics, id: AssessmentId, anchor: RecentAnchor): RecentResults {
+  return recentResults(id, analytics.tasks[id].shown, anchor, analytics.recalibratedAfterUtc);
+}
+
+/** The latest shown result up to today, or null. Its set-up decides which earlier results count. */
+export function latestShown(analytics: Analytics, id: AssessmentId): ShownPoint | null {
+  return analytics.tasks[id].shown.filter((p) => p.localDate <= analytics.today).at(-1) ?? null;
 }
 
 interface DayComposite {
@@ -68,6 +85,8 @@ export interface Analytics {
   deviceChangeDates: string[];
   versionChangeDates: string[];
   recalibrationDates: string[];
+  /** Instant of the latest recalibration; recent results start after it, like the baseline. */
+  recalibratedAfterUtc: string | undefined;
   /** Local dates of the provenance migration on this device (P0-4 §4). */
   consistencyCheckDates: string[];
   /** Local dates of the current backup restore (integrity notices, D-060); chart context only. */
@@ -121,6 +140,15 @@ export function buildAnalytics(
     const own = eligibleSessions.filter((s) => s.assessmentId === id && s.variant === variant);
     const raw = own.map(toPoint).filter((p): p is BaselinePoint => p !== null);
     const points = firstSessionPerDay(raw) as BaselinePoint[];
+    const byId = new Map(own.map((s) => [s.id, s]));
+    const shown = points.flatMap((p): ShownPoint[] => {
+      const s = byId.get(p.sessionId)!;
+      const value = shownValue(s);
+      return value === null ? [] : [{
+        sessionId: p.sessionId, startedAtUtc: p.startedAtUtc, localDate: p.localDate, value,
+        quality: p.quality, installId: p.installId, assessmentVersion: s.assessmentVersion,
+      }];
+    });
     const baseline = computeTaskBaseline(id, points, cfg);
     const higher = TASK_SCORING[id].higherIsBetter;
 
@@ -156,6 +184,7 @@ export function buildAnalytics(
       variant,
       baseline,
       points,
+      shown,
       dailyScores,
       todaySession,
       todayScore: todayEntry?.score ?? null,
@@ -226,6 +255,7 @@ export function buildAnalytics(
     deviceChangeDates,
     versionChangeDates,
     recalibrationDates: recalibrations.map((r) => r.slice(0, 10)),
+    recalibratedAfterUtc,
     consistencyCheckDates: [...new Set(consistencyCheckDates)].sort(),
     restoreDates: [...new Set(restoreDates)].sort(),
     unverified: sessions

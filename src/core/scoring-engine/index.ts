@@ -73,6 +73,19 @@ export type {
 } from './analytics';
 
 export {
+  RECENT_MINIMUM,
+  RECENT_WINDOW,
+  SHOWN_RESULTS_VERSION,
+  dailyTrials,
+  recentResults,
+  resultCounts,
+  roundShown,
+  shownValue,
+  trialDesign,
+} from './shown-results';
+export type { RecentAnchor, RecentResults, ResultCounts, ShownPoint, ShownSession } from './shown-results';
+
+export {
   localDateToDayNumber,
   dayNumberToLocalDate,
   isValidLocalDate,
