@@ -53,7 +53,7 @@ a second run only repeats what changed.
 
 - A surviving change is a question, not a defect: some changes do not alter behaviour.
 - `ignoreStatic` skips code that runs only once at import, such as thresholds in a constant: each of
-  those needs every test. Pass `--ignoreStatic false` to include them.
+  those needs every test. Set it to false in `stryker.config.json` to include them.
 - The research prototypes (`temporal-*`, `dependent.ts`) and tests that need React Native are left out.
 
 ## Reliability analysis (research tooling, synthetic data only)
