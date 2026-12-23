@@ -1172,3 +1172,10 @@ difference.
 stored records. No merge, release or phase closure follows from this decision.
 
 **Plan and choices made while building:** `docs/release/APP_SIMPLIFICATION.md`.
+
+## D-068 Reuse of established baselines (2026-12-23, owner decision)
+
+`buildAnalytics` reuses a baseline once it is established instead of building it again for every later
+day. The scoring functions, `SCORING_VERSION` and every pinned value are unchanged. Histories whose
+dates run out of order (a clock that was set back) keep the full calculation. Evidence and limits:
+`docs/release/DEVICE_VALIDATION_MATRIX.md` §6.

@@ -159,9 +159,15 @@ export function buildAnalytics(
       return `${s.device.installId}\u0000${s.assessmentVersion}`;
     };
     const scoreSetups = new Map<string, readonly string[]>();
-    const dailyScores = points.map((p) => {
-      const prior = points.filter((q) => q.localDate < p.localDate);
-      const b = computeTaskBaseline(id, prior, cfg);
+    // An established reference is frozen (baseline.ts): results of later days never enter it, so it
+    // is not built again. That holds only while days and start times run in the same order; a clock
+    // that was set back can put an earlier session behind a later day.
+    const inOrder = points.every((p, i) => i === 0 || points[i - 1]!.localDate < p.localDate);
+    let frozen: BaselineResult | null = null;
+    const dailyScores = points.map((p, i) => {
+      const prior = () => (inOrder ? points.slice(0, i) : points.filter((q) => q.localDate < p.localDate));
+      const b: BaselineResult = frozen ?? computeTaskBaseline(id, prior(), cfg);
+      if (inOrder && b.status === 'established') frozen = b;
       if (b.status !== 'calibrating') {
         scoreSetups.set(p.localDate, [...new Set([p.sessionId, ...b.reference.sessionIds].map(setupOf))]);
       }

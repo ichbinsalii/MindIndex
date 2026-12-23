@@ -94,7 +94,7 @@ Not covered: a real phone, largest text sizes, screen readers, native gestures, 
 
 ## Decisions for the owner
 
-Nothing on this list has been built.
+Nothing on this list has been built, except 9.
 
 1. **Personal limit.** Should a plan have a number set by the person ("at most 30 min of short video")
    shown beside the person's own record, with one weekly question? It would need a new database column.
@@ -112,7 +112,6 @@ Nothing on this list has been built.
    installation or task version, as medians and ranges do? It would need a new comparison version, and
    fewer comparisons would reach 7 days per group. Can be decided together with 4. Codex
    recommends withholding; Claude recommends the same, but as a new version, not as a silent change.
-9. **Speed with a long history.** May the daily baselines be reused once they are frozen? A trial in a
-   copy gave identical output and cut the calculation for 360 days from about 1.3 s to 36 ms on the
-   development machine (`DEVICE_VALIDATION_MATRIX.md` §6). Scores do not change, but the code path
-   that produces them does. Recommended: yes, together with the equality test.
+9. **Speed with a long history.** Decided 2026-12-23: approved and built. Established baselines are
+   reused; `tests/unit/analytics/frozen-baseline.test.ts` compares every day with a baseline built
+   anew. Measured on the development machine only (`DEVICE_VALIDATION_MATRIX.md` §6).

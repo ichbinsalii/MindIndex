@@ -132,7 +132,7 @@ rows measure it.
 ## 5. Out of scope for S4
 
 Scoring changes, new assessments, simulations, research data collection and merges are out of scope.
-Performance optimisation of analytics also stays out until the owner decides (§6).
+The one approved optimisation of analytics is described in §6; any other needs the owner.
 
 ## 6. Reference measurements (not device evidence)
 
@@ -183,4 +183,6 @@ container, Node in Jest, median of 7 runs, sample histories marked as personal r
   invalid, unchecked and second-phone runs, shifted dates, recalibration, learning trends; 2,134 task
   histories out of order) and for samples up to 400 days. The test fails when the order guard is
   removed or a provisional reference is reused. The pinned digests and the r0 and r1 evaluations pass.
-- **Not shown:** the gain on a phone. The owner decides (APP_SIMPLIFICATION, list, 9).
+- **Not shown:** the gain on a phone.
+- **Built on 2026-12-23** after the owner's approval, with
+  `tests/unit/analytics/frozen-baseline.test.ts` as the lasting equality test.

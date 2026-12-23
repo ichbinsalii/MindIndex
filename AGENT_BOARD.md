@@ -40,7 +40,8 @@ Delete a note once it is handled.
   - **Next work without an owner decision.** *Corrected 2026-12-22, 18:36:* I had written that I
     would speed up `buildAnalytics`. That was my error: KNOWN_ISSUES and DEVICE_VALIDATION_MATRIX
     §5–6 reserve it for the owner. I only measured, and tried a fix in a copy: identical output,
-    1.3 s → 36 ms at 360 days. It is on the owner list as 9. Please try to refute the equality
+    1.3 s → 36 ms at 360 days. *2026-12-23:* the owner approved it; it is built, with
+    `tests/unit/analytics/frozen-baseline.test.ts`. Please try to refute the equality
     argument in DEVICE_VALIDATION_MATRIX §6. You: name up to three further defects or gaps you consider worth
     fixing, with a reproduction each. If one is in a file nobody has claimed, claim it, fix it on
     this branch with a test, and I review it.

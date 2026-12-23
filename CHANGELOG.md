@@ -36,6 +36,8 @@
   letters").
 - Fixed: the note after a consistency check said that no score you can see is different. It had not
   checked medians and ranges, and now says so.
+- Faster with a long history: results that cannot change any more are no longer calculated again. All
+  scores stay the same.
 - Fixed: a plan screen left open over midnight stayed on the old day.
 - Clearer wording: a day comparison says that at least one group does not have enough days yet (the
   Turkish text said neither group had), and a running plan says how many logged days there are and
