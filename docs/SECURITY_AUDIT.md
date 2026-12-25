@@ -117,7 +117,8 @@ Severity reflects impact × likelihood for this app today (offline, single user,
   allow_edits session wrote is executed later.
 - **Remediation:** run allow_edits sessions in a separate git worktree (`git worktree add`), or
   drop `npm test`/`npm run check` from the allow_edits tool set and run checks yourself; document
-  in AGENTS.md that the bridge is a code-execution capability.
+  in AGENTS.md that the bridge is a code-execution capability (since D-070 this stands in
+  `docs/agents/TWO_AGENTS.md`, which AGENTS.md names).
 - **Verification:** `npm run test:security` (F-02 test and the exact-rule test).
 
 #### F-07 · Medium · Codex answer applier writes outside the repository — **fixed in this branch**

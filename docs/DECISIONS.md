@@ -1212,3 +1212,26 @@ something that was removed: 24 colour pairs and 19 cases for removed functions.
 
 **Limits.** The research branch `claude/sleepy-dijkstra-63zq4h` imports the prototypes through the
 barrels, so a later merge needs those import lines changed.
+
+## D-070 Order of the sources, one list of owner decisions, shorter progress file (2026-12-25, owner request)
+
+**Context.** A check of `AGENTS.md` against the repository found three contradictions: `docs/DIRECTIVE.md`
+was called the contract although D-057 and D-067 had replaced parts of it; one line told the second agent
+to merge while another said that neither agent merges; and the pause of the joint work with Codex
+(2026-12-24) stood only in `PROGRESS.md`. What needs the owner's approval was spread over many entries.
+
+**Decision (owner).**
+1. Order: the owner in the current session, then the newest owner decision here, then `AGENTS.md`, then
+   the directive. The directive itself is not edited.
+2. `AGENTS.md` lists what the owner decides first. The list collects limits already set in earlier
+   decisions and instructions of the owner; it gives no agent a new permission.
+3. The procedure for two agents moves to `docs/agents/TWO_AGENTS.md`, marked as paused. The contradiction
+   is settled in favour of "neither agent merges".
+4. `PROGRESS.md` keeps the current state and the open items. Everything from Phase 5 back moves unchanged
+   to `docs/PROGRESS_ARCHIVE.md`.
+
+**Corrected in the guardrails, because decisions had changed them:** tasks in their own units and no total
+number (D-067), raw results visible before a baseline exists, lifestyle data described without tests of
+associations (D-057). Nothing was relaxed for diagnosis, causal language, missing days or privacy.
+
+**Limits.** A later merge of the research branch has more to settle by hand in `PROGRESS.md`.

@@ -77,7 +77,7 @@ approved pilot protocol, no unresolved critical privacy issue.
 - Explicit approval of the proposed Phase 5 (below), and the decisions listed at the end of
   Appendix D of `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
 
-## Phase 5 (approved with limited scope, D-056; in progress, see `PROGRESS.md`)
+## Phase 5 (approved with limited scope, D-056; open items in `PROGRESS.md`, history in `docs/PROGRESS_ARCHIVE.md`)
 
 The text below is the proposal as written before approval; D-056, D-059 and D-060 record what
 was authorised.
