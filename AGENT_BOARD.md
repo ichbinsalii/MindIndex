@@ -7,6 +7,7 @@ two agents"). Keep rows short. Times are local.
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Correct the rule files | `AGENTS.md`, `PROGRESS.md`, `AGENT_BOARD.md`, `README.md`, `docs/` | `claude/phase5-simplify` | 2026-12-25 |
 
 ## Messages
 
