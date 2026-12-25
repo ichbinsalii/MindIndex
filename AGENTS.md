@@ -11,8 +11,9 @@ When two sources disagree, the higher one holds:
    choice settles how something is built, not what the product does.
 3. This file.
 4. `docs/DIRECTIVE.md`, the original product description. It still holds wherever no later decision
-   differs. Known differences: no MindIndex number on a screen or in the report, and no comparison of
-   test results in habit plans (D-067); Insights describes days and tests no associations (D-057).
+   differs. Known differences: no MindIndex number on a screen or in the report (D-067); change markers
+   in Trends instead of experiments, without a comparison of test results (D-073); Insights describes
+   days and tests no associations (D-057).
 
 Only the owner changes the product guardrails below. If a decision seems to contradict one, ask. If this
 file has fallen behind a decision, say so and propose the correction.
@@ -34,13 +35,14 @@ An approval covers only what it names. Without one, do not:
 
 ## Resuming work (usage limits, new sessions)
 
-1. Read `PROGRESS.md`. It holds only the current state; its **Next up** section is the next task.
+1. Look at the open pull requests, so that you do not repeat or contradict work on another branch.
+2. Read `PROGRESS.md`. It holds only the current state; its **Next up** section is the next task.
    Finished work is in `docs/PROGRESS_ARCHIVE.md`: search it when you need the history, do not read it
    whole. "Next up" sections there are history, not tasks.
-2. `git log --oneline | head -20` → what has been committed.
-3. `git status` → uncommitted work from an interrupted session. Finish or revert it deliberately.
-4. Run `npm run check` before changing anything, so you start from green.
-5. Update `PROGRESS.md` and commit at every meaningful step, so the next session can resume. When a piece
+3. `git log --oneline | head -20` → what has been committed.
+4. `git status` → uncommitted work from an interrupted session. Finish or revert it deliberately.
+5. Run `npm run check` before changing anything, so you start from green.
+6. Update `PROGRESS.md` and commit at every meaningful step, so the next session can resume. When a piece
    of work is finished, move its section to the top of the archive unchanged.
 
 ## Product guardrails (non-negotiable)
@@ -49,6 +51,7 @@ An approval covers only what it names. Without one, do not:
 - Results are **task performance, compared only with the user's own earlier results**. No population norms.
 - Screens and the report show each task in its own unit (ms, mistakes, matches per minute). No total
   number (D-067).
+- Daily and Full runs have separate baselines (D-072).
 - No baseline-relative value without a calibrated baseline: show "Establishing your baseline". The raw
   results of a task may be shown from the first run, labelled as raw.
 - LLMs never generate or modify a score or any other number shown. Numbers come from deterministic,
@@ -72,7 +75,7 @@ An approval covers only what it names. Without one, do not:
 - `src/core/**` is pure TypeScript: no React, no React Native, no I/O, no `Date.now()` / `Math.random()`
   inside scoring (pass time and seeds in). It must be fully unit-tested.
 - App code does not import the research prototypes (`temporal-associations`, `temporal-inference`,
-  `statistics/dependent`); a lint rule enforces it (D-069).
+  `statistics/dependent`); a lint rule enforces it (D-075).
 - All user-facing strings go through `src/i18n` (`t('key')`). English (`en.ts`) is the
   source; change the Turkish text (`tr.ts`, same keys) in the same commit.
 - Colours, spacing, radii, type come from `src/design-system/tokens`. No hard-coded hex in components.

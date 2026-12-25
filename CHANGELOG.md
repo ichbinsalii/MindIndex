@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Daily check-ins and full assessments now each have their own baseline (`score-1.8.0`). A full
+  assessment has more trials, which alone could make it look better than usual in the day comparisons
+  on Insights. If you only take daily check-ins, nothing changes. Full assessments enter those
+  comparisons once eight earlier ones exist. The results you see do not change.
+- Long histories open much faster: past days no longer rebuild your baseline one by one. No score changes.
+- The recalibration mark in Trends, the date on the PDF report and the export date on the restore
+  screen show your local day. Just after midnight they could show the day before.
+- The waiting time in the reaction time introduction follows the app language.
+
 - **The MindIndex number has left the app.** One number for four different abilities could hide
   opposite changes and moved when a task was merely missing. Today, the task pages, the result
   screen, the week, Trends, the day history and the PDF report now show each task in its own unit:
@@ -15,14 +24,17 @@
 - A task that was not scored names every reason, and no longer affects how the other tasks are shown.
 - The week and the PDF report show, for each task, the median of the usable days, how many days that
   is and how many runs were not scored.
-- **Experiments are now habit plans.** You choose a habit, decide how to change it, and record each
-  day whether you kept to it. A plan shows the days you kept to it and the medians of your daily log
-  before and during the plan. It no longer compares test results: over a few weeks, practice with
-  the tasks alone changes them. Earlier experiments open as plans.
-- A new plan can start at once when the days before it have enough daily logs. Test results no longer
-  decide this.
-- Fixed: days after a plan was stopped were counted as days of the plan. The list of plans now also
-  shows the day it was stopped instead of the planned end.
+- **Experiments have become change markers.** On the day you change a habit, mark it in Trends with one
+  choice, for example "Less short-form video". There is no duration, no form and no waiting. The
+  charts show the day as a dashed line, and the marker shows your daily log before and after it side
+  by side: medians and logged days for short video, sleep, screen time and focus, from 5 logged days
+  on each side. Test results are not compared, because over a few weeks practice with the tasks alone
+  changes them.
+- A marker is placed on today, one a day. It cannot be moved, and it can be taken back only on the same
+  day. Otherwise the day could be chosen by the result.
+- Earlier experiments appear as markers on their first day. Your daily notes and if–then sentences are
+  no longer shown, but stay in your data and in the export.
+- Fixed: days after an experiment was stopped were counted as days of the experiment.
 - Fixed: when the last run of a task was not scored, the task page called an older run the "Latest
   run". It now says "Latest run with a result", how the run was taken, and that a practice run is not
   part of your baseline, trends or recent results.
@@ -36,12 +48,8 @@
   letters").
 - Fixed: the note after a consistency check said that no score you can see is different. It had not
   checked medians and ranges, and now says so.
-- Faster with a long history: results that cannot change any more are no longer calculated again. All
-  scores stay the same.
-- Fixed: a plan screen left open over midnight stayed on the old day.
 - Clearer wording: a day comparison says that at least one group does not have enough days yet (the
-  Turkish text said neither group had), and a running plan says how many logged days there are and
-  how many are needed instead of "14/5".
+  Turkish text said neither group had).
 
 - Restoring a backup now checks more of each record before anything changes: the personal
   question must be one of the app's preset questions (or none), times must be complete

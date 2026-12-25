@@ -5,6 +5,7 @@
  * a battery. Days 3, 5 and 6 lie inside the initial reference period of their task.
  */
 import type { AssessmentId, MetricKey } from '@/core/assessment-engine/types';
+import { SCORING_VERSION } from '@/core/scoring-engine';
 
 /** D5: sessions given a version that is not in the equivalence table. */
 export const D5_DECLARED: readonly { day: number; task: AssessmentId; field: 'scoringVersion' | 'assessmentVersion'; value: string }[] = [
@@ -24,3 +25,19 @@ export const D6_DECLARED: readonly { day: number; task: AssessmentId; metric: Me
   { day: 34, task: 'sustained_attention', metric: 'dprime', delta: 0.25 },
   { day: 20, task: 'symbol_match', metric: 'correct_per_min', delta: 2 },
 ];
+
+/** The scoring version the pinned evaluation ran under. */
+const EVALUATED_VERSION = 'score-1.7.0';
+
+/**
+ * The results as they would read under the evaluated version. Later versions may change nothing in
+ * them but the version itself (score-1.8.0, D-072: the evaluated histories hold no counted Full
+ * run), so only `scoringVersion` and the list of covered versions are mapped back; every number is
+ * compared as measured.
+ */
+export function asEvaluated(results: unknown): unknown {
+  return JSON.parse(JSON.stringify(results), (key, value: unknown) => {
+    if (key === 'scoringVersion' && value === SCORING_VERSION) return EVALUATED_VERSION;
+    return key === 'versionsCovered' && Array.isArray(value) ? value.slice(0, value.indexOf(EVALUATED_VERSION) + 1) : value;
+  });
+}

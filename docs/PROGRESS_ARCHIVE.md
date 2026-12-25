@@ -1,8 +1,61 @@
 # Progress archive
 
-History of finished work, newest first, moved unchanged from `PROGRESS.md` on 2026-12-25 (D-070). Search it
+History of finished work, newest first, moved unchanged from `PROGRESS.md` on 2026-12-25 (D-076). Search it
 when you need the background of a decision. "Next up", "pending" and "waiting" here describe the day they
 were written. What is open now is in `PROGRESS.md`.
+
+The section "App simplification" directly below was written before the two lines were joined (D-077). Its
+D-068, D-069 and D-070 are D-074, D-075 and D-076 today.
+
+## App simplification (2026-12-22, branch `claude/phase5-simplify` from `claude/phase5-w1` `294d84a`; owner decision D-067)
+
+- **Done:** steps 0–8 of `docs/release/APP_SIMPLIFICATION.md`. The MindIndex number is off the screens
+  and the report, four tasks stand in their own units beside the person's recent results, and
+  experiments are habit plans without a comparison of test results.
+- **Unchanged and pinned** by `tests/unit/analytics/simplification-pin.test.ts`: scoring formulas,
+  `SCORING_VERSION` (`score-1.7.0`), schema 9, stored records, timing flags.
+- **Guard:** `tests/unit/analytics/no-total-score.test.ts` fails if a screen reads the total again.
+- **Error made on the way:** commit `3b945c2` (step 3) was pushed while
+  `tests/screens/anatomy.test.tsx` could not start. Corrected in `5d3193b`. Later commits were made
+  only after every check had passed.
+- **Review by Codex processed** (table "Review" in the same file): confirmed defects corrected with a
+  test each; two points need an owner decision (stored stop day, comparisons across phones).
+- **D-068 (2026-12-23):** an established baseline is reused instead of rebuilt for every later day.
+- **Code tidy-up (2026-12-25, D-069):** unused code, texts and colours removed, repeated headers and
+  checks merged, research prototypes out of the app bundle. No change of behaviour; compared with the
+  version before in the browser on 100 screens and 41 steps.
+- **Not done:** check on a phone, new store pictures. The timing findings F-S4A-1 to F-S4A-3 are still
+  open and still block a release. Draft PR 20 is open (base `claude/phase5-w1`); no merge. Its npm audit
+  check is red because of advisories in `domutils` and `plist` that this branch did not introduce.
+- **Rule files corrected (2026-12-25, D-070):** which source wins, what the owner decides first, Codex
+  procedure in `docs/agents/TWO_AGENTS.md`, this file shortened.
+
+**Next up**
+1. The owner has paused the joint work with Codex (2026-12-24). Do not contact Codex until the owner says so.
+2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`, and whether the
+   unused association and research code (P2-11) is deleted.
+3. Build no new feature before the owner approves it.
+
+## Simplified app, checking tools and separate baselines together (2026-12-22, branch claude/kind-fermat-xcyl0k, PR #18)
+
+- **The owner chose the simplified app** (`claude/phase5-simplify`, D-067) as the base. It is merged into
+  this branch. Where both had changed a screen, a text or the backup check, the simplified version won.
+- **Kept from this branch:** external tools (D-068, D-070), reliability analysis on synthetic data
+  (D-069), review fixes (D-071), separate baselines for Daily and Full runs (D-072), now `score-1.8.0`
+  because `score-1.7.0` was already taken.
+- **Dropped:** the switch between run lengths in Trends (shown results of longer runs are already
+  stated per daily run length) and the rules for experiments that wait for a baseline (test results are
+  no longer compared).
+- **Habit plans became change markers in Trends** (D-073, owner decision): `src/features/changes`,
+  `src/app/change.tsx`, `src/core/experiments`. Same table and schema 9; earlier plans appear as markers.
+  Seen in the web preview in English and Turkish, light and dark, with a restored log and sample data.
+- Not merged into main. F-S4A-1 to F-S4A-3 still block a release. Nothing was checked on a phone.
+
+**Next up for this branch**
+- Owner: decide whether this branch goes into main (PR #18 is a draft).
+- Reliability: the count model for the two d′ tasks.
+- Run `npm run e2e` on the iOS simulator and an Android emulator.
+- Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`.
 
 ## Phase 5: limited scope (2026-12-20, branch claude/phase5-w1 from main `49d6ddf`; owner decision D-056)
 

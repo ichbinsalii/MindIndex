@@ -94,7 +94,12 @@ Not covered: a real phone, largest text sizes, screen readers, native gestures, 
 
 ## Decisions for the owner
 
-Nothing on this list has been built, except 9.
+Nothing on this list has been built, except 9; 2 was settled by D-073.
+
+**Since D-073 (2026-12-22) change markers replace the habit plans.** That settles 2: a marker can be
+placed without earlier logs, and its "before" stays empty until there are 5 logged days on both sides.
+7 concerns only plans of earlier versions that were stopped early. 1 is still open and would apply to a
+marker. The tables above describe the state before D-073.
 
 1. **Personal limit.** Should a plan have a number set by the person ("at most 30 min of short video")
    shown beside the person's own record, with one weekly question? It would need a new database column.
@@ -112,6 +117,7 @@ Nothing on this list has been built, except 9.
    installation or task version, as medians and ranges do? It would need a new comparison version, and
    fewer comparisons would reach 7 days per group. Can be decided together with 4. Codex
    recommends withholding; Claude recommends the same, but as a new version, not as a silent change.
-9. **Speed with a long history.** Decided 2026-12-23: approved and built. Established baselines are
-   reused; `tests/unit/analytics/frozen-baseline.test.ts` compares every day with a baseline built
-   anew. Measured on the development machine only (`DEVICE_VALIDATION_MATRIX.md` §6).
+9. **Speed with a long history.** Decided 2026-12-23 and built (D-071, D-074): established baselines are
+   reused. `tests/unit/analytics/baselineHistory.test.ts` and `frozen-baseline.test.ts` compare every
+   day with a baseline built anew. Measured on the development machine only
+   (`DEVICE_VALIDATION_MATRIX.md` §6).

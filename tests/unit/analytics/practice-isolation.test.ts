@@ -132,8 +132,8 @@ describe('practice session isolation', () => {
       expect(task.todaySession).toBeNull();
       expect(task.todayScore).toBeNull();
       expect(task.todayTimeOfDay).toBeNull();
-      expect(task.baseline).toEqual(empty.tasks[id].baseline);
-      expect(task.baseline).toMatchObject({
+      expect(task.baselines).toEqual(empty.tasks[id].baselines);
+      expect(task.baselines.daily).toMatchObject({
         status: 'calibrating',
         validSessions: 0,
       });
@@ -156,7 +156,7 @@ describe('practice session isolation', () => {
       expect(task.points).toHaveLength(1);
       expect(task.points[0]!.sessionId).toBe(session.id);
       expect(task.todaySession?.id).toBe(session.id);
-      expect(task.baseline).toMatchObject({
+      expect(task.baselines.full).toMatchObject({
         status: 'calibrating',
         validSessions: 1,
       });
@@ -190,7 +190,7 @@ describe('practice session isolation', () => {
     const expected = buildAnalytics(historical, lastDay);
     const actual = buildAnalytics(stored, lastDay);
 
-    expect(SCORING_VERSION).toBe('score-1.7.0');
+    expect(SCORING_VERSION).toBe('score-1.8.0');
 
     // Ensure the fixture has progressed beyond calibration.
     expect(expected.overallBaselineStatus).not.toBe('calibrating');
@@ -236,7 +236,7 @@ describe('practice session isolation', () => {
       expect(
         task.points.some((p) => p.localDate === practiceOnlyDay),
       ).toBe(false);
-      expect(task.baseline).toEqual(expected.tasks[id].baseline);
+      expect(task.baselines).toEqual(expected.tasks[id].baselines);
       expect(task.dailyScores).toEqual(expected.tasks[id].dailyScores);
     }
 
@@ -413,13 +413,14 @@ it('preserves the score-1.5.0 composites and all task baselines for the same ses
   expect(current.composites).toHaveLength(52);
   expect(current.composites).toEqual(previous.composites);
   for (const id of BATTERY_ORDER) {
-    expect(current.tasks[id].baseline).toEqual(previous.tasks[id].baseline);
+    expect(current.tasks[id].baselines).toEqual(previous.tasks[id].baselines);
     expect(current.tasks[id].dailyScores).toEqual(previous.tasks[id].dailyScores);
   }
 
+  // The hash predates score-1.8.0: a history of Daily runs alone keeps every score and baseline.
   const performance = JSON.stringify([
     current.composites,
-    BATTERY_ORDER.map((id) => current.tasks[id].baseline),
+    BATTERY_ORDER.map((id) => current.tasks[id].baselines.daily),
   ]);
   expect(createHash('sha256').update(performance).digest('hex')).toBe(
     'b39b631c67c153efa85adf41e945880932ae7d07f42a0424ea96fa19cc994d44',

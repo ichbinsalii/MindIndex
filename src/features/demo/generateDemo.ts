@@ -247,8 +247,8 @@ export function generateDemo(today: string, days: number = DEMO_DAYS, options: D
     timing: stream(seed, 'timing'),
   };
 
-  // Experiment windows. A finished experiment whose reference period lies before its start,
-  // as `planExperiment` chooses when enough earlier data exists (startsNow = true).
+  // Experiment windows: a finished plan of an earlier version, whose reference period lies before its
+  // start. The app shows it as a change marker on its first day (D-073).
   const { durationDays, endOffsetDays, kind } = DEMO_EXPERIMENT;
   const hasExperiment = total >= endOffsetDays + 2 * durationDays + 1;
   const endDate = addDays(today, -endOffsetDays);

@@ -49,6 +49,13 @@ coverage/
 # Local agent settings (AGENTS.md: never commit)
 .claude/settings.local.json
 
+# Mutation testing (npm run mutation)
+.stryker-tmp/
+reports/
+
+# Python
+__pycache__/
+
 # Protocol v2 simulation run logs and pid files (checkpoints are committed)
 validation-runs/**/*.log
 validation-runs/**/*.pid

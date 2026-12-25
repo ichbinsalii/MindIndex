@@ -4,8 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { MAX_IMPORT_BYTES, parseExport, type RestoreData } from '@/features/backup/parseExport';
 import { generateDemo } from '@/features/demo/generateDemo';
-import { compareLifeOutcomes } from '@/core/experiments';
-import { buildExperimentView } from '@/features/experiments/buildExperimentView';
+import { buildChanges, everydayAround } from '@/features/changes/buildChanges';
 import { getDb } from '@/services/database/db';
 import { MIGRATIONS, SCHEMA_VERSION, migrate } from '@/services/database/migrations';
 import {
@@ -32,6 +31,7 @@ import {
 import { RestoreConflictError, RestoreRejectedError, currentDataSummary, restoreFromExport } from '@/services/database/restore';
 
 import { consistent } from '../../helpers/consistentSessions';
+import { storedPlans } from '../../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -83,12 +83,12 @@ async function seed() {
   await sessionsRepo.save({ ...demo.sessions[0]!, isDemo: true });
   for (const l of demo.logs.slice(0, 5)) await lifestyleRepo.upsert({ ...l, isDemo: false });
   await lifestyleRepo.upsert({ ...demo.logs[0]!, isDemo: true, sleepHours: 3 });
-  await experimentsRepo.create({
+  await storedPlans.create({
     id: 'exp-1', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
     endDate: '2026-12-21', status: 'active', createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc: null,
     ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'], isDemo: false,
   });
-  await experimentsRepo.setDay('exp-1', '2026-12-09', 'partly', '2026-12-09T20:00:00Z');
+  await storedPlans.setDay('exp-1', '2026-12-09', 'partly', '2026-12-09T20:00:00Z');
   await baselineEventsRepo.add({ id: 'recal-1', kind: 'recalibration', atUtc: '2026-12-05T10:00:00Z', note: null });
   await runChecksRepo.save({ batteryId: 'p-battery', localDate: date, focus: 'some', setting: 'quiet', createdAtUtc: date, isDemo: false });
   await profileRepo.save({ goals: ['focus'], habits: { sleepHours: 7 }, createdAtUtc: '2026-11-30T09:00:00Z' });
@@ -402,21 +402,19 @@ describe('export snapshot (INT-1)', () => {
   });
 });
 
-describe('experiment plan', () => {
-  it('stores the plan and set-up steps, and lets steps be ticked later', async () => {
+describe('plans of earlier versions', () => {
+  it('keeps the plan sentence and the set-up steps', async () => {
     await seed();
-    expect(await experimentsRepo.get('exp-1', false)).toMatchObject({ ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'] });
-    await experimentsRepo.setPlan('exp-1', 'If I finish dinner, then I read.', ['a', 'b', 'c']);
-    expect((await experimentsRepo.get('exp-1', false))?.setupDone).toEqual(['a', 'b', 'c']);
+    expect(await storedPlans.get('exp-1', false)).toMatchObject({ ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a', 'c'] });
   });
 
-  it('opens finished, stopped and running plans of an older backup (D-067)', async () => {
+  it('shows finished, stopped and running plans of an older backup as markers and keeps their records (D-073)', async () => {
     const old = (id: string, status: 'active' | 'completed' | 'cancelled', endedAtUtc: string | null) => ({
       id, kind: 'less_short_video', durationDays: 14, referenceStart: '2026-11-17', startDate: '2026-12-01',
       endDate: '2026-12-14', status, createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc, isDemo: false,
     });
     const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
-    const lifestyleLogs = Array.from({ length: 14 }, (_, i) => ({ localDate: day(i + 1), shortVideoMin: 30, updatedAtUtc: 'x' }));
+    const lifestyleLogs = Array.from({ length: 16 }, (_, i) => ({ localDate: day(i + 1), shortVideoMin: 30, updatedAtUtc: 'x' }));
     const file = parsed(JSON.stringify({
       format: 'mindindex-export', formatVersion: 1, exportedAtUtc: '2026-12-16T08:00:00Z', lifestyleLogs,
       experiments: [old('done', 'completed', '2026-12-15T09:00:00Z'), old('stopped', 'cancelled', '2026-12-04T12:00:00Z'), old('open', 'active', null)],
@@ -424,15 +422,20 @@ describe('experiment plan', () => {
     }));
     await restoreFromExport(file);
 
+    const logs = await lifestyleRepo.list({ isDemo: false });
     const shown = async (id: string, today: string) => {
-      const plan = (await experimentsRepo.get(id, false))!;
-      const view = buildExperimentView(plan, await experimentsRepo.days(id, false), today);
-      const logs = (await lifestyleRepo.list({ isDemo: false })).map((l) => ({ ...l, focus: null }));
-      return { phase: view.progress.phase, logged: view.adherence.logged, days: compareLifeOutcomes(logs, { ...plan, endDate: view.endDate }).shortVideoMin.duringN };
+      const change = buildChanges(await experimentsRepo.list({ isDemo: false }), today).find((c) => c.id === id)!;
+      const { metric, outcome } = everydayAround(change, logs)[0]!;
+      return { date: change.date, before: change.before, last: change.after?.to, metric, days: outcome.afterN };
     };
-    expect(await shown('done', '2026-12-16')).toEqual({ phase: 'finished', logged: 0, days: 14 });
-    expect(await shown('stopped', '2026-12-16')).toEqual({ phase: 'cancelled', logged: 1, days: 4 });
-    expect(await shown('open', '2026-12-14')).toEqual({ phase: 'running', logged: 0, days: 14 });
+    const before = { from: '2026-11-17', to: '2026-11-30' };
+    const same = { date: '2026-12-01', before, metric: 'shortVideoMin' };
+    // The marked day counts on neither side, and a plan keeps its own last day.
+    expect(await shown('done', '2026-12-16')).toEqual({ ...same, last: '2026-12-14', days: 13 });
+    expect(await shown('stopped', '2026-12-16')).toEqual({ ...same, last: '2026-12-04', days: 3 });
+    expect(await shown('open', '2026-12-10')).toEqual({ ...same, last: '2026-12-10', days: 9 });
+    expect(await storedPlans.days('stopped', false)).toHaveLength(2);
+    expect((await exportAll()).experimentDays).toHaveLength(2);
   });
 
   it('reads experiments from files made before plans existed', () => {

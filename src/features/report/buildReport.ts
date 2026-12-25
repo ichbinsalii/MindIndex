@@ -18,7 +18,7 @@ import {
   type LifestyleLog,
   type LifestyleVariable,
 } from '@/types/lifestyle';
-import { addDays } from '@/utils/time';
+import { addDays, localDateOf } from '@/utils/time';
 
 /**
  * Printable personal report (PDF). Pure: the caller passes personal data only (never demo),
@@ -261,7 +261,7 @@ export function buildReportHtml(input: ReportInput): string {
         .join('')}</tbody></table>`
     : `<p class="muted">${h(t('report.noFindings'))}</p>`;
 
-  const generated = formatDate(input.generatedAtUtc.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' });
+  const generated = formatDate(localDateOf(input.generatedAtUtc) ?? today, { day: 'numeric', month: 'long', year: 'numeric' });
   // Chart context (P0-4 §4, D-060 R1.4): when counting rules or the dataset itself changed.
   const contextItems = [
     ...a.consistencyCheckDates.map((d) => [d, t('report.contextConsistency')] as const),

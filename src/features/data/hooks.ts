@@ -16,7 +16,7 @@ import {
   sessionsRepo,
 } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { toLocalDate, todayLocal } from '@/utils/time';
+import { localDateOf, todayLocal } from '@/utils/time';
 
 /** Refresh calendar-based screens at local midnight and on foreground. */
 export function useLocalToday(): string {
@@ -69,21 +69,12 @@ const qk = {
   migrationEvents: (demo: boolean) => ['migrationEvents', demo] as const,
   integrityNotices: (demo: boolean) => ['integrityNotices', demo] as const,
   experiments: (demo: boolean) => ['experiments', demo] as const,
-  experimentDays: (id: string, demo: boolean) => ['experimentDays', demo, id] as const,
 };
 
+/** Stored change markers and the plans of earlier versions. */
 export function useExperiments() {
   const demo = usePreferences((s) => s.demoMode);
   return useQuery({ queryKey: qk.experiments(demo), queryFn: () => experimentsRepo.list({ isDemo: demo }) });
-}
-
-export function useExperimentDays(id: string | undefined) {
-  const demo = usePreferences((s) => s.demoMode);
-  return useQuery({
-    queryKey: qk.experimentDays(id ?? '', demo),
-    queryFn: () => experimentsRepo.days(id ?? '', demo),
-    enabled: !!id,
-  });
 }
 
 export function useSessions() {
@@ -200,8 +191,8 @@ export function useWeekCalibration(weekEnd: string) {
       ? []
       : events.data
           .filter((event) => {
-            const date = new Date(event.atUtc);
-            return Number.isFinite(date.getTime()) && toLocalDate(date) <= weekEnd;
+            const date = localDateOf(event.atUtc);
+            return date !== null && date <= weekEnd;
           })
           .map((event) => event.atUtc);
 

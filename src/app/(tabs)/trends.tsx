@@ -18,7 +18,9 @@ import {
   TrendChart,
   space,
 } from '@/design-system';
-import { useAnalytics, useLifestyleLogs } from '@/features/data/hooks';
+import { ChangeMarkers } from '@/features/changes/ChangeMarkers';
+import { buildChanges } from '@/features/changes/buildChanges';
+import { useAnalytics, useExperiments, useLifestyleLogs } from '@/features/data/hooks';
 import { Comparison } from '@/features/analytics/Comparison';
 import { DayHistory } from '@/features/history/DayHistory';
 import { ExcludedHistory } from '@/features/history/ExcludedHistory';
@@ -37,6 +39,8 @@ const LIFESTYLE_CHOICES = ['sleepHours', 'shortVideoMin', 'screenTimeMin', 'stre
 export default function Trends() {
   const { data: a, isLoading, isError, refetch } = useAnalytics();
   const logs = useLifestyleLogs();
+  // The charts draw without the marked days when these cannot be read; the section below says so.
+  const marked = useExperiments();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [view, setView] = useState<'charts' | 'compare'>('charts');
   const [range, setRange] = useState<Range>('d30');
@@ -45,6 +49,7 @@ export default function Trends() {
   const loggedDays = useMemo(() => new Map(
     (logs.data ?? []).filter((log) => isValidLocalDate(log.localDate)).map((log) => [log.localDate, log]),
   ), [logs.data]);
+  const changes = useMemo(() => (a ? buildChanges(marked.data ?? [], a.today).map((c) => c.date) : []), [a, marked.data]);
   const start = useMemo(() => {
     if (!a) return '';
     if (range !== 'all') return addDays(a.today, -(RANGE_DAYS[range] - 1));
@@ -116,7 +121,7 @@ export default function Trends() {
 
       {view === 'compare' ? (
         logs.isError ? <ErrorState onRetry={() => void logs.refetch()} /> : !logs.data ? <LoadingState /> : (
-          <Comparison analytics={a} start={start} logs={loggedDays} markers={markers} />
+          <Comparison analytics={a} start={start} logs={loggedDays} markers={markers} changes={changes} />
         )
       ) : (
         <>
@@ -146,6 +151,7 @@ export default function Trends() {
                       band={ranges[id]}
                       highValuesUp={highValuesUp(id)}
                       markers={markers}
+                      changes={changes}
                       height={140}
                       formatValue={(v) => formatShown(id, v)}
                       formatDate={fmtDate}
@@ -183,6 +189,7 @@ export default function Trends() {
                 <TrendChart
                   series="lifestyle"
                   points={lifeSeries}
+                  changes={changes}
                   height={110}
                   formatValue={(v) => formatLifestyle(lifeVar, v)}
                   formatDate={fmtDate}
@@ -192,9 +199,9 @@ export default function Trends() {
               </View>
             )}
           </Section>
-
         </>
       )}
+      <ChangeMarkers />
       <ExcludedHistory sessions={a.unverified} onExplain={() => router.push('/data-checks')} />
       <View style={{ marginTop: space.lg }}>
         <DayHistory analytics={a} />

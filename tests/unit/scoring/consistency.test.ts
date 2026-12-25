@@ -45,7 +45,7 @@ describe('metric consistency (P0-4)', () => {
   });
 
   it('pins the matching versions to the protocol table', () => {
-    expect(MATCHING_SCORING_VERSIONS).toEqual(['score-1.0.0', 'score-1.0.1', 'score-1.1.0', 'score-1.2.0', 'score-1.3.0', 'score-1.4.0', 'score-1.5.0', 'score-1.6.0', 'score-1.7.0']);
+    expect(MATCHING_SCORING_VERSIONS).toEqual(['score-1.0.0', 'score-1.0.1', 'score-1.1.0', 'score-1.2.0', 'score-1.3.0', 'score-1.4.0', 'score-1.5.0', 'score-1.6.0', 'score-1.7.0', 'score-1.8.0']);
     expect(MATCHING_ASSESSMENT_VERSIONS).toEqual(['1.0.0']);
     expect(Object.isFrozen(MATCHING_SCORING_VERSIONS)).toBe(true);
   });

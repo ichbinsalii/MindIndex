@@ -153,7 +153,10 @@ numbers only show how the cost scales; a phone running Hermes will differ.
 - *What remains open.* C2–C5 will show whether it matters on a phone.
 - *Possible fix.* An incremental baseline would not change any score. It would still touch the scoring path, so it needs owner authorisation and equivalence tests (goldens, r0/r1) before any change.
 
-**Trial of a fix, 2026-12-22 (in a copy outside the repository; the app is unchanged).** Same kind of
+**Built as D-071 (2026-12-22)** in `referencesBeforeEachDay`, with the same order guard. The trial
+below was made before that, on another branch.
+
+**Trial of a fix, 2026-12-22 (in a copy outside the repository).** Same kind of
 container, Node in Jest, median of 7 runs, sample histories marked as personal records.
 
 | Data | Sessions | Before D-067 (`294d84a`) | Now (`bfca7ef`) | With the trial fix |

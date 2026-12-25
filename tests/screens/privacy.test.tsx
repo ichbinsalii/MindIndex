@@ -6,8 +6,7 @@ import type { ReactElement } from 'react';
 import Assess from '@/app/(tabs)/assess';
 import Today from '@/app/(tabs)/today';
 import Assessment from '@/app/assessment/[mode]';
-import NewExperiment from '@/app/experiments/new';
-import ExperimentsIndex from '@/app/experiments/index';
+import MarkChange from '@/app/change';
 import GuideIndex from '@/app/guide/index';
 import About from '@/app/about';
 import LifestyleScreen from '@/app/lifestyle';
@@ -16,10 +15,8 @@ import GuideDomain from '@/app/guide/[domain]';
 import TaskDetail from '@/app/task/[id]';
 import { guide } from '@/content/guide';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import type { ExperimentRecord } from '@/core/experiments';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { EXPERIMENT_TEMPLATES } from '@/features/experiments/templates';
 import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { StorageGate } from '@/features/data/StorageGate';
 import { generateDemo } from '@/features/demo/generateDemo';
@@ -32,7 +29,6 @@ import { asPersonal, reactionRun } from '../helpers/countRuns';
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
 
-let mockExperiments: ExperimentRecord[] = [];
 let mockAnalytics = mockCalibrated;
 let mockPersonalSessions: StoredSession[] = [];
 let mockParams: Record<string, string>;
@@ -52,9 +48,8 @@ jest.mock('@/features/data/hooks', () => ({
   useSessions: () => ({ data: mockIsDemo ? mockDemo.sessions : mockPersonalSessions }),
   useAnalytics: () => ({ data: mockAnalytics, refetch: jest.fn() }),
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
-  useExperiments: () => ({ data: mockExperiments }),
+  useExperiments: () => ({ data: [] }),
   useLocalToday: () => '2026-12-14',
-  useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
 }));
@@ -77,7 +72,6 @@ async function show(page: ReactElement) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
-  mockExperiments = [];
   mockIsDemo = false;
   mockAnalytics = mockCalibrated;
   mockPersonalSessions = [];
@@ -139,7 +133,7 @@ it('prevents assessment writes through deep links while exploring the demo', asy
   expect(runChecksRepo.save).not.toHaveBeenCalled();
 });
 
-it.each([LifestyleScreen, NewExperiment, Result])('blocks personal reads and writes on demo deep links (%p)', async (Page) => {
+it.each([LifestyleScreen, MarkChange, Result])('blocks personal reads and writes on demo deep links (%p)', async (Page) => {
   mockIsDemo = true;
   mockParams = { batteryId: 'sample' };
   await show(<Page />);
@@ -207,7 +201,7 @@ it('single task practice bypasses the check', async () => {
   expect(screen.getByText(t('tasks.startPractice'))).toBeTruthy();
 });
 
-it.each(DOMAIN_IDS)('keeps evidence visible and prevents demo experiment creation on %s', async (domain) => {
+it.each(DOMAIN_IDS)('keeps evidence visible and offers no change marker in the demo on %s', async (domain) => {
   mockIsDemo = true;
   mockParams = { domain };
   setLanguage('tr');
@@ -272,49 +266,6 @@ it('shows the medical scope and keeps all five About sections available on deman
     await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
     expect(screen.queryByText(body)).toBeNull();
   }
-});
-
-it('offers a first experiment without an active-experiment warning', async () => {
-  await show(<ExperimentsIndex />);
-  expect(screen.getByText(t('experiments.intro'))).toBeTruthy();
-  expect(screen.getByText(t('experiments.none'))).toBeTruthy();
-  expect(screen.queryByText(t('experiments.oneAtATime'))).toBeNull();
-  await fireEvent.press(screen.getByLabelText(t('experiments.start')));
-  expect(router.push).toHaveBeenCalledWith('/experiments/new');
-});
-
-it('shows only the selected template description and folds optional experiment setup', async () => {
-  await show(<NewExperiment />);
-  for (const { kind } of EXPERIMENT_TEMPLATES) {
-    expect(screen.getByRole('radio', { name: t(`experiments.kinds.${kind}.title`) })).toBeTruthy();
-    expect(screen.queryByText(t(`experiments.kinds.${kind}.body`))).toBeNull();
-  }
-  expect(screen.queryByText(t('experiments.limits'))).toBeNull();
-  expect(screen.getByText(t('experiments.before'))).toBeTruthy();
-  expect(screen.getByText(t('experiments.during'))).toBeTruthy();
-
-  const first = EXPERIMENT_TEMPLATES[0].kind;
-  const second = EXPERIMENT_TEMPLATES[1].kind;
-  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${first}.title`) }));
-  expect(screen.getByText(t(`experiments.kinds.${first}.body`))).toBeTruthy();
-  expect(screen.queryByText(t(`experiments.kinds.${second}.body`))).toBeNull();
-  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
-  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
-
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
-  expect(screen.getByText(t('experiments.planStepHint'))).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText(t('experiments.useExample')));
-  expect(screen.getByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.setupStep'), expanded: false }));
-  expect(screen.getByText(t('experiments.setupStepHint'))).toBeTruthy();
-
-  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${second}.title`) }));
-  expect(screen.queryByText(t(`experiments.kinds.${first}.body`))).toBeNull();
-  expect(screen.getByText(t(`experiments.kinds.${second}.body`))).toBeTruthy();
-  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
-  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
-  expect(screen.queryByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeNull();
 });
 
 it('shows sample history without inventing zero trials or allowing practice', async () => {
@@ -485,29 +436,4 @@ it('labels calibration results as raw and never presents a current score', async
   expect(screen.queryByText(/your usual/)).toBeNull();
   expect(screen.queryByText(/results before/)).toBeNull();
   expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
-});
-
-it('links to an unreviewed finish only for a personal experiment', async () => {
-  const plan: ExperimentRecord = {
-    id: 'review-a', kind: 'consistent_sleep', durationDays: 7, status: 'active',
-    startDate: '2026-01-01', endDate: '2026-01-07', referenceStart: '2025-12-18',
-    createdAtUtc: '2025-12-18T12:00:00Z', endedAtUtc: null, ifThenPlan: null,
-    setupDone: [], isDemo: false,
-  };
-  mockExperiments = [plan];
-  await show(<Today />);
-  await fireEvent.press(screen.getByText(t('experiments.reviewReady')));
-  expect(router.push).toHaveBeenCalledWith('/experiments/review-a');
-  mockExperiments = [{ ...plan, status: 'completed' }, { ...plan, isDemo: true }];
-  await show(<Today />);
-  expect(screen.queryByText(t('experiments.reviewReady'))).toBeNull();
-});
-
-it('previews a repeat with its original template and duration', async () => {
-  mockParams = { kind: 'consistent_sleep', duration: '21' };
-  await show(<NewExperiment />);
-  expect(screen.getByRole('radio', {
-    name: t('experiments.durationDays', { n: 21 }), checked: true,
-  })).toBeTruthy();
-  expect(screen.getByText(t('experiments.kinds.consistent_sleep.body'))).toBeTruthy();
 });

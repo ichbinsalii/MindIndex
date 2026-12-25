@@ -45,5 +45,5 @@ it.each([
 });
 
 it('keeps the scoring version', () => {
-  expect(SCORING_VERSION).toBe('score-1.7.0');
+  expect(SCORING_VERSION).toBe('score-1.8.0');
 });

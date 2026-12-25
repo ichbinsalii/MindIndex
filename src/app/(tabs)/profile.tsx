@@ -136,7 +136,7 @@ export default function Profile() {
         <Row label={t('integrity.seeAll')} onPress={() => router.push('/data-checks')} />
         {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
             contradict the store privacy declaration ("Data Not Collected"). Add one with the SDK,
-            under a new preference name (docs/PRIVACY.md §8, D-069). */}
+            under a new preference name (docs/PRIVACY.md §8, D-075). */}
         <ToggleRow
           label={t('profile.demo')}
           detail={t('profile.demoBody')}

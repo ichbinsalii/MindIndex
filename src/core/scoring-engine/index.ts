@@ -7,7 +7,8 @@
  * a barrel export would put them in the app bundle. Tests import their files directly.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
-export { isEligibleForTrend, isQualifiedForCalibration } from './eligibility';
+export { isEligibleForTrend, isQualifiedForCalibration, runLengthOf, RUN_LENGTHS } from './eligibility';
+export type { RunLength } from './eligibility';
 export { nbackTally } from './nbackTally';
 export type { NBackTally } from './nbackTally';
 
@@ -43,6 +44,7 @@ export type {
 
 export {
   computeTaskBaseline,
+  taskReferencesBeforeEachDay,
   relativeScore,
   computeComposite,
   dataState,

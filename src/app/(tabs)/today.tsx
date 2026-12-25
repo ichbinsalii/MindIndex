@@ -24,7 +24,6 @@ import { TaskResultRow } from '@/features/dashboard/TaskResultRow';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { IntegrityBanner } from '@/features/data/IntegrityNotice';
 import { DemoBadge } from '@/features/demo/DemoBadge';
-import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
 import { logSummary } from '@/features/rhythm/logGroups';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -182,7 +181,6 @@ export default function Today() {
         />
       ) : null}
 
-      <ActiveExperimentRow />
 
     </Screen>
   );

@@ -12,7 +12,7 @@ import {
   Z_CLAMP,
   type BaselinePoint,
 } from '@/core/scoring-engine';
-import { EXPERIMENT_DURATIONS, MIN_LOGGED_DAYS, planExperiment } from '@/core/experiments';
+import { MARKER_WINDOW_DAYS, MIN_LOGGED_DAYS, changePeriods, compareLifeOutcomes, markerPeriods } from '@/core/experiments';
 
 /**
  * Property-based tests (fast-check) for the pure scoring core. Written by Codex, applied by
@@ -25,7 +25,6 @@ const reactionTime = fc.integer({ min: 150, max: 2_000 });
 const positiveScale = fc.integer({ min: 1, max: 1_000 });
 const nonFinite = fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY);
 const measurements = fc.array(measurement, { minLength: 1, maxLength: 64 });
-const duration = fc.constantFrom(...EXPERIMENT_DURATIONS);
 
 function dateAt(offset: number): string {
   const date = addDays('2024-02-20', offset);
@@ -184,23 +183,23 @@ describe('Scoring properties', () => {
   });
 });
 
-describe('Experiment properties', () => {
-  it('uses distinct prior dates and adjacent equal-length periods', () => {
+describe('Change marker properties', () => {
+  it('counts every logged day inside the 28 days on its own side, and the marked day on neither', () => {
+    const offset = fc.integer({ min: -MARKER_WINDOW_DAYS - 5, max: MARKER_WINDOW_DAYS + 5 });
     fc.assert(
-      fc.property(duration, fc.array(fc.integer({ min: -40, max: 10 }), { maxLength: 80 }), (length, offsets) => {
-        const today = dateAt(0);
-        const dates = offsets.map(dateAt);
-        const available = new Set(offsets.filter((offset) => offset >= -length && offset < 0)).size;
-        const startsNow = available >= MIN_LOGGED_DAYS;
-        const plan = planExperiment(today, length, dates);
-        const repeated = [...dates, ...dates].reverse();
-        expect(planExperiment(today, length, repeated)).toEqual(plan);
-        expect(plan.referenceDaysAvailable).toBe(available);
-        expect(plan.startsNow).toBe(startsNow);
-        expect(plan.referenceStart).toBe(startsNow ? dateAt(-length) : today);
-        expect(plan.startDate).toBe(startsNow ? today : dateAt(length));
-        expect(daysBetween(plan.referenceStart, plan.startDate)).toBe(length);
-        expect(daysBetween(plan.startDate, plan.endDate)).toBe(length - 1);
+      fc.property(fc.uniqueArray(offset, { maxLength: 60 }), fc.integer({ min: 0, max: 60 }), (offsets, minutes) => {
+        const periods = markerPeriods(dateAt(0));
+        expect(daysBetween(periods.referenceStart, periods.startDate)).toBe(MARKER_WINDOW_DAYS);
+        expect(daysBetween(periods.startDate, periods.endDate)).toBe(MARKER_WINDOW_DAYS);
+        expect(changePeriods({ ...periods, status: 'active' }, null)).toMatchObject({ startDate: dateAt(0) });
+        const logs = offsets.map((o) => ({ localDate: dateAt(o), sleepHours: null, focus: null, screenTimeMin: null, shortVideoMin: minutes }));
+        const preN = offsets.filter((o) => o < 0 && o >= -MARKER_WINDOW_DAYS).length;
+        const afterN = offsets.filter((o) => o > 0 && o <= MARKER_WINDOW_DAYS).length;
+        const ok = preN >= MIN_LOGGED_DAYS && afterN >= MIN_LOGGED_DAYS;
+        expect(compareLifeOutcomes(logs, periods).shortVideoMin).toEqual({
+          status: ok ? 'ok' : 'insufficient', preN, afterN,
+          preMedian: ok ? minutes : null, afterMedian: ok ? minutes : null,
+        });
       }),
       options,
     );

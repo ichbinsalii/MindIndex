@@ -1,36 +1,33 @@
 # PROGRESS
 
 Only the current state. Finished work, with all its evidence and negative results, is in
-`docs/PROGRESS_ARCHIVE.md`, moved there unchanged on 2026-12-25 (D-070).
+`docs/PROGRESS_ARCHIVE.md`, moved there unchanged on 2026-12-25 (D-076).
 
-## App simplification (2026-12-22, branch `claude/phase5-simplify` from `claude/phase5-w1` `294d84a`; owner decision D-067)
+## One simplified app (2026-12-25, branch `claude/phase5-simplify`, D-077)
 
-- **Done:** steps 0–8 of `docs/release/APP_SIMPLIFICATION.md`. The MindIndex number is off the screens
-  and the report, four tasks stand in their own units beside the person's recent results, and
-  experiments are habit plans without a comparison of test results.
-- **Unchanged and pinned** by `tests/unit/analytics/simplification-pin.test.ts`: scoring formulas,
-  `SCORING_VERSION` (`score-1.7.0`), schema 9, stored records, timing flags.
-- **Guard:** `tests/unit/analytics/no-total-score.test.ts` fails if a screen reads the total again.
-- **Error made on the way:** commit `3b945c2` (step 3) was pushed while
-  `tests/screens/anatomy.test.tsx` could not start. Corrected in `5d3193b`. Later commits were made
-  only after every check had passed.
-- **Review by Codex processed** (table "Review" in the same file): confirmed defects corrected with a
-  test each; two points need an owner decision (stored stop day, comparisons across phones).
-- **D-068 (2026-12-23):** an established baseline is reused instead of rebuilt for every later day.
-- **Code tidy-up (2026-12-25, D-069):** unused code, texts and colours removed, repeated headers and
-  checks merged, research prototypes out of the app bundle. No change of behaviour; compared with the
-  version before in the browser on 100 screens and 41 steps.
-- **Not done:** check on a phone, new store pictures. The timing findings F-S4A-1 to F-S4A-3 are still
-  open and still block a release. Draft PR 20 is open (base `claude/phase5-w1`); no merge. Its npm audit
-  check is red because of advisories in `domutils` and `plist` that this branch did not introduce.
-- **Rule files corrected (2026-12-25, D-070):** which source wins, what the owner decides first, Codex
-  procedure in `docs/agents/TWO_AGENTS.md`, this file shortened.
+- **Joined:** this branch and `claude/kind-fermat-xcyl0k` (PR 18). PR 18 has nothing that is missing here.
+- **What the app does now:** four tasks in their own units, no total number (D-067). Daily and Full runs
+  have separate baselines (D-072, `score-1.8.0`). A change of habit is one marker in Trends with the daily
+  log before and after it (D-073); no habit plans, no comparison of test results. Insights describes days
+  (D-057). Schema 9.
+- **Pinned:** calculated values by `tests/unit/analytics/simplification-pin.test.ts`; no screen reads the
+  total by `no-total-score.test.ts`; past days by `baselineHistory.test.ts` and `frozen-baseline.test.ts`.
+- **Tools:** statsmodels oracle in `npm run check`; Maestro, Stryker and the reliability analysis by hand
+  (`docs/TESTING.md`); OSV-Scanner and zizmor in CI (D-068 to D-070).
+- **Code tidy-up** (D-075) and **rule files** (D-076).
+- **Errors made on the way:** two sessions worked on the same app without looking at each other's open
+  pull request. Look at the open pull requests before starting work. Earlier, commit `3b945c2` was pushed
+  while a test suite could not start; corrected in `5d3193b`.
+- **Not done:** no check on a phone or simulator, no new store pictures, Maestro not run on a device. The
+  npm audit gate is red because of advisories in `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-1. The owner has paused the joint work with Codex (2026-12-24). Do not contact Codex until the owner says so.
-2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`, and whether the
-   unused association and research code (P2-11) is deleted.
-3. Build no new feature before the owner approves it.
+1. Owner: install this version once on the phone, after exporting the data, and look at it
+   (`docs/release/DEVICE_VALIDATION_MATRIX.md`). Then decide about `main`.
+2. Owner: close PR 18, which this branch replaces, and the list "Decisions for the owner" in
+   `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
+3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
+4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
 
 ## Still open from earlier phases
 

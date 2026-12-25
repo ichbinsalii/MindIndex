@@ -60,7 +60,7 @@ export type MinScaleFn = (median: number) => number;
  */
 const FALLBACK_MIN_SCALE: MinScaleFn = (m) => Math.max(1e-6, 0.01 * Math.abs(m));
 
-interface BaselineReference {
+export interface BaselineReference {
   median: number;
   /** max(scaled MAD, task minScale(median)); always > 0. */
   scale: number;
@@ -166,7 +166,7 @@ export function firstSessionPerDay<T extends Omit<BaselinePoint, 'installId'>>(
 }
 
 /**
- * Builds the baseline from points of ONE assessmentId + variant. Callers must
+ * Builds the baseline from points of ONE assessmentId + variant + run length. Callers must
  * exclude demo data and invalid sessions; 'limited' points may be passed —
  * they are excluded from the reference but included in the rolling window.
  */
@@ -188,38 +188,32 @@ export function practiceDrift(values: readonly number[], scale: number, higherIs
   return ((higherIsBetter ? slope : -slope) * (values.length - 1)) / scale;
 }
 
+/** Only sessions strictly after this instant count. */
+function recalibrationCut(config: BaselineConfig): number {
+  if (config.recalibratedAfterUtc === undefined) return -Infinity;
+  // An unparseable recalibration instant must not silently fall back to the
+  // old history; treat it as "recalibrated at the end of time" (nothing yet).
+  return parseUtc(config.recalibratedAfterUtc) ?? Infinity;
+}
+
 /**
- * `higherIsBetter` enables the learning-trend extension (SCORING_SPEC §6.1); without it the
- * familiarisation length is fixed at `familiarizationSessions`.
+ * The reference is the FIRST `referenceSessions` usable sessions after
+ * familiarisation. Later sessions never enter it, so long-term change stays
+ * visible instead of being absorbed by a drifting baseline.
+ *
+ * Learning-trend extension: once a candidate reference is full, an improving
+ * trend across it of ≥ practiceTrendThreshold scale units means the learning
+ * curve has not flattened yet; its earliest session becomes familiarisation and
+ * the window moves forward by one. No value is ever adjusted (no "practice
+ * correction"); only which sessions form the reference changes. Each decision
+ * depends only on a full, fixed window, so a frozen reference never changes later.
  */
-export function computeBaseline(
-  points: readonly BaselinePoint[],
-  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
-  minScale: MinScaleFn = FALLBACK_MIN_SCALE,
-  higherIsBetter?: boolean,
-): BaselineResult {
-  const config = sanitizeConfig(cfg);
-  let daily: ParsedPoint[] = firstSessionPerDay(points);
-
-  if (config.recalibratedAfterUtc !== undefined) {
-    const cut = parseUtc(config.recalibratedAfterUtc);
-    // An unparseable recalibration instant must not silently fall back to the
-    // old history; treat it as "recalibrated at the end of time" (nothing yet).
-    daily = cut === null ? [] : daily.filter((p) => p.t > cut);
-  }
-
-  const usable = daily.filter((p) => p.quality === 'usable');
-  const required = config.familiarizationSessions + config.minSessions;
-  // The reference is the FIRST `referenceSessions` usable sessions after
-  // familiarisation. Later sessions never enter it, so long-term change stays
-  // visible instead of being absorbed by a drifting baseline.
-  //
-  // Learning-trend extension: once a candidate reference is full, an improving
-  // trend across it of ≥ practiceTrendThreshold scale units means the learning
-  // curve has not flattened yet; its earliest session becomes familiarisation and
-  // the window moves forward by one. No value is ever adjusted (no "practice
-  // correction"); only which sessions form the reference changes. Each decision
-  // depends only on a full, fixed window, so a frozen reference never changes later.
+function referenceWindow(
+  usable: readonly ParsedPoint[],
+  config: BaselineConfig,
+  minScale: MinScaleFn,
+  higherIsBetter: boolean | undefined,
+): { fam: number; learningTrend: LearningTrend; refPoints: ParsedPoint[] } {
   let fam = config.familiarizationSessions;
   let learningTrend: LearningTrend = 'none';
   let refPoints = usable.slice(fam, fam + config.referenceSessions);
@@ -240,6 +234,79 @@ export function computeBaseline(
       refPoints = usable.slice(fam, fam + config.referenceSessions);
     }
   }
+  return { fam, learningTrend, refPoints };
+}
+
+function toReference(refPoints: readonly ParsedPoint[], minScale: MinScaleFn): BaselineReference {
+  const { med, scale } = referenceScale(refPoints.map((p) => p.value), minScale);
+  const first = refPoints[0] as ParsedPoint;
+  const last = refPoints[refPoints.length - 1] as ParsedPoint;
+  return {
+    median: med,
+    scale,
+    n: refPoints.length,
+    sessionIds: refPoints.map((p) => p.sessionId),
+    firstUtc: first.startedAtUtc,
+    lastUtc: last.startedAtUtc,
+  };
+}
+
+/**
+ * For each day (first session per day, in time order): the reference built only from earlier
+ * local days, or null while calibrating. Same result as `computeBaseline` on those earlier days,
+ * in one pass: an established reference is reused, because later days cannot change it.
+ */
+export function referencesBeforeEachDay(
+  points: readonly BaselinePoint[],
+  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
+  minScale: MinScaleFn = FALLBACK_MIN_SCALE,
+  higherIsBetter?: boolean,
+): (BaselineReference | null)[] {
+  const daily: ParsedPoint[] = firstSessionPerDay(points);
+  // Travel across the date line can give a later session an earlier local date. The earlier days
+  // are then not simply the ones before it in the list, so each day is worked out on its own.
+  if (daily.some((p, i) => i > 0 && p.localDate < (daily[i - 1] as ParsedPoint).localDate)) {
+    return daily.map((p) => {
+      const b = computeBaseline(daily.filter((q) => q.localDate < p.localDate), cfg, minScale, higherIsBetter);
+      return b.status === 'calibrating' ? null : b.reference;
+    });
+  }
+  const config = sanitizeConfig(cfg);
+  const cut = recalibrationCut(config);
+  const usable: ParsedPoint[] = [];
+  let reference: BaselineReference | null = null;
+  let established = false;
+  return daily.map((p) => {
+    const before = reference;
+    if (!established && p.quality === 'usable' && p.t > cut) {
+      usable.push(p);
+      const { refPoints } = referenceWindow(usable, config, minScale, higherIsBetter);
+      reference = refPoints.length < config.minSessions ? null : toReference(refPoints, minScale);
+      established = refPoints.length === config.referenceSessions;
+    }
+    return before;
+  });
+}
+
+/**
+ * `higherIsBetter` enables the learning-trend extension (SCORING_SPEC §6.1); without it the
+ * familiarisation length is fixed at `familiarizationSessions`.
+ */
+export function computeBaseline(
+  points: readonly BaselinePoint[],
+  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
+  minScale: MinScaleFn = FALLBACK_MIN_SCALE,
+  higherIsBetter?: boolean,
+): BaselineResult {
+  const config = sanitizeConfig(cfg);
+  let daily: ParsedPoint[] = firstSessionPerDay(points);
+
+  const cut = recalibrationCut(config);
+  daily = daily.filter((p) => p.t > cut);
+
+  const usable = daily.filter((p) => p.quality === 'usable');
+  const required = config.familiarizationSessions + config.minSessions;
+  const { fam, learningTrend, refPoints } = referenceWindow(usable, config, minScale, higherIsBetter);
 
   if (refPoints.length < config.minSessions) {
     return {
@@ -251,9 +318,6 @@ export function computeBaseline(
     };
   }
 
-  const values = refPoints.map((p) => p.value);
-  const { med, scale } = referenceScale(values, minScale);
-
   const recent = daily.slice(-config.rollingWindow);
   const rollingMedian = median(recent.map((p) => p.value));
   const rolling = rollingMedian === null ? null : { median: rollingMedian, n: recent.length };
@@ -264,22 +328,13 @@ export function computeBaseline(
   const latest = daily[daily.length - 1];
   const deviceChanged = latest !== undefined && (installCounts.get(latest.installId) ?? 0) < maxCount;
 
-  const first = refPoints[0] as ParsedPoint;
-  const last = refPoints[refPoints.length - 1] as ParsedPoint;
   return {
     status: refPoints.length < config.referenceSessions ? 'provisional' : 'established',
     familiarizationUsed: fam,
     learningTrend,
-    reference: {
-      median: med,
-      scale,
-      n: refPoints.length,
-      sessionIds: refPoints.map((p) => p.sessionId),
-      firstUtc: first.startedAtUtc,
-      lastUtc: last.startedAtUtc,
-    },
+    reference: toReference(refPoints, minScale),
     rolling,
-    practiceSlopePerSession: refPoints.length >= 5 ? theilSenSlope(values) : null,
+    practiceSlopePerSession: refPoints.length >= 5 ? theilSenSlope(refPoints.map((p) => p.value)) : null,
     deviceChanged,
     config,
   };

@@ -19,7 +19,7 @@ Answers: what did I do today, and where did my earlier results lie.
 - No total score (D-067). Each task shows today's result in its own unit, one sentence with counts
   and, from 7 usable days, where the middle of the last 14 results lies. No band, colour or arrow.
 - Daily check-in CTA (hidden once done; only first session per day counts).
-- 7-day strip (gaps as rings), today's self-reported log, the running habit plan.
+- 7-day strip (gaps as rings), today's self-reported log.
 
 ## Assess
 Daily check-in (4 short tasks), full assessment (longer), single tasks, preparation tips.
@@ -30,16 +30,17 @@ Quit sheet; backgrounding interrupts (not scored, never penalised, restart offer
 
 ## Trends
 Range 7D/30D/90D/All; one series per task in its own unit with the range of recent results, axis
-inverted where lower is better; gaps for missing days; markers (device, version, recalibration);
+inverted where lower is better; gaps for missing days; technical markers (device, version, recalibration);
 lifestyle history chart; drag to inspect.
 
 ## Insights
 Day comparisons with fixed bands (SCORING_SPEC §9.10): days with less of a habit beside days with
 more of it. Medians, middle half and day counts; no test, no ranking.
 
-## Habit plans
-One habit, a duration, an optional if–then sentence, a daily note whether the plan was kept, and the
-everyday measures before and during it as medians with day counts. No comparison of test results.
+## Change markers (in Trends)
+One habit, marked on the current day only, one a day, not movable. The charts show the day, and the
+marker shows the everyday measures before and after it as medians with day counts, up to 28 days on
+each side. No comparison of test results. No duration, no daily question (D-073).
 
 ## Profile
 Theme, recalibrate baseline, export JSON, analytics opt-in (off), demo dataset, delete all data,
@@ -47,5 +48,5 @@ account/subscription status (not active in this build), about/limitations, versi
 
 ## Free vs Premium (planned, not enforced in this build)
 Free: daily assessment, baseline, domain results, 7-day history, manual logging, export, privacy,
-deletion. Premium: extended history/analytics, habit plans, AI insights, reports. Privacy and data
+deletion. Premium: extended history/analytics, AI insights, reports. Privacy and data
 controls are never paywalled. Price (~USD 3.99/mo) is a hypothesis, configurable.

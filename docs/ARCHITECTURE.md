@@ -43,7 +43,7 @@
 ## Boundaries
 
 - `src/core` never imports from `src/features`, `src/services`, React or RN.
-- Lifestyle data is only described (`analytics/dayComparisons.ts`, the week, the habit plans and Trends);
+- Lifestyle data is only described (`analytics/dayComparisons.ts`, the week, the change markers and Trends);
   it never reaches scoring. `analytics/associations.ts` is not used by any screen (D-057).
 - Demo data has `is_demo = 1` and is read only when demo mode is on.
 - Future AI insights will consume `AssociationAnalysis` (structured, numeric, de-identified) via a

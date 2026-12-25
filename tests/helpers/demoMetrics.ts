@@ -5,7 +5,7 @@
  */
 import { BATTERY_ORDER, TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { compareLifeOutcomes, summarizeAdherence, type Adherence, type ExperimentRecord } from '@/core/experiments';
+import { compareLifeOutcomes, type Adherence, type ExperimentRecord } from '@/core/experiments';
 import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { spearman } from '@/core/statistics';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
@@ -138,7 +138,8 @@ export function demoMetrics(input: MetricsInput) {
       overall: cmp(view.overall),
       domains: Object.fromEntries(view.domains.map((d) => [d.domain, cmp(d.analysis)])),
       life,
-      adherence: summarizeAdherence(experiment, input.experimentDays, today),
+      adherence: Object.fromEntries((['yes', 'partly', 'no'] as const)
+        .map((a) => [a, input.experimentDays.filter((d) => d.adherence === a).length])),
     };
   }
 

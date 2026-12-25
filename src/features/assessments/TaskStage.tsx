@@ -1,6 +1,7 @@
 import { View, useWindowDimensions } from 'react-native';
 
 import type { RunnerSnapshot } from '@/core/assessment-engine/runner';
+import { REACTION_CONFIG } from '@/core/assessment-engine/tasks/reactionTime';
 import type { AttentionStimulus } from '@/core/assessment-engine/tasks/sustainedAttention';
 import type { SymbolStimulus } from '@/core/assessment-engine/tasks/symbolMatch';
 import type { AssessmentId } from '@/core/assessment-engine/types';
@@ -233,6 +234,8 @@ function SymbolStage({ snap, respond, mapping }: StageProps<SymbolStimulus> & { 
   );
 }
 
+const foreperiodRange = `${REACTION_CONFIG.foreperiodMinMs / 1000}–${REACTION_CONFIG.foreperiodMaxMs / 1000}`;
+
 /** Static explanation drawn with the same shapes as the task itself (no stock illustration). */
 export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: number[] }) {
   const { color } = useTheme();
@@ -251,7 +254,7 @@ export function TaskIntroVisual({ id, mapping }: { id: AssessmentId; mapping?: n
                 {t('tasks.reaction_time.wait')}
               </Text>
             </View>
-            {caption('1–4 s')}
+            {caption(t('common.seconds', { n: foreperiodRange }))}
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ minHeight: 120, borderRadius: radius.lg, backgroundColor: color.stimulusLit, alignItems: 'center', justifyContent: 'center' }}>

@@ -43,9 +43,7 @@ jest.mock('@/features/data/hooks', () => ({
     isError: mockError,
     refetch: mockRefetch,
   }),
-  useExperiments: () => ({ data: [] }),
   useLocalToday: () => '2026-12-16',
-  useExperimentDays: () => ({ data: [] }),
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
 }));

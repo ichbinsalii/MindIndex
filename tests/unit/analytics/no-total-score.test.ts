@@ -1,6 +1,6 @@
 /**
  * Guard for D-067: no screen, chart or report shows one number for all tasks, and no screen compares
- * test results between the periods of a habit plan. The composite is still calculated for the
+ * test results before and after a change marker (D-073). The composite is still calculated for the
  * consistency notices, so the check is on who reads it.
  */
 import { readFileSync, readdirSync } from 'fs';
@@ -41,9 +41,10 @@ describe('no total score (D-067)', () => {
     expect(users(['app', 'components', 'design-system', 'features'], /(above|within|below)_usual/)).toEqual([]);
   });
 
-  it('habit plans use no statistical comparison and no analytics of the tests', () => {
+  it('change markers use no statistical comparison and no analytics of the tests', () => {
     expect(users(['app', 'features', 'core/experiments'], /mannWhitney|rankBiserial|compareExperimentPeriods|analyzeExperiment/)).toEqual([]);
-    expect(users(['app/experiments', 'features/experiments', 'core/experiments'], /useAnalytics|buildAnalytics|dailyScores/)).toEqual([]);
+    expect(users(['features/changes', 'core/experiments'], /useAnalytics|buildAnalytics|dailyScores/)).toEqual([]);
+    expect(users(['app'], /useAnalytics|buildAnalytics|dailyScores/)).not.toContain('app/change.tsx');
   });
 
   it('no text describes the old number, its scale or its bands', () => {
@@ -55,8 +56,8 @@ describe('no total score (D-067)', () => {
     const body = (guide: typeof guideEn) => ({ ...guide, sources: null });
     expect(strings([en, body(guideEn)]).filter((s) => old.en.test(s))).toEqual([]);
     expect(strings([tr, body(guideTr)]).filter((s) => old.tr.test(s))).toEqual([]);
-    // The guide cites experiments of others; the app itself offers habit plans.
-    expect(strings(en).filter((s) => /\bexperiments?\b/i.test(s))).toEqual([]);
-    expect(strings(tr).filter((s) => /\bdeney(ler|i|in|e|de|den)?(?![a-zçğıöşü])/i.test(s))).toEqual([]);
+    // The guide cites experiments of others; the app itself offers change markers, not plans.
+    expect(strings(en).filter((s) => /\bexperiments?\b|\bhabit plan/i.test(s))).toEqual([]);
+    expect(strings(tr).filter((s) => /\bdeney(ler|i|in|e|de|den)?(?![a-zçğıöşü])|alışkanlık plan/i.test(s))).toEqual([]);
   });
 });
