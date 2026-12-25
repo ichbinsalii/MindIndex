@@ -26,7 +26,6 @@ export default function GuideDomain() {
   const g = guide();
   const d = g.domains[domain];
 
-
   return (
     <Screen kicker={t('guide.title')} title={t(`domains.${domain}`)} accessory={<CloseAction />}>
       <DemoBadge />

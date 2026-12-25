@@ -122,7 +122,7 @@ export function mixedSetups(
   return all.size > 1;
 }
 
-export function logComparison(
+function logComparison(
   source: ComparisonSource,
   variable: ActiveLifestyleVariable,
   outcome: ActiveLifestyleVariable,

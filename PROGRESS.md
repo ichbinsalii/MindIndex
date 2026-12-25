@@ -13,14 +13,19 @@
   only after every check had passed.
 - **Review by Codex processed** (table "Review" in the same file): confirmed defects corrected with a
   test each; two points need an owner decision (stored stop day, comparisons across phones).
-- **Not done:** re-check of the corrections by Codex, check on a phone, new store pictures. The timing findings
-  F-S4A-1 to F-S4A-3 are still open and still block a release. No merge, no PR.
+- **D-068 (2026-12-23):** an established baseline is reused instead of rebuilt for every later day.
+- **Code tidy-up (2026-12-25, D-069):** unused code, texts and colours removed, repeated headers and
+  checks merged, research prototypes out of the app bundle. No change of behaviour; compared with the
+  version before in the browser on 100 screens and 41 steps.
+- **Not done:** check on a phone, new store pictures. The timing findings F-S4A-1 to F-S4A-3 are still
+  open and still block a release. Draft PR 20 is open (base `claude/phase5-w1`); no merge. Its npm audit
+  check is red because of advisories in `domutils` and `plist` that this branch did not introduce.
 
 **Next up**
-1. Codex: re-check the corrections (newest message in `AGENT_BOARD.md`) and propose further work that
-   needs no owner decision.
-2. Claude: check each answer against the code before changing anything; correct confirmed defects.
-3. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`.
+1. The owner has paused the joint work with Codex (2026-12-24). Do not contact Codex until the owner says so.
+2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`, and whether the
+   unused association and research code (P2-11) is deleted.
+3. Build no new feature before the owner approves it.
 
 ## Phase 5: limited scope (2026-12-20, branch claude/phase5-w1 from main `49d6ddf`; owner decision D-056)
 

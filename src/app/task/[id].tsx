@@ -4,7 +4,6 @@ import { View } from 'react-native';
 
 import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
   EmptyState,
@@ -21,12 +20,11 @@ import {
 import { latestShown, recentBefore } from '@/features/analytics/buildAnalytics';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
 import { useRunLines } from '@/features/analytics/ResultLines';
-import { chartPoints, directionHint, excludedReason, formatShown, hasResult, highValuesUp, recentLine, resultValue } from '@/features/analytics/results';
+import { chartPoints, directionHint, excludedReason, formatShown, highValuesUp, isLimited, reasonText, recentLine, resultValue } from '@/features/analytics/results';
 import { summarizeQuality } from '@/features/analytics/taskDetail';
 import { useAnalytics, useSessions } from '@/features/data/hooks';
-import { DemoBadge } from '@/features/demo/DemoBadge';
+import { DataCloseAction } from '@/features/demo/DataCloseAction';
 import { formatDate, t } from '@/i18n';
-import { en } from '@/i18n/en';
 import type { StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { addDays } from '@/utils/time';
@@ -50,12 +48,7 @@ export default function TaskDetail() {
     [taskId, sessions.data, a],
   );
   const latest = [...own].reverse().find((s) => s.status === 'completed') ?? own.at(-1) ?? null;
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <DemoBadge />
-      <CloseAction />
-    </View>
-  );
+  const header = <DataCloseAction />;
   if (!taskId) {
     return <Screen title={t('common.errorTitle')} accessory={header}><EmptyState title={t('common.errorBody')} /></Screen>;
   }
@@ -187,13 +180,8 @@ function LatestRun({ session }: { session: StoredSession }) {
     <View style={{ paddingVertical: space.xs, gap: 2 }}>
       <Text variant="label" tone="tertiary">{t(`history.mode.${session.mode}`)}</Text>
       <Text variant="metric">{resultValue(session)}</Text>
-      {hasResult(session) && session.quality === 'limited' ? <Tag label={t('quality.limited')} tone="info" /> : null}
+      {isLimited(session) ? <Tag label={t('quality.limited')} tone="info" /> : null}
       {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
     </View>
   );
-}
-
-type Reason = keyof typeof en.result.invalidReason;
-function reasonText(reason: string): string {
-  return t(`result.invalidReason.${(reason in en.result.invalidReason ? reason : 'default') as Reason}`);
 }

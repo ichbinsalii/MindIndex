@@ -68,9 +68,3 @@ export function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
   }
   return out;
 }
-
-/** Uniformly pick one element; undefined for an empty array. */
-export function pick<T>(arr: readonly T[], rng: Rng): T | undefined {
-  if (arr.length === 0) return undefined;
-  return arr[randInt(rng, 0, arr.length - 1)];
-}

@@ -9,7 +9,7 @@ import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touc
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
 import { useRunLines } from '@/features/analytics/ResultLines';
-import { excludedReason, hasResult, resultValue } from '@/features/analytics/results';
+import { excludedReason, isLimited, resultValue } from '@/features/analytics/results';
 import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { formatDate, t } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
@@ -172,7 +172,7 @@ function Run({ session: s, repeat }: { session: StoredSession; repeat: boolean }
         <Text variant="metric">{resultValue(s)}</Text>
       </View>
       {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
-      {hasResult(s) && s.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
+      {isLimited(s) && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
       {excluded && <Text variant="caption" tone="secondary">{excluded}</Text>}
       {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
         <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>

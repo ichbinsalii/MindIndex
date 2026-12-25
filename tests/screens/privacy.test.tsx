@@ -27,7 +27,7 @@ import { setLanguage, t } from '@/i18n';
 import { getDb } from '@/services/database/db';
 import { baselineEventsRepo, runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
 
-import { asPersonal, countRun, reactionRun } from '../helpers/countRuns';
+import { asPersonal, reactionRun } from '../helpers/countRuns';
 
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);

@@ -5,8 +5,7 @@ import { View } from 'react-native';
 import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { ASSESSMENT_DOMAIN } from '@/core/assessment-engine/types';
-import { addDays, localDateToDayNumber, weekOverWeek } from '@/core/scoring-engine';
-import { CloseAction } from '@/components/CloseAction';
+import { addDays, isValidLocalDate, weekOverWeek } from '@/core/scoring-engine';
 import {
   Divider,
   ErrorState,
@@ -31,24 +30,16 @@ import {
   useSessions,
   useWeekCalibration,
 } from '@/features/data/hooks';
-import { DemoBadge } from '@/features/demo/DemoBadge';
+import { DataCloseAction } from '@/features/demo/DataCloseAction';
 import { WeekOverWeekSection } from '@/features/rhythm/Observations';
 import { formatDate, t } from '@/i18n';
-
-function isDate(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    localDateToDayNumber(value) !== null
-  );
-}
 
 export default function WeekScreen() {
   const { color } = useTheme();
   const params = useLocalSearchParams<{ start?: string }>();
   const today = useLocalToday();
   const current = weekStartOf(today);
-  const requested = isDate(params.start)
+  const requested = typeof params.start === 'string' && isValidLocalDate(params.start)
     ? weekStartOf(params.start)
     : current;
   const start = requested <= current ? requested : current;
@@ -74,18 +65,7 @@ export default function WeekScreen() {
     [logs.data, today, end],
   );
 
-  const header = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-      }}
-    >
-      <DemoBadge />
-      <CloseAction />
-    </View>
-  );
+  const header = <DataCloseAction />;
 
   if (isError || sessions.isError || logs.isError) {
     return (

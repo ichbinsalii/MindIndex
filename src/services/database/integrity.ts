@@ -36,7 +36,7 @@ export interface EventCounts {
  * tampering (D-060 review R1). A collision would describe a changed dataset as unchanged; the
  * row counts in the fingerprint make an accidental one rarer still.
  */
-export function hashText(text: string): string {
+function hashText(text: string): string {
   let a = 0x811c9dc5;
   let b = 0x9747b28c;
   for (let i = 0; i < text.length; i++) {
@@ -61,7 +61,7 @@ export async function datasetFingerprint(db: Db): Promise<string> {
   return `${sessions.length}.${logs.length}.${events.length}.${hashText(JSON.stringify([sessions, logs, events]))}`;
 }
 
-export async function eventCounts(db: Db): Promise<EventCounts> {
+async function eventCounts(db: Db): Promise<EventCounts> {
   const rows = await db.getAllAsync<{ consistency: string | null; consistency_reason: string | null; n: number }>(
     'SELECT consistency, consistency_reason, count(*) AS n FROM assessment_sessions WHERE is_demo = 0 GROUP BY consistency, consistency_reason',
   );

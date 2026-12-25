@@ -10,7 +10,7 @@
 │ src/features                  │   │ src/design-system          │
 │  data/hooks  ─ useAnalytics   │   │  tokens · themes · type    │
 │  analytics/buildAnalytics     │   │  primitives · charts       │
-│  analytics/associations       │   └────────────────────────────┘
+│  analytics/dayComparisons     │   └────────────────────────────┘
 │  assessments/useTaskRunner    │
 │  assessments/saveSession      │
 └───────┬───────────────┬──────┘
@@ -43,7 +43,8 @@
 ## Boundaries
 
 - `src/core` never imports from `src/features`, `src/services`, React or RN.
-- Lifestyle data enters only `analytics/associations.ts`; it never reaches scoring.
+- Lifestyle data is only described (`analytics/dayComparisons.ts`, the week, the habit plans and Trends);
+  it never reaches scoring. `analytics/associations.ts` is not used by any screen (D-057).
 - Demo data has `is_demo = 1` and is read only when demo mode is on.
 - Future AI insights will consume `AssociationAnalysis` (structured, numeric, de-identified) via a
   server-side Edge Function; LLM output can never write scores.

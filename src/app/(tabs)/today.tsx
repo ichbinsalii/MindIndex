@@ -25,7 +25,6 @@ import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hoo
 import { IntegrityBanner } from '@/features/data/IntegrityNotice';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
-import { logFor } from '@/features/rhythm/checkin';
 import { logSummary } from '@/features/rhythm/logGroups';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -49,7 +48,7 @@ export default function Today() {
 
   const calibrating = a.overallBaselineStatus === 'calibrating';
   // useAnalytics derives a.today from useLocalToday, including midnight and foreground refreshes.
-  const todayLog = logs.data ? logFor(logs.data, a.today) : null;
+  const todayLog = logs.data?.find((log) => log.localDate === a.today) ?? null;
   const logsReady = !demo && !logs.isLoading && !logs.isError && logs.data !== undefined;
   const completionTime = a.dailyDoneToday && sessions.data
     ? dailyCompletionTime(sessions.data, a.today, demo)

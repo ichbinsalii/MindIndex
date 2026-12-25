@@ -25,7 +25,7 @@ export function computeTaskBaseline(
 }
 
 export const Z_CLAMP = 4;
-export const BAND_THRESHOLD = 1;
+const BAND_THRESHOLD = 1;
 
 export type RelativeBand = 'above_usual' | 'within_usual' | 'below_usual';
 
@@ -64,8 +64,8 @@ export interface CompositeConfig {
 
 const DEFAULT_COMPOSITE_CONFIG: Readonly<CompositeConfig> = Object.freeze({ minDomains: 3 });
 
-export const COMPOSITE_MIN = 60;
-export const COMPOSITE_MAX = 140;
+const COMPOSITE_MIN = 60;
+const COMPOSITE_MAX = 140;
 
 export type CompositeResult =
   | {

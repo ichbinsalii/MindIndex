@@ -7,7 +7,7 @@ import { Button, Divider, ErrorState, LoadingState, Row, Screen, Section, Tag, T
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
 import { useResultLines } from '@/features/analytics/ResultLines';
-import { hasResult, resultValue } from '@/features/analytics/results';
+import { hasResult, isLimited, resultValue } from '@/features/analytics/results';
 import { useAnalytics } from '@/features/data/hooks';
 import { PersonalOnly } from '@/features/demo/PersonalOnly';
 import { t } from '@/i18n';
@@ -82,7 +82,6 @@ function ResultContent() {
             {t('result.notPenalised')}
           </Text>
         ) : null}
-
       </Section>
 
       <Button label={t('result.finish')} onPress={close} style={{ marginTop: space.lg }} />
@@ -102,7 +101,7 @@ function RunResult({ analytics, session: s }: { analytics: Analytics; session: S
         <Text variant="metric" tone={hasResult(s) ? 'primary' : 'tertiary'}>{resultValue(s)}</Text>
       </View>
       {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
-      {hasResult(s) && s.quality === 'limited' ? <Tag label={t('quality.limited')} tone="info" /> : null}
+      {isLimited(s) ? <Tag label={t('quality.limited')} tone="info" /> : null}
       {unusualTime ? (
         <Text variant="caption" tone="tertiary">
           {t('timeOfDay.unusual')}

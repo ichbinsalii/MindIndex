@@ -5,7 +5,7 @@ import { dPrime } from '@/core/statistics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import type { StoredSession } from '@/services/database/repositories';
 
-export const GOOD_TIMING: TimingReport = { clock: 'performance.now', frameIntervalMedianMs: 16.7, frameIntervalP95Ms: 18, longFrameRatio: 0, quality: 'good' };
+const GOOD_TIMING: TimingReport = { clock: 'performance.now', frameIntervalMedianMs: 16.7, frameIntervalP95Ms: 18, longFrameRatio: 0, quality: 'good' };
 
 type CountTask = Extract<AssessmentId, 'sustained_attention' | 'working_memory_nback'>;
 

@@ -3,9 +3,8 @@ import { View } from 'react-native';
 
 import { experimentProgress } from '@/core/experiments';
 import { Button, Divider, EmptyState, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
-import { CloseAction } from '@/components/CloseAction';
 import { useExperiments, useLocalToday } from '@/features/data/hooks';
-import { DemoBadge } from '@/features/demo/DemoBadge';
+import { DataCloseAction } from '@/features/demo/DataCloseAction';
 import { planPeriod } from '@/features/experiments/buildExperimentView';
 import { isExperimentKind } from '@/features/experiments/templates';
 import { formatDate, t } from '@/i18n';
@@ -16,12 +15,7 @@ export default function ExperimentsIndex() {
   const demo = usePreferences((s) => s.demoMode);
   const today = useLocalToday();
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <DemoBadge />
-      <CloseAction />
-    </View>
-  );
+  const header = <DataCloseAction />;
 
   if (q.isLoading) return <Screen title={t('experiments.title')} accessory={header}><LoadingState /></Screen>;
   if (q.isError || !q.data) return <Screen title={t('experiments.title')} accessory={header}><ErrorState onRetry={() => void q.refetch()} /></Screen>;

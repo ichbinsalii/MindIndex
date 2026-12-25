@@ -2,6 +2,9 @@
  * MINDINDEX deterministic scoring engine. The ONLY source of performance
  * numbers in the app (LLMs never produce or modify scores). Every output is a
  * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
+ *
+ * The research prototypes `temporal-associations` and `temporal-inference` are not exported here:
+ * a barrel export would put them in the app bundle. Tests import their files directly.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
 export { isEligibleForTrend, isQualifiedForCalibration } from './eligibility';
@@ -19,10 +22,8 @@ export {
   checkConsistency,
   metricValuesEqual,
   reconstructedOutcome,
-  structuralProblem,
   MATCHING_ASSESSMENT_VERSIONS,
   MATCHING_SCORING_VERSIONS,
-  METRIC_RELATIVE_TOLERANCE,
 } from './consistency';
 export type { ConsistencyInput, ConsistencyReason, ConsistencyResult, ConsistencyState, Provenance } from './consistency';
 
@@ -46,13 +47,9 @@ export {
   computeComposite,
   dataState,
   Z_CLAMP,
-  BAND_THRESHOLD,
-  COMPOSITE_MIN,
-  COMPOSITE_MAX,
 } from './scores';
 export type {
   RelativeScore,
-  RelativeBand,
   CompositeResult,
   DataState,
 } from './scores';
@@ -110,48 +107,8 @@ export {
   compareDays,
 } from './day-comparison';
 export type {
-  Band,
   ComparisonBands,
-  ComparisonInput,
   DayComparison,
   ExposureEntry,
-  GroupSummary,
 } from './day-comparison';
-export type { EarlyObservation, WeekComparison } from './observations';
-
-// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §2).
-export {
-  analyzeTemporalAssociations,
-  buildLaggedPairs,
-  calendarLag1Autocorrelation,
-  isValidWindow,
-  SHORT_VIDEO_WINDOWS,
-  TEMPORAL_ANALYSIS_VERSION,
-  TEMPORAL_FAMILY,
-} from './temporal-associations';
-export type {
-  ExposureWindow,
-  LaggedPairs,
-  TemporalAnalysis,
-  TemporalRow,
-  TemporalTest,
-  TemporalTested,
-  TemporalUntested,
-} from './temporal-associations';
-
-// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §3).
-export {
-  DEVELOPMENT_CANDIDATES,
-  detrendedSpearman,
-  inferAssociation,
-  INFERENCE_PARAMETERS,
-  INFERENCE_VERSION,
-} from './temporal-inference';
-export type {
-  InferenceInput,
-  InferenceOptions,
-  InferenceParameters,
-  InferenceResult,
-  Insufficient,
-  InsufficientReason,
-} from './temporal-inference';
+export type { WeekComparison } from './observations';

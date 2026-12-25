@@ -109,7 +109,7 @@ export default function Profile() {
       </Section>
 
       <Section title={t('profile.rhythmSection')}>
-        <RhythmSettings showWeekly />
+        <RhythmSettings />
       </Section>
 
       <MilestonesSection />
@@ -117,7 +117,6 @@ export default function Profile() {
       <Section title={t('profile.baseline')}>
         <Row
           label={t('profile.recalibrate')}
-
           onPress={busy || prefs.demoMode ? undefined : () => setConfirm('recalibrate')}
         />
       </Section>
@@ -136,8 +135,8 @@ export default function Profile() {
         <Row label={t('restore.title')} onPress={busy ? undefined : () => router.push('/restore')} />
         <Row label={t('integrity.seeAll')} onPress={() => router.push('/data-checks')} />
         {/* No analytics SDK ships yet, so an opt-in switch would be a dead control and would
-            contradict the store privacy declaration ("Data Not Collected"). Restore it together
-            with the SDK (docs/PRIVACY.md §8). */}
+            contradict the store privacy declaration ("Data Not Collected"). Add one with the SDK,
+            under a new preference name (docs/PRIVACY.md §8, D-069). */}
         <ToggleRow
           label={t('profile.demo')}
           detail={t('profile.demoBody')}
@@ -147,12 +146,9 @@ export default function Profile() {
         />
         <Row
           label={t('profile.deleteAll')}
-
           onPress={busy ? undefined : () => setConfirm('delete')}
         />
       </Section>
-
-
 
       <Section title={t('profile.about')}>
         <Row label={t('profile.science')} onPress={() => router.push('/about')} />

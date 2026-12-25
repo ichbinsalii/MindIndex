@@ -50,9 +50,6 @@ export const tr: Dictionary = {
   },
   common: {
     howItWorks: 'Nasıl çalışır?',
-    details: 'Ayrıntılar',
-    showMore: 'Daha fazla göster',
-    showLess: 'Daha az göster',
     continue: 'Devam',
     decrease: '{label} azalt',
     increase: '{label} artır',
@@ -64,8 +61,6 @@ export const tr: Dictionary = {
     close: 'Kapat',
     retry: 'Tekrar dene',
     staleBody: 'Yenilenemedi. Son yüklenen kayıtları görüyorsun.',
-    start: 'Başla',
-    notNow: 'Şimdi değil',
     loading: 'Yükleniyor',
     errorTitle: 'Bir sorun oluştu',
     errorBody: 'Tekrar dene. Sorun sürerse uygulamayı yeniden başlat.',
@@ -75,13 +70,9 @@ export const tr: Dictionary = {
     useMyData: 'Kendi verilerime dön',
     demoNote: 'Örnek verileri görüntülüyorsun. Bu veriler sana ait değil ve senin sonuçlarınla asla karıştırılmaz.',
     of: '{a} / {b}',
-    minutes: '{n} dk',
-    seconds: '{n} sn',
     ms: '{n} ms',
     perMin: '{n}/dk',
     notRecorded: 'Kaydedilmedi',
-    today: 'Bugün',
-    yesterday: 'Dün',
   },
   tabs: {
     today: 'Bugün',
@@ -92,7 +83,6 @@ export const tr: Dictionary = {
   },
   brand: {
     name: 'MindIndex',
-    tagline: 'Yalnızca ekran süreni değil, zihnini de takip et.',
   },
   onboarding: {
     s1Title: 'Uykunu, kalorini ve adımlarını takip ediyorsun.',
@@ -174,10 +164,7 @@ export const tr: Dictionary = {
   },
   quality: {
     calibrating: 'Kalibrasyon',
-    insufficient_data: 'Yetersiz veri',
     limited: 'Sınırlı ölçüm',
-    usable: 'Kullanılabilir ölçüm',
-    interrupted: 'Kesintili oturum',
   },
   assess: {
     guideLink: 'Görevler neyi ölçer?',
@@ -262,8 +249,6 @@ export const tr: Dictionary = {
     pausedBody:
       'Uygulama ön plandan çıktı; bu görev artık güvenilir biçimde zamanlanamıyor ve puanlanmayacak. Görevi yeniden başlatabilirsin.',
     restartTask: 'Görevi yeniden başlat',
-    taskComplete: '{name} tamamlandı',
-    next: 'Sıradaki: {name}',
     batteryDone: 'Oturum tamamlandı',
   },
   result: {
@@ -474,12 +459,10 @@ export const tr: Dictionary = {
       none: 'Verisi olmayan günler için hiçbir değer doldurulmaz.',
     },
     chart: '{low}: medyan {lowMedian}, ortadaki yarı {lowQ1} ile {lowQ3} arası. {high}: medyan {highMedian}, ortadaki yarı {highQ1} ile {highQ3} arası.',
-    chartRangeLabel: '{lo} ile {hi} arası',
     pairTitle: '{variable} ve {outcome}',
     logsTitle: 'Kayıtların yan yana',
     logsIntro: 'Günlük kayıtlarından sabit dört çift, her zaman aynı sırayla gösterilir.',
     choose: 'Bir alışkanlık seç',
-    selected: 'Gösterilen: {variable}',
   },
   insights: {
     title: 'İçgörüler',
@@ -507,13 +490,6 @@ export const tr: Dictionary = {
 
     weeklyReminder: 'Haftalık özet',
     weeklyReminderBody: 'Pazartesi 09.00 · özet varsa',
-    checkInTitle: 'Bugün nasılsın?',
-
-    compare: {
-      energy: { higher: 'Enerjin dünden yüksek.', lower: 'Enerjin dünden düşük.', same: 'Enerjin dünle aynı.' },
-      mood: { higher: 'Ruh hâlin dünden iyi.', lower: 'Ruh hâlin dünden düşük.', same: 'Ruh hâlin dünle aynı.' },
-    },
-    saved: 'Bugün için kaydedildi.',
 
     week: {
       title: 'Bu hafta ve geçen hafta',
@@ -686,7 +662,6 @@ export const tr: Dictionary = {
     },
     latest: 'Son tur',
     latestScored: 'Sonucu olan son tur',
-    trials: '{n} deneme',
     demoTrials: 'Örnek veriler yalnızca oturum özetlerini içerir.',
     noTrials: 'Bu turun deneme ayrıntıları mevcut değil.',
     spread: 'Tepki süreleri',
@@ -725,7 +700,6 @@ export const tr: Dictionary = {
     refs: 'Kaynaklar: {list}',
 
     openSource: '{name} kaynağını aç',
-    expand: 'Devamını göster',
   },
   milestones: {
     title: 'Kilometre taşları',
@@ -844,12 +818,9 @@ export const tr: Dictionary = {
     themeLight: 'Açık',
     themeDark: 'Koyu',
     language: 'Dil',
-    remindersSection: 'Hatırlatıcılar',
     languageSystem: 'Sistem',
     languageEnglish: 'English',
     languageTurkish: 'Türkçe',
-    reminders: 'Günlük hatırlatıcı',
-    remindersBody: 'Tek bir nazik hatırlatma. Seri yok, baskı yok.',
     rhythmSection: 'Günlük ritim',
     baseline: 'Referans düzeyi',
     recalibrate: 'Referans düzeyini yeniden oluştur',
@@ -857,7 +828,6 @@ export const tr: Dictionary = {
       'Yeni bir referans dönemi başlat; örneğin telefon değiştirdikten sonra. Geçmişin korunur ve işaretlenir.',
     recalibrateConfirm: 'Yeni referans düzeyi başlat',
     privacy: 'Gizlilik ve veriler',
-    export: 'Verilerimi dışa aktar',
     exportBody: 'Şifresiz JSON, örnek veri modunda bile kendi kayıtlarını içerir. Yalnızca güvendiğin kişilerle paylaş.',
     deleteAll: 'Bu cihazdaki tüm verileri sil',
     deleteAllBody: 'Her oturumu, kaydı ve tercihi kaldırır. Bu işlem geri alınamaz.',
@@ -865,13 +835,10 @@ export const tr: Dictionary = {
 
     deleteConfirm: 'Kalıcı olarak sil',
     deleted: 'Tüm yerel veriler silindi.',
-    analytics: 'Anonim kullanım istatistiklerini paylaş',
-    analyticsBody: 'Varsayılan olarak kapalı. Sonuçları veya kayıtları asla içermez.',
     demo: 'Örnek verileri göster',
     demoBody: 'Örnek veriler kendi kayıtlarından ayrıdır.',
     about: 'Hakkında',
     science: 'Ölçüm nasıl çalışır',
-    limits: 'Sınırlılıklar',
     version: 'Sürüm {v} · puanlama {s}',
 
   },

@@ -60,6 +60,9 @@ export function chartPoints(shown: readonly ShownPoint[], from: string, to: stri
 /** A run that counts as a result at all: finished and not invalid. */
 export const hasResult = (s: StoredSession) => s.status === 'completed' && s.quality !== 'invalid';
 
+/** A result to be read with care; every screen labels it. */
+export const isLimited = (s: StoredSession) => hasResult(s) && s.quality === 'limited';
+
 /** The value of one run, "Not scored", or a note when an old record has no counts. */
 export function resultValue(s: StoredSession): string {
   if (!hasResult(s)) return t('result.invalidTask');
@@ -105,7 +108,7 @@ export function periodDetail(p: PeriodResults & { unscored: number }): string {
   ].filter(Boolean).join(' · ');
 }
 
-export const PROVENANCE_LABEL = {
+const PROVENANCE_LABEL = {
   local: 'trends.excludedLocal',
   restored: 'trends.excludedRestored',
   unknown: 'trends.excludedEarlier',
@@ -117,14 +120,16 @@ export function excludedReason(s: Pick<StoredSession, 'isDemo' | 'consistency' |
   return `${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`;
 }
 
+/** Why a run was not scored, for a stored reason key. */
+export function reasonText(key: string): string {
+  const path = `result.invalidReason.${key}` as TKey;
+  const message = t(path);
+  return message === path ? t('result.invalidReason.default') : message;
+}
+
 /** Every stored reason why a run was not scored, each once. */
 export function notScoredReasons(s: Pick<StoredSession, 'invalidReasons' | 'status'>): string[] {
-  const keys = s.invalidReasons.length ? s.invalidReasons : [s.status];
-  return [...new Set(keys.map((key) => {
-    const path = `result.invalidReason.${key}` as TKey;
-    const message = t(path);
-    return message === path ? t('result.invalidReason.default') : message;
-  }))];
+  return [...new Set((s.invalidReasons.length ? s.invalidReasons : [s.status]).map(reasonText))];
 }
 
 /** One sentence about earlier results, or null when there are too few. `date` null means today. */

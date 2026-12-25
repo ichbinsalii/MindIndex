@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import {
   GestureDetector,
   useCompetingGestures,
@@ -16,7 +16,8 @@ import Animated, {
 
 import { t } from '@/i18n';
 
-import { FocusPressable, useFocusRing } from './primitives/Focus';
+import { adjustableProps } from './adjustable';
+import { useFocusRing } from './primitives/Focus';
 import { Text } from './primitives/Text';
 import { useTheme } from './themes/ThemeProvider';
 import { minTarget, radius, space } from './tokens';
@@ -30,18 +31,14 @@ export interface ScrubberProps {
   startLabel: string;
   endLabel: string;
   format: (value: number) => string;
-  onChange: (value: number | null) => void;
+  onChange: (value: number) => void;
   disabled?: boolean;
-  /** False inside a list row that already shows the label, value and clear action. */
-  showHeader?: boolean;
 }
 
 /** A soft capsule with a white thumb: a solid control rather than a thin ruled line. */
 const thumbSize = 24;
 const trackHeight = 10;
 const dotSize = 4;
-const clearSize = 32;
-const clearSlop = (minTarget - clearSize) / 2;
 /** More grid points than this would crowd the track: mark whole hours (60 units) instead. */
 const maxDots = 25;
 /** Hour marks on long duration ranges are thinned to at most this many. */
@@ -97,11 +94,7 @@ function scrubberDots(min: number, max: number, step: number): number[] {
   return dots;
 }
 
-type ArrowEvent = {
-  key: string;
-  preventDefault: () => void;
-};
-
+/** The row around it shows the label, the value and the clear action. */
 export function Scrubber({
   label,
   value,
@@ -113,7 +106,6 @@ export function Scrubber({
   format,
   onChange,
   disabled = false,
-  showHeader = true,
 }: ScrubberProps) {
   const { color } = useTheme();
   const focus = useFocusRing();
@@ -122,7 +114,6 @@ export function Scrubber({
   const [preview, setPreview] = useState<number | null>(null);
   const displayed = preview ?? value;
   const recorded = displayed !== null;
-  const displayText = displayed === null ? t('common.notRecorded') : format(displayed);
   const available = Math.max(0, width - 2 * inset);
   const fraction = displayed === null ? 0 : clamp((displayed - min) / (max - min), 0, 1);
   const target = fraction * available;
@@ -194,116 +185,18 @@ export function Scrubber({
     if (next !== value) onChange(next);
   };
 
-  // Web-only DOM props (react-native-web forwards them). Typed loosely because RN's
-  // ViewProps describe native key events, which have no `key`.
-  const webProps: object = Platform.OS === 'web'
-    ? {
-        tabIndex: disabled ? -1 as const : 0 as const,
-        'aria-valuemin': min,
-        'aria-valuemax': max,
-        'aria-valuenow': displayed ?? undefined,
-        'aria-valuetext': displayText,
-        onKeyDown: (event: ArrowEvent) => {
-          if (disabled) return;
-          if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            adjust(1);
-          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
-            event.preventDefault();
-            adjust(-1);
-          }
-        },
-      }
-    : {};
-
   return (
-    <View style={{ paddingTop: space.xxs, paddingBottom: showHeader ? space.lg : space.xs }}>
-      {showHeader ? (
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          columnGap: space.xs,
-          // Constant height whether or not the clear button shows, so the track never jumps.
-          minHeight: clearSize,
-        }}
-      >
-        <Text variant="body" style={{ flexShrink: 1 }}>{label}</Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginLeft: 'auto',
-            maxWidth: '100%',
-          }}
-        >
-          <Text
-            variant="label"
-            tone={disabled ? 'disabled' : recorded ? 'primary' : 'tertiary'}
-            align="right"
-            style={{ flexShrink: 1, fontVariant: ['tabular-nums'] }}
-          >
-            {displayText}
-          </Text>
-          {value !== null ? (
-            <FocusPressable
-              accessibilityRole="button"
-              accessibilityLabel={t('lifestyle.clearField', { field: label })}
-              accessibilityState={{ disabled }}
-              disabled={disabled}
-              onPress={() => {
-                setPreview(null);
-                onChange(null);
-              }}
-              // 32 pt visible, 44 pt to the finger.
-              hitSlop={clearSlop}
-              style={({ pressed }) => ({
-                minWidth: clearSize,
-                minHeight: clearSize,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.pill,
-                backgroundColor: disabled ? 'transparent' : pressed ? color.accentSoft : 'transparent',
-              })}
-            >
-              {({ pressed }) => (
-                <Text
-                  variant="body"
-                  style={{ color: disabled ? color.disabledFg : pressed ? color.accent : color.controlClear }}
-                >
-                  ×
-                </Text>
-              )}
-            </FocusPressable>
-          ) : null}
-        </View>
-      </View>
-      ) : null}
-
+    <View style={{ paddingTop: space.xxs, paddingBottom: space.xs }}>
       <GestureDetector gesture={gesture} touchAction="pan-y">
         <View
-          {...webProps}
+          {...adjustableProps({
+            min, max, disabled, adjust,
+            now: displayed,
+            text: displayed === null ? t('common.notRecorded') : format(displayed),
+          })}
           collapsable={false}
-          accessible
-          accessibilityRole="adjustable"
           accessibilityLabel={label}
           accessibilityHint={`${startLabel} – ${endLabel}. ${t('lifestyle.adjustHint')}`}
-          accessibilityState={{ disabled }}
-          accessibilityValue={{
-            min,
-            max,
-            ...(displayed === null ? {} : { now: displayed }),
-            text: displayText,
-          }}
-          accessibilityActions={
-            disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]
-          }
-          onAccessibilityAction={({ nativeEvent }) => {
-            if (nativeEvent.actionName === 'increment') adjust(1);
-            if (nativeEvent.actionName === 'decrement') adjust(-1);
-          }}
           onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
           onFocus={focus.onFocus}
           onBlur={focus.onBlur}

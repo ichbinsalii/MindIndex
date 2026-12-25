@@ -3,6 +3,7 @@ import type { AssessmentId } from '@/core/assessment-engine/types';
 import {
   addDays,
   isEligibleForTrend,
+  isValidLocalDate,
   localDateToDayNumber,
   periodResults,
   type PeriodResults,
@@ -44,12 +45,7 @@ export function lastCompletedWeekStart(today: string): string {
 
 /** A canonical, real calendar date that is itself a Monday. */
 export function isWeekStart(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    localDateToDayNumber(value) !== null &&
-    weekStartOf(value) === value
-  );
+  return typeof value === 'string' && isValidLocalDate(value) && weekStartOf(value) === value;
 }
 
 export type ReviewSession = Pick<

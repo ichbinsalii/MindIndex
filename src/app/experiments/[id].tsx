@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { compareLifeOutcomes, MIN_LOGGED_DAYS, type Adherence, type LifeMetric } from '@/core/experiments';
-import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
   ConfirmSheet,
@@ -22,7 +21,7 @@ import {
 import { eligibleValue } from '@/core/lifestyle/eligibility';
 import { LIFESTYLE_LABEL, formatLifestyle } from '@/features/analytics/format';
 import { useExperimentDays, useLifestyleLogs, useLocalToday } from '@/features/data/hooks';
-import { DemoBadge } from '@/features/demo/DemoBadge';
+import { DataCloseAction } from '@/features/demo/DataCloseAction';
 import { buildExperimentView } from '@/features/experiments/buildExperimentView';
 import { SetupChecklist } from '@/features/experiments/SetupChecklist';
 import { SETUP_STEP_IDS, isExperimentKind, templateFor } from '@/features/experiments/templates';
@@ -83,12 +82,7 @@ export default function ExperimentDetail() {
     }
   }, [demo, e, view, qc, failed]);
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <DemoBadge />
-      <CloseAction />
-    </View>
-  );
+  const header = <DataCloseAction />;
 
   if (exp.isLoading || days.isLoading) {
     return <Screen title={t('experiments.title')} accessory={header}><LoadingState /></Screen>;

@@ -136,7 +136,7 @@ export function diffAnalytics(
  * (D-060 review R2): an excluded record counts only if it is a selected daily point there, so the
  * daily variant and the first-session-of-the-day rule apply exactly as in scoring.
  */
-export function recordCounts(sessions: readonly StoredSession[], without?: Analytics): RecordCounts & { otherwiseEligible: number } {
+function recordCounts(sessions: readonly StoredSession[], without?: Analytics): RecordCounts & { otherwiseEligible: number } {
   const personal = sessions.filter((s) => !s.isDemo);
   const selected = new Set(without ? BATTERY_ORDER.flatMap((id) => without.tasks[id].points.map((p) => p.sessionId)) : []);
   const counts = { total: personal.length, qualified: 0, excluded: 0, version: 0, malformed: 0, mismatch: 0, otherwiseEligible: 0 };

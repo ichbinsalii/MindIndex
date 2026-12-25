@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { comparisonSource } from '@/features/analytics/dayComparisons';
-import { loadIntegrityNotices, type DisplayNotice } from '@/features/data/integrityNotices';
+import { loadIntegrityNotices } from '@/features/data/integrityNotices';
 import { restoreDatesOf } from '@/features/data/restoreDates';
 import {
   baselineEventsRepo,
@@ -16,7 +16,7 @@ import {
   sessionsRepo,
 } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { todayLocal } from '@/utils/time';
+import { toLocalDate, todayLocal } from '@/utils/time';
 
 /** Refresh calendar-based screens at local midnight and on foreground. */
 export function useLocalToday(): string {
@@ -61,7 +61,8 @@ export function useLocalToday(): string {
 
   return today;
 }
-export const qk = {
+
+const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
   baselineEvents: (demo: boolean) => ['baselineEvents', demo] as const,
@@ -103,8 +104,6 @@ export function useConsistencyCheckDates() {
     queryFn: async () => (demo ? [] : consistencyCheckDates(await migrationEventsRepo.list())),
   });
 }
-
-export type { DisplayNotice };
 
 /**
  * Integrity notices of the personal data, newest first (D-060). Pending summaries are computed
@@ -164,11 +163,6 @@ export function useAnalytics() {
   };
 }
 
-export function useInvalidateAll() {
-  const qc = useQueryClient();
-  return () => qc.invalidateQueries();
-}
-
 /** Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.10). */
 export function useComparisonSource() {
   const { data: analytics, isError, isLoading, refetch } = useAnalytics();
@@ -184,8 +178,6 @@ export function useComparisonSource() {
     refetch: () => { refetch(); void logs.refetch(); },
   };
 }
-
-
 
 /**
  * Reconstruct calibration using only records available through the
@@ -209,15 +201,7 @@ export function useWeekCalibration(weekEnd: string) {
       : events.data
           .filter((event) => {
             const date = new Date(event.atUtc);
-            if (!Number.isFinite(date.getTime())) return false;
-
-            const localDate = [
-              String(date.getFullYear()).padStart(4, '0'),
-              String(date.getMonth() + 1).padStart(2, '0'),
-              String(date.getDate()).padStart(2, '0'),
-            ].join('-');
-
-            return localDate <= weekEnd;
+            return Number.isFinite(date.getTime()) && toLocalDate(date) <= weekEnd;
           })
           .map((event) => event.atUtc);
 

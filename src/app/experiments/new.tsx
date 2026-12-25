@@ -94,7 +94,6 @@ function NewExperimentContent() {
 
   const refEnd = addDays(plan.startDate, -1) ?? plan.startDate;
 
-
   return (
     <Screen title={t('experiments.start')} accessory={<CloseAction />}>
       <Section title={t('experiments.chooseKind')}>

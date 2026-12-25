@@ -76,7 +76,14 @@ export default function Trends() {
     .map((p) => `${p.installId}\u0000${p.assessmentVersion}`)).size > 1);
   const hasAny = BATTERY_ORDER.some((id) => a.tasks[id].points.length > 0);
   const fmtDate = (d: string) => formatDate(d);
-  const markers = [...a.deviceChangeDates, ...a.versionChangeDates, ...a.recalibrationDates, ...a.consistencyCheckDates, ...a.restoreDates];
+  const events = [
+    ['markerDevice', a.deviceChangeDates],
+    ['markerVersion', a.versionChangeDates],
+    ['markerRecalibration', a.recalibrationDates],
+    ['markerConsistency', a.consistencyCheckDates],
+    ['markerRestore', a.restoreDates],
+  ] as const;
+  const markers = events.flatMap(([, dates]) => dates);
   const sessionsInRange = new Set(
     BATTERY_ORDER.flatMap((id) => a.tasks[id].points
       .filter((p) => p.localDate >= start && p.localDate <= a.today)
@@ -156,21 +163,9 @@ export default function Trends() {
 
               {markers.length ? (
                 <Section title={t('trends.markers')}>
-                  {a.deviceChangeDates.map((d) => (
-                    <Text key={`dev${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerDevice')}`}</Text>
-                  ))}
-                  {a.versionChangeDates.map((d) => (
-                    <Text key={`ver${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerVersion')}`}</Text>
-                  ))}
-                  {a.recalibrationDates.map((d) => (
-                    <Text key={`rec${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRecalibration')}`}</Text>
-                  ))}
-                  {a.consistencyCheckDates.map((d) => (
-                    <Text key={`con${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerConsistency')}`}</Text>
-                  ))}
-                  {a.restoreDates.map((d) => (
-                    <Text key={`res${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t('trends.markerRestore')}`}</Text>
-                  ))}
+                  {events.flatMap(([event, dates]) => dates.map((d) => (
+                    <Text key={`${event}${d}`} variant="bodySm" tone="secondary">{`${fmtDate(d)} · ${t(`trends.${event}`)}`}</Text>
+                  )))}
                 </Section>
               ) : null}
             </>

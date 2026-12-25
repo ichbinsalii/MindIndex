@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
   ConfirmSheet,
@@ -127,23 +128,7 @@ function LifestyleScreenContent() {
     <Screen
       title={t('lifestyle.title')}
       kicker={formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}
-      accessory={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          accessibilityState={{ disabled: saving }}
-          disabled={saving}
-          onPress={close}
-          style={{
-            minWidth: minTarget,
-            minHeight: minTarget,
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="label" tone="secondary">{t('common.close')}</Text>
-        </Pressable>
-      }
+      accessory={<CloseAction disabled={saving} onPress={close} />}
     >
       {q.isError ? (
         <ErrorState onRetry={() => void q.refetch()} />
@@ -259,7 +244,6 @@ function LedgerRow({
         label={label}
         value={value}
         disabled={disabled}
-        showHeader={false}
         onChange={onChange}
       />
     );

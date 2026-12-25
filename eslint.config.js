@@ -37,6 +37,12 @@ module.exports = defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          patterns: [
+            {
+              group: ['**/temporal-associations', '**/temporal-inference', '**/statistics/dependent'],
+              message: 'Research prototype (docs/STATISTICAL_ENGINE_SPEC.md): importing it here puts it in the app bundle.',
+            },
+          ],
           paths: [
             {
               name: '@react-native-async-storage/async-storage',
@@ -46,5 +52,10 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  {
+    // The prototypes themselves build on each other.
+    files: ['src/core/scoring-engine/temporal-inference.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
 ]);

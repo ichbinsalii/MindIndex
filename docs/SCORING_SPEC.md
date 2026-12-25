@@ -36,7 +36,6 @@ language models never compute or change these numbers.
 | `mad` | Raw median absolute deviation, median(\|x − median(x)\|). |
 | `scaledMad` | `mad × 1.4826` (consistent estimator of σ under normality; Leys et al., 2013). |
 | `coefficientOfVariation` | sampleSd / mean, only for mean > 0 (RT use-case); else `null`. |
-| `iqr` | Q3 − Q1 (type 7). |
 | `ranks` | 1-based ranks, ties get the average rank. |
 | `pearson` | Product-moment r over complete finite pairs; `null` if n < 3 or a series has (numerically) zero variance. |
 | `spearman` | Pearson r of average ranks. |
@@ -49,7 +48,7 @@ language models never compute or change these numbers.
 | `benjaminiHochberg` | BH-adjusted p-values (q), monotone, capped at 1, in original order (Benjamini & Hochberg, 1995). Invalid p are treated as 1 and still count toward m. |
 | `dPrime` | z(H) − z(F) with the log-linear correction H = (hits+0.5)/(signal+1), F = (FA+0.5)/(noise+1) (Hautus, 1995). The correction is applied to every session so values stay comparable. `null` if either trial type has 0 trials. |
 | `mannWhitney(a, b)` | U for `a`, normal approximation with tie-corrected variance and 0.5 continuity correction, two-sided p. Rank-biserial = 2U/(n₁n₂) − 1, where positive means `a` tends to be larger. `null` if either n < 3. |
-| `mulberry32`, `hashStringToSeed` (FNV-1a), `shuffle` (Fisher–Yates, non-mutating), `randInt`, `pick` | Seeded deterministic randomness. Not cryptographic. |
+| `mulberry32`, `hashStringToSeed` (FNV-1a), `shuffle` (Fisher–Yates, non-mutating), `randInt` | Seeded deterministic randomness. Not cryptographic. |
 
 ## 2. Trial exclusion rules
 

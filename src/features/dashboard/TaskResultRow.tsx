@@ -6,7 +6,7 @@ import { Tag, Text, space, touchTarget, useTheme } from '@/design-system';
 import { FocusPressable } from '@/design-system/primitives/Focus';
 import type { Analytics } from '@/features/analytics/buildAnalytics';
 import { useResultLines } from '@/features/analytics/ResultLines';
-import { hasResult, resultValue } from '@/features/analytics/results';
+import { hasResult, isLimited, resultValue } from '@/features/analytics/results';
 import { t } from '@/i18n';
 
 import { TaskMark } from './TaskMark';
@@ -19,7 +19,7 @@ export function TaskResultRow({ analytics, id, onPress }: { analytics: Analytics
   const lines = useResultLines(analytics, id, session);
   const label = t(`domains.${task.domain}`);
   const value = session ? resultValue(session) : null;
-  const limited = session !== null && hasResult(session) && session.quality === 'limited';
+  const limited = session !== null && isLimited(session);
   return (
     <FocusPressable
       accessibilityRole="button"

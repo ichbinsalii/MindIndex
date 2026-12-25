@@ -90,7 +90,7 @@ function GroupLine({ label, n, median, q1, q3, format }: {
   );
 }
 
-export function ComparisonDays({ comparison, variableLabel, outcome }: {
+function ComparisonDays({ comparison, variableLabel, outcome }: {
   comparison: DayComparison;
   variableLabel: string;
   outcome: ComparisonOutcome;

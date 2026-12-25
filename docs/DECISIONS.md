@@ -1179,3 +1179,36 @@ stored records. No merge, release or phase closure follows from this decision.
 day. The scoring functions, `SCORING_VERSION` and every pinned value are unchanged. Histories whose
 dates run out of order (a clock that was set back) keep the full calculation. Evidence and limits:
 `docs/release/DEVICE_VALIDATION_MATRIX.md` §6.
+
+## D-069 Research prototypes leave the app bundle; unused code removed (2026-12-25, owner request, engineering)
+
+**Context.** The owner asked for a code simplification. An inspection of the Android bundle showed that
+the research prototypes `temporal-associations.ts`, `temporal-inference.ts`, `dependent.ts` and
+`fixed-b-table.ts` were in the app, although no screen uses them. `docs/KNOWN_ISSUES.md` had claimed the
+opposite without a bundle check.
+
+**Decisions.**
+1. The barrels `src/core/scoring-engine` and `src/core/statistics` no longer export the prototypes.
+   Their tests import the files directly. An ESLint rule stops code in `src/` from importing them.
+   The files, their tests and their pinned results stay: this is the first half of P2-11. Deleting them is
+   still an open owner decision.
+2. Removed because nothing used them: 34 text keys, 6 colour tokens, component options no screen
+   passes, `checkin.ts`, `testWindow`, `iqr`, `pick` and the `analyticsOptIn` preference. Its
+   switch was hidden earlier and nothing read it. A future analytics SDK needs a new consent switch under
+   a new preference name (PRIVACY.md §8): an old development build may still hold a stored answer under
+   the old name, and consent must not carry over from it.
+3. `noUnusedLocals` is on, so the type check reports such leftovers from now on.
+
+**Unchanged.** Scoring formulas, `SCORING_VERSION`, schema, stored records, timing flags, pinned digests.
+
+**Evidence.** Android export before and after (`npx expo export --platform android`): 182 to 180 own
+modules, 957,281 to 906,091 characters of own source, 6,402,328 to 6,375,272 bytes (−0.4 %). The gain is
+order, not speed. Before and after were compared in the browser on 100 screens (English light, Turkish
+dark; sample data and empty): text, accessibility tree and pixels are identical. 41 steps with taps,
+keys and drags gave the same text and accessibility tree; 4 pictures differ by edge smoothing, and 3 of
+these also differ when the old version is compared with itself. Not checked on a phone.
+The test count falls by 43 (1,796 to 1,753). A comparison by name shows that every missing test tested
+something that was removed: 24 colour pairs and 19 cases for removed functions.
+
+**Limits.** The research branch `claude/sleepy-dijkstra-63zq4h` imports the prototypes through the
+barrels, so a later merge needs those import lines changed.

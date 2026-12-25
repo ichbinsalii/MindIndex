@@ -48,9 +48,6 @@ export const en = {
   },
   common: {
     howItWorks: 'How it works',
-    details: 'Details',
-    showMore: 'Show more',
-    showLess: 'Show less',
     continue: 'Continue',
     decrease: 'Decrease {label}',
     increase: 'Increase {label}',
@@ -62,8 +59,6 @@ export const en = {
     close: 'Close',
     retry: 'Try again',
     staleBody: 'Could not refresh. You are seeing the last loaded records.',
-    start: 'Start',
-    notNow: 'Not now',
     loading: 'Loading',
     errorTitle: 'Something went wrong',
     errorBody: 'Please try again. If this continues, restart the app.',
@@ -73,13 +68,9 @@ export const en = {
     useMyData: 'Switch to my data',
     demoNote: 'You are viewing sample data. It is not yours and is never mixed with your results.',
     of: '{a} of {b}',
-    minutes: '{n} min',
-    seconds: '{n} s',
     ms: '{n} ms',
     perMin: '{n}/min',
     notRecorded: 'Not recorded',
-    today: 'Today',
-    yesterday: 'Yesterday',
   },
   tabs: {
     today: 'Today',
@@ -90,7 +81,6 @@ export const en = {
   },
   brand: {
     name: 'MindIndex',
-    tagline: 'Track your mind, not just your screen time.',
   },
   onboarding: {
     s1Title: 'You track your sleep, calories and steps.',
@@ -172,10 +162,7 @@ export const en = {
   },
   quality: {
     calibrating: 'Calibrating',
-    insufficient_data: 'Insufficient data',
     limited: 'Limited measurement',
-    usable: 'Usable measurement',
-    interrupted: 'Interrupted session',
   },
   assess: {
     guideLink: 'What the tasks measure',
@@ -260,8 +247,6 @@ export const en = {
     pausedBody:
       'The app left the foreground, so this task can’t be timed reliably. It won’t be scored. You can restart the task.',
     restartTask: 'Restart task',
-    taskComplete: '{name} complete',
-    next: 'Next: {name}',
     batteryDone: 'Session complete',
   },
   result: {
@@ -473,12 +458,10 @@ export const en = {
       none: 'Nothing is filled in for days without data.',
     },
     chart: '{low}: median {lowMedian}, middle half {lowQ1} to {lowQ3}. {high}: median {highMedian}, middle half {highQ1} to {highQ3}.',
-    chartRangeLabel: '{lo} to {hi}',
     pairTitle: '{variable} and {outcome}',
     logsTitle: 'Your logs side by side',
     logsIntro: 'Four fixed pairs of daily logs, always shown in the same order.',
     choose: 'Choose a habit',
-    selected: 'Showing {variable}',
   },
   insights: {
     title: 'Insights',
@@ -506,13 +489,6 @@ export const en = {
 
     weeklyReminder: 'Weekly summary',
     weeklyReminderBody: 'Mondays at 09:00 when a review is available',
-    checkInTitle: 'How are you today?',
-
-    compare: {
-      energy: { higher: 'Energy is higher than yesterday.', lower: 'Energy is lower than yesterday.', same: 'Energy is the same as yesterday.' },
-      mood: { higher: 'Mood is better than yesterday.', lower: 'Mood is lower than yesterday.', same: 'Mood is the same as yesterday.' },
-    },
-    saved: 'Saved for today.',
 
     week: {
       title: 'This week and last week',
@@ -685,7 +661,6 @@ export const en = {
     },
     latest: 'Latest run',
     latestScored: 'Latest run with a result',
-    trials: '{n} trials',
     demoTrials: 'The sample includes session summaries only.',
     noTrials: 'Individual trials are unavailable for this run.',
     spread: 'Response times',
@@ -724,7 +699,6 @@ export const en = {
     refs: 'Sources: {list}',
 
     openSource: 'Open {name}',
-    expand: 'Show more',
   },
   milestones: {
     title: 'Milestones',
@@ -843,12 +817,9 @@ export const en = {
     themeLight: 'Light',
     themeDark: 'Dark',
     language: 'Language',
-    remindersSection: 'Reminders',
     languageSystem: 'System',
     languageEnglish: 'English',
     languageTurkish: 'Türkçe',
-    reminders: 'Daily reminder',
-    remindersBody: 'One gentle reminder. No streaks, no pressure.',
     rhythmSection: 'Daily rhythm',
     baseline: 'Baseline',
     recalibrate: 'Recalibrate baseline',
@@ -856,7 +827,6 @@ export const en = {
       'Start a new reference period, e.g. after changing phones. Your history is kept and marked.',
     recalibrateConfirm: 'Start new baseline',
     privacy: 'Privacy & data',
-    export: 'Export my data',
     exportBody: 'Unencrypted JSON contains your personal records, even in demo mode. Share only with people you trust.',
     deleteAll: 'Delete all data on this device',
     deleteAllBody: 'Removes every session, log and preference. This cannot be undone.',
@@ -864,13 +834,10 @@ export const en = {
 
     deleteConfirm: 'Delete permanently',
     deleted: 'All local data deleted.',
-    analytics: 'Share anonymous usage statistics',
-    analyticsBody: 'Off by default. Never includes results or logs.',
     demo: 'Show demo data',
     demoBody: 'Sample data is separate from your records.',
     about: 'About',
     science: 'How measurement works',
-    limits: 'Limitations',
     version: 'Version {v} · scoring {s}',
 
   },

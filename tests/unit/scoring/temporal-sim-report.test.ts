@@ -4,7 +4,11 @@
  * Prints rejection rates of the independence t approximation for one test at alpha 0.05 and
  * 0.10 under null and known effects, with autocorrelation and missing days.
  */
-import { analyzeTemporalAssociations, SHORT_VIDEO_WINDOWS, type TemporalTest } from '@/core/scoring-engine';
+import {
+  analyzeTemporalAssociations,
+  SHORT_VIDEO_WINDOWS,
+  type TemporalTest,
+} from '@/core/scoring-engine/temporal-associations';
 
 import { simulateDays } from '../../helpers/temporalSim';
 
