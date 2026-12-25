@@ -7,6 +7,7 @@ Never edit a file another agent has claimed: ask that agent instead (see
 
 | Agent | Task | Files / folders claimed | Branch | Since |
 | ----- | ---- | ----------------------- | ------ | ----- |
+| Claude | Join `claude/kind-fermat-xcyl0k` (change markers, D-072, D-073) with this branch | everything | `claude/phase5-simplify` | 2026-12-25 |
 
 ## Messages
 
