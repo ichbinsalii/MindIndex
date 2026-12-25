@@ -5,7 +5,8 @@ Only the current state. Finished work, with all its evidence and negative result
 
 ## One simplified app (2026-12-25, branch `claude/phase5-simplify`, D-077)
 
-- **Joined:** this branch and `claude/kind-fermat-xcyl0k` (PR 18). PR 18 has nothing that is missing here.
+- **Joined:** this branch and `claude/kind-fermat-xcyl0k` (PR 18). PR 18 had nothing that is missing here;
+  it was closed on 2026-12-25 at the owner's request. Its branch still exists.
 - **What the app does now:** four tasks in their own units, no total number (D-067). Daily and Full runs
   have separate baselines (D-072, `score-1.8.0`). A change of habit is one marker in Trends with the daily
   log before and after it (D-073); no habit plans, no comparison of test results. Insights describes days
@@ -24,8 +25,7 @@ Only the current state. Finished work, with all its evidence and negative result
 **Next up**
 1. Owner: install this version once on the phone, after exporting the data, and look at it
    (`docs/release/DEVICE_VALIDATION_MATRIX.md`). Then decide about `main`.
-2. Owner: close PR 18, which this branch replaces, and the list "Decisions for the owner" in
-   `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
+2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
 3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
 
