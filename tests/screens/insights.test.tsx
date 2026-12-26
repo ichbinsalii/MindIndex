@@ -143,7 +143,7 @@ it('shows every task for the chosen habit in battery order, each with its insuff
 it('lets the person choose the habit from a radio list; the order never depends on results', async () => {
   mockSource = richSource();
   await mount();
-  const habit = screen.getByRole('button', { name: new RegExp(t('compare.habit')) });
+  const habit = screen.getByRole('button', { name: new RegExp(`^${t('compare.habit')}\\. `) });
   await fireEvent.press(habit);
   const radios = screen.getAllByRole('radio');
   expect(radios).toHaveLength(10);
@@ -186,7 +186,7 @@ it('keeps the days behind each comparison behind a disclosure, with missingness 
     ],
   });
   await mount();
-  await fireEvent.press(screen.getByRole('button', { name: new RegExp(t('compare.habit')) }));
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${t('compare.habit')}\\. `) }));
   await fireEvent.press(screen.getByRole('radio', { name: t('lifestyle.stress') }));
   const title = t('compare.days.title');
   const [first] = screen.getAllByRole('button', { name: title, expanded: false });
@@ -229,7 +229,7 @@ it('labels demo data and never reads a real pinned question in the sample', asyn
   expect(screen.queryByText(INFERENTIAL)).toBeNull();
 });
 
-it('keeps the method closed, states what it does not do, and keeps experiments actionable', async () => {
+it('keeps the method closed, and states what it does not do', async () => {
   await mount();
   const method = t('insights.method');
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
@@ -239,8 +239,6 @@ it('keeps the method closed, states what it does not do, and keeps experiments a
   expect(screen.getByText(t('insights.methodVersion', { version: DAY_COMPARISON_VERSION }))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: method, expanded: true }));
   expect(screen.queryByText(t('insights.methodBody'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('insights.experiments') }));
-  expect(router.push).toHaveBeenCalledWith('/experiments');
 });
 
 it('switches between Insights and the Guide at the top of the tab', async () => {

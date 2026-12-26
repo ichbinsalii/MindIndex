@@ -7,8 +7,8 @@ import type { LifestyleVariable } from '@/types/lifestyle';
  */
 export type Evidence = 'strong' | 'moderate' | 'limited' | 'mixed';
 
-/** Experiment template keys (see src/features/experiments/templates.ts). */
-type GuideExperimentKind =
+/** Habits a change marker can stand for (see src/features/changes/kinds.ts). */
+type GuideChangeKind =
   | 'less_short_video'
   | 'consistent_sleep'
   | 'less_late_screen'
@@ -32,7 +32,7 @@ interface GuideAction {
   evidence: Evidence;
   refs: string[];
   /** Offer this experiment template as "try it". */
-  experimentKind?: GuideExperimentKind;
+  changeKind?: GuideChangeKind;
 }
 
 interface DomainGuide {

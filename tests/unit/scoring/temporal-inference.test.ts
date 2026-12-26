@@ -1,14 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { buildLaggedPairs, SHORT_VIDEO_WINDOWS } from '@/core/scoring-engine/temporal-associations';
 import {
-  buildLaggedPairs,
   detrendedSpearman,
   inferAssociation,
   INFERENCE_PARAMETERS,
   INFERENCE_VERSION,
-  SHORT_VIDEO_WINDOWS,
   type InferenceInput,
-} from '@/core/scoring-engine';
+} from '@/core/scoring-engine/temporal-inference';
 import { correlationPValue, hashStringToSeed, mulberry32 } from '@/core/statistics';
 
 import { simulateScenario, TODAY, type Scenario } from '../../helpers/inferenceSim';

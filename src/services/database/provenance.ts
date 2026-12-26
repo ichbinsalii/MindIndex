@@ -4,21 +4,13 @@ import type { AssessmentId, MetricValues, SessionStatus, TimingReport, TrialReco
 import {
   SCORING_VERSION,
   checkConsistency,
-  type ConsistencyReason,
   type ConsistencyResult,
   type ConsistencyState,
-  type Provenance,
 } from '@/core/scoring-engine';
 import type { SessionQuality } from '@/core/scoring-engine/task-scoring';
 
 /** The provenance migration's event kind (one row, written once). */
 export const PROVENANCE_MIGRATION_KIND = 'provenance-v8';
-
-export interface ProvenanceLabel {
-  provenance: Provenance;
-  consistency: ConsistencyState;
-  consistencyReason: ConsistencyReason;
-}
 
 interface RawSessionRow {
   id: string;
@@ -65,7 +57,7 @@ function boolOf(v: number | null): boolean | null {
 }
 
 /** Consistency of one stored row, read strictly from its own columns and trials. */
-export function consistencyOfRow(row: RawSessionRow, trials: readonly RawTrialRow[]): ConsistencyResult {
+function consistencyOfRow(row: RawSessionRow, trials: readonly RawTrialRow[]): ConsistencyResult {
   try {
     return checkConsistency({
       assessmentId: row.assessment_id as AssessmentId,

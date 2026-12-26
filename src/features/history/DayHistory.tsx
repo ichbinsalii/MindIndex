@@ -6,15 +6,16 @@ import { FocusPressable as Pressable } from '@/design-system/primitives/Focus';
 
 import { addDays } from '@/core/scoring-engine';
 import { Divider, ErrorState, LoadingState, Text, gutter, minTarget, space, touchTarget, useTheme } from '@/design-system';
-import { type Analytics, toPoint } from '@/features/analytics/buildAnalytics';
-import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle, formatTaskValue } from '@/features/analytics/format';
+import type { Analytics } from '@/features/analytics/buildAnalytics';
+import { LIFESTYLE_LABEL, formatLegacyRating, formatLifestyle } from '@/features/analytics/format';
+import { useRunLines } from '@/features/analytics/ResultLines';
+import { excludedReason, isLimited, resultValue } from '@/features/analytics/results';
 import { useLifestyleLogs, useSessions } from '@/features/data/hooks';
-import { formatDate, formatNumber, t, type TKey } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { runChecksRepo, type StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { RATING_KEYS, type LifestyleLog } from '@/types/lifestyle';
 
-import { PROVENANCE_LABEL } from './ExcludedHistory';
 import { HISTORY_KEYS, RETIRED_HISTORY_KEYS, calendarPage, historyIndex, recordedTime } from './days';
 
 function dateLabel(date: string) {
@@ -120,15 +121,6 @@ function CheckNote({ batteryId }: { batteryId: string }) {
   return <Text variant="bodySm" tone="secondary">{t('check.resultNote', { items })}</Text>;
 }
 
-function reasons(run: StoredSession) {
-  const keys = run.invalidReasons.length ? run.invalidReasons : [run.status];
-  return [...new Set(keys.map((key) => {
-    const path = `result.invalidReason.${key}` as TKey;
-    const message = t(path);
-    return message === path ? t('result.invalidReason.default') : message;
-  }))].join(' ');
-}
-
 function LogRow({ label, value }: { label: string; value: string }) {
   return (
     <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.xs }}>
@@ -168,15 +160,34 @@ function HistoryLog({ log }: { log: LifestyleLog }) {
   );
 }
 
-function DayDetail({ date, index, analytics, demo }: {
+function Run({ session: s, repeat }: { session: StoredSession; repeat: boolean }) {
+  const lines = useRunLines(s);
+  const excluded = excludedReason(s);
+  return (
+    <>
+      <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
+        <Text variant="bodySm">
+          {recordedTime(s)} · {t(`tasks.${s.assessmentId}.name`)}{repeat && ' · ' + t('history.repeat')}
+        </Text>
+        <Text variant="metric">{resultValue(s)}</Text>
+      </View>
+      {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
+      {isLimited(s) && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
+      {excluded && <Text variant="caption" tone="secondary">{excluded}</Text>}
+      {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
+        <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>
+      )}
+    </>
+  );
+}
+
+function DayDetail({ date, index, demo }: {
   date: string;
   index: ReturnType<typeof historyIndex>;
-  analytics: Analytics;
   demo: boolean;
 }) {
   const runs = [...(index.byDay.get(date) ?? [])].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
   const log = index.entries.get(date);
-  const composite = analytics.composites.find((entry) => entry.date === date)?.composite;
   const seen = new Set<string>();
   return (
     <View style={{ gap: space.sm }}>
@@ -184,15 +195,11 @@ function DayDetail({ date, index, analytics, demo }: {
       <Text variant="heading" accessibilityRole="header" accessibilityLiveRegion="polite">{dateLabel(date)}</Text>
       {!runs.length && !log ? <Text tone="secondary">{t('history.empty')}</Text> : (
         <>
-          {runs.length > 0 && composite?.status === 'ok' && (
-            <Text variant="metric">{t('today.indexLabel')} · {formatNumber(composite.index)}</Text>
-          )}
           {!runs.length && <Text variant="bodySm" tone="secondary">{t('history.noSession')}</Text>}
           {runs.map((s, i) => {
             const first = !s.batteryId || runs[i - 1]?.batteryId !== s.batteryId;
             const repeat = seen.has(s.assessmentId);
             seen.add(s.assessmentId);
-            const point = toPoint(s);
             return (
               <View key={s.id} style={{ gap: space.xxs }}>
                 {first && (
@@ -202,20 +209,7 @@ function DayDetail({ date, index, analytics, demo }: {
                     {!demo && s.batteryId && <CheckNote batteryId={s.batteryId} />}
                   </>
                 )}
-                <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
-                  <Text variant="bodySm">
-                    {recordedTime(s)} · {t(`tasks.${s.assessmentId}.name`)}{repeat && ' · ' + t('history.repeat')}
-                  </Text>
-                  <Text variant="metric">{point ? formatTaskValue(s.assessmentId, point.value) : t('result.invalidTask')}</Text>
-                </View>
-                {!point && <Text variant="bodySm" tone="secondary">{reasons(s)}</Text>}
-                {point?.quality === 'limited' && <Text variant="caption" tone="secondary">{t('quality.limited')}</Text>}
-                {!s.isDemo && s.consistency !== 'consistent' && (
-                  <Text variant="caption" tone="secondary">{`${t(PROVENANCE_LABEL[s.provenance ?? 'unknown'])} · ${t(`history.excluded.${s.consistencyReason ?? 'malformed'}`)}`}</Text>
-                )}
-                {!s.isDemo && s.consistency === 'consistent' && s.provenance !== 'local' && (
-                  <Text variant="caption" tone="tertiary">{t(s.provenance === 'restored' ? 'history.checkedRestored' : 'history.checkedEarlier')}</Text>
-                )}
+                <Run session={s} repeat={repeat} />
               </View>
             );
           })}
@@ -240,7 +234,7 @@ function Calendar({ analytics, demo }: { analytics: Analytics; demo: boolean }) 
   return (
     <View style={{ paddingBottom: space.lg }}>
       <DatePicker date={date} today={today} index={index} select={select} />
-      <DayDetail date={date} index={index} analytics={analytics} demo={demo} />
+      <DayDetail date={date} index={index} demo={demo} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { hashStringToSeed, mulberry32, pick, randInt, shuffle } from '@/core/statistics';
+import { hashStringToSeed, mulberry32, randInt, shuffle } from '@/core/statistics';
 
 describe('mulberry32', () => {
   it('produces the exact known sequence for seed 42', () => {
@@ -85,15 +85,5 @@ describe('shuffle', () => {
   it('handles empty and single arrays', () => {
     expect(shuffle([], mulberry32(1))).toEqual([]);
     expect(shuffle(['a'], mulberry32(1))).toEqual(['a']);
-  });
-});
-
-describe('pick', () => {
-  it('returns undefined for empty arrays', () => {
-    expect(pick([], mulberry32(1))).toBeUndefined();
-  });
-  it('is deterministic', () => {
-    expect(pick(['a', 'b', 'c'], mulberry32(42))).toBe(pick(['a', 'b', 'c'], mulberry32(42)));
-    expect(['a', 'b', 'c']).toContain(pick(['a', 'b', 'c'], mulberry32(42)));
   });
 });

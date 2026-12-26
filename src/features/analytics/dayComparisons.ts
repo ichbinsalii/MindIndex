@@ -3,6 +3,7 @@ import { ASSESSMENT_DOMAIN, type DomainId } from '@/core/assessment-engine/types
 import {
   COMPARISON_BANDS,
   LIFESTYLE_PAIRS,
+  bandOf,
   compareDays,
   type DayComparison,
   type ExposureEntry,
@@ -20,6 +21,8 @@ export interface ComparisonSource {
   today: string;
   /** Usable domain z per local date (first usable session of the day, as on every screen). */
   domainZ: ReadonlyMap<DomainId, ReadonlyMap<string, number>>;
+  /** For the same days: the set-ups (installation and task version) of the run and its baseline. */
+  setups: ReadonlyMap<DomainId, ReadonlyMap<string, readonly string[]>>;
   /** One log per local date. */
   logs: ReadonlyMap<string, LifestyleLog>;
 }
@@ -43,6 +46,7 @@ export const COMPARISON_VARIABLES = [
 
 export function comparisonSource(analytics: Analytics, logs: readonly LifestyleLog[]): ComparisonSource {
   const domainZ = new Map<DomainId, Map<string, number>>();
+  const setups = new Map<DomainId, ReadonlyMap<string, readonly string[]>>();
   for (const id of BATTERY_ORDER) {
     const byDate = new Map<string, number>();
     for (const d of analytics.tasks[id].dailyScores) {
@@ -50,6 +54,7 @@ export function comparisonSource(analytics: Analytics, logs: readonly LifestyleL
       if (!byDate.has(d.date)) byDate.set(d.date, d.score.z);
     }
     domainZ.set(ASSESSMENT_DOMAIN[id], byDate);
+    setups.set(ASSESSMENT_DOMAIN[id], new Map([...analytics.tasks[id].scoreSetups].filter(([date]) => byDate.has(date))));
   }
   // Demo and personal records are isolated upstream. If both ever arrive, personal data wins.
   const demoOnly = logs.every((log) => log.isDemo);
@@ -58,7 +63,7 @@ export function comparisonSource(analytics: Analytics, logs: readonly LifestyleL
     if (log.isDemo && !demoOnly) continue;
     if (!byDate.has(log.localDate)) byDate.set(log.localDate, log);
   }
-  return { today: analytics.today, domainZ, logs: byDate };
+  return { today: analytics.today, domainZ, setups, logs: byDate };
 }
 
 /** Recorded values per date; a recorded value outside the allowed range is kept as `null`. */
@@ -94,7 +99,30 @@ export function domainComparison(
   });
 }
 
-export function logComparison(
+/**
+ * Whether the task results in the two groups of `comparison`, or the baselines behind their points,
+ * come from more than one installation or task version. The comparison still counts those days
+ * (`compare-1.0.0`), so the screens and the report have to say it. Days between the bands and days
+ * without a log are in neither group and say nothing about the difference.
+ */
+export function mixedSetups(
+  source: ComparisonSource,
+  variable: ActiveLifestyleVariable,
+  domain: DomainId,
+  comparison: DayComparison,
+): boolean {
+  const exposure = exposureMap(source, variable);
+  const all = new Set<string>();
+  for (const [date, setups] of source.setups.get(domain) ?? []) {
+    if (date < comparison.windowStart || date > comparison.windowEnd) continue;
+    const value = exposure.get(date)?.value ?? null;
+    if (value === null || bandOf(value, COMPARISON_BANDS[variable]) === 'middle') continue;
+    for (const setup of setups) all.add(setup);
+  }
+  return all.size > 1;
+}
+
+function logComparison(
   source: ComparisonSource,
   variable: ActiveLifestyleVariable,
   outcome: ActiveLifestyleVariable,
@@ -109,7 +137,10 @@ export function logComparison(
 
 /** All four domains for one variable, in battery order. */
 export function domainComparisons(source: ComparisonSource, variable: ActiveLifestyleVariable) {
-  return COMPARISON_DOMAINS.map((domain) => ({ domain, comparison: domainComparison(source, variable, domain) }));
+  return COMPARISON_DOMAINS.map((domain) => {
+    const comparison = domainComparison(source, variable, domain);
+    return { domain, comparison, mixed: comparison !== null && mixedSetups(source, variable, domain, comparison) };
+  });
 }
 
 /** The four fixed log pairs, in their fixed order. Every pair is shown, whatever its result. */

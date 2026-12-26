@@ -64,7 +64,7 @@ Not implemented in v1. If built, the same cautions apply, plus transcription err
 - Each domain metric is converted to a within-person robust z-score against the person's own reference baseline: median and scaled MAD over the first approximately 14 valid sessions after one or more familiarization sessions (see section 4).
 - The composite index is a documented transformation in which 100 equals the person's own baseline and about 10 points correspond to one typical variation.
 - **The 14-session window, the familiarization length and its extension rule, the composite scaling and the combination of domains are engineering assumptions.** No source cited here establishes them. They are configurable and will be revisited after pilot data (see RESEARCH_PROTOCOL.md).
-- The composite is an arbitrary product scale. It is not brain health, intelligence, a diagnosis or a population percentile. Whether combining the four tasks into one number is defensible is unresolved. Domain results stay visible on their own.
+- The composite is an arbitrary product scale. It is not brain health, intelligence, a diagnosis or a population percentile. Whether combining the four tasks into one number is defensible is unresolved. Domain results stay visible on their own. **Since D-067 the app does not display the composite.** Each task is shown in its own unit.
 
 ---
 

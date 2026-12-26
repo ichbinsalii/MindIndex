@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 
 import DataChecks from '@/app/data-checks';
 import type { ImpactSummary } from '@/features/analytics/consistencyImpact';
-import type { DisplayNotice } from '@/features/data/hooks';
+import type { DisplayNotice } from '@/features/data/integrityNotices';
 import { IntegrityBanner, bannerLines, bannerNotice, noticeLines } from '@/features/data/IntegrityNotice';
 import { en } from '@/i18n/en';
 import { tr } from '@/i18n/tr';

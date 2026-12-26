@@ -1,18 +1,5 @@
-import type { AssessmentId } from '@/core/assessment-engine/types';
 import { formatNumber, t } from '@/i18n';
 import type { LifestyleVariable } from '@/types/lifestyle';
-
-export function formatTaskValue(id: AssessmentId, v: number): string {
-  switch (id) {
-    case 'reaction_time':
-      return t('common.ms', { n: formatNumber(v, 0) });
-    case 'sustained_attention':
-    case 'working_memory_nback':
-      return `d′ ${formatNumber(v, 2)}`;
-    case 'symbol_match':
-      return t('common.perMin', { n: formatNumber(v, 1) });
-  }
-}
 
 /** Historical ratings retain their original precision and explicit scale. */
 export function formatLegacyRating(value: number): string {

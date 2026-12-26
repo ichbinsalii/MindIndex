@@ -8,7 +8,8 @@ import { space } from '../tokens/space';
 import { Button } from './Button';
 import { Text } from './Text';
 
-export function LoadingState({ label = t('common.loading') }: { label?: string }) {
+export function LoadingState() {
+  const label = t('common.loading');
   const { color } = useTheme();
   const reduceMotion = useReducedMotion();
   return (
@@ -39,21 +40,14 @@ export function ErrorState({ onRetry, body = t('common.errorBody') }: { onRetry?
 
 export function EmptyState({
   title,
-  body,
   action,
 }: {
   title: string;
-  body?: string;
   action?: { label: string; onPress: () => void };
 }) {
   return (
     <View style={{ paddingVertical: space.lg, gap: space.xs }}>
       <Text variant="heading">{title}</Text>
-      {body ? (
-        <Text variant="bodySm" tone="secondary">
-          {body}
-        </Text>
-      ) : null}
       {action ? (
         <Button kind="secondary" block={false} label={action.label} onPress={action.onPress} style={{ marginTop: space.xs }} />
       ) : null}

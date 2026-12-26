@@ -67,7 +67,7 @@ export const guideTr: GuideContent = {
           body: 'Çoğu gece yeterince uyumayı hedefle. Bir çalışmada iki hafta boyunca her gece yatakta dört ya da altı saat geçirmek, giderek yavaşlayan tepkilere dönüştü ve katılımcılar bunun ne kadar yansıdığını hafife aldı.',
           evidence: 'moderate',
           refs: ['vandongen2003', 'lim2010'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'reaction-consistent-time',
@@ -82,7 +82,7 @@ export const guideTr: GuideContent = {
           body: 'Kontrollü bir çalışmada yatmadan önce ışık yayan bir ekrandan okumak, basılı kitap okumaya göre uykuya dalmayı uzattı ve ertesi sabah uyanıklığı azalttı.',
           evidence: 'limited',
           refs: ['chang2015'],
-          experimentKind: 'less_late_screen',
+          changeKind: 'less_late_screen',
         },
         {
           id: 'reaction-move',
@@ -100,7 +100,7 @@ export const guideTr: GuideContent = {
       domain: 'attention',
       intro: 'Hedefleri diğer işaretlerden ne kadar iyi ayırt ettiğini gösterir.',
       measures:
-        'Sık gelen dairelere yanıt vermeyi sürdürürken daha seyrek gelen elmaslarda kendini ne kadar iyi tuttuğun. Puan (d′), ikisini ayırt etmeyi yalnızca daha sık ya da daha seyrek dokunmaktan ayırır.',
+        'Sık gelen dairelere yanıt vermeyi sürdürürken daha seyrek gelen karolarda kendini ne kadar iyi tuttuğun. Uygulama hata sayısını gösterir. Gün karşılaştırmaları ise ikisini ayırt etmeyi yalnızca daha sık ya da daha seyrek dokunmaktan ayıran bir puan (d′) kullanır.',
       doesNotMeasure:
         'Günlük hayatta ne kadar dikkatli olduğunu ölçmez ve hiçbir durum hakkında bilgi vermez. Bu görevi kendi önceki oturumlarınla karşılaştırarak yansıtır.',
       factors: [
@@ -156,7 +156,7 @@ export const guideTr: GuideContent = {
           body: 'Yeterince uyumak, araştırmalarda görülen uyku kaybı etkilerinden kaçınmanın en doğrudan yolu. Art arda kısa geceler birikme eğilimindedir.',
           evidence: 'moderate',
           refs: ['lowe2017', 'vandongen2003'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'attention-silence',
@@ -164,7 +164,7 @@ export const guideTr: GuideContent = {
           body: 'Oturum sırasında ve istersen odaklı çalışırken telefonu sessize al. Bir çalışmada yalnızca bildirimler bile dikkat görevini böldü.',
           evidence: 'limited',
           refs: ['stothart2015'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'attention-consistent-time',
@@ -189,7 +189,7 @@ export const guideTr: GuideContent = {
       domain: 'working_memory',
       intro: 'İki adım önceki harfi ne kadar iyi tanıdığını gösterir.',
       measures:
-        'Dizi akarken bir harfin iki adım önce gösterilenle aynı olduğunu ne kadar iyi fark ettiğin. Puan (d′), yakalanan eşleşmelerle yanlış alarmları birlikte hesaba katar.',
+        'Dizi akarken bir harfin iki adım önce gösterilenle aynı olduğunu ne kadar iyi fark ettiğin. Uygulama hata sayısını gösterir. Gün karşılaştırmaları ise yakalanan eşleşmelerle yanlış alarmları birlikte hesaba katan bir puan (d′) kullanır.',
       doesNotMeasure:
         'Genel belleği, zekâyı ya da herhangi bir durumu ölçmez. Bu 2-geri görevini kendi önceki oturumlarınla karşılaştırarak yansıtır.',
       factors: [
@@ -245,7 +245,7 @@ export const guideTr: GuideContent = {
           body: 'Yeterince uyumak, araştırmalarda bu tür görevlerde görülen uyku kaybı etkilerinden kaçınmanı sağlar.',
           evidence: 'moderate',
           refs: ['lim2010', 'lowe2017'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'wm-phone-away',
@@ -253,7 +253,7 @@ export const guideTr: GuideContent = {
           body: 'Bildirimleri susturmak bilinen bir bölünmeyi ortadan kaldırır. Telefonu gözden uzak tutmanın bir maliyeti yok, ama yalnızca orada durmasının önemli olduğuna dair kanıtlar karışık.',
           evidence: 'mixed',
           refs: ['stothart2015', 'parry2024'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'wm-consistent-time',
@@ -326,7 +326,7 @@ export const guideTr: GuideContent = {
           body: 'Yeterince uyumak, araştırmalarda uyku kaybından sonra görülen yavaşlamadan kaçınmanı sağlar.',
           evidence: 'moderate',
           refs: ['lim2010', 'vandongen2003'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'ps-consistent-time',
@@ -341,7 +341,7 @@ export const guideTr: GuideContent = {
           body: 'Bir çalışmada bildirimler zorlu bir görevde performansı böldü. Sakin bir an, oturumlarını birbirine daha çok benzetir.',
           evidence: 'limited',
           refs: ['stothart2015'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'ps-move',
@@ -366,7 +366,7 @@ export const guideTr: GuideContent = {
     {
       id: 'baseline',
       title: 'Kişisel referans düzeyi nedir',
-      body: 'Kişisel referans düzeyin, ilk oturumlarının ortasıdır; başlangıçta puanlar hızla yükseldiği için ilk alıştırma oturumu dışarıda bırakılır. Ardından her sonuç başkalarıyla değil, yalnızca kendi olağan aralığınla karşılaştırılır.',
+      body: 'Kişisel referans düzeyin, ilk oturumlarının ortasıdır; başlangıçta puanlar hızla yükseldiği için ilk alıştırma oturumu dışarıda bırakılır. İçgörüler’deki gün karşılaştırmalarının sıfır noktasıdır. Yalnızca kendi oturumlarından oluşur, başkalarınınkinden asla.',
       refs: ['bartels2010', 'leys2013'],
     },
     {

@@ -40,7 +40,7 @@ C6, C7 and C9 exceedances of P0-4 are recorded and conditionally accepted (D-060
 |---|---|---|
 | M0 Foundation, M1 Product shell, M2 Assessment engine | ✅ | Four tasks, scoring engine (`score-1.6.0`), SCORING_SPEC |
 | M3 Local-first storage | 🟡 | SQLCipher + SecureStore, export, restore from file, delete. Checked on the iOS simulator; real-device recovery and backgrounding still open |
-| M4 Analytics | ✅ | Personal experiments with report and next steps, weekly summary (`/week`), Trends with Compare, Insights with findings and pinned question, time-of-day flagging (not adjustment) |
+| M4 Analytics | ✅ | Change markers (formerly personal experiments and habit plans, D-073), weekly summary (`/week`), Trends with Compare, Insights with findings and pinned question, time-of-day flagging (not adjustment) |
 | Reminders | 🟡 | One daily reminder, evening log, weekly summary; scheduling verified on the simulator, delivery and Android not yet |
 | Turkish localisation | 🟡 | Full EN/TR interface and guide; native-speaker review still needed |
 | PDF report, guide, demo mode, onboarding | ✅ | Demo data is labelled and isolated |
@@ -77,7 +77,7 @@ approved pilot protocol, no unresolved critical privacy issue.
 - Explicit approval of the proposed Phase 5 (below), and the decisions listed at the end of
   Appendix D of `docs/PHASE4_TECHNICAL_PSYCHOMETRIC_AUDIT.md`.
 
-## Phase 5 (approved with limited scope, D-056; in progress, see `PROGRESS.md`)
+## Phase 5 (approved with limited scope, D-056; open items in `PROGRESS.md`, history in `docs/PROGRESS_ARCHIVE.md`)
 
 The text below is the proposal as written before approval; D-056, D-059 and D-060 record what
 was authorised.

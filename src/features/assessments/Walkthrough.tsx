@@ -5,14 +5,18 @@ import type { AssessmentId } from '@/core/assessment-engine/types';
 import { Button, Divider, Text, space } from '@/design-system';
 import { t } from '@/i18n';
 import { glyphPair } from './glyphPair';
+import { NBackExample } from './NBackExample';
 
 /** Fixed teaching examples. No timer, trial plan, response capture or database calls. */
 export function Walkthrough({ id, onClose }: { id: AssessmentId; onClose: () => void }) {
+  return id === 'working_memory_nback' ? <NBackExample onClose={onClose} /> : <Steps id={id} onClose={onClose} />;
+}
+
+function Steps({ id, onClose }: { id: Exclude<AssessmentId, 'working_memory_nback'>; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const examples = {
     reaction_time: [t('walkthrough.wait'), t('walkthrough.tap')],
     sustained_attention: [t('tasks.sustained_attention.goLabel'), t('tasks.sustained_attention.nogoLabel')],
-    working_memory_nback: [t('walkthrough.k'), t('walkthrough.r'), t('walkthrough.again')],
     symbol_match: [
       t('walkthrough.key', { pair: glyphPair(4, 3) }),
       glyphPair(4, 8) + '. ' + t('tasks.symbol_match.no'),

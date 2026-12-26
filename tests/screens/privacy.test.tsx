@@ -6,8 +6,7 @@ import type { ReactElement } from 'react';
 import Assess from '@/app/(tabs)/assess';
 import Today from '@/app/(tabs)/today';
 import Assessment from '@/app/assessment/[mode]';
-import NewExperiment from '@/app/experiments/new';
-import ExperimentsIndex from '@/app/experiments/index';
+import MarkChange from '@/app/change';
 import GuideIndex from '@/app/guide/index';
 import About from '@/app/about';
 import LifestyleScreen from '@/app/lifestyle';
@@ -16,23 +15,22 @@ import GuideDomain from '@/app/guide/[domain]';
 import TaskDetail from '@/app/task/[id]';
 import { guide } from '@/content/guide';
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
-import type { ExperimentRecord } from '@/core/experiments';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
-import { EXPERIMENT_TEMPLATES } from '@/features/experiments/templates';
 import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { StorageGate } from '@/features/data/StorageGate';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { setLanguage, t } from '@/i18n';
 import { getDb } from '@/services/database/db';
-import { baselineEventsRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
+import { baselineEventsRepo, runChecksRepo, sessionsRepo, type StoredSession } from '@/services/database/repositories';
+
+import { asPersonal, reactionRun } from '../helpers/countRuns';
 
 const mockDemo = generateDemo('2026-12-14');
 const mockCalibrated = buildAnalytics(mockDemo.sessions, '2026-12-14', []);
 
-let mockExperiments: ExperimentRecord[] = [];
 let mockAnalytics = mockCalibrated;
-let mockPersonalSessions: typeof mockDemo.sessions = [];
+let mockPersonalSessions: StoredSession[] = [];
 let mockParams: Record<string, string>;
 let mockIsDemo: boolean;
 
@@ -50,11 +48,10 @@ jest.mock('@/features/data/hooks', () => ({
   useSessions: () => ({ data: mockIsDemo ? mockDemo.sessions : mockPersonalSessions }),
   useAnalytics: () => ({ data: mockAnalytics, refetch: jest.fn() }),
   useLifestyleLogs: () => ({ data: mockIsDemo ? mockDemo.logs : [], refetch: jest.fn() }),
-  useExperiments: () => ({ data: mockExperiments }),
-  useExperimentDays: () => ({ data: [] }),
+  useExperiments: () => ({ data: [] }),
+  useLocalToday: () => '2026-12-14',
   useIntegrityNotices: () => ({ data: [] }),
   useAcknowledgeNotice: () => jest.fn(),
-
 }));
 jest.mock('@/stores/preferences', () => ({
   usePreferences: (select: (s: { demoMode: boolean }) => unknown) => select({ demoMode: mockIsDemo }),
@@ -75,7 +72,6 @@ async function show(page: ReactElement) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
-  mockExperiments = [];
   mockIsDemo = false;
   mockAnalytics = mockCalibrated;
   mockPersonalSessions = [];
@@ -137,7 +133,7 @@ it('prevents assessment writes through deep links while exploring the demo', asy
   expect(runChecksRepo.save).not.toHaveBeenCalled();
 });
 
-it.each([LifestyleScreen, NewExperiment, Result])('blocks personal reads and writes on demo deep links (%p)', async (Page) => {
+it.each([LifestyleScreen, MarkChange, Result])('blocks personal reads and writes on demo deep links (%p)', async (Page) => {
   mockIsDemo = true;
   mockParams = { batteryId: 'sample' };
   await show(<Page />);
@@ -159,25 +155,28 @@ it('does not fetch personal recalibration dates while viewing the demo', async (
   expect(baselineEventsRepo.list).not.toHaveBeenCalled();
 });
 
-it.each([true, false])('keeps the daily index off Result and limits bands to matching runs (matches: %s)', async (matches) => {
-  expect(mockAnalytics.todayComposite?.status).toBe('ok');
-  const batteryId = matches ? 'demo-2026-12-14' : mockDemo.sessions[0]!.batteryId!;
+it.each([true, false])('shows each run with the results before its own day, never an index or band (today: %s)', async (isToday) => {
+  const batteryId = isToday ? 'demo-2026-12-14' : mockDemo.sessions.find((s) => s.localDate === '2026-12-01')!.batteryId!;
   mockParams = { batteryId };
-  const rows = mockDemo.sessions.filter((s) => s.batteryId === batteryId).map((s) => ({ ...s, isDemo: false }));
+  const rows = mockDemo.sessions.filter((s) => s.batteryId === batteryId).map((s) => asPersonal(s));
   jest.mocked(sessionsRepo.byBattery).mockResolvedValueOnce(rows);
+  jest.mocked(sessionsRepo.get).mockResolvedValue(null);
   await show(<Result />);
   expect(await screen.findByText(t('tasks.batteryDone'))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
-  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
+  expect(screen.queryByText(/your usual/)).toBeNull();
   expect(screen.queryByText(t('lifestyle.title'))).toBeNull();
   expect(screen.getByText(t('result.finish'))).toBeTruthy();
   expect(runChecksRepo.get).not.toHaveBeenCalled();
   expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
-  expect(sessionsRepo.get).not.toHaveBeenCalled();
-  const bands = (['above_usual', 'within_usual', 'below_usual'] as const)
-    .flatMap((band) => screen.queryAllByText(t(`today.bands.${band}`)));
-  if (matches) expect(bands.length).toBeGreaterThan(0);
-  else expect(bands).toHaveLength(0);
+  // Missed signals stand only in the trials, so the reaction run is read; no other run is.
+  const reaction = rows.find((s) => s.assessmentId === 'reaction_time')!;
+  expect(jest.mocked(sessionsRepo.get).mock.calls).toEqual([[reaction.id, true]]);
+  expect(await screen.findByText(t('results.noSignals'))).toBeTruthy();
+  const scored = rows.filter((s) => s.quality === 'usable').length;
+  expect(screen.getAllByText(isToday ? /of your last 14 usable results before today: / : /of your last 14 usable results before Dec 1/).length)
+    .toBeGreaterThanOrEqual(Math.min(scored, 1));
+  expect(screen.queryAllByText(/usable results before today/)).toHaveLength(isToday ? scored : 0);
 });
 
 it('returns an empty state for an unavailable result instead of presenting a score', async () => {
@@ -185,7 +184,7 @@ it('returns an empty state for an unavailable result instead of presenting a sco
   jest.mocked(sessionsRepo.get).mockResolvedValueOnce(null);
   await show(<Result />);
   expect(await screen.findByText(t('result.unavailable'))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
 });
 
 it('offers a way out of an invalid single-task link', async () => {
@@ -202,7 +201,7 @@ it('single task practice bypasses the check', async () => {
   expect(screen.getByText(t('tasks.startPractice'))).toBeTruthy();
 });
 
-it.each(DOMAIN_IDS)('keeps evidence visible and prevents demo experiment creation on %s', async (domain) => {
+it.each(DOMAIN_IDS)('keeps evidence visible and offers no change marker in the demo on %s', async (domain) => {
   mockIsDemo = true;
   mockParams = { domain };
   setLanguage('tr');
@@ -258,7 +257,7 @@ it('keeps guide navigation free of measurement excerpts and opens article bodies
 it('shows the medical scope and keeps all five About sections available on demand', async () => {
   await show(<About />);
   expect(screen.getByText(t('onboarding.limits'))).toBeTruthy();
-  for (const key of ['what', 'baseline', 'index', 'limits', 'never'] as const) {
+  for (const key of ['what', 'results', 'baseline', 'limits', 'never'] as const) {
     const title = t(`about.sections.${key}Title`);
     const body = t(`about.sections.${key}`);
     expect(screen.queryByText(body)).toBeNull();
@@ -267,49 +266,6 @@ it('shows the medical scope and keeps all five About sections available on deman
     await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
     expect(screen.queryByText(body)).toBeNull();
   }
-});
-
-it('offers a first experiment without an active-experiment warning', async () => {
-  await show(<ExperimentsIndex />);
-  expect(screen.getByText(t('experiments.intro'))).toBeTruthy();
-  expect(screen.getByText(t('experiments.none'))).toBeTruthy();
-  expect(screen.queryByText(t('experiments.oneAtATime'))).toBeNull();
-  await fireEvent.press(screen.getByLabelText(t('experiments.start')));
-  expect(router.push).toHaveBeenCalledWith('/experiments/new');
-});
-
-it('shows only the selected template description and folds optional experiment setup', async () => {
-  await show(<NewExperiment />);
-  for (const { kind } of EXPERIMENT_TEMPLATES) {
-    expect(screen.getByRole('radio', { name: t(`experiments.kinds.${kind}.title`) })).toBeTruthy();
-    expect(screen.queryByText(t(`experiments.kinds.${kind}.body`))).toBeNull();
-  }
-  expect(screen.queryByText(t('experiments.limits'))).toBeNull();
-  expect(screen.getByText(t('experiments.before'))).toBeTruthy();
-  expect(screen.getByText(t('experiments.during'))).toBeTruthy();
-
-  const first = EXPERIMENT_TEMPLATES[0].kind;
-  const second = EXPERIMENT_TEMPLATES[1].kind;
-  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${first}.title`) }));
-  expect(screen.getByText(t(`experiments.kinds.${first}.body`))).toBeTruthy();
-  expect(screen.queryByText(t(`experiments.kinds.${second}.body`))).toBeNull();
-  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
-  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
-
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
-  expect(screen.getByText(t('experiments.planStepHint'))).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText(t('experiments.useExample')));
-  expect(screen.getByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.setupStep'), expanded: false }));
-  expect(screen.getByText(t('experiments.setupStepHint'))).toBeTruthy();
-
-  await fireEvent.press(screen.getByRole('radio', { name: t(`experiments.kinds.${second}.title`) }));
-  expect(screen.queryByText(t(`experiments.kinds.${first}.body`))).toBeNull();
-  expect(screen.getByText(t(`experiments.kinds.${second}.body`))).toBeTruthy();
-  expect(screen.queryByText(t('experiments.planStepHint'))).toBeNull();
-  expect(screen.queryByText(t('experiments.setupStepHint'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('experiments.planStep'), expanded: false }));
-  expect(screen.queryByDisplayValue(t(`experiments.kinds.${first}.ifThen`))).toBeNull();
 });
 
 it('shows sample history without inventing zero trials or allowing practice', async () => {
@@ -321,6 +277,46 @@ it('shows sample history without inventing zero trials or allowing practice', as
   expect(sessionsRepo.get).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText(t('task.guide')));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/guide/[domain]', params: { domain: 'reaction' } });
+});
+
+it('names an older run as the latest scored one when a later run was not scored', async () => {
+  mockParams = { id: 'reaction_time' };
+  const own = mockDemo.sessions.filter((s) => s.assessmentId === 'reaction_time').map((s) => ({ ...s, isDemo: false }));
+  mockPersonalSessions = own;
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('task.latest'))).toBeTruthy();
+  await screen.unmount();
+  const last = own.at(-1)!;
+  mockPersonalSessions = [...own.slice(0, -1), { ...last, status: 'invalid', quality: 'invalid', invalidReasons: ['too_few_valid_trials'] }];
+  await show(<TaskDetail />);
+  expect(screen.queryByText(t('task.latest'))).toBeNull();
+  expect(screen.getByText(t('task.latestScored'))).toBeTruthy();
+});
+
+it('says how the latest run was taken and whether it counts', async () => {
+  mockParams = { id: 'reaction_time' };
+  const limited = reactionRun('2026-12-13', 9, 6, 'fair');
+  mockPersonalSessions = [limited];
+  jest.mocked(sessionsRepo.get).mockResolvedValue(limited);
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('history.mode.daily'))).toBeTruthy();
+  expect(await screen.findByText(t('results.reaction', { missed: 6, n: 15 }))).toBeTruthy();
+  expect(screen.getByText(t('quality.limited'))).toBeTruthy();
+  expect(screen.queryByText(t('assess.singleBody'))).toBeNull();
+  await screen.unmount();
+  // A practice run followed by a run without a result: the page must not present practice as scored.
+  mockPersonalSessions = [
+    reactionRun('2026-12-13', 15, 0, 'good', { mode: 'single', batteryId: null }),
+    reactionRun('2026-12-14', 8, 7),
+  ];
+  await show(<TaskDetail />);
+  expect(screen.getByText(t('task.latestScored'))).toBeTruthy();
+  expect(screen.getByText(t('history.mode.single'))).toBeTruthy();
+  expect(screen.getByText(t('assess.singleBody'))).toBeTruthy();
+  await screen.unmount();
+  mockPersonalSessions = [reactionRun('2026-12-14', 15, 0, 'good', { consistency: 'not_verifiable', consistencyReason: 'version', provenance: 'restored' })];
+  await show(<TaskDetail />);
+  expect(screen.getByText(`${t('trends.excludedRestored')} · ${t('history.excluded.version')}`)).toBeTruthy();
 });
 
 it('rejects non-task object properties in deep links', async () => {
@@ -357,10 +353,8 @@ it('shows the baseline tally and links to the latest personal assessment without
     done: mockAnalytics.calibrationDone,
     total: mockAnalytics.calibrationRequired,
   }), { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.queryByText(/your usual/)).toBeNull();
+  expect(screen.queryByText(/before today/)).toBeNull();
   expect(screen.getByRole('button', { name: `${t('lifestyle.title')}. ${t('today.lifestyleSummary')}` })).toBeTruthy();
   await fireEvent.press(screen.getByText(t('today.latestResult')));
   expect(router.push).toHaveBeenCalledWith({
@@ -369,15 +363,13 @@ it('shows the baseline tally and links to the latest personal assessment without
   });
 });
 
-it('keeps task charts reachable from a closed task list on Today', async () => {
+it('keeps every task chart reachable from its row on Today', async () => {
   mockIsDemo = true;
   await show(<Today />);
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(screen.queryByText(t('today.latestResult'))).toBeNull();
   expect(screen.queryByText(t('lifestyle.title'))).toBeNull();
-  expect(screen.queryByText(t('today.indexCaption'))).toBeNull();
-  expect(screen.queryByText(t('domains.reaction'))).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: t('today.domains'), expanded: false }));
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   await fireEvent.press(screen.getByText(t('domains.reaction')));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/task/[id]',
@@ -417,15 +409,15 @@ it('keeps practice unscored and measurement anatomy closed on Result', async () 
   await show(<Result />);
   expect(await screen.findByText(t('result.practiceNote'))).toBeTruthy();
   expect(screen.queryByText(t('result.calibratingWhat'))).toBeNull();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
+  expect(screen.queryByText(/your usual/)).toBeNull();
+  expect(screen.queryByText(/results before/)).toBeNull();
   expect(screen.getByRole('button', {
     name: `${t('anatomy.title')} · ${t(`tasks.${session.assessmentId}.name`)}`,
     expanded: false,
   })).toBeTruthy();
-  expect(sessionsRepo.get).toHaveBeenCalledTimes(1);
+  // Once for the run itself and once for its trials (missed signals of a reaction run).
+  expect(jest.mocked(sessionsRepo.get).mock.calls).toEqual([[session.id, false], [session.id, true]]);
   expect(runChecksRepo.get).not.toHaveBeenCalled();
 });
 
@@ -439,36 +431,9 @@ it('labels calibration results as raw and never presents a current score', async
   jest.mocked(sessionsRepo.byBattery).mockResolvedValueOnce(rows);
   await show(<Result />);
   expect(await screen.findByText(t('result.calibratingWhat'))).toBeTruthy();
-  expect(screen.queryByText(t('today.indexLabel'))).toBeNull();
+  expect(screen.queryByText(/MindIndex/)).toBeNull();
   expect(screen.queryByText(t('result.practiceNote'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.within_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.above_usual'))).toBeNull();
-  expect(screen.queryByText(t('today.bands.below_usual'))).toBeNull();
+  expect(screen.queryByText(/your usual/)).toBeNull();
+  expect(screen.queryByText(/results before/)).toBeNull();
   expect(screen.getAllByText(t('anatomy.title'))).toHaveLength(rows.length);
-  expect(sessionsRepo.get).not.toHaveBeenCalled();
-});
-
-it('links to an unreviewed finish only for a personal experiment', async () => {
-  const plan: ExperimentRecord = {
-    id: 'review-a', kind: 'consistent_sleep', durationDays: 7, status: 'active',
-    startDate: '2026-01-01', endDate: '2026-01-07', referenceStart: '2025-12-18',
-    createdAtUtc: '2025-12-18T12:00:00Z', endedAtUtc: null, ifThenPlan: null,
-    setupDone: [], isDemo: false,
-  };
-  mockExperiments = [plan];
-  await show(<Today />);
-  await fireEvent.press(screen.getByText(t('experiments.reviewReady')));
-  expect(router.push).toHaveBeenCalledWith('/experiments/review-a');
-  mockExperiments = [{ ...plan, status: 'completed' }, { ...plan, isDemo: true }];
-  await show(<Today />);
-  expect(screen.queryByText(t('experiments.reviewReady'))).toBeNull();
-});
-
-it('previews a repeat with its original template and duration', async () => {
-  mockParams = { kind: 'consistent_sleep', duration: '21' };
-  await show(<NewExperiment />);
-  expect(screen.getByRole('radio', {
-    name: t('experiments.durationDays', { n: 21 }), checked: true,
-  })).toBeTruthy();
-  expect(screen.getByText(t('experiments.kinds.consistent_sleep.body'))).toBeTruthy();
 });

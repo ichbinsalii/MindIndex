@@ -9,17 +9,8 @@ import { Reveal, useTransitionValue } from './Motion';
 import { FocusPressable } from './Focus';
 import { Text } from './Text';
 
-interface DisclosureProps {
-  title: string;
-  accessibilityLabel?: string;
-}
-
 /** Announce the new state immediately, including during fast repeated presses. */
-export function Disclosure({
-  title,
-  accessibilityLabel,
-  children,
-}: PropsWithChildren<DisclosureProps>) {
+export function Disclosure({ title, children }: PropsWithChildren<{ title: string }>) {
   const [expanded, setExpanded] = useState(false);
   const { color } = useTheme();
   const turn = useTransitionValue(expanded ? 1 : 0, motion.settle);
@@ -33,7 +24,7 @@ export function Disclosure({
     <View>
       <FocusPressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityLabel={title}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((value) => !value)}
         style={({ pressed }) => ({

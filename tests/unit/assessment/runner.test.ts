@@ -1,8 +1,8 @@
-import { TaskRunner, type Scheduler } from '@/core/assessment-engine/runner';
+import { TaskRunner, type RunnerOptions, type RunnerSnapshot, type Scheduler } from '@/core/assessment-engine/runner';
 import { reactionTime } from '@/core/assessment-engine/tasks/reactionTime';
 import { symbolMatch } from '@/core/assessment-engine/tasks/symbolMatch';
 import { workingMemory } from '@/core/assessment-engine/tasks/workingMemory';
-import { computeTimingReport } from '@/core/timing/frameStats';
+import { computeTimingReport, longFrameNear } from '@/core/timing/frameStats';
 
 /** Deterministic fake clock: timers fire in time order; frames fire 16 ms after request. */
 class FakeScheduler implements Scheduler {
@@ -212,11 +212,274 @@ describe('TaskRunner — time-limited symbol match', () => {
   });
 });
 
+/** A reaction run whose onset frame arrives `lag` ms after the stimulus was emitted. */
+function reactionRun(lag: number, options: Partial<RunnerOptions> = {}) {
+  const s = new FakeScheduler();
+  s.onNextFrame = (fn: () => void) => {
+    s.setTimeout(fn, lag);
+  };
+  const r = new TaskRunner(reactionTime, reactionTime.buildPlan(9, 'daily'), s, { earlyResponse: 'false_start', ...options });
+  const toStimulus = () => {
+    for (let i = 0; i < 10_000 && r.getSnapshot().stage !== 'stim'; i++) s.advance(1);
+  };
+  return { s, r, toStimulus };
+}
+
+describe('TaskRunner — each rule for an unreliable onset on its own', () => {
+  it.each([
+    [50, false],
+    [51, true],
+  ])('an onset frame %i ms late, no long frame reported: flagged %s', (lag, flagged) => {
+    const { s, r, toStimulus } = reactionRun(lag);
+    r.startScored();
+    toStimulus();
+    s.advance(lag + 250);
+    r.respond('tap');
+    expect(r.getRecords()[0]).toMatchObject({ outcome: 'hit', rtMs: 250, flags: flagged ? ['timing_unstable'] : [] });
+  });
+
+  it('a long frame at the onset, onset on time: flagged, and the onset is what is asked about', () => {
+    const asked: number[] = [];
+    const { s, r, toStimulus } = reactionRun(16, { isTimingUnstableAt: (at) => asked.push(at) > 0 });
+    r.startScored();
+    toStimulus();
+    const shown = s.t;
+    s.advance(16 + 250);
+    r.respond('tap');
+    expect(r.getRecords()[0]!.flags).toEqual(['timing_unstable']);
+    expect(asked).toEqual([shown + 16]);
+  });
+
+  it('a late onset does not mark the next trial', () => {
+    const { s, r, toStimulus } = reactionRun(200);
+    r.startScored();
+    toStimulus();
+    s.advance(450);
+    r.respond('tap');
+    s.onNextFrame = (fn: () => void) => {
+      s.setTimeout(fn, 16);
+    };
+    toStimulus();
+    s.advance(16 + 250);
+    r.respond('tap');
+    expect(r.getRecords().map((x) => x.flags)).toEqual([['timing_unstable'], []]);
+  });
+
+  it('a very fast response is an anticipation when the onset is reliable, and a hit when it is not', () => {
+    const run = (options: Partial<RunnerOptions>) => {
+      const { s, r, toStimulus } = reactionRun(16, options);
+      r.startScored();
+      toStimulus();
+      s.advance(16 + 60);
+      r.respond('tap');
+      return r.getRecords()[0]!;
+    };
+    expect(run({})).toMatchObject({ outcome: 'false_start', rtMs: 60, flags: ['anticipation'] });
+    expect(run({ isTimingUnstableAt: () => true })).toMatchObject({ outcome: 'hit', rtMs: 60, flags: ['timing_unstable'] });
+  });
+});
+
+describe('TaskRunner — anticipations in tasks without false starts', () => {
+  it.each([
+    [false, ['anticipation']],
+    [true, ['timing_unstable']],
+  ])('onset unreliable: %s', (unstable, flags) => {
+    const s = new FakeScheduler();
+    const r = new TaskRunner(workingMemory, workingMemory.buildPlan(5, 'daily'), s, {
+      earlyResponse: 'ignore',
+      isTimingUnstableAt: () => unstable,
+    });
+    r.startScored();
+    s.untilStimulus(r);
+    s.advance(60);
+    r.respond('match');
+    expect(r.getRecords()[0]!.flags).toEqual(flags);
+  });
+});
+
+describe('TaskRunner — recorded times and responses', () => {
+  it('stores onset, response and RT on the session clock', () => {
+    const { s, r, toStimulus } = reactionRun(16);
+    s.advance(5000); // the session clock starts when the runner is made, not with the phase
+    r.startScored();
+    const foreperiod = r.getSnapshot().trial!.foreperiodMs;
+    toStimulus();
+    s.advance(16 + 240);
+    r.respond('tap');
+    const onsetMs = 5000 + foreperiod + 16;
+    expect(r.getRecords()[0]).toMatchObject({ onsetMs, responseMs: onsetMs + 240, rtMs: 240, response: 'tap' });
+  });
+
+  it('a response in the foreperiod is timed against the planned onset and never counts as positive', () => {
+    const { s, r } = reactionRun(16);
+    r.startScored();
+    const foreperiod = r.getSnapshot().trial!.foreperiodMs;
+    s.advance(200);
+    r.respond('tap');
+    expect(r.getRecords()[0]).toMatchObject({ outcome: 'false_start', rtMs: 200 - foreperiod, onsetMs: foreperiod, responseMs: 200 });
+  });
+
+  it('counts one response per trial and ignores one between trials', () => {
+    const { s, r, toStimulus } = reactionRun(16, { earlyResponse: 'ignore' });
+    r.startScored();
+    r.respond('tap');
+    expect(r.getRecords()).toHaveLength(0);
+    toStimulus();
+    s.advance(16 + 250);
+    r.respond('tap');
+    r.respond('tap');
+    expect(r.getRecords()).toHaveLength(1);
+    s.advance(500);
+    expect(r.getRecords()).toHaveLength(1); // the window of the answered trial no longer runs
+  });
+
+  it('ignores responses before the start and after the end', () => {
+    const { r } = reactionRun(16);
+    r.respond('tap');
+    expect(r.getRecords()).toHaveLength(0);
+    r.interrupt();
+    r.respond('tap');
+    expect(r.getRecords()).toHaveLength(0);
+  });
+});
+
+describe('TaskRunner — feedback and phases', () => {
+  it('practice shows the result and the RT, scored trials show neither', () => {
+    const { s, r, toStimulus } = reactionRun(16, { feedbackMs: 400 });
+    expect(r.hasPractice()).toBe(true);
+    r.startPractice();
+    expect(r.getSnapshot().stimulusVisible).toBe(false);
+    toStimulus();
+    expect(r.getSnapshot().stimulusVisible).toBe(true);
+    s.advance(16 + 250);
+    r.respond('tap');
+    expect(r.getSnapshot()).toMatchObject({ stage: 'feedback', feedback: 'correct', lastRtMs: 250, completedInPhase: 1, stimulusVisible: false });
+    s.advance(399);
+    expect(r.getSnapshot().stage).toBe('feedback');
+    s.advance(1);
+    expect(r.getSnapshot()).toMatchObject({ stage: 'fore', feedback: null });
+    toStimulus();
+    s.advance(16 + 1500);
+    expect(r.getSnapshot().feedback).toBe('missed');
+    r.startScored();
+    expect(r.getSnapshot()).toMatchObject({ phase: 'scored', completedInPhase: 0, lastRtMs: null, timeLeftMs: null });
+    toStimulus();
+    s.advance(16 + 250);
+    r.respond('tap');
+    expect(r.getSnapshot()).toMatchObject({ stage: 'fore', feedback: null, lastRtMs: null, completedInPhase: 1 });
+  });
+
+  it('a wrong answer in practice reads as incorrect', () => {
+    const s = new FakeScheduler();
+    const r = new TaskRunner(symbolMatch, symbolMatch.buildPlan(8, 'daily'), s, { earlyResponse: 'ignore' });
+    r.startPractice();
+    s.untilStimulus(r);
+    s.advance(500);
+    r.respond(r.getSnapshot().trial!.stimulus.isMatch ? 'nomatch' : 'match');
+    expect(r.getSnapshot().feedback).toBe('incorrect');
+  });
+
+  it('counts down in the timed phase only', () => {
+    const s = new FakeScheduler();
+    const plan = symbolMatch.buildPlan(8, 'daily');
+    const r = new TaskRunner(symbolMatch, plan, s, { earlyResponse: 'ignore' });
+    r.startPractice();
+    expect(r.getSnapshot().timeLeftMs).toBeNull();
+    s.advance(plan.timeLimitMs! + 1000);
+    expect(r.getSnapshot().phase).not.toBe('done');
+    r.startScored();
+    const start = s.t;
+    expect(r.getSnapshot().timeLeftMs).toBe(plan.timeLimitMs);
+    s.untilStimulus(r);
+    s.advance(700);
+    r.respond('match');
+    expect(r.getSnapshot().timeLeftMs).toBe(plan.timeLimitMs! - (s.t - start));
+    s.advance(plan.timeLimitMs!);
+    expect(r.getSnapshot()).toMatchObject({ phase: 'done', timeLeftMs: 0, trial: null, stage: null });
+    r.interrupt();
+    expect(r.getSnapshot().phase).toBe('done');
+  });
+
+  it('an interruption stops a timed phase for good', () => {
+    const s = new FakeScheduler();
+    const plan = symbolMatch.buildPlan(8, 'daily');
+    const r = new TaskRunner(symbolMatch, plan, s, { earlyResponse: 'ignore' });
+    r.startScored();
+    s.untilStimulus(r);
+    r.interrupt();
+    expect(r.getSnapshot()).toMatchObject({ phase: 'interrupted', stage: null, stimulusVisible: false });
+    s.advance(plan.timeLimitMs! * 2);
+    expect(r.getSnapshot().phase).toBe('interrupted');
+  });
+
+  it('tells subscribers at once and at every change, until they leave or the runner is disposed', () => {
+    const { s, r } = reactionRun(16);
+    const seen: RunnerSnapshot<unknown>[] = [];
+    const other: unknown[] = [];
+    const leave = r.subscribe((x) => seen.push(x));
+    r.subscribe((x) => other.push(x));
+    expect(seen).toHaveLength(1);
+    r.startScored();
+    expect(seen.at(-1)).toBe(r.getSnapshot());
+    leave();
+    const n = seen.length;
+    s.advance(4100);
+    expect(seen).toHaveLength(n);
+    expect(other.length).toBeGreaterThan(n);
+    r.dispose();
+    const m = other.length;
+    s.advance(20_000);
+    expect(other).toHaveLength(m);
+    expect(r.getRecords()).toHaveLength(0);
+  });
+});
+
+describe('longFrameNear', () => {
+  const smooth = Array.from({ length: 20 }, (_, i): [number, number] => [1000 + i * 16, 16]);
+  const at = 1160;
+  it('finds a long frame next to the onset only', () => {
+    expect(longFrameNear(smooth, at, 16)).toBe(false);
+    const withLong = (ts: number, interval: number) =>
+      longFrameNear([...smooth, [ts, interval] as [number, number]].sort((a, b) => a[0] - b[0]), at, 16);
+    expect(withLong(at, 60)).toBe(true);
+    expect(withLong(at + 70, 60)).toBe(true); // the stall that began just after the onset
+    expect(withLong(at + 300, 60)).toBe(false);
+    expect(withLong(at - 150, 60)).toBe(false);
+    expect(withLong(at, 32)).toBe(false); // exactly twice the median is not long
+    expect(withLong(at, 33)).toBe(true);
+  });
+  it('no frames, nothing to report', () => {
+    expect(longFrameNear([], at, 16)).toBe(false);
+  });
+});
+
 describe('computeTimingReport', () => {
   it('rates steady 60 Hz as good and heavy jank as poor', () => {
     expect(computeTimingReport(Array(120).fill(16.7), 'x').quality).toBe('good');
     const janky = [...Array(80).fill(16.7), ...Array(40).fill(60)];
     expect(computeTimingReport(janky, 'x').quality).toBe('poor');
     expect(computeTimingReport([16, 17], 'x').quality).toBe('fair');
+  });
+
+  it('reports median, 95th percentile and share of long frames, without impossible intervals', () => {
+    // 100 usable intervals: 90 of 16 ms, 4 of 30 ms, 6 of 40 ms (more than twice the median).
+    const xs = [...Array(90).fill(16), ...Array(4).fill(30), ...Array(6).fill(40), 0, -5, 5000, NaN, Infinity];
+    expect(computeTimingReport(xs, 'performance.now')).toEqual({
+      clock: 'performance.now', frameIntervalMedianMs: 16, frameIntervalP95Ms: 40, longFrameRatio: 0.06, quality: 'fair',
+    });
+  });
+
+  it.each([
+    [5, 'good'],
+    [6, 'fair'],
+    [15, 'fair'],
+    [16, 'poor'],
+  ])('%i long frames of 100 are %s', (long, quality) => {
+    expect(computeTimingReport([...Array(100 - long).fill(16), ...Array(long).fill(40)], 'x').quality).toBe(quality);
+  });
+
+  it('judges nothing below 30 intervals', () => {
+    expect(computeTimingReport(Array(29).fill(16), 'x')).toMatchObject({ frameIntervalMedianMs: null, quality: 'fair' });
+    expect(computeTimingReport(Array(30).fill(16), 'x')).toMatchObject({ frameIntervalMedianMs: 16, quality: 'good' });
   });
 });

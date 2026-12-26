@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "jest",
+  "jest": {
+    "configFile": "jest.stryker.config.js",
+    "enableFindRelatedTests": true
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/core/**/*.ts",
+    "!src/core/**/*.test.ts",
+    "!src/core/**/index.ts",
+    "src/core/experiments/index.ts",
+    "!src/core/**/types.ts",
+    "!src/core/statistics/{dependent,fixed-b-table}.ts",
+    "!src/core/scoring-engine/temporal-*.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "clearTextReporter": {
+    "allowColor": false,
+    "logTests": false
+  },
+  "concurrency": 4,
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    "/docs",
+    "/dist",
+    "/reports",
+    "/coverage"
+  ],
+  "ignoreStatic": true
+}

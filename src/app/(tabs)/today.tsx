@@ -7,7 +7,6 @@ import { hasRecordedValue } from '@/core/lifestyle/eligibility';
 import { addDays, localDateToDayNumber, isEligibleForTrend } from '@/core/scoring-engine';
 import {
   Button,
-  Disclosure,
   Divider,
   ErrorState,
   LoadingState,
@@ -15,19 +14,16 @@ import {
   Screen,
   Section,
   StaleNotice,
-  Tag,
   Text,
   space,
 } from '@/design-system';
 import { hasPersonalWeekActivity, lastCompletedWeekStart } from '@/features/analytics/weeklySummary';
-import { CalibrationTally, IndexScale } from '@/features/dashboard/IndexScale';
+import { CalibrationTally } from '@/features/dashboard/CalibrationTally';
 import { dailyCompletionTime } from '@/features/dashboard/dailyCompletion';
-import { TaskMark } from '@/features/dashboard/TaskMark';
+import { TaskResultRow } from '@/features/dashboard/TaskResultRow';
 import { useAnalytics, useLifestyleLogs, useSessions } from '@/features/data/hooks';
 import { IntegrityBanner } from '@/features/data/IntegrityNotice';
 import { DemoBadge } from '@/features/demo/DemoBadge';
-import { ActiveExperimentRow } from '@/features/experiments/ActiveExperimentRow';
-import { logFor } from '@/features/rhythm/checkin';
 import { logSummary } from '@/features/rhythm/logGroups';
 import { formatDate, t } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -49,10 +45,9 @@ export default function Today() {
     );
   }
 
-  const composite = a.todayComposite;
   const calibrating = a.overallBaselineStatus === 'calibrating';
   // useAnalytics derives a.today from useLocalToday, including midnight and foreground refreshes.
-  const todayLog = logs.data ? logFor(logs.data, a.today) : null;
+  const todayLog = logs.data?.find((log) => log.localDate === a.today) ?? null;
   const logsReady = !demo && !logs.isLoading && !logs.isError && logs.data !== undefined;
   const completionTime = a.dailyDoneToday && sessions.data
     ? dailyCompletionTime(sessions.data, a.today, demo)
@@ -100,50 +95,20 @@ export default function Today() {
         </Text>
       ) : null}
 
-      <View style={{ paddingTop: space.sm, paddingBottom: space.lg }}>
-        {calibrating ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-              <Text variant="label" tone="secondary">{t('brand.name')}</Text>
-              <Text variant="metricSm" aria-hidden>
-                {t('today.calibrationDays', { done: a.calibrationDone, total: a.calibrationRequired })}
-              </Text>
-            </View>
-            <Text variant="statement" style={{ marginTop: space.xs }}>
-              {t('today.establishing')}
+      {calibrating ? (
+        <View style={{ paddingTop: space.sm, paddingBottom: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <Text variant="label" tone="secondary">{t('today.firstDays')}</Text>
+            <Text variant="metricSm" aria-hidden>
+              {t('today.calibrationDays', { done: a.calibrationDone, total: a.calibrationRequired })}
             </Text>
-            <CalibrationTally done={a.calibrationDone} required={a.calibrationRequired} />
-          </>
-        ) : composite && composite.status === 'ok' ? (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Text variant="label" tone="secondary">{t('today.indexLabel')}</Text>
-              {a.overallBaselineStatus === 'provisional' ? <Tag label={t('today.provisional')} /> : null}
-            </View>
-            <Text
-              variant="figure"
-              accessibilityLabel={`${t('today.indexLabel')} ${composite.index}`}
-              style={{ marginTop: space.xxs }}
-            >
-              {composite.index}
-            </Text>
-            <Text variant="subheading" tone="secondary">
-              {t(`today.bands.${composite.zMean >= 1 ? 'above_usual' : composite.zMean <= -1 ? 'below_usual' : 'within_usual'}`)}
-            </Text>
-            <IndexScale value={composite.index} />
-          </>
-        ) : (
-          <>
-            <Text variant="label" tone="secondary">{t('today.indexLabel')}</Text>
-            <Text variant="figure" tone="tertiary" style={{ marginTop: space.xxs }}>
-              —
-            </Text>
-            <Text variant="bodySm" tone="secondary">
-              {composite ? t('today.noIndexReason.too_few_domains') : t('today.notYetToday')}
-            </Text>
-          </>
-        )}
-      </View>
+          </View>
+          <Text variant="statement" style={{ marginTop: space.xs }}>
+            {t('today.establishing')}
+          </Text>
+          <CalibrationTally done={a.calibrationDone} required={a.calibrationRequired} />
+        </View>
+      ) : null}
 
       {returning ? (
         <Text variant="bodySm" tone="secondary" style={{ marginBottom: space.sm }}>
@@ -174,6 +139,15 @@ export default function Today() {
       ) : !demo ? (
         <Button label={t('today.ctaDaily')} meta={t('today.ctaDailyMeta')} onPress={startDaily} />
       ) : null}
+
+      <Section title={t('today.domains')}>
+        {BATTERY_ORDER.map((id, i) => (
+          <View key={id}>
+            {i > 0 ? <Divider inset={44} /> : null}
+            <TaskResultRow analytics={a} id={id} onPress={() => router.push({ pathname: '/task/[id]', params: { id } })} />
+          </View>
+        ))}
+      </Section>
 
       {latest && resultId ? (
         <Row
@@ -207,22 +181,7 @@ export default function Today() {
         />
       ) : null}
 
-      <ActiveExperimentRow />
 
-      <Section>
-        <Disclosure title={t('today.domains')}>
-          {BATTERY_ORDER.map((id, i) => (
-            <View key={id}>
-              {i > 0 ? <Divider inset={44} /> : null}
-              <Row
-                leading={<TaskMark id={id} />}
-                label={t(`domains.${a.tasks[id].domain}`)}
-                onPress={() => router.push({ pathname: '/task/[id]', params: { id } })}
-              />
-            </View>
-          ))}
-        </Disclosure>
-      </Section>
     </Screen>
   );
 }

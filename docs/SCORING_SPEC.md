@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.6.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.8.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -36,7 +36,6 @@ language models never compute or change these numbers.
 | `mad` | Raw median absolute deviation, median(\|x − median(x)\|). |
 | `scaledMad` | `mad × 1.4826` (consistent estimator of σ under normality; Leys et al., 2013). |
 | `coefficientOfVariation` | sampleSd / mean, only for mean > 0 (RT use-case); else `null`. |
-| `iqr` | Q3 − Q1 (type 7). |
 | `ranks` | 1-based ranks, ties get the average rank. |
 | `pearson` | Product-moment r over complete finite pairs; `null` if n < 3 or a series has (numerically) zero variance. |
 | `spearman` | Pearson r of average ranks. |
@@ -49,7 +48,7 @@ language models never compute or change these numbers.
 | `benjaminiHochberg` | BH-adjusted p-values (q), monotone, capped at 1, in original order (Benjamini & Hochberg, 1995). Invalid p are treated as 1 and still count toward m. |
 | `dPrime` | z(H) − z(F) with the log-linear correction H = (hits+0.5)/(signal+1), F = (FA+0.5)/(noise+1) (Hautus, 1995). The correction is applied to every session so values stay comparable. `null` if either trial type has 0 trials. |
 | `mannWhitney(a, b)` | U for `a`, normal approximation with tie-corrected variance and 0.5 continuity correction, two-sided p. Rank-biserial = 2U/(n₁n₂) − 1, where positive means `a` tends to be larger. `null` if either n < 3. |
-| `mulberry32`, `hashStringToSeed` (FNV-1a), `shuffle` (Fisher–Yates, non-mutating), `randInt`, `pick` | Seeded deterministic randomness. Not cryptographic. |
+| `mulberry32`, `hashStringToSeed` (FNV-1a), `shuffle` (Fisher–Yates, non-mutating), `randInt` | Seeded deterministic randomness. Not cryptographic. |
 
 ## 2. Trial exclusion rules
 
@@ -134,7 +133,7 @@ Valid when all of these hold:
 - ≥ **10** non-targets (`too_few_nontargets`)
 - ≥ **1** response (`no_responses`)
 
-Baselines are never shared across difficulty variants (e.g. 1-back vs 2-back).
+Baselines are never shared across difficulty variants (e.g. 1-back vs 2-back) or run lengths (§6).
 
 ### 3.4 Processing speed (`symbol_match`, domain `processing_speed`)
 
@@ -191,7 +190,7 @@ require validation.
 ## 6. Personal baseline (`computeBaseline`, `computeTaskBaseline`)
 
 **Input.** `BaselinePoint`s (sessionId, startedAtUtc, localDate, value, installId, quality) for
-**one** assessmentId + variant. The caller excludes demo data (`isDemo`) and invalid sessions. Points
+**one** assessmentId + variant + run length. The caller excludes demo data (`isDemo`) and invalid sessions. Points
 with quality `limited` may be passed in.
 
 **Session-mode eligibility (since `score-1.5.0`).** Only Daily (`mode === 'daily'`)
@@ -232,6 +231,27 @@ are exempt and stay isolated (`isDemo`). The labels are written at save (`local`
 (`restored`, file labels ignored) and once by the schema-8 migration for pre-existing rows
 (`unknown`). Imports reject `inconsistent` and malformed records; nothing stored is deleted or
 rewritten, apart from the three label columns that the migration fills.
+
+**Separate baselines per run length (since `score-1.8.0`, D-072).** Daily and Full runs have different
+numbers of trials. The log-linear correction inside d′ depends on that number: a perfect run gives
+4.09 (Daily) or 4.62 (Full) in attention, and 3.53 or 4.06 in 2-back. With one shared baseline and
+unchanged ability, a Full run scored up to 0.9 z higher near the ceiling (simulated). The spread of
+every metric also depends on the number of trials. Therefore:
+
+- `runLengthOf` gives `daily` or `full`. Each length has its own familiarisation, reference, rolling
+  window and status (`baselines`). A run is scored only against earlier days of the same length.
+- The first valid eligible session of a day still represents that day over **both** lengths. A Full
+  run before the daily check-in takes the day. A later run of the other length does not count.
+- While the baseline of a length is calibrating, runs of that length have no z and do not enter the
+  day comparisons (§9.10), even if the other length is established. Their results stay visible.
+- `mainLength` is the length the screens speak of (calibration progress, notes on the baseline): the
+  one with the furthest baseline status, then the one with more days, then Daily.
+- The results shown on the screens (§9.11) do not depend on a baseline and are not affected: they
+  already state longer runs per daily run length.
+
+A history of Daily runs alone keeps every score, baseline and composite of `score-1.6.0` (tested).
+In a mixed history, Full days lose their z until eight earlier Full days exist, and references
+that contained Full runs are rebuilt. Stored sessions and trials do not change.
 
 **Config** (`DEFAULT_BASELINE_CONFIG`, all engineering assumptions requiring validation):
 
@@ -344,7 +364,11 @@ The clamp exists because beyond ±4 the robust scale stops being a meaningful ru
 session should not dominate a composite. `null` for non-finite inputs or scale ≤ 0. "Below usual"
 is an ordinary fluctuation, not a warning.
 
-### 7.2 Composite (`computeComposite`), EXPERIMENTAL
+### 7.2 Composite (`computeComposite`), EXPERIMENTAL, not displayed since D-067
+
+**No screen and no report shows this number.** It is still computed because the consistency notices
+(`consistencyImpact.ts`) and the frozen evaluations compare it, and it is not stored. The "points"
+of the day comparisons (§9.10) use the same scale for one task: `10 × z`.
 
 - Only domains with quality **`usable`** count. `limited` does not.
 - If fewer than `minDomains` (default **3**) count →
@@ -450,33 +474,37 @@ to…", "more observations are needed").
 - The method uses Spearman on linear residuals, which is a pragmatic hybrid. Non-linear trends are
   not removed.
 
-### 9.3 Personal experiments (`compareExperimentPeriods`)
+### 9.3 Change markers (`markerPeriods`, `changePeriods`, stored as "experiments")
 
-- Inputs are the pre-period and during-period values. Pass sign-adjusted z values so that
-  positive = better.
-- If either period has fewer than `minPerPeriod` values (default **5**, never below 3) →
-  `{status:'insufficient', reason: too_few_pre | too_few_during | too_few_both}`.
-- Otherwise the result reports both medians, `difference = duringMedian − preMedian`, the n of each
-  period, and Mann–Whitney U of during vs pre (positive rank-biserial = during tends higher).
-- This is an observational before/after comparison, **not a randomized trial**. Expectation
-  effects, practice effects, seasonality and regression to the mean are not controlled.
-- **Windows (`src/core/experiments`).** `planExperiment` uses the `durationDays` before today as
-  the reference when it already holds ≥ `minPerPeriod` days with a composite; otherwise a reference
-  period of `durationDays` starts today and the experiment follows it. Reference = `[referenceStart,
-  startDate − 1]`, experiment = `[startDate, endDate]`, all inclusive local dates.
-- **Inputs.** Overall: the daily composite `zMean` on days where the composite is `ok`. Per task:
-  the day z of `usable` first-of-day sessions. Displayed in MindIndex points (`10 × z`).
-- **Wording.** `|r_rb| ≥ 0.5` → "most experiment days were above/below most reference days";
-  otherwise "the two periods overlap a lot". Daily adherence (yes / partly / no) is shown as a
-  count only and is not used in the comparison.
+A marker is one habit and one day: "from today on". It has no duration, no daily note and no goal
+(D-073). **Test results are not compared between its two sides (D-067).** Practice, the season and
+ordinary day-to-day movement change them without random order of the days, so a few weeks cannot show
+what the habit does. The former comparison (`compareExperimentPeriods`: medians of z, Mann–Whitney,
+rank-biserial r) is no longer part of the app. It lives in `tests/helpers/experimentAnalysis.ts` for
+the acceptance checks of the demo generator.
 
-### 9.4 Guide suggestion (`guideSuggestion`, display only)
+- **Placing.** Only on the current local day, one marker a day. A stored record whose habit this
+  version does not know is not shown and does not take the day. It cannot be moved. It can be taken
+  back only while its day has not passed. Otherwise the day could be chosen after seeing the values.
+- **Periods.** Fixed when the marker is placed: `MARKER_WINDOW_DAYS` = **28** days on each side.
+  Before = `[day − 28, day − 1]`, after = `[day + 1, day + 28]`, inclusive local dates, up to today.
+  The marked day itself counts on neither side: part of it lies before the change, and the sleep
+  logged on it is the night before. 28 days hold four of each weekday. The number is an engineering
+  assumption.
+- **Other markers.** A marker that lies inside these periods is named, because it moved the same
+  measures. Its days are not removed.
+- **Plans of earlier versions** are the same records. Each is shown as a marker on its first day and
+  keeps its own reference period and its own last day. A plan stopped early ends on the local date on
+  which it was stopped. A plan stopped on or before its first day has no day after it and is not shown.
+  The if–then sentence, the set-up steps and the daily notes stay stored, exported and restored, but no
+  screen shows them.
+- **In the charts** the marked day is a dashed vertical line. Technical markers (device, task version,
+  recalibration, consistency check, restore) are dotted.
 
-Not a score; it never changes a number. For each domain, look at the last `windowDays = 7` calendar
-days. Count usable scored days (`recent`) and days whose band is `below_usual` (`below`). Suggest the
-guide for a domain when `recent ≥ minScoredDays (4)`, `below ≥ minBelowDays (3)` and
-`2·below ≥ recent`. If several domains qualify, pick the one with the most below-usual days.
-Missing days are not counted as below. Shown as one line on Today; never a notification.
+### 9.4 Guide suggestion: removed
+
+`guideSuggestion` picked a guide page when several days were below the "usual" band. It was removed
+with the bands (D-067).
 
 ### 9.5 Early observations (`earlyObservations`, since `score-1.3.0`)
 
@@ -516,15 +544,15 @@ null change. The 7-day windows and 3-day minimum are **engineering assumptions**
 
 Stress and focus use only eligible 0–10 ratings. Calculate each metric's valid count independently within each seven-day window. A week containing fewer than three eligible observations for that metric produces an insufficient comparison. Historical duration observations remain eligible across the scale transition.
 
-### 9.7 Daily experiment outcomes (`compareLifeOutcomes`, since `score-1.4.0`)
+### 9.7 Everyday measures around a marker (`compareLifeOutcomes`, since `score-1.4.0`)
 
-**Purpose.** Compare recorded daily outcomes in the user's own reference and
-experiment periods. These are descriptive observations in everyday units.
+**Purpose.** State the recorded everyday measures before and after a marked day: day
+counts and medians, nothing else. These are descriptive observations in everyday units.
 They never enter task scores, calibration, baseline selection or the composite.
 
-**Inputs.** `compareLifeOutcomes(daily, plan, minPerPeriod = 5)` accepts daily
-observations with canonical local dates (`YYYY-MM-DD`) and the experiment's
-`referenceStart`, `startDate` and `endDate`. The caller supplies one isolated
+**Inputs.** `compareLifeOutcomes(daily, periods, minPerPeriod = 5)` accepts daily
+observations with canonical local dates (`YYYY-MM-DD`) and the marker's
+`referenceStart`, `startDate` and last day (§9.3). The caller supplies one isolated
 data set and only observations available at the time of the report.
 
 | Metric | Accepted range | Display precision | Returned unit |
@@ -534,9 +562,10 @@ data set and only observations available at the time of the report.
 | `screenTimeMin` | 0–1440 | 1 minute | minutes |
 | `shortVideoMin` | 0–1440 | 1 minute | minutes |
 
-**Windows.** Use the local-date windows from §9.3. Reference covers
-`[referenceStart, startDate − 1 day]`. Experiment covers `[startDate, endDate]`.
-Both windows include their endpoints. Ignore dates outside them.
+**Windows.** Use the local-date windows from §9.3. Before covers
+`[referenceStart, startDate − 1 day]`. After covers `[startDate + 1 day, last day]`.
+Both windows include their endpoints. Ignore `startDate` and dates outside the windows. Until D-073
+the first day of a plan counted as a day of the plan.
 
 **Duplicate dates.** The last input row for a local date wins. It replaces the
 entire earlier row, including null fields. There is no field-by-field merge.
@@ -550,40 +579,23 @@ A day does not need a task score or an adherence entry to contribute.
 
 **Minimum observations.** Require `minPerPeriod` usable days per metric in
 each period. The default is 5. Round a finite override up to an integer, with
-a floor of 3 to match the Mann–Whitney implementation. A non-finite override
+a floor of 3. A non-finite override
 uses 5. These minimums are engineering assumptions, pending validation.
 
-**Output.** Return all four metrics, each with `preN` and `duringN`.
+**Output.** Return all four metrics, each with `preN` and `afterN`.
 
-- `insufficient` when either period has too few observations. Both medians
-  and `wording` are null. Counts remain available, including zero for an
-  entirely missing period.
-- `ok` when both periods qualify and the statistics are defined. Return
-  `preMedian`, `duringMedian` and `wording`.
+- `insufficient` when either side has too few observations. Both medians are null. Counts remain
+  available, including zero for an entirely missing period.
+- `ok` when both sides qualify. Return `preMedian` and `afterMedian`.
 
-**Comparison.** Calculate each period's median from its unrounded values.
-Use `mannWhitney(during, pre)` from `src/core/statistics`. Ties receive
-average ranks. With `U` for the experiment period, the signed rank-biserial
-coefficient is `r_rb = 2U / (duringN × preN) − 1`.
+There is no test, no effect size and no sentence about a direction. Until D-067 a rank-biserial r
+chose between "most days were above", "below" and "overlap". The ±0.5 thresholds behind that had no
+basis, so the sentences were removed.
 
-**Wording.** Reuse the descriptive thresholds from §9.3.
-
-| Condition | `wording` | Meaning |
-| --- | --- | --- |
-| `r_rb ≥ 0.5` | `higher` | Experiment observations tend higher |
-| `r_rb ≤ −0.5` | `lower` | Experiment observations tend lower |
-| Otherwise | `overlap` | The two periods overlap substantially |
-
-The ±0.5 thresholds are engineering assumptions. They have no established
-clinical or practical significance. Direction always follows the original
-unit. Higher screen time, for example, receives `higher`. No metric is
-sign-adjusted. The result makes no judgement about improvement.
-
-**Rounding.** Round medians only after the comparison. Use
+**Rounding.** Take the median of unrounded values, then round. Use
 `Math.round(x × scale) / scale`, with scale 12 for sleep, 10 for focus and
 1 for minute durations. Exact positive half steps round upward. Sleep stays
-in hours. The UI can convert it to hours and minutes. Rounded medians may
-match even when the underlying rank distributions differ.
+in hours. The UI can convert it to hours and minutes.
 
 **Interpretation.** This is an observational before/after comparison.
 Self-report error, missing entries, weekday patterns, expectation effects
@@ -592,11 +604,11 @@ significance claim or diagnosis follows. No p-value is displayed.
 A personal task baseline is unnecessary for reporting these observations.
 Performance scores retain their existing calibration requirements.
 
-Weekly snapshots are outside this version of the comparison.
+Weekly snapshots are outside this version.
 
 ### 9.8 Reliability thresholds
 
-**Status:** Engineering assumptions under `score-1.6.0`, unchanged in `score-1.7.0`. These rules determine
+**Status:** Engineering assumptions under `score-1.6.0`, unchanged in `score-1.7.0` and `score-1.8.0`. These rules determine
 data sufficiency and comparability. Their presence does not establish measurement
 reliability. This section documents existing behaviour without changing scores.
 
@@ -612,7 +624,7 @@ File names below are relative to `src/core/scoring-engine/`.
 | `session-metrics.ts` — `VALIDITY_RULES.working_memory_nback` | ≥5 targets, ≥10 non-targets and ≥1 response. |
 | `session-metrics.ts` — `VALIDITY_RULES.symbol_match` | ≥10 responses, error rate ≤50% and a determinable positive duration. |
 | `session-metrics.ts` — `computeSessionMetrics`, `TIMING_UNSTABLE_REASON_SHARE` | Poor timing invalidates reaction time and limits other otherwise valid tasks. Fair timing limits reaction time. An interruption during an otherwise valid completed session limits quality. At ≥25% unstable scored trials, an already invalid completed session can receive a timing explanation first. This percentage does not independently invalidate a session. |
-| `eligibility.ts` — `isEligibleForTrend` | Daily and Full only. Exclude Single practice before first-eligible-session selection. |
+| `eligibility.ts` — `isEligibleForTrend`, `runLengthOf` | Daily and Full only, each with its own baseline. Exclude Single practice before first-eligible-session selection. |
 | `baseline.ts` — `DEFAULT_BASELINE_CONFIG` | Initially exclude 1 usable day for familiarisation. Require 7 subsequent usable days for a provisional reference and 14 for an established reference. On a full task reference, improving drift ≥1 reference-scale unit extends familiarisation one day at a time, up to 6 days. Freeze at the cap even if improvement persists. |
 | `baseline.ts` — `computeBaseline` | Only usable first eligible day-sessions enter the reference. A limited first session retains that day's position. The rolling window includes usable and limited sessions, up to 7 by default. Reference slope requires ≥5 points. |
 | `task-scoring.ts` — `TASK_SCORING` | Minimum reference scales are max(10 ms, 3% of absolute median) for reaction time, 0.15 for each d′ task and max(1, 3% of absolute median) for symbol match. |
@@ -730,6 +742,12 @@ It describes two fixed groups of the person's own days. It performs no test.
   unit, the completeness counts above (except the window, given once), the signed difference
   with its direction, and the method version.
 
+- **Mixed set-ups.** `compare-1.0.0` does not separate installations or task versions. If the task
+  results in the two groups, or the baselines behind their points, come from more than one, Insights
+  and the report say so beside the difference (`mixedSetups`, D-067 review, point 3). The numbers are
+  unchanged. Leaving such days out would change the method and needs a new version and an owner
+  decision.
+
 Lifestyle values never change a task score. No stored output changes: comparisons are computed
 on display and not persisted.
 
@@ -744,6 +762,75 @@ method and `compare-1.0.0` are unchanged by it.
 Any change to the window, bands, minimum, quantile type or fixed sets requires a new
 `DAY_COMPARISON_VERSION`, tests and an entry here.
 
+### 9.11 Shown results and recent results (`shown-1.0.0`, displayed since D-067)
+
+What the screens and the report show for a task. **Descriptive only:** nothing here enters a
+baseline, a relative score, a comparison or the composite, and `SCORING_VERSION` does not change.
+Code: `src/core/scoring-engine/shown-results.ts`.
+
+**Quantity per task (`shownValue`).**
+
+| Task | Shown quantity | Decimals |
+|---|---|---|
+| `reaction_time` | `rt_median_ms` | 0 |
+| `symbol_match` | `correct_per_min` | 1 |
+| `sustained_attention` | mistakes = missed circles + taps on a diamond | 1 |
+| `working_memory_nback` | mistakes = missed matches + taps on a letter that did not match | 1 |
+
+- Counts come from the stored rates and the planned trial numbers (§3.2, §3.3). They are exact: a
+  test runs every possible combination of misses and needless taps in every mode. If
+  `scored_trial_count` differs from the plan, a rate gives no whole number, or the stored d′ is not
+  the d′ of these counts, the result is null and the screens say that the counts are missing.
+  Nothing is guessed. The d′ check exposes a run with the planned length but another number of
+  targets (D-067 review, point 1). One case passes it: the same share of both kinds wrong. Its total
+  is right, its two counts can be wrong. No generator of the app makes such a run. Sample data has a
+  simulated d′ and the whole counts closest to it, so it is exempt.
+- A longer run has more trials. Its mistakes are stated per daily run length (60 shapes, 26 letters).
+- Adding both kinds of mistakes with equal weight is a display choice, not a measurement model. d′
+  weighs them differently and stays the stored primary metric. Where one run is shown, both counts
+  stand next to the sum, because the same sum can hide different behaviour. Medians, charts and the
+  daily table of the report show the sum only. **Fewer mistakes do not have to mean better
+  discrimination:** in a daily two-back, 1 of 8 matches found without a needless tap gives 7
+  mistakes, 7 of 8 found with 7 needless taps gives 8. No text may say that a lower sum is better.
+
+**Recent results (`recentResults`).** For a given day: the last 14 `usable` results **before** that
+day, first valid session per day, after the familiarisation session, after the latest recalibration,
+with the same task version and the same app installation. Missing days are not filled.
+
+- **Familiarisation** is one usable day per task, counted once from the start of the history or the
+  latest recalibration, as in the baseline. A new installation does not start a second one: the
+  person already knows the task. Only the range starts again from zero.
+- **Without a run today** the row uses the set-up of the latest result, so after a new installation
+  it still shows the old range until the first new result.
+- **Charts** draw the range across the whole width. If a chart also holds results from another
+  set-up, Trends says that the shading uses only those that match the latest result.
+
+- Fewer than 7: no range, only the number so far.
+- Otherwise the values are rounded as shown and sorted, and the lowest and highest ⌊n / 4⌋ are left
+  out. `lo` and `hi` are the ends of the rest, so both are results the person had. `within` counts
+  the results in [lo, hi], ties included, so at least half of the n results are inside.
+- 14 and 7 equal `referenceSessions` and `minSessions`. They are engineering defaults without
+  validation. The range is a description of a few days. It is not a norm, a prediction interval or
+  a test, and a result outside it has no meaning by itself. With unchanged performance and no ties a
+  new result falls outside with probability 1 − (n − 1 − 2⌊n / 4⌋) / (n + 1): 50 % for n = 7 and
+  53 % for n = 14. The task page says so.
+- A run of limited quality shows its value, its label and its counts, but no range beside it. Limited
+  runs never enter a range, so setting one beside it would invite a comparison the measurement does
+  not support (changed after the D-067 review, point 4). Practice runs, unchecked runs and runs that
+  are not scored show none either.
+- Wherever a limited value is read (rows, history, chart readouts, daily table of the report) the
+  label stands with it. A reaction value stands with its missed signals on every screen and in the
+  report that shows a single run, also when the run was stored as `invalid`. Chart readouts show the
+  value only.
+
+**Answer counts (`answerCounts`).** For `symbol_match` the correct and wrong answers and the seconds
+shown on the screens are derived from the stored rate and error share in the same exact way.
+
+**A week or a report period (`periodResults`).** Per task: the median of the usable days, taken from
+the values as shown; the number of usable days; the number of days of limited quality. No median is
+given when the usable days come from more than one app installation or task version. Runs that were
+not scored are counted and shown. Mistakes are stated with the run length they refer to.
+
 ## 10. Versioning policy
 
 `score-1.7.0` (P0-4, D-058) changes session eligibility only: a personal session enters
@@ -755,6 +842,11 @@ formulas, metrics, floors, baseline configuration and the composite are unchange
 version and metrics. Displayed baselines and scores can change on the next analytics load where a
 stored session is excluded; the measured effect on fixtures and demo data is reported in
 `docs/PHASE5_P0-4_PROVENANCE.md` §5. No recalibration is requested.
+
+`score-1.8.0` (D-072) changes which sessions share a baseline: Daily and Full runs each have their own
+(§6). The session scorer, task formulas, metrics, floors and baseline configuration are unchanged, so
+it is in the equivalence table as well. A history of Daily runs alone keeps every score. No
+recalibration is needed.
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
 session eligibility, calibration, baseline selection and performance scoring remain
@@ -773,6 +865,9 @@ no recalibration.
   `docs/DECISIONS.md`.
 - The displayed lifestyle comparison carries its own analysis version (`DAY_COMPARISON_VERSION`,
   §9.10, D-057). It is not stored and cannot alter a task score or a baseline.
+- The shown results carry their own version (`SHOWN_RESULTS_VERSION`, §9.11, D-067) for the same
+  reason. D-067 removed displays and changed no stored or calculated value, so `SCORING_VERSION`
+  stayed. `tests/unit/analytics/simplification-pin.test.ts` proves this with digests taken before.
 
 ## 11. References
 

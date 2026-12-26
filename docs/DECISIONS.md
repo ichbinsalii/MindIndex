@@ -1150,3 +1150,226 @@ change a contract and are recorded here.
 
 **Consequences.** `docs/SECURITY_AUDIT.md` F-05/F-06 marked resolved for new imports;
 `docs/SECURITY_HARDENING_PLAN.md` §6 holds the per-item status and evidence level.
+
+## D-067 Index off the screens, habit plans instead of score comparisons (2026-12-22, owner decision)
+
+**Context.** The Phase 6 research (`claude/sleepy-dijkstra-63zq4h`, D-P6-08 to D-P6-11) and an
+independent review found that (1) the MindIndex number mixes four abilities, can hide opposite
+changes and can move from 105 to 107 when one task is merely missing; (2) personal experiments
+compare test scores over 7 to 28 days without random order, where practice alone produces a
+difference.
+
+**Decision (owner).**
+1. The MindIndex number leaves the screens and the report. Four tasks appear in their own units.
+   MindIndex remains the name of the app.
+2. Personal experiments become habit plans: plan, days followed, notes and everyday measures stay;
+   the comparison of test scores goes.
+3. The camera timing check (R2, R2-S) is approved in principle. This ends the deferral in D-065;
+   date, second phone and the approval of its criteria are open. F-S4A-1 to F-S4A-3 stay release
+   blockers.
+
+**Limits.** No change of task design, scoring formulas, `SCORING_VERSION`, timing flags, schema or
+stored records. No merge, release or phase closure follows from this decision.
+
+**Plan and choices made while building:** `docs/release/APP_SIMPLIFICATION.md`.
+
+## D-068 External checking tools: statsmodels oracle, Maestro, OSV-Scanner (2026-12-22, owner request)
+
+- **statsmodels / SciPy** produce committed reference values for `src/core/statistics`. Python is
+  never needed by the app or by CI. The first run found one error: `normCdf` returned 0 beyond
+  |x| = 37, so `invNormCdf` was off by 0.018 near p = 1e-300. The cut is now 37.5. d′ cannot reach
+  such p, and Mann–Whitney p changes only from 0 to below 1e-299, so `SCORING_VERSION` stays.
+- **Maestro** is a CLI on the developer's machine, not a dependency. Flows are in `.maestro/`.
+- **OSV-Scanner** runs in the Security workflow. It gates the Python packages only; for npm it
+  reports, because `npm audit` is already the gate there. The action is pinned by commit, but it
+  pulls its Docker image by version tag, which the pin does not cover.
+
+## D-069 Reliability analysis code, synthetic data only (2026-12-22, owner request)
+
+`scripts/reliability/analyze.py` builds the first part of what the Phase 6 drafts (07 §10.1, 10 §10)
+allow without participants. Nothing in the app uses it, and no threshold or score changes.
+- **Session error comes first, not an ICC.** The ICC between people only says how stably people are
+  ranked. In one synthetic example it was 0.95 while two sessions on one day agreed at 0.50.
+- **It must be able to refuse.** The self-check caught the first version splitting two things that were
+  the same by construction (19 of 60 studies). It now refuses in 59 of 60.
+- Data collection, consent and the choice of thresholds stay with the owner and the ethics review.
+
+## D-070 Stryker and zizmor (2026-12-22, owner request)
+
+- **Stryker** 10.2.0 (exact version, development only) for `src/core`. It adds 149 packages to the
+  lockfile and changed no existing version. The dashboard reporter is off, so results stay local.
+- **zizmor** 1.33.1 audits `.github` in the Security workflow. It is installed by file hash, runs
+  offline with a read-only token and only reports. Its one finding, that Dependabot offers releases on
+  the day they appear, is fixed with a seven-day wait. Security updates are not delayed.
+
+## D-071 Fixes from the review of 2026-12-22
+
+- **One pass over past days.** `referencesBeforeEachDay` returns the same references as a separate
+  `computeBaseline` for each day and reuses an established one, which later days cannot change. Travel
+  across the date line falls back to the day-by-day calculation. A property test compares both, so no
+  number and no `SCORING_VERSION` changes.
+- **Local days.** An instant is shown as a day only through `localDateOf`. CI runs in Europe/Istanbul,
+  because these errors are invisible in UTC.
+- **Backups.** The same two findings (F-05, F-06) were closed on `claude/phase5-simplify` as SEC-1
+  (D-066). Its stricter rules replaced the ones written here.
+- **plist override** instead of waiting for `simple-plist`. The generated iOS and Android projects
+  (85 files) are identical with both versions.
+- **`.gitleaksignore`** lists single reviewed findings, never a file or a rule.
+- **Workflow files are parsed by a test**, because GitHub silently runs no checks from an invalid one.
+
+## D-072 Separate baselines for Daily and Full (2026-12-22, owner approved)
+
+- **Separate baselines** rather than a conversion between lengths. A conversion factor would depend on
+  the person's error rate and would need data that do not exist. Scoring only the first part of a Full
+  run was also considered: its share of targets varies from run to run, and the extra trials would be
+  wasted. The price is that a Full run has no z until eight earlier Full days exist.
+- **One session a day over both lengths stays.** Otherwise a second, longer run could replace a weak
+  first one, and tiredness from the first would enter the second.
+- `SCORING_VERSION` is `score-1.8.0`. It was first written as `score-1.7.0` on a branch that did not
+  know D-058, which already used that number for another rule. Nothing was released with it. A golden
+  hash from before shows that histories of Daily runs alone keep every number.
+- The second half of this decision, experiments that wait for an established baseline, ended with
+  D-067: test results are no longer compared between two periods at all.
+
+## D-073 Change markers instead of habit plans (2026-12-22, owner decision)
+
+- **What changed.** The owner asked for the habit plans to give way to a marker in Trends: one habit,
+  "from today on", and the daily log before and after it side by side. No duration, form or waiting.
+- **Why.** A plan asked for a duration, a sentence, set-up steps and a daily answer before it showed
+  anything. What it finally showed, medians of the log on two sides, needs only the day.
+- **Only today, one a day, not movable.** A freely chosen day could be picked after looking at the
+  values, and a difference found that way means little. Two markers on one day would show identical
+  numbers. The price: whoever changed something last week cannot mark it.
+- **Taking back** is possible on the same day, for a wrong press. The record is then deleted, on the
+  person's own press.
+- **28 days on each side, fixed.** An open end would let old seasons in and never settle.
+- **The marked day counts on neither side.** The marker is placed at some hour of it, and the sleep
+  logged that day is the night before.
+- **Test results are not compared**, as before (D-067). The first proposal to the owner included them;
+  it was corrected before anything was built.
+- **No schema change and no loss.** Markers use the existing table. Plans of earlier versions become
+  markers with their own periods. Their sentence, steps and daily notes stay in the export.
+- **Weak points.** People change habits for a reason, often after bad weeks, and values then move back
+  by themselves (regression to the mean). The screen says that a difference does not show its reason,
+  it does not remove the effect. Without a daily note nobody can see whether the change was kept,
+  except in the measure itself.
+- `SCORING_VERSION` stays `score-1.8.0`: nothing here is a score.
+
+## D-074 Reuse of established baselines (2026-12-23, owner decision)
+
+*Numbered D-068 on `claude/phase5-simplify` until the two lines were joined (D-077).*
+
+`buildAnalytics` reuses a baseline once it is established instead of building it again for every later
+day. The scoring functions, `SCORING_VERSION` and every pinned value are unchanged. Histories whose
+dates run out of order (a clock that was set back) keep the full calculation. Evidence and limits:
+`docs/release/DEVICE_VALIDATION_MATRIX.md` §6. D-071 had built the same reuse independently one day
+earlier; the joined branch keeps that implementation and the tests of both.
+
+## D-075 Research prototypes leave the app bundle; unused code removed (2026-12-25, owner request, engineering)
+
+*Numbered D-069 on `claude/phase5-simplify` until the two lines were joined (D-077).*
+
+**Context.** The owner asked for a code simplification. An inspection of the Android bundle showed that
+the research prototypes `temporal-associations.ts`, `temporal-inference.ts`, `dependent.ts` and
+`fixed-b-table.ts` were in the app, although no screen uses them. `docs/KNOWN_ISSUES.md` had claimed the
+opposite without a bundle check.
+
+**Decisions.**
+1. The barrels `src/core/scoring-engine` and `src/core/statistics` no longer export the prototypes.
+   Their tests import the files directly. An ESLint rule stops code in `src/` from importing them.
+   The files, their tests and their pinned results stay: this is the first half of P2-11. Deleting them is
+   still an open owner decision.
+2. Removed because nothing used them: 34 text keys, 6 colour tokens, component options no screen
+   passes, `checkin.ts`, `testWindow`, `iqr`, `pick` and the `analyticsOptIn` preference. Its
+   switch was hidden earlier and nothing read it. A future analytics SDK needs a new consent switch under
+   a new preference name (PRIVACY.md §8): an old development build may still hold a stored answer under
+   the old name, and consent must not carry over from it.
+3. `noUnusedLocals` is on, so the type check reports such leftovers from now on.
+
+**Unchanged.** Scoring formulas, `SCORING_VERSION`, schema, stored records, timing flags, pinned digests.
+
+**Evidence.** Android export before and after (`npx expo export --platform android`): 182 to 180 own
+modules, 957,281 to 906,091 characters of own source, 6,402,328 to 6,375,272 bytes (−0.4 %). The gain is
+order, not speed. Before and after were compared in the browser on 100 screens (English light, Turkish
+dark; sample data and empty): text, accessibility tree and pixels are identical. 41 steps with taps,
+keys and drags gave the same text and accessibility tree; 4 pictures differ by edge smoothing, and 3 of
+these also differ when the old version is compared with itself. Not checked on a phone.
+The test count falls by 43 (1,796 to 1,753). A comparison by name shows that every missing test tested
+something that was removed: 24 colour pairs and 19 cases for removed functions.
+
+**Limits.** The research branch `claude/sleepy-dijkstra-63zq4h` imports the prototypes through the
+barrels, so a later merge needs those import lines changed.
+
+## D-076 Order of the sources, one list of owner decisions, shorter progress file (2026-12-25, owner request)
+
+*Numbered D-070 on `claude/phase5-simplify` until the two lines were joined (D-077).*
+
+**Context.** A check of `AGENTS.md` against the repository found three contradictions: `docs/DIRECTIVE.md`
+was called the contract although D-057 and D-067 had replaced parts of it; one line told the second agent
+to merge while another said that neither agent merges; and the pause of the joint work with Codex
+(2026-12-24) stood only in `PROGRESS.md`. What needs the owner's approval was spread over many entries.
+
+**Decision (owner).**
+1. Order: the owner in the current session, then the newest owner decision here, then `AGENTS.md`, then
+   the directive. The directive itself is not edited.
+2. `AGENTS.md` lists what the owner decides first. The list collects limits already set in earlier
+   decisions and instructions of the owner; it gives no agent a new permission.
+3. The procedure for two agents moves to `docs/agents/TWO_AGENTS.md`, marked as paused. The contradiction
+   is settled in favour of "neither agent merges".
+4. `PROGRESS.md` keeps the current state and the open items. Everything from Phase 5 back moves unchanged
+   to `docs/PROGRESS_ARCHIVE.md`.
+
+**Corrected in the guardrails, because decisions had changed them:** tasks in their own units and no total
+number (D-067), raw results visible before a baseline exists, lifestyle data described without tests of
+associations (D-057). Nothing was relaxed for diagnosis, causal language, missing days or privacy.
+
+**Limits.** A later merge of the research branch has more to settle by hand in `PROGRESS.md`.
+
+## D-077 Two lines of work joined: change markers and separate baselines stay (2026-12-25, choice delegated by the owner)
+
+**Context.** Since 2026-12-22 two branches had developed the simplified app in parallel.
+`claude/kind-fermat-xcyl0k` (PR 18) contained `claude/phase5-simplify` up to `bfca7ef` and added D-068 to
+D-073. `claude/phase5-simplify` went on without knowing it, built the same speed-up a second time and used
+the numbers D-068 to D-070 for other decisions.
+
+**Decision.** The owner left the choice to Claude, after a comparison of both versions. Both lines are
+joined on `claude/phase5-simplify`:
+1. Change markers (D-073) replace the habit plans, and Daily and Full runs have separate baselines
+   (D-072, `score-1.8.0`). Both are recorded as the owner's decisions of 2026-12-22 and are the newer ones.
+   This session could not open the conversation in which they were made.
+2. The speed-up of D-071 stays, with the equality tests of both lines.
+3. The tidy-up (D-075) and the rule files (D-076) stay. Text keys, exports and colours were counted again
+   after the join. The reference values for the removed `iqr` left the oracle with it.
+4. The decisions of `claude/kind-fermat-xcyl0k` keep their numbers; three later ones move to D-074 to
+   D-076. Commit messages and PR 20 still use the old numbers.
+
+**Evidence.** All checks pass: 1,888 tests, 6 skipped. By name, the only tests that are gone belong to
+the habit plans (43) or to code removed in D-075 (43). Compared with the version of PR 18 in the browser:
+108 screens (English light, Turkish dark; sample data and empty) and 45 steps with taps, keys and drags,
+the placing and taking back of a marker included. Text and accessibility tree are identical everywhere.
+Two screens were captured before they had settled; their measured height is the same. One picture differs
+by edge smoothing. The Android export contains no research prototype.
+
+**Weak point of the choice.** A marker does not show whether the person kept to the change on each day; a
+habit plan did. The daily notes of earlier plans stay stored and exported.
+
+**Limits.** Not merged into `main`, not checked on a phone. The branch of PR 18 was not changed.
+
+## D-078 The untimed 2-back example is answered, not only read (2026-12-26, owner approved)
+
+**Context.** The owner reported mixing up the rule. The example showed three letters (K, R, K) and ended
+at the first match. It never showed a letter that does not match, nor how the two letters to remember
+move on, and nobody could try it.
+
+**Decision.** `NBackExample.tsx`: eight fixed letters (M R M R K R T T), answered with Match or Wait, each
+with its reason. The two letters before stay visible. The last letter repeats the one before it, which is
+the mistake of comparing one back. The other three examples are unchanged.
+
+**Unchanged.** The scored task, its practice round, scoring, versions and stored data. Nothing in the
+example is timed, counted or stored, so it gives no result.
+
+**Not built.** A button to repeat the practice round. Practice just before a scored run would differ from
+day to day and could move the result.
+
+**Weak point.** Whoever learns the rule here improves by learning, not by a change of memory. Earlier runs
+made without knowing the rule can remain part of the baseline; the person can start a new one in Profile.

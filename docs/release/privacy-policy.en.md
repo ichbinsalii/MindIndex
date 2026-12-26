@@ -25,7 +25,7 @@ baseline**. It is not a medical device. It does not diagnose anything or measure
 | Device details | platform, OS version, device model, random install id | Notice when a new device shifts results |
 | Pre-test check | focus and setting (optional) | Show context next to a result |
 | Daily logs | sleep, stress, screen and video time, etc. (optional, self-reported) | Show exploratory associations in your own data |
-| Experiments and preferences | personal experiment plans, language, theme, reminder time | Make the app work |
+| Change markers and preferences | the habits you marked and their day (and plans from earlier versions), language, theme, reminder time | Make the app work |
 
 The database is encrypted with SQLCipher. The key is created on the device and kept in the iOS
 Keychain / Android Keystore. Encryption does not protect an unlocked, compromised or rooted device.
@@ -43,7 +43,7 @@ involved. Turn it off in Profile or in system settings.
 - **Export:** Profile → "Export my data" creates a JSON file of all your data and opens the share
   sheet. You choose where it goes. The file is not encrypted.
 - **Deletion:** Profile → "Delete all data on this device" deletes your sessions, logs,
-  experiments, profile, consent records and preferences from the app. The app keeps its empty,
+  change markers, profile, consent records and preferences from the app. The app keeps its empty,
   encrypted database and the device key that protects it, so it can keep working;
   the key is not removed. This deletes the app's records; it is not a guarantee that every copy is erased. Files
   you exported and device backups (iCloud / Google) are not affected, and we have not measured

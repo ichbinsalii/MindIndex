@@ -26,7 +26,6 @@ export default function GuideDomain() {
   const g = guide();
   const d = g.domains[domain];
 
-
   return (
     <Screen kicker={t('guide.title')} title={t(`domains.${domain}`)} accessory={<CloseAction />}>
       <DemoBadge />
@@ -71,12 +70,12 @@ export default function GuideDomain() {
                   {a.body}
                 </Text>
                 <RefLine ids={a.refs} refs={g.references} />
-                {a.experimentKind && !demo ? (
+                {a.changeKind && !demo ? (
                   <Button
                     kind="secondary"
                     block={false}
                     label={t('guide.tryIt')}
-                    onPress={() => router.push({ pathname: '/experiments/new', params: { kind: a.experimentKind! } })}
+                    onPress={() => router.push({ pathname: '/change', params: { kind: a.changeKind! } })}
                     style={{ marginTop: space.xs }}
                   />
                 ) : null}

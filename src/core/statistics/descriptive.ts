@@ -103,15 +103,6 @@ export function coefficientOfVariation(values: readonly number[]): number | null
   return sd / m;
 }
 
-/** Interquartile range (type-7 quartiles). */
-export function iqr(values: readonly number[]): number | null {
-  const xs = sortedFinite(values);
-  const q1 = quantileSorted(xs, 0.25);
-  const q3 = quantileSorted(xs, 0.75);
-  if (q1 === null || q3 === null) return null;
-  return q3 - q1;
-}
-
 /** Round half away from zero to `dp` decimals, normalising −0 to 0. */
 export function roundTo(value: number, dp: number): number {
   const f = 10 ** dp;

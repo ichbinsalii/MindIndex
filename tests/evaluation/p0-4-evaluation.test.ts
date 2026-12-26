@@ -46,7 +46,7 @@ import { addDays } from '@/utils/time';
 
 import { FIXTURE_DAYS, FIXTURE_TODAY, personalLogs, personalSessions } from '../helpers/personalFixture';
 import { dumpAllTables as dumpEveryTable, wrapSqlite } from '../helpers/testDb';
-import { D5_DECLARED, D6_DECLARED } from './p0-4-declared';
+import { asEvaluated, D5_DECLARED, D6_DECLARED } from './p0-4-declared';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -492,7 +492,7 @@ describe('P0-4 evaluation: D1–D6 against C1–C9', () => {
     expect(blocking).toEqual([]);
     if (process.env.P0_4_WRITE !== '1') {
       const pinned = JSON.parse(fs.readFileSync(RESULTS, 'utf8')) as unknown;
-      expect(JSON.parse(JSON.stringify(results))).toEqual(pinned);
+      expect(asEvaluated(results)).toEqual(pinned);
     }
   });
 });

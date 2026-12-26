@@ -20,11 +20,9 @@ interface ButtonProps {
   kind?: Kind;
   /** Secondary line under the label (primary buttons only). */
   meta?: string;
-  icon?: ReactNode;
   trailing?: ReactNode;
   disabled?: boolean;
   loading?: boolean;
-  accessibilityHint?: string;
   style?: ViewStyle;
   /** Fill available width. */
   block?: boolean;
@@ -35,11 +33,9 @@ export function Button({
   onPress,
   kind = 'primary',
   meta,
-  icon,
   trailing,
   disabled = false,
   loading = false,
-  accessibilityHint,
   style,
   block = true,
 }: ButtonProps) {
@@ -92,7 +88,6 @@ export function Button({
     <FocusPressable
       accessibilityRole="button"
       accessibilityLabel={meta ? `${label}. ${meta}` : label}
-      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: unavailable, busy: loading }}
       disabled={unavailable}
       onPressIn={() => setDown(true)}
@@ -129,8 +124,7 @@ export function Button({
         </View>
       ) : (
         <>
-          <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1, transform: [{ scale }] }}>
-            {icon}
+          <Animated.View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, transform: [{ scale }] }}>
             <Text variant="heading" tone={fg} style={{ flexShrink: 1 }}>
               {label}
             </Text>

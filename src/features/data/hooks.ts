@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { comparisonSource } from '@/features/analytics/dayComparisons';
-import { loadIntegrityNotices, type DisplayNotice } from '@/features/data/integrityNotices';
+import { loadIntegrityNotices } from '@/features/data/integrityNotices';
 import { restoreDatesOf } from '@/features/data/restoreDates';
 import {
   baselineEventsRepo,
@@ -16,7 +16,7 @@ import {
   sessionsRepo,
 } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
-import { todayLocal } from '@/utils/time';
+import { localDateOf, todayLocal } from '@/utils/time';
 
 /** Refresh calendar-based screens at local midnight and on foreground. */
 export function useLocalToday(): string {
@@ -61,28 +61,20 @@ export function useLocalToday(): string {
 
   return today;
 }
-export const qk = {
+
+const qk = {
   sessions: (demo: boolean) => ['sessions', demo] as const,
   lifestyle: (demo: boolean) => ['lifestyle', demo] as const,
   baselineEvents: (demo: boolean) => ['baselineEvents', demo] as const,
   migrationEvents: (demo: boolean) => ['migrationEvents', demo] as const,
   integrityNotices: (demo: boolean) => ['integrityNotices', demo] as const,
   experiments: (demo: boolean) => ['experiments', demo] as const,
-  experimentDays: (id: string, demo: boolean) => ['experimentDays', demo, id] as const,
 };
 
+/** Stored change markers and the plans of earlier versions. */
 export function useExperiments() {
   const demo = usePreferences((s) => s.demoMode);
   return useQuery({ queryKey: qk.experiments(demo), queryFn: () => experimentsRepo.list({ isDemo: demo }) });
-}
-
-export function useExperimentDays(id: string | undefined) {
-  const demo = usePreferences((s) => s.demoMode);
-  return useQuery({
-    queryKey: qk.experimentDays(id ?? '', demo),
-    queryFn: () => experimentsRepo.days(id ?? '', demo),
-    enabled: !!id,
-  });
 }
 
 export function useSessions() {
@@ -103,8 +95,6 @@ export function useConsistencyCheckDates() {
     queryFn: async () => (demo ? [] : consistencyCheckDates(await migrationEventsRepo.list())),
   });
 }
-
-export type { DisplayNotice };
 
 /**
  * Integrity notices of the personal data, newest first (D-060). Pending summaries are computed
@@ -164,11 +154,6 @@ export function useAnalytics() {
   };
 }
 
-export function useInvalidateAll() {
-  const qc = useQueryClient();
-  return () => qc.invalidateQueries();
-}
-
 /** Inputs for the descriptive day comparisons on Insights (SCORING_SPEC §9.10). */
 export function useComparisonSource() {
   const { data: analytics, isError, isLoading, refetch } = useAnalytics();
@@ -184,8 +169,6 @@ export function useComparisonSource() {
     refetch: () => { refetch(); void logs.refetch(); },
   };
 }
-
-
 
 /**
  * Reconstruct calibration using only records available through the
@@ -208,16 +191,8 @@ export function useWeekCalibration(weekEnd: string) {
       ? []
       : events.data
           .filter((event) => {
-            const date = new Date(event.atUtc);
-            if (!Number.isFinite(date.getTime())) return false;
-
-            const localDate = [
-              String(date.getFullYear()).padStart(4, '0'),
-              String(date.getMonth() + 1).padStart(2, '0'),
-              String(date.getDate()).padStart(2, '0'),
-            ].join('-');
-
-            return localDate <= weekEnd;
+            const date = localDateOf(event.atUtc);
+            return date !== null && date <= weekEnd;
           })
           .map((event) => event.atUtc);
 

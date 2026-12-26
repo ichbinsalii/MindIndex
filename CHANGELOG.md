@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+- Fixed: a reaction run without enough usable times said that too many trials were missed or too early,
+  even when they were not. It now says how many trials had a usable time.
+- The untimed example for working memory is now something to try: eight letters without a clock. You
+  answer each one, see the two letters to keep in mind, and read why the answer is a match or not. The
+  task itself, its practice round and its results are unchanged.
+- Daily check-ins and full assessments now each have their own baseline (`score-1.8.0`). A full
+  assessment has more trials, which alone could make it look better than usual in the day comparisons
+  on Insights. If you only take daily check-ins, nothing changes. Full assessments enter those
+  comparisons once eight earlier ones exist. The results you see do not change.
+- Long histories open much faster: past days no longer rebuild your baseline one by one. No score changes.
+- The recalibration mark in Trends, the date on the PDF report and the export date on the restore
+  screen show your local day. Just after midnight they could show the day before.
+- The waiting time in the reaction time introduction follows the app language.
+
+- **The MindIndex number has left the app.** One number for four different abilities could hide
+  opposite changes and moved when a task was merely missing. Today, the task pages, the result
+  screen, the week, Trends, the day history and the PDF report now show each task in its own unit:
+  reaction in milliseconds with the number of missed signals, attention and working memory as
+  mistakes with their counts, processing speed as correct matches per minute. MindIndex remains the
+  name of the app. Your records and the calculations behind them have not changed.
+- Beside today's result you see your own recent results, for example "8 of your last 14 usable results
+  before today: 312–339 ms". It appears from 7 results on. The range leaves out the lowest and the
+  highest quarter, so a result outside it says nothing by itself, and the app says so. The labels
+  "above / within / below your usual" are gone.
+- A task that was not scored names every reason, and no longer affects how the other tasks are shown.
+- The week and the PDF report show, for each task, the median of the usable days, how many days that
+  is and how many runs were not scored.
+- **Experiments have become change markers.** On the day you change a habit, mark it in Trends with one
+  choice, for example "Less short-form video". There is no duration, no form and no waiting. The
+  charts show the day as a dashed line, and the marker shows your daily log before and after it side
+  by side: medians and logged days for short video, sleep, screen time and focus, from 5 logged days
+  on each side. Test results are not compared, because over a few weeks practice with the tasks alone
+  changes them.
+- A marker is placed on today, one a day. It cannot be moved, and it can be taken back only on the same
+  day. Otherwise the day could be chosen by the result.
+- Earlier experiments appear as markers on their first day. Your daily notes and if–then sentences are
+  no longer shown, but stay in your data and in the export.
+- Fixed: days after an experiment was stopped were counted as days of the experiment.
+- Fixed: when the last run of a task was not scored, the task page called an older run the "Latest
+  run". It now says "Latest run with a result", how the run was taken, and that a practice run is not
+  part of your baseline, trends or recent results.
+- Fixed: the day history did not show missed signals, and no screen counted them for a run that was
+  not valid. The PDF report now names them below each reaction time.
+- A limited measurement is now marked wherever its value is read, also in charts and in the PDF
+  report. It no longer stands beside the range of your earlier results.
+- A day comparison whose task results, or the baseline behind them, come from more than one phone,
+  app installation or task version now says so, on Insights and in the PDF report.
+- Weekly and report medians of mistakes name the run length they refer to ("1.6 mistakes per 26
+  letters").
+- Fixed: the note after a consistency check said that no score you can see is different. It had not
+  checked medians and ranges, and now says so.
+- Clearer wording: a day comparison says that at least one group does not have enough days yet (the
+  Turkish text said neither group had).
+
 - Restoring a backup now checks more of each record before anything changes: the personal
   question must be one of the app's preset questions (or none), times must be complete
   date-times, the local hour and time-zone offset must be in range, and device details must have
