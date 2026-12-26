@@ -267,7 +267,7 @@ export const tr: Dictionary = {
       high_omission_rate: 'Yanıtların çoğu kaçırıldı.',
       no_responses: 'Hiç yanıt kaydedilmedi.',
       high_error_rate: 'Hızı güvenilir biçimde ölçmek için hata sayısı çok fazla.',
-      low_valid_trial_ratio: 'Çok fazla deneme kaçırıldı ya da erken yanıtlandı.',
+      low_valid_trial_ratio: 'Denemelerin %60’ından azında kullanılabilir bir süre ölçüldü.',
       too_few_go_trials: 'Tamamlanan deneme sayısı çok az.',
       too_few_nogo_trials: 'Tamamlanan deneme sayısı çok az.',
       too_few_targets: 'Tamamlanan deneme sayısı çok az.',

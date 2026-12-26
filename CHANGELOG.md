@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a reaction run without enough usable times said that too many trials were missed or too early,
+  even when they were not. It now says how many trials had a usable time.
 - The untimed example for working memory is now something to try: eight letters without a clock. You
   answer each one, see the two letters to keep in mind, and read why the answer is a match or not. The
   task itself, its practice round and its results are unchanged.

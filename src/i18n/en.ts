@@ -265,7 +265,7 @@ export const en = {
       high_omission_rate: 'Many responses were missed.',
       no_responses: 'No responses were recorded.',
       high_error_rate: 'Too many errors to measure speed reliably.',
-      low_valid_trial_ratio: 'Too many trials were missed or too early.',
+      low_valid_trial_ratio: 'Less than 60% of the trials had a usable time.',
       too_few_go_trials: 'Too few trials were completed.',
       too_few_nogo_trials: 'Too few trials were completed.',
       too_few_targets: 'Too few trials were completed.',
