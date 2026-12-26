@@ -1354,3 +1354,22 @@ by edge smoothing. The Android export contains no research prototype.
 habit plan did. The daily notes of earlier plans stay stored and exported.
 
 **Limits.** Not merged into `main`, not checked on a phone. The branch of PR 18 was not changed.
+
+## D-078 The untimed 2-back example is answered, not only read (2026-12-26, owner approved)
+
+**Context.** The owner reported mixing up the rule. The example showed three letters (K, R, K) and ended
+at the first match. It never showed a letter that does not match, nor how the two letters to remember
+move on, and nobody could try it.
+
+**Decision.** `NBackExample.tsx`: eight fixed letters (M R M R K R T T), answered with Match or Wait, each
+with its reason. The two letters before stay visible. The last letter repeats the one before it, which is
+the mistake of comparing one back. The other three examples are unchanged.
+
+**Unchanged.** The scored task, its practice round, scoring, versions and stored data. Nothing in the
+example is timed, counted or stored, so it gives no result.
+
+**Not built.** A button to repeat the practice round. Practice just before a scored run would differ from
+day to day and could move the result.
+
+**Weak point.** Whoever learns the rule here improves by learning, not by a change of memory. Earlier runs
+made without knowing the rule can remain part of the baseline; the person can start a new one in Profile.

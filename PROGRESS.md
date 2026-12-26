@@ -15,6 +15,7 @@ Only the current state. Finished work, with all its evidence and negative result
   total by `no-total-score.test.ts`; past days by `baselineHistory.test.ts` and `frozen-baseline.test.ts`.
 - **Tools:** statsmodels oracle in `npm run check`; Maestro, Stryker and the reliability analysis by hand
   (`docs/TESTING.md`); OSV-Scanner and zizmor in CI (D-068 to D-070).
+- **2-back example** to try without a clock (D-078, 2026-12-26). Seen in the browser only.
 - **Code tidy-up** (D-075) and **rule files** (D-076).
 - **Errors made on the way:** two sessions worked on the same app without looking at each other's open
   pull request. Look at the open pull requests before starting work. Earlier, commit `3b945c2` was pushed
@@ -23,10 +24,10 @@ Only the current state. Finished work, with all its evidence and negative result
   npm audit gate is red because of advisories in `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-1. Owner: export the data, then install the new APK over the existing app and look at it
-   (`docs/release/DEVICE_VALIDATION_MATRIX.md`). It was built on 2026-12-26 from `8f03107` (EAS profile
-   `preview`, existing keystore, version code 1, available until 2027-01-09) and is **not installed yet**.
-   The latest earlier build (`827096c`, 2026-12-20) has the same schema 9. Then decide about `main`.
+1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
+   installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
+   there, and earlier experiments appear as markers. Then decide about `main`.
+   The new 2-back example (D-078) is not in that APK; it needs another build.
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
 3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).

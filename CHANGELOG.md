@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The untimed example for working memory is now something to try: eight letters without a clock. You
+  answer each one, see the two letters to keep in mind, and read why the answer is a match or not. The
+  task itself, its practice round and its results are unchanged.
 - Daily check-ins and full assessments now each have their own baseline (`score-1.8.0`). A full
   assessment has more trials, which alone could make it look better than usual in the day comparisons
   on Insights. If you only take daily check-ins, nothing changes. Full assessments enter those
