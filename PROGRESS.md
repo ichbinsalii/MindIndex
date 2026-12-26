@@ -23,8 +23,10 @@ Only the current state. Finished work, with all its evidence and negative result
   npm audit gate is red because of advisories in `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-1. Owner: install this version once on the phone, after exporting the data, and look at it
-   (`docs/release/DEVICE_VALIDATION_MATRIX.md`). Then decide about `main`.
+1. Owner: export the data, then install the new APK over the existing app and look at it
+   (`docs/release/DEVICE_VALIDATION_MATRIX.md`). It was built on 2026-12-26 from `8f03107` (EAS profile
+   `preview`, existing keystore, version code 1, available until 2027-01-09) and is **not installed yet**.
+   The latest earlier build (`827096c`, 2026-12-20) has the same schema 9. Then decide about `main`.
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
 3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
