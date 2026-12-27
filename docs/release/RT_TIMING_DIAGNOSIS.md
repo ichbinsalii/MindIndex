@@ -1,6 +1,6 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: build prepared 2026-12-27, no data yet.** The rules in section 3 were written before any
+**Status: APK built 2026-12-27 from `765450d`, no data yet.** The rules in section 3 were written before any
 recording. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
