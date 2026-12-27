@@ -20,14 +20,16 @@ Only the current state. Finished work, with all its evidence and negative result
 - **Errors made on the way:** two sessions worked on the same app without looking at each other's open
   pull request. Look at the open pull requests before starting work. Earlier, commit `3b945c2` was pushed
   while a test suite could not start; corrected in `5d3193b`.
-- **Not done:** no check on a phone or simulator, no new store pictures, Maestro not run on a device. The
-  npm audit gate is red because of advisories in `domutils` and `css-select`; `main` has the same ones.
+- **Not done:** no planned check on a phone or simulator (the owner completed one Daily run), no new
+  store pictures, Maestro not run on a device. The npm audit gate is red because of advisories in
+  `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
 1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
    installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
    there, and earlier experiments appear as markers. Then decide about `main`.
-   The new 2-back example (D-078) is not in that APK; it needs another build.
+   A second APK, from `eaafd51` (same profile and keystore, finished 2026-12-26, available until
+   2027-01-09), adds the 2-back example (D-078) and the corrected sentence. Not installed yet.
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
 3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
@@ -40,7 +42,7 @@ Carried over from the Phase 5 section of the archive; not done, not waived.
   devices, remaining security work and the owner's final approval (D-059, D-060). An iOS release is also
   blocked by the missing iOS validation (D-063).
 - **Android phone checks:** the remaining D-rows of `docs/release/DEVICE_VALIDATION_MATRIX.md`, H-11,
-  H-14 and D11. They need a new APK, because the installed build is older than the Phase 5 finalization.
+  H-14 and D11. The build that the owner installed on 2026-12-26 is recent enough for them.
 - **Owner:** SET-1 (GitHub settings) and DEC-1. The camera check was deferred in D-065 and approved in
   principle in D-067; date, second phone and criteria are open.
 - **Security and dependencies:** SEC-2 with the next APK, DEP-3, major upgrades, key-management changes
