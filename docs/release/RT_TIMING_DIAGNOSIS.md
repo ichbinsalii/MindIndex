@@ -125,4 +125,6 @@ whatever their summaries show. An interrupted run is repeated.
   onset, missing, or reported too late.
 - **Only the 40 ms fail:** not confirmed, and not proof of a timing error either (section 5, weak points). The
   owner decides what follows; the limit is not moved.
-- The file also shows what the earlier rule would have set aside in the same runs.
+- The file also shows what the earlier rule would have set aside in the same runs. From file version 2 on, each
+  frame carries the moment it was begun, and the light is looked for among the frames begun after the commit
+  (D-080, correction after the review). This changes no frame of section 5.

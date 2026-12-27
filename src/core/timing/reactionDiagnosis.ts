@@ -41,7 +41,10 @@ export interface ReactionTimingRun {
   records: TrialRecord[];
   /** Timer loop: time and interval. */
   loop: (readonly [number, number])[];
-  /** Drawn frames: intended vsync, vsync, duration until completed, time allowed. Null without native reports. */
+  /**
+   * Drawn frames: intended vsync, vsync, duration from the intended vsync until completed, time allowed,
+   * begun. Null without native reports.
+   */
   frames: number[][] | null;
   /** Time and refresh rate, at the start and at each change that Android reported. */
   refresh: number[][];
@@ -68,7 +71,7 @@ export interface TrialDiagnosis {
 
 /** Same limit as in the runner. */
 const LATE_STAMP_MS = 50;
-/** A frame that completes later than this after the request is not taken for the light. */
+/** A frame begun later than this after the commit is not taken for the light. */
 const FRAME_SEARCH_MS = 500;
 
 const minus = (a: number | null | undefined, b: number | null | undefined) =>
@@ -76,13 +79,14 @@ const minus = (a: number | null | undefined, b: number | null | undefined) =>
 
 /** Scored trials in which the light was shown. False starts before the light have no onset to check. */
 export function diagnoseTrials(run: ReactionTimingRun): TrialDiagnosis[] {
-  const completed = (run.frames ?? []).map((f) => f[0]! + f[2]!).sort((a, b) => a - b);
+  const frames = [...(run.frames ?? [])].sort((a, b) => a[4]! - b[4]!);
   return run.records.flatMap((record) => {
     const trace = run.traces.find((x) => x.index === record.index);
     if (record.practice || !trace || trace.emitMs === null) return [];
     const { emitMs, commitMs, stampMs } = trace;
-    // The screen is still while the person waits, so the first frame completed after the request holds the light.
-    const drawn = completed.find((at) => at > emitMs && at < emitMs + FRAME_SEARCH_MS);
+    // As in the test itself: the first frame begun after the commit holds the light.
+    const light = commitMs === null ? undefined : frames.find((f) => f[4]! >= commitMs && f[4]! < commitMs + FRAME_SEARCH_MS);
+    const drawn = light && light[0]! + light[2]!;
     return [{
       index: record.index,
       flagged: record.flags.includes('timing_unstable'),

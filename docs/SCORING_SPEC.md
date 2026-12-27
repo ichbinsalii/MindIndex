@@ -80,9 +80,10 @@ response is never converted into a false start or flagged `anticipation`: the ti
 system's, not the person's. Responses during the foreperiod (RT < 0) remain false starts.
 
 **Reaction time `1.1.0` on Android (D-080).** Instead of (a), a trial is flagged when the frame that holds the
-light was completed more than 20 ms from the noted onset, or when Android reports no such frame. The response is
-the time Android gave the touch. A touch dated before the request for the light is a false start; one dated
-between the request and the noted onset falls under (c). Where Android does not give these reports, the run is
+light was completed more than 20 ms from the noted onset, or when Android reports no such frame. That frame is
+the first one begun after React handed the light over. The response is the time Android gave the touch. A touch
+dated before the request for the light is a false start; one dated between the request and the noted onset falls
+under (c); one dated before the trial began is ignored. Where Android does not give these reports, the run is
 timed as in `1.0.0`, and `timing.clock` says so.
 
 ## 3. Per-task metrics and validity

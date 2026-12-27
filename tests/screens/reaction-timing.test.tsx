@@ -45,7 +45,7 @@ const run = (n: number): ReactionTimingRun => ({
     responseMs: index * 5000 + 303, rtMs: 293, outcome: 'hit' as const, flags: index === 4 ? ['timing_unstable' as const] : [],
   })),
   loop: [], refresh: [], missedReports: 0, conditions: null,
-  frames: [[15_000, 15_000, 16, 16], [20_000, 20_000, 18.5, 16]],
+  frames: [[15_000, 15_000, 16, 16, 15_005], [20_000, 20_000, 18.5, 16, 20_005]],
   clocks: [{ beforeMs: 1, nanoMs: 1.05, uptimeMs: 1, afterMs: 1.1 }],
 });
 
@@ -83,7 +83,7 @@ it.each(['en', 'tr'] as const)('starts the ordinary reaction test and shares wha
   await fireEvent.press(screen.getByText(t('timingDiagnosis.share')));
   const [name, json] = mockShare.mock.calls[0] as [string, string];
   expect(name).toMatch(/^mindindex-timing-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(JSON.parse(json)).toEqual({ kind: 'mindindex-reaction-timing', version: 1, runs: JSON.parse(JSON.stringify(runs)) });
+  expect(JSON.parse(json)).toEqual({ kind: 'mindindex-reaction-timing', version: 2, runs: JSON.parse(JSON.stringify(runs)) });
 });
 
 it('says so when the file cannot be shared', async () => {

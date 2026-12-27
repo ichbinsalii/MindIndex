@@ -382,6 +382,29 @@ describe('TaskRunner — a touch dated by the system (D-080)', () => {
     }
   });
 
+  it('is never an answer to the next trial', () => {
+    // At the end of the response window: the trial has become a miss before the touch is handled.
+    const { s, r, onset } = begin();
+    s.advance(1501);
+    expect(r.getRecords()).toHaveLength(1);
+    r.respond('tap', onset + 1499);
+    // A second tap right after an answer, dated before the next wait began and handled during it.
+    s.untilStimulus(r);
+    s.advance(250);
+    const answered = s.t;
+    r.respond('tap', answered - 10);
+    s.advance(3);
+    r.respond('tap', answered - 1);
+    s.untilStimulus(r);
+    s.advance(260);
+    r.respond('tap', s.t);
+    expect(r.getRecords().map((x) => [x.outcome, x.rtMs])).toEqual([['miss', null], ['hit', 240], ['hit', 260]]);
+    // One that is dated within the wait still counts as too early.
+    s.advance(30);
+    r.respond('tap', s.t - 20);
+    expect(r.getRecords()[3]).toMatchObject({ outcome: 'false_start' });
+  });
+
   it('never lies after the moment it is handled', () => {
     const { s, r, onset } = begin();
     s.advance(200);

@@ -53,7 +53,7 @@ function ReactionTimingScreen() {
     try {
       await shareJson(
         timingFileName(todayLocal()),
-        JSON.stringify({ kind: 'mindindex-reaction-timing', version: 1, runs }),
+        JSON.stringify({ kind: 'mindindex-reaction-timing', version: 2, runs }),
       );
     } catch {
       setFailed(true);

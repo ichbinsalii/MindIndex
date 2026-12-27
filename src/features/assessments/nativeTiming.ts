@@ -9,7 +9,7 @@ export interface TimingProbe {
   conditions(): Record<string, unknown>;
   /** False when this Android version gives no frame reports. */
   start(): boolean;
-  /** When the first frame after `ms` was completed, or null. */
+  /** When the first frame that was begun after `ms` was completed, or null. */
   drawnAfter(ms: number): number | null;
   stop(): FrameReports | null;
 }

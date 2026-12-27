@@ -61,6 +61,8 @@ export class TaskRunner<T> {
   private pos = 0;
   private onsetMs: number | null = null;
   private scheduledOnsetMs: number | null = null;
+  /** When the wait of the current trial began. */
+  private trialStartMs = 0;
   /** When the stimulus state was emitted (before the onset frame is confirmed). */
   private stimShownMs: number | null = null;
   /** The onset frame arrived well after the stimulus was emitted (render stall). */
@@ -130,6 +132,8 @@ export class TaskRunner<T> {
     if (s.phase !== 'practice' && s.phase !== 'scored') return;
     const now = this.scheduler.now();
     const at = touchedMs === undefined ? now : Math.min(touchedMs, now);
+    // A touch of the trial before, handled only now. That trial is recorded; this one is not answered yet.
+    if (at < this.trialStartMs) return;
     const beforeStimulus = s.stage === 'fore' || (s.stage === 'stim' && this.stimShownMs !== null && at < this.stimShownMs);
     if (beforeStimulus && this.options.earlyResponse === 'false_start' && s.trial) {
       const rt = this.scheduledOnsetMs !== null ? at - this.scheduledOnsetMs : -1;
@@ -191,7 +195,8 @@ export class TaskRunner<T> {
     this.stimShownMs = null;
     this.onsetLate = false;
     this.responded = false;
-    this.scheduledOnsetMs = this.scheduler.now() + trial.foreperiodMs;
+    this.trialStartMs = this.scheduler.now();
+    this.scheduledOnsetMs = this.trialStartMs + trial.foreperiodMs;
     this.emit({ stage: 'fore', trial, stimulusVisible: false, feedback: null, timeLeftMs: this.timeLeft() });
     this.after(trial.foreperiodMs, () => this.showStimulus(trial));
   }

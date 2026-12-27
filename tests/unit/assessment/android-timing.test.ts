@@ -4,7 +4,7 @@ import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 
-/** `drawn`: how long after the request the light is drawn. `gap`: Android's clocks against the app's. */
+/** `drawn`: how long after React's commit the light is drawn. `gap`: Android's clocks against the app's. */
 const phone = { drawn: 12 as number | null, gap: 0 };
 /** The Android module as the app sees it. */
 const mockProbe = {
@@ -94,6 +94,29 @@ it.each([
     expect(records.map((r) => r.flags)).toEqual(Array(3).fill(long ? ['timing_unstable'] : []));
   }
   expect(mockProbe.drawnAfter).not.toHaveBeenCalled();
+});
+
+it('asks for a frame begun after the commit, not after the request for the light', async () => {
+  const clock = performance.now.bind(performance);
+  let rendering = 0;
+  const spy = jest.spyOn(performance, 'now').mockImplementation(() => clock() + rendering);
+  const plan = TASKS.reaction_time.buildPlan(3, 'daily');
+  let requested: number | null = null;
+  const { result } = await renderHook(() => {
+    const hook = useTaskRunner(TASKS.reaction_time as never, plan as never, { earlyResponse: 'false_start' });
+    if (hook.snap.stage === 'stim' && !rendering) {
+      requested = performance.now();
+      rendering = 7; // React needs 7 ms to draw up the light
+    }
+    return hook;
+  });
+  await act(async () => result.current.runner.startScored());
+  for (let i = 0; i < 900 && !rendering; i++) await step(5);
+  await step(200);
+  await act(async () => result.current.respond('tap', performance.now()));
+  expect(mockProbe.drawnAfter).toHaveBeenCalledTimes(1);
+  expect(mockProbe.drawnAfter.mock.calls[0]![0] - requested!).toBeGreaterThanOrEqual(7);
+  spy.mockRestore();
 });
 
 it('leaves the other tasks as they are', async () => {

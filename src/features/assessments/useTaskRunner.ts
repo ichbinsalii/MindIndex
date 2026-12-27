@@ -27,12 +27,12 @@ const now = () => globalThis.performance.now();
  */
 export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, options: RunnerOptions) {
   const pendingFrame = useRef<(() => void) | null>(null);
+  const committedMs = useRef<number | null>(null);
   const frames = useRef<[number, number][]>([]);
   const interruptions = useRef(0);
 
   const { runner, watch, android } = useMemo(() => {
     let android: RunTiming | null = null;
-    let askedMs = 0;
     // Only in the timing diagnosis build; null everywhere else.
     let watch: ReactionWatch | null = null;
     const scheduler: Scheduler = {
@@ -40,7 +40,7 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
       setTimeout: (fn, ms) => setTimeout(fn, ms),
       clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
       onNextFrame: (onFrame) => {
-        askedMs = now();
+        committedMs.current = null;
         const fn = () => {
           onFrame();
           watch?.stamped();
@@ -65,7 +65,10 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
         const median = medianInterval();
         const long = longFrameNear(frames.current, onset, median);
         watch?.checked(median, long);
-        return android?.current ? onsetOffFrame(android.current.drawnAfter(askedMs), onset) : long;
+        if (!android?.current) return long;
+        // Only a frame begun after React handed the light over can hold it.
+        const from = committedMs.current;
+        return onsetOffFrame(from === null ? null : android.current.drawnAfter(from), onset);
       },
     });
     if (plan.assessmentId === 'reaction_time') {
@@ -91,6 +94,7 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
     if (snap.stage === 'stim' && pendingFrame.current) {
       const fn = pendingFrame.current;
       pendingFrame.current = null;
+      committedMs.current = now();
       watch?.committed();
       requestAnimationFrame(() => fn());
     }

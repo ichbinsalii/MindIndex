@@ -12,6 +12,10 @@ import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.Window
 
+/** A frame that was already being built at `ms` does not count, even when it was completed later. */
+internal fun completionOfFirstFrameFrom(frames: List<List<Double>>, ms: Double): Double? =
+  frames.filter { it[4] >= ms }.minByOrNull { it[4] }?.let { it[0] + it[2] }
+
 /**
  * Records what Android reports about the frames that the app draws. It only listens: it draws
  * nothing, asks for no frame and changes no display setting. Reports arrive on a background thread.
@@ -39,6 +43,12 @@ internal class FrameRecorder(private val activity: Activity) {
       } else {
         -1.0
       },
+      // When the app began to build the frame. What it changed before this moment is in the frame.
+      (
+        metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) +
+          metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION) +
+          metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION)
+        ) / NANOS_PER_MS,
     )
     synchronized(this) {
       missedReports += missed
@@ -65,14 +75,14 @@ internal class FrameRecorder(private val activity: Activity) {
   }
 
   /**
-   * When the first frame after `ms` was completed, or null when none is reported. Android reports a
-   * frame some time after it was drawn, so a very early touch can be faster: then this waits a
-   * moment. It is asked after the touch has been dated, on the JavaScript thread, which draws nothing.
+   * When the first frame that was begun after `ms` was completed, or null when none is reported.
+   * Android reports a frame some time after it was drawn, so a very early touch can be faster: then
+   * this waits a moment. It is asked after the touch has been dated, on the JavaScript thread, which draws nothing.
    */
   fun drawnAfter(ms: Double): Double? {
     val until = SystemClock.uptimeMillis() + REPORT_WAIT_MS
     while (true) {
-      val drawn = synchronized(this) { frames.map { it[0] + it[2] }.filter { it > ms }.minOrNull() }
+      val drawn = synchronized(this) { completionOfFirstFrameFrom(frames, ms) }
       if (drawn != null || SystemClock.uptimeMillis() >= until) return drawn
       SystemClock.sleep(2)
     }

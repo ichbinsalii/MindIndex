@@ -94,7 +94,8 @@ function play(probe: Probe | null, stopAfter = TRIALS.length, reported = true) {
     k += 1;
     const at = clock.t;
     const trial = TRIALS[k]!;
-    drawn.push([at - 5, at - 5, trial.drawn + 5, 16]);
+    // A frame without the light that was being built at the request, then the frame with the light.
+    drawn.push([at - 5, at - 5, 7, 16, at - 4], [at - 5, at - 5, trial.drawn + 5, 16, at + trial.commit + 1]);
     clock.setTimeout(() => watch?.committed(), trial.commit);
     clock.setTimeout(() => {
       fn();
