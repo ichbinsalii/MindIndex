@@ -1,7 +1,7 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: APK built 2026-12-27 from `765450d`, no data yet.** The rules in section 3 were written before any
-recording. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
+**Status: APK built 2026-12-27 from `765450d`; the owner has begun the tests, no file read yet.** The rules in
+section 3 were written before any recording; the clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
 
@@ -43,6 +43,12 @@ finding, section 8; none is new.
 | … and at least half are wrong | | The rule is right. Propose to make drawing the light cheaper |
 | Onset is not right | | Propose to date the light by its frame, and to set a trial aside when the frame is missing |
 | Touch | 95 % of the touch delays ≤ 5 ms | Leave it. Otherwise propose Android's touch time |
+
+**Clarification, 2026-12-27.** Written after the on-screen summary of the first test had been seen (3 of 19
+trials set aside, all by the timer loop) and before the other tests. The rule "repeat once" did not say how.
+If three tests give fewer than ten set-aside hits, three more follow, and all six are read together, B
+included. Only the number of set-aside trials decides this, never the times. If there are still fewer than
+ten, the diagnosis is inconclusive and no change is proposed. No limit changes.
 
 Every proposal goes to the owner first and needs a new task version; old records stay as they are. It is
 accepted only if at most 10 % of the trials are set aside and the medians of five runs lie within 40 ms.
