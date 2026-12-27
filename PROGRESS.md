@@ -25,14 +25,13 @@ Only the current state. Finished work, with all its evidence and negative result
   `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-0. **Reaction test 1.1.0 (D-080): built, not run on a phone.** The Codex review the owner asked for (PR 20) is
-   finished: three rounds, four findings, all corrected; the last round, on `1333239`, had none. Next: two
-   builds from `1333239` (EAS profiles `diagnosis`, then `preview`), then five reaction tests by the owner,
-   read by the rules in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, the `preview` build
-   replaces the diagnosis build.
-   **Waiting for Expo:** four builds on 2026-12-27 stopped with status 429 from Maven Central, during an
-   incident that Expo has announced. The 18 parts it refused are in `node_modules/expo-*/local-maven-repo`, but
-   Gradle stops at the refusal before it looks there. None of our code was compiled yet.
+0. **Reaction test 1.1.0 (D-080): two APKs built from `1333239`, not run on a phone.** The Codex review the owner
+   asked for (PR 20) is finished: three rounds, four findings, all corrected; the last round had none. Both
+   builds finished on 2026-12-27 and are available until 2027-01-10: `diagnosis`
+   (`ce2d6855-2c86-4809-b1bc-392682d8e2d7`) and `preview` (`828e8c76-085d-4c60-966a-0a73a4ad90f0`). Next: the
+   owner installs `diagnosis` as an update, takes five reaction tests and shares the file; it is read by the
+   rules in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, `preview` replaces it.
+   Five earlier attempts that day stopped with status 429 from Maven Central, during an incident of Expo.
 1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
    installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
    there, and earlier experiments appear as markers. Then decide about `main`.
