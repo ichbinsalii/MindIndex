@@ -20,7 +20,8 @@ import { ResponseSurface } from './ResponseSurface';
  */
 interface StageProps<T> {
   snap: RunnerSnapshot<T>;
-  respond: (r: string) => void;
+  /** `touchedMs`: Android's own time of the touch. */
+  respond: (r: string, touchedMs?: number) => void;
 }
 
 export function TaskStage({ id, mapping, ...props }: { id: AssessmentId; mapping?: number[] } & StageProps<any>) {
@@ -61,7 +62,7 @@ function ReactionStage({ snap, respond }: StageProps<unknown>) {
   return (
     <ResponseSurface
       accessibilityLabel={lit ? t('tasks.reaction_time.tapNow') : t('tasks.reaction_time.wait')}
-      onRespond={() => respond('tap')}
+      onRespond={(touchedMs) => respond('tap', touchedMs)}
       style={{
         flex: 1,
         borderRadius: radius.lg,

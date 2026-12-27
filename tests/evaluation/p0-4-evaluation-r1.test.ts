@@ -64,7 +64,7 @@ import { addDays } from '@/utils/time';
 import { projectAnalytics } from '../../scripts/provenance/analyticsProjection';
 import { FIXTURE_DAYS, FIXTURE_TODAY, personalLogs, personalSessions, type FixtureSession } from '../helpers/personalFixture';
 import { dumpAllTables as dumpEveryTable, wrapSqlite } from '../helpers/testDb';
-import { asEvaluated, D5_DECLARED, D6_DECLARED } from './p0-4-declared';
+import { asEvaluated, D5_DECLARED, D6_DECLARED, withoutPolicy } from './p0-4-declared';
 import { storedPlans } from '../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
@@ -178,9 +178,6 @@ function c1(before: Record<string, Record<string, unknown>[]>, after: Record<str
   const emptyTables = Object.entries(before).filter(([, rows]) => rows.length === 0).map(([t]) => t);
   return { rowsDeleted: deleted, rowsAdded: added, historicalFieldsChanged: changedFields, rowsCompared: rowCounts(before), emptyTables, exceeded: deleted + added + changedFields > 0 };
 }
-
-const qualifyAll = (list: readonly StoredSession[]) =>
-  list.map((s) => (s.isDemo ? s : { ...s, consistency: 'consistent' as const, consistencyReason: null }));
 
 interface Declared {
   expected: Map<string, { state: ConsistencyState; reason: ConsistencyReason }>;
@@ -408,7 +405,7 @@ async function viaMigration(name: string, stored: readonly StoredSession[], toda
   const events = await migrationEventsRepo.list();
   const sessions = await sessionsRepo.list({ isDemo: demo });
   const markers = demo ? [] : consistencyCheckDates(events);
-  const beforeAnalytics = buildAnalytics(qualifyAll(sessions), today, []);
+  const beforeAnalytics = buildAnalytics(withoutPolicy(sessions), today, []);
   return {
     c1: c1(before, after),
     event: events.map((e) => ({ kind: e.kind, schemaVersion: e.schemaVersion, scoringVersion: e.scoringVersion, counts: e.counts })),

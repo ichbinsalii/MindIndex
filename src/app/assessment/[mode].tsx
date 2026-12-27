@@ -327,7 +327,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
   const task = TASKS[plan.assessmentId];
   const [example, setExample] = useState(false);
   const screenReader = useScreenReaderEnabled();
-  const { runner, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
+  const { runner, respond, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
     earlyResponse: plan.assessmentId === 'reaction_time' ? 'false_start' : 'ignore',
     stimulusVisibleMs: plan.assessmentId === 'working_memory_nback' ? NBACK_CONFIG.stimulusVisibleMs : undefined,
     feedbackMs: 700,
@@ -432,7 +432,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
             : t('tasks.trialCounter', { a: Math.min(snap.completedInPhase + 1, snap.totalInPhase), b: snap.totalInPhase })}
         </Text>
       </View>
-      <TaskStage id={plan.assessmentId} mapping={mapping} snap={snap} respond={(r) => runner.respond(r)} />
+      <TaskStage id={plan.assessmentId} mapping={mapping} snap={snap} respond={respond} />
     </View>
   );
 }

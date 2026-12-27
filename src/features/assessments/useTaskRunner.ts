@@ -3,8 +3,10 @@ import { AppState } from 'react-native';
 
 import { TaskRunner, type RunnerOptions, type RunnerSnapshot, type Scheduler } from '@/core/assessment-engine/runner';
 import type { TaskDefinition, TimingReport, TrialPlan } from '@/core/assessment-engine/types';
-import { computeTimingReport, longFrameNear } from '@/core/timing/frameStats';
+import { computeTimingReport, longFrameNear, onsetOffFrame } from '@/core/timing/frameStats';
 import { TIMING_DIAGNOSIS, watchReaction, type ReactionWatch } from '@/features/timing-diagnosis/probe';
+
+import { timeWithAndroid, type RunTiming } from './nativeTiming';
 
 const now = () => globalThis.performance.now();
 
@@ -18,6 +20,9 @@ const now = () => globalThis.performance.now();
  * Frame monitor: a requestAnimationFrame loop records frame intervals while trials run; the
  * resulting TimingReport (and per-trial jank flags) travels with the session.
  *
+ * Reaction test on Android (D-080): the frame that holds the light decides whether the onset can be
+ * relied on, not the frame monitor, and Android's own time of the touch is the response.
+ *
  * Backgrounding: any AppState change away from 'active' interrupts the runner.
  */
 export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, options: RunnerOptions) {
@@ -25,7 +30,9 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
   const frames = useRef<[number, number][]>([]);
   const interruptions = useRef(0);
 
-  const { runner, watch } = useMemo(() => {
+  const { runner, watch, android } = useMemo(() => {
+    let android: RunTiming | null = null;
+    let askedMs = 0;
     // Only in the timing diagnosis build; null everywhere else.
     let watch: ReactionWatch | null = null;
     const scheduler: Scheduler = {
@@ -33,6 +40,7 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
       setTimeout: (fn, ms) => setTimeout(fn, ms),
       clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
       onNextFrame: (onFrame) => {
+        askedMs = now();
         const fn = () => {
           onFrame();
           watch?.stamped();
@@ -57,11 +65,15 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
         const median = medianInterval();
         const long = longFrameNear(frames.current, onset, median);
         watch?.checked(median, long);
-        return long;
+        return android?.current ? onsetOffFrame(android.current.drawnAfter(askedMs), onset) : long;
       },
     });
-    if (TIMING_DIAGNOSIS && plan.assessmentId === 'reaction_time') watch = watchReaction(runner, () => frames.current);
-    return { runner, watch };
+    if (plan.assessmentId === 'reaction_time') {
+      const timing = timeWithAndroid(runner);
+      android = timing;
+      if (TIMING_DIAGNOSIS) watch = watchReaction(runner, () => frames.current, () => timing.reports);
+    }
+    return { runner, watch, android };
     // plan identity defines a run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan]);
@@ -71,8 +83,8 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
   useEffect(() => runner.subscribe(setSnap), [runner]);
   useEffect(() => () => {
     runner.dispose();
-    watch?.cancel();
-  }, [runner, watch]);
+    android?.cancel();
+  }, [runner, android]);
 
   // Deliver the onset callback on the first frame after the stimulus is committed.
   useLayoutEffect(() => {
@@ -116,8 +128,10 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
   const timingReport = (): TimingReport =>
     computeTimingReport(
       frames.current.map((f) => f[1]),
-      'performance.now+requestAnimationFrame',
+      android?.used ? 'performance.now+FrameMetrics+MotionEvent' : 'performance.now+requestAnimationFrame',
     );
+  const respond = (response: string, touchedMs?: number) =>
+    runner.respond(response, android?.current ? touchedMs : undefined);
 
-  return { runner, snap, timingReport, interruptionCount: () => interruptions.current };
+  return { runner, respond, snap, timingReport, interruptionCount: () => interruptions.current };
 }

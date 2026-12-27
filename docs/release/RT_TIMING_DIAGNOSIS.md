@@ -1,8 +1,8 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: APK built 2026-12-27 from `765450d`; three tests read on
-2026-12-27: section 5. Nothing in the measurement has changed.** The rules in
-section 3 were written before any recording; the clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
+**Status: diagnosis read on 2026-12-27 (section 5). The fix is built (D-080, reaction 1.1.0) and has to be
+confirmed by five new runs (section 6).** The rules in section 3 were written before any recording; the
+clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
 
@@ -13,6 +13,8 @@ physical screen. This diagnosis answers a narrower question from inside the phon
 drawn when the app says it was?**
 
 ## 2. What the build records
+
+*As built for the diagnosis. Since D-080 the module also times the reaction test itself, in every build.*
 
 EAS profile `diagnosis` (the `preview` build plus `EXPO_PUBLIC_TIMING_DIAGNOSIS=1`). In every other build
 the screen, the listener and the native calls are off; the small Android module is included but unused.
@@ -95,7 +97,7 @@ median interval of the loop, and the median alternates between about 9 ms and ab
 the pause counts as long (16 of 17 trials set aside), in the slow state mostly not (10 of 36). The rule mainly
 reads the state of the loop. This table was made after the data and is an explanation, not one of the rules.
 
-**Proposal, not decided.** For the reaction test only: set a trial aside when its frame is missing or lies
+**Proposal, approved by the owner the same day (D-080).** For the reaction test only: set a trial aside when its frame is missing or lies
 more than 20 ms from the noted onset, and use Android's touch time. On these recordings 1 of 53 hits would be
 set aside and all three runs, which are invalid today, would be valid. The same data suggested and tested
 this, so five new runs have to confirm it.
@@ -106,3 +108,21 @@ this, so five new runs have to confirm it.
   The limit stays as it is; if it fails, that alone does not show a timing error.
 - One phone, one sitting, 53 hits. The other tasks use the same rule and were not examined.
 - Section 4 holds unchanged. Without a camera the delay of the panel is unknown.
+
+## 6. Confirmation, fixed before the data (2026-12-27)
+
+Five single reaction tests with version 1.1.0, one after the other, in the `diagnosis` build. All five count,
+whatever their summaries show. An interrupted run is repeated.
+
+| Check | Limit | Source |
+|---|---|---|
+| Trials set aside, all five runs together | ≤ 10 % | Section 3 |
+| Distance between the lowest and the highest median of the five runs | ≤ 40 ms | Section 3 |
+| Every run timed by Android's reports (`timing.clock`), clock difference | all five; ≤ 1 ms | Section 3 |
+
+- **All three hold:** the fix is confirmed on this phone.
+- **More than 10 % set aside:** not confirmed. The file shows for each trial whether its frame was far from the
+  onset, missing, or reported too late.
+- **Only the 40 ms fail:** not confirmed, and not proof of a timing error either (section 5, weak points). The
+  owner decides what follows; the limit is not moved.
+- The file also shows what the earlier rule would have set aside in the same runs.

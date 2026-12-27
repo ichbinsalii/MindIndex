@@ -25,17 +25,17 @@ Only the current state. Finished work, with all its evidence and negative result
   `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-0. **Reaction timing diagnosis (D-079): read on 2026-12-27.** The flag rule discards good trials (1 of 26
-   set-aside hits is wrong) and the app handles the touch 5 to 46 ms late: section 5 of
-   `docs/release/RT_TIMING_DIAGNOSIS.md`. The fix proposed there waits for the owner's approval; change
-   nothing in the measurement before that. Replace the diagnosis build by a `preview` build afterwards.
+0. **Reaction test 1.1.0 (D-080): built, not run on a phone.** Next: the review the owner asked Codex for
+   (PR 20), then two builds from one commit (EAS profiles `diagnosis` and `preview`), then five reaction tests
+   by the owner, read by the rules in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, the
+   `preview` build replaces the diagnosis build.
 1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
    installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
    there, and earlier experiments appear as markers. Then decide about `main`.
    A second APK, from `eaafd51` (same profile and keystore, finished 2026-12-26, available until
    2027-01-09), adds the 2-back example (D-078) and the corrected sentence. Not installed yet.
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
-3. The joint work with Codex is paused (2026-12-24). Build no new feature before the owner approves it.
+3. The joint work with Codex is paused (2026-12-24), except for the review in item 0. Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
 
 ## Still open from earlier phases

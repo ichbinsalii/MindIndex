@@ -53,8 +53,6 @@ const TRIALS: Trial[] = [
 const mockNative = {
   clock: jest.fn(),
   conditions: jest.fn(() => ({ androidApi: 36, powerSaving: false })),
-  start: jest.fn(),
-  stop: jest.fn(),
 };
 const mockRequire = jest.fn((_name: string): unknown => mockNative);
 jest.mock('expo', () => ({ requireOptionalNativeModule: (name: string) => mockRequire(name) }));
@@ -76,12 +74,11 @@ const plan: TrialPlan<ReactionStimulus> = {
   trials: reactionTime.buildPlan(7, 'single').trials.slice(0, 3 + TRIALS.length),
 };
 
-function play(probe: Probe | null, stopAfter = TRIALS.length) {
+function play(probe: Probe | null, stopAfter = TRIALS.length, reported = true) {
   const clock = new Clock();
   const spy = jest.spyOn(globalThis.performance, 'now').mockImplementation(clock.now);
   const drawn: number[][] = [];
   mockNative.clock.mockImplementation(() => [clock.t, Math.floor(clock.t)]);
-  mockNative.stop.mockImplementation(() => ({ frames: drawn, refresh: [[clock.t, 60]], missedReports: 0 }));
   let k = -1;
   let watch: ReturnType<Probe['watchReaction']> | null = null;
   const runner = new TaskRunner(reactionTime, plan, clock, {
@@ -91,7 +88,8 @@ function play(probe: Probe | null, stopAfter = TRIALS.length) {
       return TRIALS[k]!.long;
     },
   });
-  watch = probe?.watchReaction(runner, () => [[clock.t, 15.6]]) ?? null;
+  const reports = () => (reported ? { frames: drawn, refresh: [[clock.t, 60]], missedReports: 0 } : null);
+  watch = probe?.watchReaction(runner, () => [[clock.t, 15.6]], reports) ?? null;
   clock.frame = (fn) => {
     k += 1;
     const at = clock.t;
@@ -137,8 +135,6 @@ describe('timing diagnosis', () => {
     expect(summarizeReaction(run!).clockGapMs).toBeLessThan(1);
     expect(run!.conditions).toEqual({ androidApi: 36, powerSaving: false });
     expect(run!.traces.map((x) => x.plannedWaitMs)).toEqual(plan.trials.slice(3).map((x) => x.foreperiodMs));
-    expect(mockNative.start).toHaveBeenCalledTimes(1);
-    expect(mockNative.stop).toHaveBeenCalledTimes(1);
   });
 
   it('does not change what the task records', () => {
@@ -146,34 +142,29 @@ describe('timing diagnosis', () => {
     expect(play(probe).getRecords()).toEqual(play(null).getRecords());
   });
 
-  it('keeps nothing of an interrupted run and stops listening', () => {
+  it('keeps nothing of an interrupted run', () => {
     const probe = load('1');
     play(probe, 2);
     expect(probe.useTimingRuns.getState().runs).toEqual([]);
-    expect(mockNative.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('completes the run when the phone gives no reports or the probe fails', () => {
+  it('completes the run when the phone gives no reports or the module fails', () => {
     mockRequire.mockReturnValueOnce(null);
     const without = load('1');
     expect(without.hasFrameReports).toBe(false);
-    play(without);
-    expect(without.useTimingRuns.getState().runs[0]).toMatchObject({ frames: null, clocks: [], conditions: null });
-    expect(summarizeReaction(without.useTimingRuns.getState().runs[0]!)).toMatchObject({ trials: 4, drawnAfterKeptMs: null, clockGapMs: null });
+    play(without, TRIALS.length, false);
+    const [run] = without.useTimingRuns.getState().runs;
+    expect(run).toMatchObject({ frames: null, clocks: [], conditions: null });
+    expect(summarizeReaction(run!)).toMatchObject({ trials: 4, drawnAfterKeptMs: null, clockGapMs: null });
 
     const failing = load('1');
-    const runner = (() => {
-      mockNative.start.mockImplementationOnce(() => { throw new Error('no activity'); });
-      return play(failing);
-    })();
-    expect(runner.getSnapshot().phase).toBe('done');
+    mockNative.conditions.mockImplementationOnce(() => { throw new Error('no activity'); });
+    expect(play(failing).getSnapshot().phase).toBe('done');
     expect(failing.useTimingRuns.getState().runs).toHaveLength(1);
   });
 
   it.each([undefined, '', '0', 'true'])('is off when the build variable is %p', (flag) => {
-    const probe = load(flag);
-    expect(probe.TIMING_DIAGNOSIS).toBe(false);
-    expect(mockRequire).not.toHaveBeenCalled();
+    expect(load(flag).TIMING_DIAGNOSIS).toBe(false);
   });
 
   it('is switched on by the diagnosis profile only', () => {

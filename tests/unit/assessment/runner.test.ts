@@ -2,7 +2,7 @@ import { TaskRunner, type RunnerOptions, type RunnerSnapshot, type Scheduler } f
 import { reactionTime } from '@/core/assessment-engine/tasks/reactionTime';
 import { symbolMatch } from '@/core/assessment-engine/tasks/symbolMatch';
 import { workingMemory } from '@/core/assessment-engine/tasks/workingMemory';
-import { computeTimingReport, longFrameNear } from '@/core/timing/frameStats';
+import { computeTimingReport, longFrameNear, onsetOffFrame } from '@/core/timing/frameStats';
 
 /** Deterministic fake clock: timers fire in time order; frames fire 16 ms after request. */
 class FakeScheduler implements Scheduler {
@@ -341,6 +341,67 @@ describe('TaskRunner — recorded times and responses', () => {
     r.respond('tap');
     expect(r.getRecords()).toHaveLength(0);
   });
+});
+
+describe('TaskRunner — a touch dated by the system (D-080)', () => {
+  const begin = () => {
+    const s = new FakeScheduler();
+    const r = new TaskRunner(reactionTime, reactionTime.buildPlan(5, 'daily'), s, { earlyResponse: 'false_start', feedbackMs: 0 });
+    r.startScored();
+    s.untilStimulus(r); // now: the onset has just been noted, 16 ms after the request
+    return { s, r, onset: s.t };
+  };
+
+  it('is the response, however late it is handled', () => {
+    const { s, r, onset } = begin();
+    s.advance(300);
+    r.respond('tap', onset + 254);
+    expect(r.getRecords()[0]).toMatchObject({ outcome: 'hit', rtMs: 254, responseMs: onset + 254 - r.originMs, onsetMs: onset - r.originMs, flags: [] });
+  });
+
+  it('is a false start when it came before the request for the light, even if handled after it', () => {
+    const { s, r, onset } = begin();
+    s.advance(4);
+    r.respond('tap', onset - 17);
+    const [rec] = r.getRecords();
+    expect(rec).toMatchObject({ outcome: 'false_start', responseMs: onset - 17 - r.originMs });
+    expect(rec!.rtMs).toBeLessThan(0);
+    expect(rec!.flags).toEqual(['anticipation']);
+    // The run goes on with the next trial.
+    s.untilStimulus(r);
+    s.advance(250);
+    r.respond('tap');
+    expect(r.getRecords()[1]).toMatchObject({ outcome: 'hit', rtMs: 250 });
+  });
+
+  it('is set aside between the request and the noted onset, like a response before the callback', () => {
+    for (const before of [16, 1]) {
+      const { r, onset } = begin();
+      r.respond('tap', onset - before);
+      expect(r.getRecords()[0]).toMatchObject({ outcome: 'hit', rtMs: 16 - before, flags: ['timing_unstable'] });
+    }
+  });
+
+  it('never lies after the moment it is handled', () => {
+    const { s, r, onset } = begin();
+    s.advance(200);
+    r.respond('tap', onset + 900);
+    expect(r.getRecords()[0]!.rtMs).toBe(200);
+  });
+
+  it('during the wait is dated too', () => {
+    const s = new FakeScheduler();
+    const r = new TaskRunner(reactionTime, reactionTime.buildPlan(5, 'daily'), s, { earlyResponse: 'false_start', feedbackMs: 0 });
+    r.startScored();
+    s.advance(500);
+    r.respond('tap', s.t - 30);
+    expect(r.getRecords()[0]).toMatchObject({ outcome: 'false_start', responseMs: 470 });
+  });
+});
+
+describe('onsetOffFrame', () => {
+  it.each([[1000, false], [1020, false], [980, false], [1020.01, true], [979.99, true], [null, true], [NaN, true]])(
+    'frame completed at %p, onset noted at 1000: %p', (drawn, off) => expect(onsetOffFrame(drawn, 1000)).toBe(off));
 });
 
 describe('TaskRunner — feedback and phases', () => {

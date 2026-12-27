@@ -46,7 +46,7 @@ import { addDays } from '@/utils/time';
 
 import { FIXTURE_DAYS, FIXTURE_TODAY, personalLogs, personalSessions } from '../helpers/personalFixture';
 import { dumpAllTables as dumpEveryTable, wrapSqlite } from '../helpers/testDb';
-import { asEvaluated, D5_DECLARED, D6_DECLARED } from './p0-4-declared';
+import { asEvaluated, D5_DECLARED, D6_DECLARED, withoutPolicy } from './p0-4-declared';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -126,9 +126,6 @@ function c1(before: Record<string, unknown[]>, after: Record<string, unknown[]>)
   }
   return { rowsDeleted: deleted, historicalFieldsChanged: changedFields, exceeded: deleted > 0 || changedFields > 0 };
 }
-
-const qualifyAll = (list: readonly StoredSession[]) =>
-  list.map((s) => (s.isDemo ? s : { ...s, consistency: 'consistent' as const, consistencyReason: null }));
 
 interface Declared {
   ids: Set<string>;
@@ -324,7 +321,7 @@ async function viaMigration(stored: readonly StoredSession[], today: string, dem
     c1: c1(before, after),
     event: events.map((e) => ({ kind: e.kind, schemaVersion: e.schemaVersion, scoringVersion: e.scoringVersion, counts: e.counts })),
     sessions,
-    before: buildAnalytics(qualifyAll(sessions), today, []),
+    before: buildAnalytics(withoutPolicy(sessions), today, []),
     after: buildAnalytics(sessions, today, [], markers),
   };
 }

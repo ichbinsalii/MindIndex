@@ -1,6 +1,6 @@
 # MINDINDEX Scoring Specification
 
-**Scoring version:** `score-1.8.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
+**Scoring version:** `score-1.9.0` (`SCORING_VERSION` in `src/core/scoring-engine/task-scoring.ts`)
 
 This document is the reference for every number MINDINDEX shows about task performance. The code in
 `src/core/statistics` (pure math) and `src/core/scoring-engine` (scoring rules) implements it. Large
@@ -73,11 +73,17 @@ Accuracy counts (hits, misses, false alarms, correct rejections) use all scored 
 flags affect RT precision, not whether a response occurred.
 
 **Unreliable onset (trial runner, since `score-1.0.1`).** A trial is flagged `timing_unstable` when
-(a) a long frame occurred within ±1 frame of onset, (b) the onset frame arrived more than
+(a) a long frame occurred within ±1 frame of onset (reaction time `1.1.0`: see below), (b) the onset frame arrived more than
 `ONSET_LAG_LIMIT_MS` = 50 ms after the stimulus was emitted, or (c) the response arrived before the
 onset frame was confirmed (onset then falls back to the emission time). On such trials a fast
 response is never converted into a false start or flagged `anticipation`: the timing failure is the
 system's, not the person's. Responses during the foreperiod (RT < 0) remain false starts.
+
+**Reaction time `1.1.0` on Android (D-080).** Instead of (a), a trial is flagged when the frame that holds the
+light was completed more than 20 ms from the noted onset, or when Android reports no such frame. The response is
+the time Android gave the touch. A touch dated before the request for the light is a false start; one dated
+between the request and the noted onset falls under (c). Where Android does not give these reports, the run is
+timed as in `1.0.0`, and `timing.clock` says so.
 
 ## 3. Per-task metrics and validity
 
@@ -244,6 +250,9 @@ every metric also depends on the number of trials. Therefore:
   run before the daily check-in takes the day. A later run of the other length does not count.
 - While the baseline of a length is calibrating, runs of that length have no z and do not enter the
   day comparisons (§9.10), even if the other length is established. Their results stay visible.
+- Each **task version** has its own baseline as well (since `score-1.9.0`, D-080), by the same rules:
+  another version measures differently. The baseline spoken of is that of the version of the latest
+  result. An earlier version keeps its values; its runs are never compared with the new one.
 - `mainLength` is the length the screens speak of (calibration progress, notes on the baseline): the
   one with the furthest baseline status, then the one with more days, then Daily.
 - The results shown on the screens (§9.11) do not depend on a baseline and are not affected: they
@@ -608,7 +617,7 @@ Weekly snapshots are outside this version.
 
 ### 9.8 Reliability thresholds
 
-**Status:** Engineering assumptions under `score-1.6.0`, unchanged in `score-1.7.0` and `score-1.8.0`. These rules determine
+**Status:** Engineering assumptions under `score-1.6.0`, unchanged up to `score-1.9.0`. These rules determine
 data sufficiency and comparability. Their presence does not establish measurement
 reliability. This section documents existing behaviour without changing scores.
 
@@ -624,7 +633,7 @@ File names below are relative to `src/core/scoring-engine/`.
 | `session-metrics.ts` — `VALIDITY_RULES.working_memory_nback` | ≥5 targets, ≥10 non-targets and ≥1 response. |
 | `session-metrics.ts` — `VALIDITY_RULES.symbol_match` | ≥10 responses, error rate ≤50% and a determinable positive duration. |
 | `session-metrics.ts` — `computeSessionMetrics`, `TIMING_UNSTABLE_REASON_SHARE` | Poor timing invalidates reaction time and limits other otherwise valid tasks. Fair timing limits reaction time. An interruption during an otherwise valid completed session limits quality. At ≥25% unstable scored trials, an already invalid completed session can receive a timing explanation first. This percentage does not independently invalidate a session. |
-| `eligibility.ts` — `isEligibleForTrend`, `runLengthOf` | Daily and Full only, each with its own baseline. Exclude Single practice before first-eligible-session selection. |
+| `eligibility.ts` — `isEligibleForTrend`, `runLengthOf` | Daily and Full only, each with its own baseline, also per task version. Exclude Single practice before first-eligible-session selection. |
 | `baseline.ts` — `DEFAULT_BASELINE_CONFIG` | Initially exclude 1 usable day for familiarisation. Require 7 subsequent usable days for a provisional reference and 14 for an established reference. On a full task reference, improving drift ≥1 reference-scale unit extends familiarisation one day at a time, up to 6 days. Freeze at the cap even if improvement persists. |
 | `baseline.ts` — `computeBaseline` | Only usable first eligible day-sessions enter the reference. A limited first session retains that day's position. The rolling window includes usable and limited sessions, up to 7 by default. Reference slope requires ≥5 points. |
 | `task-scoring.ts` — `TASK_SCORING` | Minimum reference scales are max(10 ms, 3% of absolute median) for reaction time, 0.15 for each d′ task and max(1, 3% of absolute median) for symbol match. |
@@ -847,6 +856,10 @@ stored session is excluded; the measured effect on fixtures and demo data is rep
 (§6). The session scorer, task formulas, metrics, floors and baseline configuration are unchanged, so
 it is in the equivalence table as well. A history of Daily runs alone keeps every score. No
 recalibration is needed.
+
+`score-1.9.0` (D-080) gives each task version its own baseline. The session scorer, task formulas, metrics,
+validity rules, floors and baseline configuration are unchanged, so it is in the equivalence table as well. A
+history with one version per task keeps every score. No recalibration is needed.
 
 `score-1.6.0` changes lifestyle analysis only. Task formulas, normalized metrics,
 session eligibility, calibration, baseline selection and performance scoring remain

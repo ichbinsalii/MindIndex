@@ -4,6 +4,9 @@
 then update this line and the one in `AGENTS.md`. What the owner decides first is listed there under
 "Ask the owner first".
 
+**Exception, 2026-12-27:** the owner asked for a Codex review of the reaction test change (D-080). It takes
+place in the pull request of `claude/phase5-simplify`, by the rules below, and covers nothing else.
+
 Claude Code and Codex may both be working in this repo at the same time, and each can call the other.
 
 - **Coordinate through `AGENT_BOARD.md`.** Before editing, read it and add a row claiming the files or

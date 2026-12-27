@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The reaction test is timed more precisely on Android. The time of your touch now comes from Android itself,
+  and a trial is set aside only when the light was not drawn when the app noted it. Until now, trials with a
+  correct time were often set aside, and the run was then not scored. Because the measurement differs, new
+  results are compared with new ones only, and the baseline of this test starts again. Your earlier results stay
+  as they are. The other tasks are unchanged (`score-1.9.0`).
 - Fixed: a reaction run without enough usable times said that too many trials were missed or too early,
   even when they were not. It now says how many trials had a usable time.
 - The untimed example for working memory is now something to try: eight letters without a clock. You

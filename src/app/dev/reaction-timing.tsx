@@ -12,7 +12,8 @@ import { timingFileName } from '@/services/files/tempFiles';
 import { usePreferences } from '@/stores/preferences';
 import { todayLocal } from '@/utils/time';
 
-const RUNS = 3;
+/** The runs that have to confirm the timing of reaction 1.1.0 (docs/release/RT_TIMING_DIAGNOSIS.md §6). */
+const RUNS = 5;
 
 const ms = (value: number | null) => (value === null ? '–' : t('common.ms', { n: formatNumber(value, 1) }));
 

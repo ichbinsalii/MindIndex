@@ -6,8 +6,8 @@ export const en = {
   /** Only in the timing diagnosis build. */
   timingDiagnosis: {
     title: 'Timing diagnosis',
-    about: 'This build records how the phone times the reaction test, to find out why trials are set aside. How results are calculated does not change.',
-    steps: 'Turn power saving off and hold the phone as usual. Take three reaction tests, then share the file. Keep the app open until then: these recordings are lost when it closes.',
+    about: 'This build also records how the phone times the reaction test, to check its new timing. Results are calculated as in the normal app.',
+    steps: 'Turn power saving off and hold the phone as usual. Take five reaction tests, then share the file before you leave the app: these recordings are lost when it closes. Save or send the file completely before you come back.',
     noFrames: 'This device gives no frame reports. Only the times that the app measures itself are recorded.',
     count: '{n} of {total} tests recorded',
     start: 'Start reaction test',
@@ -15,7 +15,7 @@ export const en = {
     file: 'The file holds the times of these tests, the Android version and the screen and power settings. It holds no name and none of your other records.',
     run: 'Test {n}',
     setAside: 'Trials set aside',
-    longInterval: 'Pause near the light',
+    longInterval: 'Set aside by the earlier rule',
     lateStamp: 'Light noted late',
     noStamp: 'Touch before the light was noted',
     drawnAfter: 'Light drawn after the noted time (set aside / kept)',

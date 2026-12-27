@@ -55,7 +55,14 @@ describe('3: a change of phone inside a day comparison', () => {
     };
     expect(mixed(runs('A'))).toBe(false);
     expect(mixed(runs('B'))).toBe(true);
-    expect(mixed(runs('A').map((s, i) => (i < 15 ? s : { ...s, assessmentVersion: '9.9.9' })))).toBe(true);
+    // A task version has its own baseline (D-080): seven runs of a new one have no value yet, twenty do.
+    const versions = (n: number) => dates('2026-12-01', 22 + n).map((date, i) =>
+      countRun(id, date, 2 + (i % 3), 1, { assessmentVersion: i < 15 ? '1.0.0' : '9.9.9' }));
+    expect(mixed(versions(0))).toBe(false);
+    const long = versions(20);
+    const kept = long.map(({ localDate }, i) => ({ ...emptyLog(localDate, ''), shortVideoMin: i % 2 ? 10 : 70 }));
+    const source = comparisonSource(buildAnalytics(long, '2027-01-12', []), kept);
+    expect(mixedSetups(source, 'shortVideoMin', 'attention', domainComparison(source, 'shortVideoMin', 'attention')!)).toBe(true);
   });
 
   it('is judged by the days in the two groups and the baselines behind them only', () => {

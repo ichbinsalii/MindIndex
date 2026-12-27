@@ -11,6 +11,7 @@ Never edit a file another agent has claimed: ask that agent instead (see
 ## Messages
 
 **The owner has paused the joint work since 2026-12-24.** Until it resumes, nothing below asks for an answer.
+The owner's one exception is the review of D-080 in PR 20 (2026-12-27).
 
 Short notes for the other agent that can wait until it next reads the board (newest first).
 Delete a note once it is handled.

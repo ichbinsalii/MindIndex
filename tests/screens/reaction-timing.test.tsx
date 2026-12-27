@@ -67,19 +67,19 @@ it('does not open in any other build', async () => {
 it.each(['en', 'tr'] as const)('starts the ordinary reaction test and shares what was recorded in %s', async (lang) => {
   setLanguage(lang);
   await render(<Route />);
-  expect(screen.getByText(t('timingDiagnosis.count', { n: 0, total: 3 }))).toBeTruthy();
+  expect(screen.getByText(t('timingDiagnosis.count', { n: 0, total: 5 }))).toBeTruthy();
   await fireEvent.press(screen.getByText(t('timingDiagnosis.share')));
   expect(mockShare).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText(t('timingDiagnosis.start')));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/assessment/[mode]', params: { mode: 'single', task: 'reaction_time' } });
 
-  const runs = [run(1), run(2), run(3)];
+  const runs = [1, 2, 3, 4, 5].map(run);
   await screen.unmount();
   probe.useTimingRuns.setState({ runs });
   await render(<Route />);
-  expect(screen.getByText(t('timingDiagnosis.count', { n: 3, total: 3 }))).toBeTruthy();
-  expect(screen.getAllByText(t('common.of', { a: 1, b: 2 }))).toHaveLength(6); // flagged and long interval, three tests
-  expect(screen.getAllByText(lang === 'en' ? '8.5 ms / 6 ms' : '8,5 ms / 6 ms')).toHaveLength(3);
+  expect(screen.getByText(t('timingDiagnosis.count', { n: 5, total: 5 }))).toBeTruthy();
+  expect(screen.getAllByText(t('common.of', { a: 1, b: 2 }))).toHaveLength(10); // set aside now and by the earlier rule, five tests
+  expect(screen.getAllByText(lang === 'en' ? '8.5 ms / 6 ms' : '8,5 ms / 6 ms')).toHaveLength(5);
   await fireEvent.press(screen.getByText(t('timingDiagnosis.share')));
   const [name, json] = mockShare.mock.calls[0] as [string, string];
   expect(name).toMatch(/^mindindex-timing-\d{4}-\d{2}-\d{2}\.json$/);

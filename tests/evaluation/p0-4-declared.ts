@@ -4,8 +4,10 @@
  * Day k counts from the first fixture day (tests/helpers/personalFixture.ts); every listed day has
  * a battery. Days 3, 5 and 6 lie inside the initial reference period of their task.
  */
+import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId, MetricKey } from '@/core/assessment-engine/types';
 import { SCORING_VERSION } from '@/core/scoring-engine';
+import type { StoredSession } from '@/services/database/repositories';
 
 /** D5: sessions given a version that is not in the equivalence table. */
 export const D5_DECLARED: readonly { day: number; task: AssessmentId; field: 'scoringVersion' | 'assessmentVersion'; value: string }[] = [
@@ -26,13 +28,24 @@ export const D6_DECLARED: readonly { day: number; task: AssessmentId; metric: Me
   { day: 20, task: 'symbol_match', metric: 'correct_per_min', delta: 2 },
 ];
 
+/**
+ * The history without the P0-4 policy: every personal record counts as checked. The evaluation ran
+ * before each task version had its own baseline (D-080), and a record of another version now leaves
+ * the baseline without the policy too. It is read as the current version, so that the comparison
+ * still shows the policy alone.
+ */
+export const withoutPolicy = (list: readonly StoredSession[]): StoredSession[] =>
+  list.map((s) => (s.isDemo ? s : {
+    ...s, assessmentVersion: TASKS[s.assessmentId].version, consistency: 'consistent' as const, consistencyReason: null,
+  }));
+
 /** The scoring version the pinned evaluation ran under. */
 const EVALUATED_VERSION = 'score-1.7.0';
 
 /**
  * The results as they would read under the evaluated version. Later versions may change nothing in
  * them but the version itself (score-1.8.0, D-072: the evaluated histories hold no counted Full
- * run), so only `scoringVersion` and the list of covered versions are mapped back; every number is
+ * run; score-1.9.0, D-080: see `withoutPolicy`), so only `scoringVersion` and the list of covered versions are mapped back; every number is
  * compared as measured.
  */
 export function asEvaluated(results: unknown): unknown {

@@ -1398,3 +1398,41 @@ stays required before a release (D-065).
   the person's records.
 - The three tests are ordinary single tests and are stored like any other; single tests do not enter the
   baseline.
+
+## D-080 Reaction test 1.1.0: timed by Android's own reports (2026-12-27, owner approved)
+
+**Context.** The diagnosis of D-079 (`docs/release/RT_TIMING_DIAGNOSIS.md` §5): the flag rule discarded good
+trials (1 of 26 set-aside hits had a wrong onset), and the app handled the touch 5 to 46 ms late.
+
+**Decision, for the reaction test only.**
+- **Set-aside rule.** A trial is set aside when the frame that holds the light was completed more than 20 ms
+  from the noted onset, or when Android reports no such frame. This replaces the rule of the timer loop.
+  The two other rules stay: onset noted more than 50 ms after the request, and a touch before the noted
+  onset.
+- **Touch.** The response is the time that Android gave the touch, not the moment the app handled it. A touch
+  dated before the request for the light is a false start, also when it is handled after it.
+- **Task version 1.1.0.** Earlier records stay as they are. The two versions never share a baseline: each task
+  version now has its own, like each run length (D-072). So the reaction baseline starts again with the
+  first valid run of 1.1.0.
+- `SCORING_VERSION` is `score-1.9.0`, because it changes which runs share a baseline. Formulas, validity
+  rules, thresholds, the schema and stored records are unchanged. A history with one version per task keeps
+  every value (pinned).
+
+**Unchanged.** Attention, 2-back and symbol match keep the rule of the timer loop and the handled touch. The
+camera measurement stays required before a release (D-065, item 4).
+
+**Choices made while building (engineering).**
+- `modules/timing-probe`, made for the diagnosis, now runs in every Android build while a reaction run goes on.
+- If the module is missing, the Android version is older than 8, or a clock differs from the app clock by more
+  than 1 ms, the whole run is timed as before. `timing.clock` in the record says which of the two it was.
+- A frame report can arrive after a very early touch. The module then waits up to 100 ms for it, after the touch
+  has been dated. Without that, early touches would be set aside instead of counted as false starts.
+- The baseline follows the version of the latest result, as the range beside a result already does.
+
+**Weak points.**
+- Not run on a phone yet. The rule was derived from the three runs it was first tried on; five new ones have
+  to confirm it (`RT_TIMING_DIAGNOSIS.md` §6).
+- While the reaction baseline is new, the app speaks of a baseline that is being established, although those
+  of the other tasks may be complete: that line follows the task that is furthest behind.
+- On a phone without these reports, version 1.1.0 means the old timing, and the baseline starts again there for
+  no gain.

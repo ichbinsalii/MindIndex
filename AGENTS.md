@@ -110,7 +110,8 @@ which needs the owner's approval and a new `SCORING_VERSION`).
 ## Working with two agents (Claude Code + Codex)
 
 **Status: paused by the owner since 2026-12-24.** Neither agent writes to, calls or requests a review from
-the other until the owner says so. When the owner resumes the joint work, `docs/agents/TWO_AGENTS.md`
+the other until the owner says so. One exception: on 2026-12-27 the owner asked for a Codex review of the
+reaction test change (D-080), in its pull request. When the owner resumes the joint work, `docs/agents/TWO_AGENTS.md`
 says how it runs.
 
 These rules hold also during the pause, because both agents may still work here:

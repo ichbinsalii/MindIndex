@@ -4,7 +4,7 @@ import android.os.SystemClock
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-/** Used only by the timing diagnosis build (docs/release/RT_TIMING_DIAGNOSIS.md). */
+/** Times the reaction test with what Android itself reports (docs/DECISIONS.md, D-080). */
 class TimingProbeModule : Module() {
   private var recorder: FrameRecorder? = null
 
@@ -22,7 +22,13 @@ class TimingProbeModule : Module() {
 
     Function("start") {
       recorder?.stop()
-      recorder = FrameRecorder(appContext.throwingActivity).also { it.start() }
+      val next = FrameRecorder(appContext.throwingActivity)
+      recorder = next
+      next.start()
+    }
+
+    Function("drawnAfter") { ms: Double ->
+      recorder?.drawnAfter(ms)
     }
 
     Function("stop") {

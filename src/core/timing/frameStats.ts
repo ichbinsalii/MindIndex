@@ -40,6 +40,17 @@ export function computeTimingReport(intervalsMs: readonly number[], clock: strin
 }
 
 /**
+ * Largest distance between the noted onset and the frame that holds the stimulus (D-080). The limit is
+ * the one the timing diagnosis had fixed before its data (docs/release/RT_TIMING_DIAGNOSIS.md §3).
+ */
+const ONSET_FRAME_LIMIT_MS = 20;
+
+/** Is the noted onset unusable, judged by the frame that Android reports? No report counts as unusable. */
+export function onsetOffFrame(drawnMs: number | null, onsetMs: number): boolean {
+  return drawnMs === null || !(Math.abs(drawnMs - onsetMs) <= ONSET_FRAME_LIMIT_MS);
+}
+
+/**
  * Was there a long frame within one frame of `atMs`?  `frames` are [timestamp, interval] pairs.
  * Used to flag individual trials whose onset may have been delayed by jank.
  */

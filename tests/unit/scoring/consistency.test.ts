@@ -45,8 +45,10 @@ describe('metric consistency (P0-4)', () => {
   });
 
   it('pins the matching versions to the protocol table', () => {
-    expect(MATCHING_SCORING_VERSIONS).toEqual(['score-1.0.0', 'score-1.0.1', 'score-1.1.0', 'score-1.2.0', 'score-1.3.0', 'score-1.4.0', 'score-1.5.0', 'score-1.6.0', 'score-1.7.0', 'score-1.8.0']);
-    expect(MATCHING_ASSESSMENT_VERSIONS).toEqual(['1.0.0']);
+    expect(MATCHING_SCORING_VERSIONS).toEqual(['score-1.0.0', 'score-1.0.1', 'score-1.1.0', 'score-1.2.0', 'score-1.3.0', 'score-1.4.0', 'score-1.5.0', 'score-1.6.0', 'score-1.7.0', 'score-1.8.0', 'score-1.9.0']);
+    expect(MATCHING_ASSESSMENT_VERSIONS).toEqual({
+      reaction_time: ['1.0.0', '1.1.0'], sustained_attention: ['1.0.0'], working_memory_nback: ['1.0.0'], symbol_match: ['1.0.0'],
+    });
     expect(Object.isFrozen(MATCHING_SCORING_VERSIONS)).toBe(true);
   });
 
@@ -107,7 +109,12 @@ describe('metric consistency (P0-4)', () => {
     it.each(['score-0.9.0', 'score-2.0.0', 'score-1.7.0-beta', ''])('scoring version %p', (v) => {
       expect(checkConsistency({ ...stored(named('wm-usable')), scoringVersion: v })).toMatchObject({ state: 'not_verifiable', reason: 'version' });
     });
-    it('an assessment version other than 1.0.0', () => {
+    it('checks reaction 1.1.0 like 1.0.0: only the timing of its trials differs (D-080)', () => {
+      for (const assessmentVersion of ['1.0.0', '1.1.0']) {
+        expect(checkConsistency({ ...stored(named('rt-usable')), assessmentVersion })).toEqual({ state: 'consistent', reason: null, detail: null });
+      }
+    });
+    it('an assessment version the task never had', () => {
       expect(checkConsistency({ ...stored(named('sym-usable')), assessmentVersion: '1.1.0' })).toMatchObject({ state: 'not_verifiable', reason: 'version' });
     });
   });

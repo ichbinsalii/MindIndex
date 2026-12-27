@@ -7,7 +7,7 @@ import { noteTouch } from '@/features/timing-diagnosis/probe';
  * Timing-critical response target.
  *
  * Responds on the earliest input event JS receives: `touchstart` on iOS/Android, `pointerdown`
- * on web. Pressable's onPressIn goes through the responder system (and on react-native-web does
+ * on web, and passes on when the system dated the touch, if it did. Pressable's onPressIn goes through the responder system (and on react-native-web does
  * not fire for real pointer input at all), adding latency or dropping responses.
  *
  * Screen readers: double-tap triggers `onAccessibilityTap`, so the task remains operable,
@@ -18,15 +18,15 @@ export function ResponseSurface({
   accessibilityLabel,
   style,
   children,
-}: PropsWithChildren<{ onRespond: () => void; accessibilityLabel: string; style?: ViewStyle | ((active: boolean) => ViewStyle) }>) {
+}: PropsWithChildren<{ onRespond: (touchedMs?: number) => void; accessibilityLabel: string; style?: ViewStyle | ((active: boolean) => ViewStyle) }>) {
   const lastFire = useRef(0);
   // Guard against duplicate delivery (e.g. multi-touch) within one frame.
-  const fire = (nativeMs: number | null = null) => {
+  const fire = (touchedMs?: number) => {
     const now = globalThis.performance.now();
     if (now - lastFire.current < 30) return;
     lastFire.current = now;
-    noteTouch(now, nativeMs);
-    onRespond();
+    noteTouch(now, touchedMs ?? null);
+    onRespond(touchedMs);
   };
   const handlers =
     Platform.OS === 'web'

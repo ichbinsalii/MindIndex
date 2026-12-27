@@ -177,16 +177,21 @@ export function buildAnalytics(
     };
     const scoreSetups = new Map<string, readonly string[]>();
     const lengthOf = (p: BaselinePoint) => runLengthOf(byId.get(p.sessionId)!);
+    // Another task version measures differently, so it has its own baseline too (D-080).
+    const versionOf = (p: BaselinePoint) => byId.get(p.sessionId)!.assessmentVersion;
+    const versions = [...new Set(points.map(versionOf))];
+    const latest = points.filter((p) => p.localDate <= today).at(-1) ?? points.at(-1);
     // `points` holds one run a day over both lengths, so a second run can never replace the first.
-    const seriesOf = (length: RunLength) => points.filter((p) => lengthOf(p) === length);
+    const seriesOf = (length: RunLength, version = latest && versionOf(latest)) =>
+      points.filter((p) => lengthOf(p) === length && versionOf(p) === version);
     const baselines = {
       daily: computeTaskBaseline(id, seriesOf('daily'), cfg),
       full: computeTaskBaseline(id, seriesOf('full'), cfg),
     };
-    const references = new Map(RUN_LENGTHS.flatMap((length) => {
-      const series = seriesOf(length);
+    const references = new Map(RUN_LENGTHS.flatMap((length) => versions.flatMap((version) => {
+      const series = seriesOf(length, version);
       return taskReferencesBeforeEachDay(id, series, cfg).map((reference, i) => [series[i]!.sessionId, reference] as const);
-    }));
+    })));
     const dailyScores = points.map((p) => {
       const reference = references.get(p.sessionId) ?? null;
       if (reference) scoreSetups.set(p.localDate, [...new Set([p.sessionId, ...reference.sessionIds].map(setupOf))]);
@@ -201,7 +206,7 @@ export function buildAnalytics(
     const todayEntry = dailyScores.find((d) => d.date === today) ?? null;
     const todayLength = todaySession && runLengthOf(todaySession);
     const priorStatus = todayLength
-      ? computeTaskBaseline(id, seriesOf(todayLength).filter((q) => q.localDate < today), cfg).status
+      ? computeTaskBaseline(id, seriesOf(todayLength, todaySession.assessmentVersion).filter((q) => q.localDate < today), cfg).status
       : RUN_LENGTHS.map((l) => baselines[l].status).sort((a, b) => STATUS_RANK[b] - STATUS_RANK[a])[0]!;
 
     const hourById = new Map(own.map((s) => [s.id, s.localHour]));
