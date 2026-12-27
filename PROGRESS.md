@@ -25,11 +25,14 @@ Only the current state. Finished work, with all its evidence and negative result
   `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-0. **Reaction test 1.1.0 (D-080): built, not run on a phone.** The review the owner asked Codex for
-   (PR 20) gave four findings in two rounds, all corrected. Next: two builds from one
-   commit (EAS profiles `diagnosis` and `preview`), then five reaction tests by the owner, read by the rules
-   in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, the `preview` build replaces the
-   diagnosis build.
+0. **Reaction test 1.1.0 (D-080): built, not run on a phone.** The Codex review the owner asked for (PR 20) is
+   finished: three rounds, four findings, all corrected; the last round, on `1333239`, had none. Next: two
+   builds from `1333239` (EAS profiles `diagnosis`, then `preview`), then five reaction tests by the owner,
+   read by the rules in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, the `preview` build
+   replaces the diagnosis build.
+   **Waiting for Expo:** four builds on 2026-12-27 stopped with status 429 from Maven Central, during an
+   incident that Expo has announced. The 18 parts it refused are in `node_modules/expo-*/local-maven-repo`, but
+   Gradle stops at the refusal before it looks there. None of our code was compiled yet.
 1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
    installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
    there, and earlier experiments appear as markers. Then decide about `main`.
