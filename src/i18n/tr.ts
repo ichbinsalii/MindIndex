@@ -6,6 +6,25 @@ import type { Dictionary } from './en';
  * Associations use "ile birlikte görüldü", "eğilimindeydi", "ilişkili".
  */
 export const tr: Dictionary = {
+  /** Yalnızca zamanlama tanısı sürümünde. */
+  timingDiagnosis: {
+    title: 'Zamanlama tanısı',
+    about: 'Bu sürüm, telefonun tepki testini nasıl zamanladığını kaydeder. Amaç, denemelerin neden elendiğini bulmak. Sonuçların hesaplanışı değişmez.',
+    steps: 'Güç tasarrufunu kapat ve telefonu her zamanki gibi tut. Üç tepki testi yap, sonra dosyayı paylaş. O zamana kadar uygulamayı kapatma; kapanırsa bu kayıtlar silinir.',
+    noFrames: 'Bu cihaz ekran karelerini bildirmiyor. Yalnızca uygulamanın kendi ölçtüğü süreler kaydedilir.',
+    count: '{n} / {total} test kaydedildi',
+    start: 'Tepki testini başlat',
+    share: 'Dosyayı paylaş',
+    file: 'Dosyada bu testlerin süreleri, Android sürümü ile ekran ve güç ayarları bulunur. Adın ve diğer kayıtların yer almaz.',
+    run: 'Test {n}',
+    setAside: 'Elenen denemeler',
+    longInterval: 'Işığın yakınında duraklama',
+    lateStamp: 'Işık geç not edildi',
+    noStamp: 'Işık not edilmeden dokunma',
+    drawnAfter: 'Işık, not edilen andan ne kadar sonra çizildi (elenen / kalan)',
+    touchDelay: 'Dokunmanın gecikmesi (ortanca / %95)',
+    clockGap: 'Saatler arasındaki fark',
+  },
   deviceTiming: {
     title: 'Cihaz zamanlaması',
     note: 'Simülatör ve web ölçümleri cihaz zamanlamasını doğrulamaz. Yayın öncesi kontrolde yalnızca gerçek bir telefonda çalışan yayın sürümü geçerlidir.',

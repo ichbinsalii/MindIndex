@@ -1,0 +1,102 @@
+package app.mindindex.timingprobe
+
+import android.app.Activity
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.PowerManager
+import android.os.Process
+import android.view.FrameMetrics
+import android.view.Window
+
+/**
+ * Records what Android reports about the frames that the app draws. It only listens: it draws
+ * nothing, asks for no frame and changes no display setting. Reports arrive on a background thread.
+ *
+ * All times are milliseconds of System.nanoTime(), the clock of FrameMetrics.
+ */
+internal class FrameRecorder(private val activity: Activity) {
+  private val window: Window = activity.window
+  private val displays = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+  private val thread = HandlerThread("timing-probe", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
+  private val handler = Handler(thread.looper)
+
+  private val frames = ArrayList<List<Double>>()
+  private val refresh = ArrayList<List<Double>>()
+  private var missedReports = 0
+
+  private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, missed ->
+    val frame = listOf(
+      metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) / NANOS_PER_MS,
+      metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP) / NANOS_PER_MS,
+      // From the intended vsync until the frame was handed to the display system.
+      metrics.getMetric(FrameMetrics.TOTAL_DURATION) / NANOS_PER_MS,
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        metrics.getMetric(FrameMetrics.DEADLINE) / NANOS_PER_MS
+      } else {
+        -1.0
+      },
+    )
+    synchronized(this) {
+      missedReports += missed
+      if (frames.size < MAX_FRAMES) frames.add(frame)
+    }
+  }
+
+  private val displayListener = object : DisplayManager.DisplayListener {
+    override fun onDisplayAdded(displayId: Int) = Unit
+
+    override fun onDisplayRemoved(displayId: Int) = Unit
+
+    override fun onDisplayChanged(displayId: Int) = noteRefreshRate()
+  }
+
+  fun start() {
+    noteRefreshRate()
+    displays.registerDisplayListener(displayListener, handler)
+    // The timestamps of a frame report exist from Android 8 on.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      activity.runOnUiThread { window.addOnFrameMetricsAvailableListener(frameListener, handler) }
+    }
+  }
+
+  fun stop(): Map<String, Any> {
+    displays.unregisterDisplayListener(displayListener)
+    activity.runOnUiThread {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) window.removeOnFrameMetricsAvailableListener(frameListener)
+      thread.quitSafely()
+    }
+    return synchronized(this) {
+      mapOf(
+        "frames" to ArrayList(frames),
+        "refresh" to ArrayList(refresh),
+        "missedReports" to missedReports,
+      )
+    }
+  }
+
+  private fun noteRefreshRate() {
+    val rate = window.decorView.display?.refreshRate ?: return
+    synchronized(this) {
+      if (refresh.size < MAX_FRAMES) refresh.add(listOf(System.nanoTime() / NANOS_PER_MS, rate.toDouble()))
+    }
+  }
+
+  companion object {
+    const val NANOS_PER_MS = 1_000_000.0
+    private const val MAX_FRAMES = 20_000
+
+    fun conditions(activity: Activity): Map<String, Any> {
+      val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+      val display = activity.window.decorView.display
+      return mapOf(
+        "androidApi" to Build.VERSION.SDK_INT,
+        "powerSaving" to power.isPowerSaveMode,
+        "thermalStatus" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) power.currentThermalStatus else -1,
+        "refreshRates" to (display?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct() ?: emptyList<Double>()),
+      )
+    }
+  }
+}

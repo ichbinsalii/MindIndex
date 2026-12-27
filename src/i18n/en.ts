@@ -3,6 +3,25 @@
  * Never: "brain health", "IQ", "damage", "decline", "diagnose", "caused by".
  */
 export const en = {
+  /** Only in the timing diagnosis build. */
+  timingDiagnosis: {
+    title: 'Timing diagnosis',
+    about: 'This build records how the phone times the reaction test, to find out why trials are set aside. How results are calculated does not change.',
+    steps: 'Turn power saving off and hold the phone as usual. Take three reaction tests, then share the file. Keep the app open until then: these recordings are lost when it closes.',
+    noFrames: 'This device gives no frame reports. Only the times that the app measures itself are recorded.',
+    count: '{n} of {total} tests recorded',
+    start: 'Start reaction test',
+    share: 'Share the file',
+    file: 'The file holds the times of these tests, the Android version and the screen and power settings. It holds no name and none of your other records.',
+    run: 'Test {n}',
+    setAside: 'Trials set aside',
+    longInterval: 'Pause near the light',
+    lateStamp: 'Light noted late',
+    noStamp: 'Touch before the light was noted',
+    drawnAfter: 'Light drawn after the noted time (set aside / kept)',
+    touchDelay: 'Delay of the touch (median / 95%)',
+    clockGap: 'Difference between the clocks',
+  },
   deviceTiming: {
     title: 'Device timing',
     note: 'Simulator and web timing cannot establish device timing. Only a release build on a real phone counts for the release check.',

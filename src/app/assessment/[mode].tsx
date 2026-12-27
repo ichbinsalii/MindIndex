@@ -19,6 +19,7 @@ import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
 import { useScreenReaderEnabled } from '@/features/assessments/useScreenReaderEnabled';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
+import { TIMING_DIAGNOSIS } from '@/features/timing-diagnosis/probe';
 import { t, tPlural } from '@/i18n';
 import { runChecksRepo, type CheckFocus, type CheckSetting } from '@/services/database/repositories';
 import { newId, randomSeed } from '@/services/device';
@@ -123,7 +124,8 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
       setStage('run');
     } else {
       void qc.invalidateQueries();
-      if (batteryId) router.replace({ pathname: '/result/[batteryId]', params: { batteryId } });
+      if (TIMING_DIAGNOSIS && mode === 'single' && taskId === 'reaction_time') router.dismissTo('/dev/reaction-timing');
+      else if (batteryId) router.replace({ pathname: '/result/[batteryId]', params: { batteryId } });
       else router.replace({ pathname: '/result/[batteryId]', params: { batteryId: `session:${savedIds.current.at(-1)}` } });
     }
   };

@@ -1373,3 +1373,28 @@ day to day and could move the result.
 
 **Weak point.** Whoever learns the rule here improves by learning, not by a change of memory. Earlier runs
 made without knowing the rule can remain part of the baseline; the person can start a new one in Profile.
+
+## D-079 Reaction timing: diagnose inside the phone first, camera later (2026-12-27, owner approved)
+
+**Context.** The plan of F-S4A-1 put the camera measurement (R2) before any other step. No recording was
+made, and on the owner's phone nearly every reaction run is still invalid. The owner asked whether the
+error can be fixed without video.
+
+**Decision.** A separate build (EAS profile `diagnosis`) records why reaction trials are set aside and when
+the light was drawn according to Android. Three short tests by the owner. The rules for reading the data were
+fixed first: `docs/release/RT_TIMING_DIAGNOSIS.md`.
+
+**Not decided.** Any change to the onset, the touch time, the flag rule or the drawing of the light. Each
+needs the owner's approval after the data. C2 and C3 (D-064) stay not authorised.
+
+**Unchanged.** Task, scoring, `SCORING_VERSION`, schema, stored records, thresholds. The camera measurement
+stays required before a release (D-065).
+
+**Choices made while building (engineering).**
+- A small native Android module, because React Native does not tell JavaScript when a frame was drawn.
+  It is part of every build but is only called in the diagnosis build. Keep or remove it after the
+  diagnosis.
+- Recordings are held in memory instead of the database, so that no schema changes and nothing mixes with
+  the person's records.
+- The three tests are ordinary single tests and are stored like any other; single tests do not enter the
+  baseline.

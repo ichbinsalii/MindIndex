@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { TaskRunner, type RunnerOptions, type RunnerSnapshot, type Scheduler } from '@/core/assessment-engine/runner';
 import type { TaskDefinition, TimingReport, TrialPlan } from '@/core/assessment-engine/types';
 import { computeTimingReport, longFrameNear } from '@/core/timing/frameStats';
+import { TIMING_DIAGNOSIS, watchReaction, type ReactionWatch } from '@/features/timing-diagnosis/probe';
 
 const now = () => globalThis.performance.now();
 
@@ -24,12 +25,18 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
   const frames = useRef<[number, number][]>([]);
   const interruptions = useRef(0);
 
-  const runner = useMemo(() => {
+  const { runner, watch } = useMemo(() => {
+    // Only in the timing diagnosis build; null everywhere else.
+    let watch: ReactionWatch | null = null;
     const scheduler: Scheduler = {
       now,
       setTimeout: (fn, ms) => setTimeout(fn, ms),
       clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
-      onNextFrame: (fn) => {
+      onNextFrame: (onFrame) => {
+        const fn = () => {
+          onFrame();
+          watch?.stamped();
+        };
         pendingFrame.current = fn;
         // Safety net in case no commit follows (should not happen).
         setTimeout(() => {
@@ -44,10 +51,17 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
       const xs = frames.current.slice(-120).map((f) => f[1]).sort((a, b) => a - b);
       return xs.length ? xs[Math.floor(xs.length / 2)]! : 16.7;
     };
-    return new TaskRunner(task, plan, scheduler, {
+    const runner = new TaskRunner(task, plan, scheduler, {
       ...options,
-      isTimingUnstableAt: (onset) => longFrameNear(frames.current, onset, medianInterval()),
+      isTimingUnstableAt: (onset) => {
+        const median = medianInterval();
+        const long = longFrameNear(frames.current, onset, median);
+        watch?.checked(median, long);
+        return long;
+      },
     });
+    if (TIMING_DIAGNOSIS && plan.assessmentId === 'reaction_time') watch = watchReaction(runner, () => frames.current);
+    return { runner, watch };
     // plan identity defines a run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan]);
@@ -55,16 +69,20 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
   if (__DEV__) (globalThis as { __mindindexRunner?: unknown }).__mindindexRunner = runner;
   const [snap, setSnap] = useState<RunnerSnapshot<T>>(runner.getSnapshot());
   useEffect(() => runner.subscribe(setSnap), [runner]);
-  useEffect(() => () => runner.dispose(), [runner]);
+  useEffect(() => () => {
+    runner.dispose();
+    watch?.cancel();
+  }, [runner, watch]);
 
   // Deliver the onset callback on the first frame after the stimulus is committed.
   useLayoutEffect(() => {
     if (snap.stage === 'stim' && pendingFrame.current) {
       const fn = pendingFrame.current;
       pendingFrame.current = null;
+      watch?.committed();
       requestAnimationFrame(() => fn());
     }
-  }, [snap.stage, snap.trial]);
+  }, [snap.stage, snap.trial, watch]);
 
   // Frame monitor while running.
   const running = snap.phase === 'practice' || snap.phase === 'scored';

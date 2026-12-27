@@ -18,6 +18,7 @@ import { MilestonesSection } from '@/features/dashboard/Milestones';
 import { seedDemo } from '@/features/demo/seedDemo';
 import { NothingToReportError, shareReport } from '@/features/report/shareReport';
 import { RhythmSettings } from '@/features/rhythm/RhythmSettings';
+import { TIMING_DIAGNOSIS, useTimingRuns } from '@/features/timing-diagnosis/probe';
 import { t, type LanguagePreference } from '@/i18n';
 import { wipeAllUserData } from '@/services/database/db';
 import { shareExport } from '@/services/database/exportFile';
@@ -151,6 +152,9 @@ export default function Profile() {
       </Section>
 
       <Section title={t('profile.about')}>
+        {TIMING_DIAGNOSIS ? (
+          <Row label={t('timingDiagnosis.title')} onPress={() => router.push('/dev/reaction-timing')} />
+        ) : null}
         <Row label={t('profile.science')} onPress={() => router.push('/about')} />
         <Text variant="caption" tone="tertiary" style={{ marginTop: space.sm }}>
           {t('profile.version', { v: APP_VERSION, s: SCORING_VERSION })}
@@ -169,6 +173,7 @@ export default function Profile() {
           setConfirm(null);
           void run(async () => {
             await wipeAllUserData();
+            useTimingRuns.getState().clear();
             prefs.reset();
             router.replace('/onboarding');
           }, t('profile.deleted'));

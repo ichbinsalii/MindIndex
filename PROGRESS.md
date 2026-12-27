@@ -25,6 +25,9 @@ Only the current state. Finished work, with all its evidence and negative result
   `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
+0. **Reaction timing diagnosis (D-079).** Build with the EAS profile `diagnosis`, three reaction tests by the
+   owner, then read the shared file by the rules in `docs/release/RT_TIMING_DIAGNOSIS.md`. Change nothing in
+   the measurement before the owner has approved it.
 1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
    installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
    there, and earlier experiments appear as markers. Then decide about `main`.

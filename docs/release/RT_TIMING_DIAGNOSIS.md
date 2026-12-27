@@ -1,0 +1,58 @@
+# Reaction time: diagnosis without a camera (D-079)
+
+**Status: build prepared 2026-12-27, no data yet.** The rules in section 3 were written before any
+recording. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
+
+## 1. Question
+
+On the owner's phone 30 of 65 reaction trials were set aside as `timing_unstable` (export of
+2026-12-21), so nearly every run is invalid. The stored data cannot say whether the times of those
+trials are wrong or whether the rule is. The camera measurement (R2) would answer that against the
+physical screen. This diagnosis answers a narrower question from inside the phone: **was the light
+drawn when the app says it was?**
+
+## 2. What the build records
+
+EAS profile `diagnosis` (the `preview` build plus `EXPO_PUBLIC_TIMING_DIAGNOSIS=1`). In every other build
+the screen, the listener and the native calls are off; the small Android module is included but unused.
+
+Per scored trial of a single reaction test: planned wait; request for the light; commit; onset callback;
+touch as handled by the app and as dated by Android (`MotionEvent.getEventTime`); result of the flag
+rule. Per run: the timer loop; every frame that Android reports as drawn (`FrameMetrics`); changes of the
+refresh rate; Android version, power saving, thermal status; both Android clocks against the app clock.
+
+- The test itself, its rules, its scoring and the stored records are unchanged (tested: same records with
+  and without the listener). `src/core/assessment-engine` and `src/core/scoring-engine` are untouched.
+- Recordings stay in memory and leave the phone only when the person shares the file. The file holds
+  reaction times: never commit it.
+- Calculation: `src/core/timing/reactionDiagnosis.ts`. Native part: `modules/timing-probe`.
+
+**Procedure:** power saving off, usual grip, three single reaction tests, share the file.
+
+## 3. Rules, fixed before the data
+
+O is the onset the app used, G the completion of the frame with the light, g = G − O, and B the median of
+g over all hits of the three runs. A hit is **wrong** when |g − B| > 20 ms. The limits are those of the
+finding, section 8; none is new.
+
+| Step | Condition | Consequence |
+|---|---|---|
+| Usable | At least 10 set-aside and 10 kept hits with a frame, and a clock difference of at most 1 ms | Otherwise inconclusive: repeat once, propose no change |
+| Onset is right | Over all hits: robust SD(g) ≤ 10 ms, SD(g) ≤ 12 ms, and no kept hit with \|g − B\| > 50 ms | See the next two rows |
+| … and fewer than half of the set-aside hits are wrong | | The rule discards good trials. Propose to judge a trial by its own frame instead of the timer loop |
+| … and at least half are wrong | | The rule is right. Propose to make drawing the light cheaper |
+| Onset is not right | | Propose to date the light by its frame, and to set a trial aside when the frame is missing |
+| Touch | 95 % of the touch delays ≤ 5 ms | Leave it. Otherwise propose Android's touch time |
+
+Every proposal goes to the owner first and needs a new task version; old records stay as they are. It is
+accepted only if at most 10 % of the trials are set aside and the medians of five runs lie within 40 ms.
+
+## 4. What this cannot show
+
+- G is when the frame was handed to the display system, not when the panel lit. The delay after it, and
+  the delay of the touch panel, stay unknown. If they are constant they cancel in a comparison with
+  oneself; whether they are is not tested here.
+- One phone, one build, normal conditions. Nothing about other phones or about power saving.
+- The listener adds a little work of its own. The share of set-aside trials is reported next to the earlier
+  46 % so that a large difference would show.
+- The camera measurement stays required before a release (D-065, item 4).

@@ -1,5 +1,7 @@
 import { useRef, type PropsWithChildren } from 'react';
-import { Platform, View, type ViewStyle } from 'react-native';
+import { Platform, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
+
+import { noteTouch } from '@/features/timing-diagnosis/probe';
 
 /**
  * Timing-critical response target.
@@ -19,23 +21,24 @@ export function ResponseSurface({
 }: PropsWithChildren<{ onRespond: () => void; accessibilityLabel: string; style?: ViewStyle | ((active: boolean) => ViewStyle) }>) {
   const lastFire = useRef(0);
   // Guard against duplicate delivery (e.g. multi-touch) within one frame.
-  const fire = () => {
+  const fire = (nativeMs: number | null = null) => {
     const now = globalThis.performance.now();
     if (now - lastFire.current < 30) return;
     lastFire.current = now;
+    noteTouch(now, nativeMs);
     onRespond();
   };
   const handlers =
     Platform.OS === 'web'
-      ? { onPointerDown: fire }
-      : { onTouchStart: fire };
+      ? { onPointerDown: () => fire() }
+      : { onTouchStart: (e: GestureResponderEvent) => fire(e.nativeEvent.timestamp) };
   const resolved = typeof style === 'function' ? style(false) : style;
   return (
     <View
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onAccessibilityTap={fire}
+      onAccessibilityTap={() => fire()}
       {...handlers}
       style={[resolved, Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' } as ViewStyle) : null]}
     >
