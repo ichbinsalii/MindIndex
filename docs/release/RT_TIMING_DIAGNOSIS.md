@@ -1,6 +1,7 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: APK built 2026-12-27 from `765450d`; four tests lost, three new ones to follow, no file read yet.** The rules in
+**Status: APK built 2026-12-27 from `765450d`; three tests read on
+2026-12-27: section 5. Nothing in the measurement has changed.** The rules in
 section 3 were written before any recording; the clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
@@ -68,3 +69,40 @@ accepted only if at most 10 % of the trials are set aside and the medians of fiv
 - The listener adds a little work of its own. The share of set-aside trials is reported next to the earlier
   46 % so that a large difference would show.
 - The camera measurement stays required before a release (D-065, item 4).
+
+## 5. Result, 2026-12-27
+
+Three single tests, 60 trials, 7 false starts, 53 hits; every hit has a frame. Android 16, 120 Hz mode, power
+saving off, thermal status "light", no lost frame report. Read twice, with a separate script and with the
+code of the app; the same counts.
+
+| Step | Found | Limit | Outcome |
+|---|---|---|---|
+| Usable | 26 set-aside and 27 kept hits; clock difference at most 0.94 ms | 10 and 10; 1 ms | Usable |
+| Onset is right | B 4.0 ms; robust SD 0.8 ms; SD 5.5 ms; kept hits with an error > 50 ms: 0 | 10; 12; 0 | Right |
+| Set-aside hits that are wrong | 1 of 26 (the light was drawn 36 ms before the noted onset) | half | **The rule discards good trials** |
+| Kept hits that are wrong | 0 of 27; largest error 5.7 ms | | |
+| Touch delay | Median 11 ms, 95 % 38 ms, 5 to 46 ms | 95 % ≤ 5 ms | **Propose Android's touch time** |
+
+The share of set-aside hits, 49 %, is close to the earlier 46 %.
+
+**Is the matched frame the light?** Nothing was drawn during any of the 53 waits, and every matched frame
+began after the commit.
+
+**Why trials are set aside.** After the light the loop pauses: in 50 of 53 trials an interval of more than
+25 ms begins after the noted onset, so it cannot have delayed it. The rule compares that pause with twice the
+median interval of the loop, and the median alternates between about 9 ms and about 16 ms. In the fast state
+the pause counts as long (16 of 17 trials set aside), in the slow state mostly not (10 of 36). The rule mainly
+reads the state of the loop. This table was made after the data and is an explanation, not one of the rules.
+
+**Proposal, not decided.** For the reaction test only: set a trial aside when its frame is missing or lies
+more than 20 ms from the noted onset, and use Android's touch time. On these recordings 1 of 53 hits would be
+set aside and all three runs, which are invalid today, would be valid. The same data suggested and tested
+this, so five new runs have to confirm it.
+
+**Weak points.**
+- The limit of 40 ms between the medians of five runs also contains the person. The three runs lie further
+  apart than that with the present and with the proposed timing, while the onset error is a few milliseconds.
+  The limit stays as it is; if it fails, that alone does not show a timing error.
+- One phone, one sitting, 53 hits. The other tasks use the same rule and were not examined.
+- Section 4 holds unchanged. Without a camera the delay of the panel is unknown.
