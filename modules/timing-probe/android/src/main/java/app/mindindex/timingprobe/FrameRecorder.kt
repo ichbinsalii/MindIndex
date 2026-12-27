@@ -12,7 +12,7 @@ import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.Window
 
-/** A frame that was already being built at `ms` does not count, even when it was completed later. */
+/** A frame that was already being drawn at `ms` does not count, even when it was completed later. */
 internal fun completionOfFirstFrameFrom(frames: List<List<Double>>, ms: Double): Double? =
   frames.filter { it[4] >= ms }.minByOrNull { it[4] }?.let { it[0] + it[2] }
 
@@ -43,11 +43,13 @@ internal class FrameRecorder(private val activity: Activity) {
       } else {
         -1.0
       },
-      // When the app began to build the frame. What it changed before this moment is in the frame.
+      // When layout and drawing began. React Native changes its views just before, in the animation
+      // phase of the same frame, so all that was changed up to this moment is in the frame.
       (
         metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) +
           metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION) +
-          metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION)
+          metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION) +
+          metrics.getMetric(FrameMetrics.ANIMATION_DURATION)
         ) / NANOS_PER_MS,
     )
     synchronized(this) {
@@ -75,7 +77,7 @@ internal class FrameRecorder(private val activity: Activity) {
   }
 
   /**
-   * When the first frame that was begun after `ms` was completed, or null when none is reported.
+   * When the first frame whose drawing began after `ms` was completed, or null when none is reported.
    * Android reports a frame some time after it was drawn, so a very early touch can be faster: then
    * this waits a moment. It is asked after the touch has been dated, on the JavaScript thread, which draws nothing.
    */

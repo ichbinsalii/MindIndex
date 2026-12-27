@@ -81,7 +81,7 @@ system's, not the person's. Responses during the foreperiod (RT < 0) remain fals
 
 **Reaction time `1.1.0` on Android (D-080).** Instead of (a), a trial is flagged when the frame that holds the
 light was completed more than 20 ms from the noted onset, or when Android reports no such frame. That frame is
-the first one begun after React handed the light over. The response is the time Android gave the touch. A touch
+the first one whose drawing began after React handed the light over. The response is the time Android gave the touch. A touch
 dated before the request for the light is a false start; one dated between the request and the noted onset falls
 under (c); one dated before the trial began is ignored. Where Android does not give these reports, the run is
 timed as in `1.0.0`, and `timing.clock` says so.

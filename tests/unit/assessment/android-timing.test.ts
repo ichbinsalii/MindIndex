@@ -96,7 +96,7 @@ it.each([
   expect(mockProbe.drawnAfter).not.toHaveBeenCalled();
 });
 
-it('asks for a frame begun after the commit, not after the request for the light', async () => {
+it('asks for a frame drawn after the commit, not after the request for the light', async () => {
   const clock = performance.now.bind(performance);
   let rendering = 0;
   const spy = jest.spyOn(performance, 'now').mockImplementation(() => clock() + rendering);

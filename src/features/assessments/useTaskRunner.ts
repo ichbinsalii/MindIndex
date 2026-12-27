@@ -66,7 +66,7 @@ export function useTaskRunner<T>(task: TaskDefinition<T>, plan: TrialPlan<T>, op
         const long = longFrameNear(frames.current, onset, median);
         watch?.checked(median, long);
         if (!android?.current) return long;
-        // Only a frame begun after React handed the light over can hold it.
+        // Only a frame drawn after React handed the light over can hold it.
         const from = committedMs.current;
         return onsetOffFrame(from === null ? null : android.current.drawnAfter(from), onset);
       },

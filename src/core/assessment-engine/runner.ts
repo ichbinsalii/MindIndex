@@ -133,7 +133,8 @@ export class TaskRunner<T> {
     const now = this.scheduler.now();
     const at = touchedMs === undefined ? now : Math.min(touchedMs, now);
     // A touch of the trial before, handled only now. That trial is recorded; this one is not answered yet.
-    if (at < this.trialStartMs) return;
+    // Android dates a touch in whole milliseconds, rounded down.
+    if (at < Math.floor(this.trialStartMs)) return;
     const beforeStimulus = s.stage === 'fore' || (s.stage === 'stim' && this.stimShownMs !== null && at < this.stimShownMs);
     if (beforeStimulus && this.options.earlyResponse === 'false_start' && s.trial) {
       const rt = this.scheduledOnsetMs !== null ? at - this.scheduledOnsetMs : -1;

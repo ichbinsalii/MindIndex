@@ -1433,18 +1433,23 @@ camera measurement stays required before a release (D-065, item 4).
 confirmed in the code.
 - The frame with the light was taken to be the first one *completed* after the request. A frame without the
   light that was already being built then could be taken for it, and a wrong onset accepted. It is now the first
-  frame *begun* after React handed the light over (commit). React Native passes a commit on only after that
-  moment (`RuntimeScheduler_Modern::updateRendering`). In the 53 recorded trials with a light no frame was under
+  frame whose *drawing began* after React handed the light over (commit). React Native passes a commit on only
+  after that moment (`RuntimeScheduler_Modern::updateRendering`). In the 53 recorded trials with a light no frame was under
   way, and both rules pick the same frame, so section 5 of the diagnosis stands.
+- The first correction took the start of the animation phase as the start of a frame. React Native changes its
+  views in that phase, so a commit during it can still reach the same frame, and a good trial would have been
+  set aside (second round of the review). The limit is now the start of layout and drawing, which follows it.
 - A touch dated before the wait of the current trial began, but handled during it, made that trial a false start.
-  It is now ignored. The earlier trial keeps its record: if the response window had just ended, that is a miss.
+  It is now ignored. The earlier trial keeps its record: if the response window had just ended, that is a miss. Android
+  dates a touch in whole milliseconds, so one in the millisecond in which the wait began counts for that trial.
 
 **Weak points.**
 - Not run on a phone yet. The rule was derived from the three runs it was first tried on; five new ones have
   to confirm it (`RT_TIMING_DIAGNOSIS.md` §6).
 - While the reaction baseline is new, the app speaks of a baseline that is being established, although those
   of the other tasks may be complete: that line follows the task that is furthest behind.
-- A frame begun after the commit but before the light reaches the screen could still be mistaken for it. That needs
-  something else to be drawn in those few milliseconds, while the screen of this test stands still.
+- A frame whose drawing begins after the commit, but before React Native has changed the view, could still be
+  mistaken for the light. That needs something else to be drawn in that moment, while the screen of this test
+  stands still.
 - On a phone without these reports, version 1.1.0 means the old timing, and the baseline starts again there for
   no gain.

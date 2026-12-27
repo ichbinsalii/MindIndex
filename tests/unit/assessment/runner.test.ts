@@ -405,6 +405,18 @@ describe('TaskRunner — a touch dated by the system (D-080)', () => {
     expect(r.getRecords()[3]).toMatchObject({ outcome: 'false_start' });
   });
 
+  it('belongs to the trial that began in the same millisecond', () => {
+    const s = new FakeScheduler();
+    s.t = 1000.4;
+    const r = new TaskRunner(reactionTime, reactionTime.buildPlan(5, 'daily'), s, { earlyResponse: 'false_start', feedbackMs: 0 });
+    r.startScored();
+    s.advance(5);
+    r.respond('tap', 999); // before the wait
+    expect(r.getRecords()).toEqual([]);
+    r.respond('tap', 1000); // at 1000.8, dated 1000 by Android
+    expect(r.getRecords()).toMatchObject([{ outcome: 'false_start' }]);
+  });
+
   it('never lies after the moment it is handled', () => {
     const { s, r, onset } = begin();
     s.advance(200);

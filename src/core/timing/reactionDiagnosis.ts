@@ -43,7 +43,7 @@ export interface ReactionTimingRun {
   loop: (readonly [number, number])[];
   /**
    * Drawn frames: intended vsync, vsync, duration from the intended vsync until completed, time allowed,
-   * begun. Null without native reports.
+   * start of layout and drawing. Null without native reports.
    */
   frames: number[][] | null;
   /** Time and refresh rate, at the start and at each change that Android reported. */
@@ -71,7 +71,7 @@ export interface TrialDiagnosis {
 
 /** Same limit as in the runner. */
 const LATE_STAMP_MS = 50;
-/** A frame begun later than this after the commit is not taken for the light. */
+/** A frame whose drawing began later than this after the commit is not taken for the light. */
 const FRAME_SEARCH_MS = 500;
 
 const minus = (a: number | null | undefined, b: number | null | undefined) =>
@@ -84,7 +84,7 @@ export function diagnoseTrials(run: ReactionTimingRun): TrialDiagnosis[] {
     const trace = run.traces.find((x) => x.index === record.index);
     if (record.practice || !trace || trace.emitMs === null) return [];
     const { emitMs, commitMs, stampMs } = trace;
-    // As in the test itself: the first frame begun after the commit holds the light.
+    // As in the test itself: the first frame whose drawing began after the commit holds the light.
     const light = commitMs === null ? undefined : frames.find((f) => f[4]! >= commitMs && f[4]! < commitMs + FRAME_SEARCH_MS);
     const drawn = light && light[0]! + light[2]!;
     return [{
