@@ -1,6 +1,6 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: APK built 2026-12-27 from `765450d`; the owner has begun the tests, no file read yet.** The rules in
+**Status: APK built 2026-12-27 from `765450d`; four tests lost, three new ones to follow, no file read yet.** The rules in
 section 3 were written before any recording; the clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
@@ -27,7 +27,8 @@ refresh rate; Android version, power saving, thermal status; both Android clocks
   reaction times: never commit it.
 - Calculation: `src/core/timing/reactionDiagnosis.ts`. Native part: `modules/timing-probe`.
 
-**Procedure:** power saving off, usual grip, three single reaction tests, share the file.
+**Procedure:** power saving off, usual grip, three single reaction tests, then share the file
+before leaving the app. Save or send it completely before returning: the temporary file is deleted then.
 
 ## 3. Rules, fixed before the data
 
@@ -49,6 +50,11 @@ trials set aside, all by the timer loop) and before the other tests. The rule "r
 If three tests give fewer than ten set-aside hits, three more follow, and all six are read together, B
 included. Only the number of set-aside trials decides this, never the times. If there are still fewer than
 ten, the diagnosis is inconclusive and no change is proposed. No limit changes.
+
+**Lost recordings, 2026-12-27.** One test and then three more were taken, and their recordings were gone when
+the app was opened again: they are held in memory only, a weakness of this build. Only the summaries on the
+screen were seen (3 of 19 and 21 of 53 trials set aside, all by the timer loop; every 95 % touch delay above
+5 ms). They decide nothing. The next three tests are the ones that are read, whatever their summaries show.
 
 Every proposal goes to the owner first and needs a new task version; old records stay as they are. It is
 accepted only if at most 10 % of the trials are set aside and the medians of five runs lie within 40 ms.
