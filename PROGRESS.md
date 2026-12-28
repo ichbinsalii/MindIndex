@@ -36,9 +36,9 @@ Only the current state. Finished work, with all its evidence and negative result
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
 3. The joint work with Codex is paused (2026-12-24), and the review in item 0 is over. Build no new feature before the owner approves it.
    **On hold since 2026-12-28, no code written:** one daily appointment (one reminder, the test, then sleep and
-   yesterday's short video), approved and then set aside on the agent's advice the same day; and a separate one-screen
-   trial that turns daily screen time into hours per year, set against the person's own goal, which the owner asked
-   to leave for now. Start neither before the owner says so.
+   yesterday's short video), approved and then set aside on the agent's advice the same day; and a separate one-page
+   exercise on screen time, which the owner asked to leave for now and then had discussed with Codex. The result is a
+   proposal in `docs/DIGITAL_AWARENESS.md`. Start neither before the owner says so.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
 
 ## Still open from earlier phases

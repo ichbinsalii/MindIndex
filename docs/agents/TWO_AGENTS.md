@@ -7,6 +7,9 @@ then update this line and the one in `AGENTS.md`. What the owner decides first i
 **Exception, 2026-12-27:** the owner asked for a Codex review of the reaction test change (D-080). It takes
 place in the pull request of `claude/phase5-simplify`, by the rules below, and covers nothing else.
 
+**Exception, 2026-12-28:** the owner asked for a discussion of the product direction with Codex. It took two
+rounds on the owner's computer (`codex exec`, read-only) and is finished; result in `docs/DIGITAL_AWARENESS.md`.
+
 Claude Code and Codex may both be working in this repo at the same time, and each can call the other.
 
 - **Coordinate through `AGENT_BOARD.md`.** Before editing, read it and add a row claiming the files or
