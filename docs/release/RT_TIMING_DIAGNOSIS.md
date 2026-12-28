@@ -1,7 +1,7 @@
 # Reaction time: diagnosis without a camera (D-079)
 
-**Status: diagnosis read on 2026-12-27 (section 5). The fix is built (D-080, reaction 1.1.0) and has to be
-confirmed by five new runs (section 6).** The rules in section 3 were written before any recording; the
+**Status: diagnosis read on 2026-12-27 (section 5). The fix (D-080, reaction 1.1.0) was confirmed on the
+owner's phone by five new runs on 2026-12-28 (section 7).** The rules in section 3 were written before any recording; the
 clarification below them was not. Background: `S4A_FINDING_RT_TIMING.md` (F-S4A-1).
 
 ## 1. Question
@@ -128,3 +128,36 @@ whatever their summaries show. An interrupted run is repeated.
 - The file also shows what the earlier rule would have set aside in the same runs. From file version 2 on, each
   frame carries the moment its drawing began, and the light is the first frame drawn after the commit
   (D-080, correction after the review). This changes no frame of section 5.
+
+## 7. Result of the confirmation, 2026-12-28
+
+Five single tests, one after the other, `diagnosis` build from `1333239`. 100 trials: 88 hits and 12 false
+starts, 11 of them before the light was requested. Android 16, 120 Hz mode, power saving off, thermal status
+"none", no lost frame report. Read twice, with a separate script and with the code of the app; the same counts.
+
+| Check | Found | Limit | Outcome |
+|---|---|---|---|
+| Trials set aside, all five runs | 0 of 89 with a light | ≤ 10 % | Holds |
+| Distance between the lowest and the highest median | within the limit, but close to it | ≤ 40 ms | Holds |
+| Runs timed by Android's reports; clock difference | five of five; at most 0.97 ms | all; ≤ 1 ms | Holds |
+
+**The fix is confirmed on this phone.** All five runs are valid.
+
+- **The earlier rule** would have set aside 49 of the same 89 trials, at least 9 in each run, and all five runs
+  would have been invalid.
+- **Onset:** in the 88 hits the light was drawn between 3.0 ms before and 4.9 ms after the noted onset.
+- **Touch:** the app handled it a median of 10 ms late, 95 % within 32 ms, at most 46 ms. That delay is no longer part
+  of the result.
+- **The rules corrected in the review were needed in two trials.** In one, the frame with the light belonged to a
+  vsync 0.1 ms before the commit, and its drawing began after it; a rule that starts at the vsync would have
+  set this good trial aside. In the other, Android dated the touch 1.8 ms before the request for the light and
+  the app handled it 37 ms after the request; it counts as a false start.
+
+**Weak points.**
+- The 40 ms hold only just. With this many trials, chance alone would put five runs of an unchanging person
+  above the limit in about 1 of 25 cases (resampling, made after the data). A later set of five can
+  therefore fail without a timing error.
+- One phone, one sitting, cool and not saving power. The `preview` build has the same measurement without
+  the listener of the diagnosis; it was not measured by itself.
+- This is not the camera measurement. Section 4 holds unchanged, and the criteria of the finding (section 8
+  there) and the matrix checks T1 and T3 are not passed by it.

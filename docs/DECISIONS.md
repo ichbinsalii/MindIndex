@@ -1444,8 +1444,8 @@ confirmed in the code.
   dates a touch in whole milliseconds, so one in the millisecond in which the wait began counts for that trial.
 
 **Weak points.**
-- Not run on a phone yet. The rule was derived from the three runs it was first tried on; five new ones have
-  to confirm it (`RT_TIMING_DIAGNOSIS.md` §6).
+- Run on one phone only. The rule was derived from the three runs it was first tried on; five new ones
+  confirmed it on 2026-12-28 (`RT_TIMING_DIAGNOSIS.md` §7).
 - While the reaction baseline is new, the app speaks of a baseline that is being established, although those
   of the other tasks may be complete: that line follows the task that is furthest behind.
 - A frame whose drawing begins after the commit, but before React Native has changed the view, could still be

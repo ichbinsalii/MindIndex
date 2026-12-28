@@ -20,25 +20,21 @@ Only the current state. Finished work, with all its evidence and negative result
 - **Errors made on the way:** two sessions worked on the same app without looking at each other's open
   pull request. Look at the open pull requests before starting work. Earlier, commit `3b945c2` was pushed
   while a test suite could not start; corrected in `5d3193b`.
-- **Not done:** no planned check on a phone or simulator (the owner completed one Daily run), no new
+- **Not done:** no planned check on a phone or simulator except the reaction test's timing, no new
   store pictures, Maestro not run on a device. The npm audit gate is red because of advisories in
   `domutils` and `css-select`; `main` has the same ones.
 
 **Next up**
-0. **Reaction test 1.1.0 (D-080): two APKs built from `1333239`, not run on a phone.** The Codex review the owner
-   asked for (PR 20) is finished: three rounds, four findings, all corrected; the last round had none. Both
-   builds finished on 2026-12-27 and are available until 2027-01-10: `diagnosis`
-   (`ce2d6855-2c86-4809-b1bc-392682d8e2d7`) and `preview` (`828e8c76-085d-4c60-966a-0a73a4ad90f0`). Next: the
-   owner installs `diagnosis` as an update, takes five reaction tests and shares the file; it is read by the
-   rules in `docs/release/RT_TIMING_DIAGNOSIS.md` §6. If they are confirmed, `preview` replaces it.
-   Five earlier attempts that day stopped with status 429 from Maven Central, during an incident of Expo.
-1. Owner: the APK built on 2026-12-26 from `8f03107` (EAS profile `preview`, existing keystore) was
-   installed as an update, and a Daily run was completed on it. Still to confirm: earlier records are all
-   there, and earlier experiments appear as markers. Then decide about `main`.
-   A second APK, from `eaafd51` (same profile and keystore, finished 2026-12-26, available until
-   2027-01-09), adds the 2-back example (D-078) and the corrected sentence. Not installed yet.
+0. **Reaction test 1.1.0 (D-080): confirmed on the owner's phone on 2026-12-28.** Five runs, 0 of 89 trials set
+   aside, all three checks hold (`docs/release/RT_TIMING_DIAGNOSIS.md` §7). Next: the owner installs the
+   `preview` build from the same commit `1333239` over the diagnosis build
+   (`828e8c76-085d-4c60-966a-0a73a4ad90f0`, available until 2027-01-10). The next export should then show
+   reaction runs with version `1.1.0` and the `FrameMetrics` clock.
+   The Codex review the owner asked for (PR 20) is finished: three rounds, four findings, all corrected.
+1. Owner: decide about `main`. The export of 2026-12-28 holds every run since 2026-12-18 that the documents
+   mention, 28 in all, each consistent; it holds no experiments, so there are none to become markers.
 2. Owner: the list "Decisions for the owner" in `docs/release/APP_SIMPLIFICATION.md`; whether the unused association and research code (P2-11) is deleted.
-3. The joint work with Codex is paused (2026-12-24), except for the review in item 0. Build no new feature before the owner approves it.
+3. The joint work with Codex is paused (2026-12-24), and the review in item 0 is over. Build no new feature before the owner approves it.
 4. Reliability analysis: the count model for the two d′ tasks (tool only, no app change).
 
 ## Still open from earlier phases

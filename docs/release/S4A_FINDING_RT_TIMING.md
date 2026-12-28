@@ -9,7 +9,8 @@
 - **No timing validation has passed** on any device.
 - **Diagnosed inside the phone on 2026-12-27** (D-079, `RT_TIMING_DIAGNOSIS.md` §5): 1 of 26 set-aside hits had
   a wrong onset. That is not the camera measurement and passes none of the criteria in §8. The owner then
-  approved a new check and Android's touch time for the reaction test (D-080). The text below describes
+  approved a new check and Android's touch time for the reaction test (D-080), and five runs on 2026-12-28
+  confirmed them on this phone (`RT_TIMING_DIAGNOSIS.md` §7), again without a camera. The text below describes
   reaction `1.0.0`; attention and 2-back still work that way.
 - **R2 and R2-S are deferred** (D-065, 2026-12-21) for lack of recording equipment and time. This is
   a deferral, not a waiver or a pass. F-S4A-1, F-S4A-2 and F-S4A-3 stay open. The criteria (§8) and
