@@ -1,8 +1,9 @@
 # Digital awareness: a possible direction
 
-Status: **proposal, 2026-12-28. Nothing is decided or built.** The owner asked Claude Code and Codex to
-discuss how people can become more conscious of their digital behaviour, and whether this is in MindIndex's
-future. Two rounds; both agents agreed on what follows. An agreement of two agents is no evidence and no approval.
+Status: **proposal, 2026-12-28.** The direction is not decided and the app is unchanged. The owner had the exercise
+of section 3 built the same day, as one page outside the app: `exercise/index.html`. The proposal comes from a
+discussion that the owner asked for between Claude Code and Codex: how can people become more conscious of their
+digital behaviour, and is this in MindIndex's future? Two rounds; both agents agreed on what follows. An agreement of two agents is no evidence and no approval.
 
 ## 1. Answer
 
@@ -34,6 +35,15 @@ One page for phone and computer, no account, nothing leaves the device.
    Keeping it is an equal answer.
 4. **After seven days, once:** "What did you learn about how you spend this time? What would you choose next
    week?" Keep, change and take back are equally good answers. Then the exercise is over.
+
+**As built** (`exercise/index.html`, Turkish only, no build step, no library; two web fonts from Google):
+- Entries stay in the browser (`localStorage`). A browser may delete them and they do not move to another device, so
+  the page offers the note to copy and an entry for Google Calendar that names neither the app nor its time.
+- The daily mean is rounded to whole minutes before the year is calculated, so that every figure can be recomputed
+  from the one beside it. Days left empty are left out, never counted as 0. Computer time counts as an estimate
+  unless the person says that it was read from a counter.
+- Tried in a browser on 2026-12-28 (360 to 1280 px, light and dark, both decisions, wrong entries, seven days later,
+  storage refused). Not tried on a phone. The menu names follow the help pages of Google and Apple and differ by model.
 
 It succeeds when a person understands their own trade-off better, not when they save minutes.
 
