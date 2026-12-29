@@ -49,7 +49,7 @@ function normals(seed: number) {
 }
 
 /** Variance of the mean of w consecutive values of a unit-variance AR(1) with coefficient φ. */
-export function ar1MeanVariance(w: number, phi: number): number {
+function ar1MeanVariance(w: number, phi: number): number {
   let s = w;
   for (let k = 1; k < w; k++) s += 2 * (w - k) * phi ** k;
   return s / (w * w);

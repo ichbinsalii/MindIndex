@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { mulberry32, spearman } from '@/core/statistics';
 import {
   bartlettWeight,
   calendarAutocorrelation,
@@ -8,12 +9,10 @@ import {
   calendarShiftTest,
   effectiveSampleSize,
   fixedBTwoSidedP,
-  mulberry32,
   normalTwoSidedP,
   percentileInterval,
-  spearman,
   standardizedRanks,
-} from '@/core/statistics';
+} from '@/core/statistics/dependent';
 import { FIXED_B_BARTLETT } from '@/core/statistics/fixed-b-table';
 
 const noise = (seed: number, n: number) => {

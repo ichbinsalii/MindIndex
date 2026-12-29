@@ -5,7 +5,9 @@
     "tests/**/*.test.{ts,tsx}",
     "src/**/*.test.{ts,tsx}",
     "scripts/agents/claude-bridge-mcp.mjs",
-    "scripts/agents/**/*.test.mjs"
+    "scripts/agents/**/*.test.mjs",
+    "scripts/provenance/historical-scorer-goldens.cjs"
   ],
+  "ignoreExportsUsedInFile": true,
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,cjs,ts}"]
 }

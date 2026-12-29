@@ -235,12 +235,13 @@ it('shows a descriptive comparison with groups, medians and no inferential label
 
 it('lets readers page to older chart gaps and markers and keeps zero distinct', async () => {
   const points = Array.from({ length: 9 }, (_, i) => ({ date: '2026-10-0' + (i + 1), value: i === 1 ? null : i }));
-  await render(<ChartReadings label="Index" points={points} markers={['2026-10-02']} formatValue={(n) => n + ' ms'} />);
+  await render(<ChartReadings label="Index" points={points} markers={['2026-10-02']} changes={['2026-10-01']} formatValue={(n) => n + ' ms'} />);
   await tap(t('chartText.show'));
   expect(screen.getByText('8 ms')).toBeTruthy();
   await tap(t('chartText.older'));
   expect(screen.getByText('0 ms')).toBeTruthy();
   expect(screen.getByText(t('chartText.marker'))).toBeTruthy();
+  expect(screen.getByText(t('chartText.change'))).toBeTruthy();
   expect(screen.getByText(t('chartText.gap'))).toBeTruthy();
   await tap(t('chartText.newer'));
   await tap(t('chartText.hide'));

@@ -5,7 +5,7 @@
  * is part of total screen time. All values are minutes; null means not recorded.
  * Limits apply to new input only; stored values outside them are never rewritten.
  */
-export const DAY_MINUTES = 24 * 60;
+const DAY_MINUTES = 24 * 60;
 
 export type DurationField = 'sleep' | 'screen' | 'shortVideo' | 'work';
 

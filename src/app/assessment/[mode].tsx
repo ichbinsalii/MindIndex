@@ -19,6 +19,7 @@ import { saveRun, type FinishedRun } from '@/features/assessments/saveSession';
 import { useScreenReaderEnabled } from '@/features/assessments/useScreenReaderEnabled';
 import { useTaskRunner } from '@/features/assessments/useTaskRunner';
 import { useSessions } from '@/features/data/hooks';
+import { TIMING_DIAGNOSIS } from '@/features/timing-diagnosis/probe';
 import { t, tPlural } from '@/i18n';
 import { runChecksRepo, type CheckFocus, type CheckSetting } from '@/services/database/repositories';
 import { newId, randomSeed } from '@/services/device';
@@ -123,7 +124,8 @@ function Battery({ mode, single }: { mode: AssessmentMode; single?: AssessmentId
       setStage('run');
     } else {
       void qc.invalidateQueries();
-      if (batteryId) router.replace({ pathname: '/result/[batteryId]', params: { batteryId } });
+      if (TIMING_DIAGNOSIS && mode === 'single' && taskId === 'reaction_time') router.dismissTo('/dev/reaction-timing');
+      else if (batteryId) router.replace({ pathname: '/result/[batteryId]', params: { batteryId } });
       else router.replace({ pathname: '/result/[batteryId]', params: { batteryId: `session:${savedIds.current.at(-1)}` } });
     }
   };
@@ -325,7 +327,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
   const task = TASKS[plan.assessmentId];
   const [example, setExample] = useState(false);
   const screenReader = useScreenReaderEnabled();
-  const { runner, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
+  const { runner, respond, snap, timingReport, interruptionCount } = useTaskRunner(task, plan, {
     earlyResponse: plan.assessmentId === 'reaction_time' ? 'false_start' : 'ignore',
     stimulusVisibleMs: plan.assessmentId === 'working_memory_nback' ? NBACK_CONFIG.stimulusVisibleMs : undefined,
     feedbackMs: 700,
@@ -430,7 +432,7 @@ function TaskRun({ plan, mode, batteryId, canSkipPractice, onFinished, onInterru
             : t('tasks.trialCounter', { a: Math.min(snap.completedInPhase + 1, snap.totalInPhase), b: snap.totalInPhase })}
         </Text>
       </View>
-      <TaskStage id={plan.assessmentId} mapping={mapping} snap={snap} respond={(r) => runner.respond(r)} />
+      <TaskStage id={plan.assessmentId} mapping={mapping} snap={snap} respond={respond} />
     </View>
   );
 }

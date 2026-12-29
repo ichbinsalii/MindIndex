@@ -10,7 +10,7 @@
 │ src/features                  │   │ src/design-system          │
 │  data/hooks  ─ useAnalytics   │   │  tokens · themes · type    │
 │  analytics/buildAnalytics     │   │  primitives · charts       │
-│  analytics/associations       │   └────────────────────────────┘
+│  analytics/dayComparisons     │   └────────────────────────────┘
 │  assessments/useTaskRunner    │
 │  assessments/saveSession      │
 └───────┬───────────────┬──────┘
@@ -37,12 +37,14 @@
 4. `saveRun` calls `computeSessionMetrics` (scoring engine) and stores session + raw trials in one
    transaction. Unscored runs (interrupted / invalid / abandoned) are stored too, flagged.
 5. `useAnalytics` → `buildAnalytics` computes baselines, per-day z-scores (baseline from earlier
-   days only), composites and markers. Screens render only these numbers.
+   days only), composites and markers. Screens show the stored task results in their own units
+   (`shown-results.ts`, SCORING_SPEC §9.11) and never the composite (D-067).
 
 ## Boundaries
 
 - `src/core` never imports from `src/features`, `src/services`, React or RN.
-- Lifestyle data enters only `analytics/associations.ts`; it never reaches scoring.
+- Lifestyle data is only described (`analytics/dayComparisons.ts`, the week, the change markers and Trends);
+  it never reaches scoring. `analytics/associations.ts` is not used by any screen (D-057).
 - Demo data has `is_demo = 1` and is read only when demo mode is on.
 - Future AI insights will consume `AssociationAnalysis` (structured, numeric, de-identified) via a
   server-side Edge Function; LLM output can never write scores.

@@ -8,7 +8,7 @@ import { addDays } from '@/core/scoring-engine';
 const plan = {
   referenceStart: '2026-01-01',
   startDate: '2026-01-08',
-  endDate: '2026-01-14',
+  endDate: '2026-01-15',
 };
 
 const metrics: LifeMetric[] = [
@@ -43,22 +43,21 @@ function period(
 function values(
   metric: LifeMetric,
   pre: readonly number[],
-  during: readonly number[],
+  after: readonly number[],
 ): LifeDay[] {
   return [
     ...pre.map((value, i) => day(i, { [metric]: value })),
-    ...during.map((value, i) => day(7 + i, { [metric]: value })),
+    ...after.map((value, i) => day(8 + i, { [metric]: value })),
   ];
 }
 
-function insufficient(preN: number, duringN: number) {
+function insufficient(preN: number, afterN: number) {
   return {
     status: 'insufficient',
     preN,
-    duringN,
+    afterN,
     preMedian: null,
-    duringMedian: null,
-    wording: null,
+    afterMedian: null,
   };
 }
 
@@ -66,7 +65,7 @@ describe('compareLifeOutcomes', () => {
   it('reports all four outcomes in their original units', () => {
     const rows = [
       ...period(0, 7),
-      ...period(7, 7, {
+      ...period(8, 7, {
         sleepHours: 8,
         focus: 4,
         screenTimeMin: 120,
@@ -78,63 +77,58 @@ describe('compareLifeOutcomes', () => {
       sleepHours: {
         status: 'ok',
         preN: 7,
-        duringN: 7,
+        afterN: 7,
         preMedian: 7,
-        duringMedian: 8,
-        wording: 'higher',
+        afterMedian: 8,
       },
       focus: {
         status: 'ok',
         preN: 7,
-        duringN: 7,
+        afterN: 7,
         preMedian: 3,
-        duringMedian: 4,
-        wording: 'higher',
+        afterMedian: 4,
       },
       screenTimeMin: {
         status: 'ok',
         preN: 7,
-        duringN: 7,
+        afterN: 7,
         preMedian: 180,
-        duringMedian: 120,
-        wording: 'lower',
+        afterMedian: 120,
       },
       shortVideoMin: {
         status: 'ok',
         preN: 7,
-        duringN: 7,
+        afterN: 7,
         preMedian: 30,
-        duringMedian: 10,
-        wording: 'lower',
+        afterMedian: 10,
       },
     });
   });
 
   describe.each(metrics)('%s', (metric) => {
     it('accepts exactly five recorded days in each period', () => {
-      const rows = [...period(0, 5), ...period(7, 5)];
+      const rows = [...period(0, 5), ...period(8, 5)];
       const result = compareLifeOutcomes(rows, plan)[metric];
 
       expect(result).toMatchObject({
         status: 'ok',
         preN: 5,
-        duringN: 5,
-        wording: 'overlap',
+        afterN: 5,
       });
       expect(result.preMedian).toBe(day(0)[metric]);
-      expect(result.duringMedian).toBe(day(7)[metric]);
+      expect(result.afterMedian).toBe(day(7)[metric]);
     });
 
     it('reports insufficient reference observations', () => {
-      const rows = [...period(0, 4), ...period(7, 7)];
+      const rows = [...period(0, 4), ...period(8, 7)];
 
       expect(compareLifeOutcomes(rows, plan)[metric]).toEqual(
         insufficient(4, 7),
       );
     });
 
-    it('reports insufficient experiment observations', () => {
-      const rows = [...period(0, 7), ...period(7, 4)];
+    it('reports insufficient observations after the marker', () => {
+      const rows = [...period(0, 7), ...period(8, 4)];
 
       expect(compareLifeOutcomes(rows, plan)[metric]).toEqual(
         insufficient(7, 4),
@@ -142,7 +136,7 @@ describe('compareLifeOutcomes', () => {
     });
 
     it('reports insufficient observations in both periods', () => {
-      const rows = [...period(0, 2), ...period(7, 3)];
+      const rows = [...period(0, 2), ...period(8, 3)];
 
       expect(compareLifeOutcomes(rows, plan)[metric]).toEqual(
         insufficient(2, 3),
@@ -152,7 +146,7 @@ describe('compareLifeOutcomes', () => {
     it('reports missing observations without substituting zero', () => {
       const rows = [
         ...period(0, 7, { [metric]: null }),
-        ...period(7, 7, { [metric]: null }),
+        ...period(8, 7, { [metric]: null }),
       ];
 
       const result = compareLifeOutcomes(rows, plan);
@@ -170,8 +164,8 @@ describe('compareLifeOutcomes', () => {
       const rows = [
         ...period(0, 5),
         ...period(5, 2, { [metric]: null }),
-        ...period(7, 6),
-        day(13, { [metric]: null }),
+        ...period(8, 6),
+        day(14, { [metric]: null }),
       ];
 
       const result = compareLifeOutcomes(rows, plan);
@@ -179,7 +173,7 @@ describe('compareLifeOutcomes', () => {
       expect(result[metric]).toMatchObject({
         status: 'ok',
         preN: 5,
-        duringN: 6,
+        afterN: 6,
       });
 
       for (const other of metrics) {
@@ -187,7 +181,7 @@ describe('compareLifeOutcomes', () => {
           expect(result[other]).toMatchObject({
             status: 'ok',
             preN: 7,
-            duringN: 7,
+            afterN: 7,
           });
         }
       }
@@ -199,7 +193,7 @@ describe('compareLifeOutcomes', () => {
         day(4, { [metric]: Number.NaN }),
         day(5, { [metric]: Number.POSITIVE_INFINITY }),
         day(6, { [metric]: Number.NEGATIVE_INFINITY }),
-        ...period(7, 5),
+        ...period(8, 5),
       ];
 
       expect(compareLifeOutcomes(rows, plan)[metric]).toEqual(
@@ -225,7 +219,7 @@ describe('compareLifeOutcomes', () => {
       shortVideoMin: 0,
     };
 
-    const rows = [...period(0, 5, zero), ...period(7, 5, zero)];
+    const rows = [...period(0, 5, zero), ...period(8, 5, zero)];
     const result = compareLifeOutcomes(rows, plan);
 
     for (const metric of metrics) {
@@ -234,10 +228,9 @@ describe('compareLifeOutcomes', () => {
       expect(result[metric]).toEqual({
         status: 'ok',
         preN: 5,
-        duringN: 5,
+        afterN: 5,
         preMedian: 0,
-        duringMedian: 0,
-        wording: 'overlap',
+        afterMedian: 0,
       });
     }
 
@@ -261,7 +254,7 @@ describe('compareLifeOutcomes', () => {
       ...period(0, 4),
       day(4, low),
       day(5, high),
-      ...period(7, 5),
+      ...period(8, 5),
     ];
 
     const result = compareLifeOutcomes(rows, plan);
@@ -278,17 +271,17 @@ describe('compareLifeOutcomes', () => {
       screenTimeMin: 1440,
       shortVideoMin: 1440,
     };
-    const rows = [...period(0, 5, upper), ...period(7, 5, upper)];
+    const rows = [...period(0, 5, upper), ...period(8, 5, upper)];
     const result = compareLifeOutcomes(rows, plan);
 
     for (const metric of metrics) {
       expect(result[metric].status).toBe('ok');
       expect(result[metric].preMedian).toBe(upper[metric]);
-      expect(result[metric].duringMedian).toBe(upper[metric]);
+      expect(result[metric].afterMedian).toBe(upper[metric]);
     }
   });
 
-  it('uses both inclusive boundaries and splits at startDate', () => {
+  it('uses both inclusive boundaries and counts the marked day on neither side', () => {
     const rows = [
       day(-1, { focus: 5 }),
       day(0, { focus: 1 }),
@@ -296,26 +289,26 @@ describe('compareLifeOutcomes', () => {
       day(2, { focus: 2 }),
       day(3, { focus: 3 }),
       day(6, { focus: 3 }),
-      day(7, { focus: 4 }),
+      day(7, { focus: 10 }),
       day(8, { focus: 4 }),
-      day(9, { focus: 5 }),
+      day(9, { focus: 4 }),
       day(10, { focus: 5 }),
-      day(13, { focus: 5 }),
-      day(14, { focus: 1 }),
+      day(11, { focus: 5 }),
+      day(14, { focus: 5 }),
+      day(15, { focus: 1 }),
     ];
 
     expect(compareLifeOutcomes(rows, plan).focus).toEqual({
       status: 'ok',
       preN: 5,
-      duringN: 5,
+      afterN: 5,
       preMedian: 2,
-      duringMedian: 5,
-      wording: 'higher',
+      afterMedian: 5,
     });
   });
 
   it('does not fill missing calendar days', () => {
-    const rows = [0, 2, 4, 6, 7, 9, 11, 13].map((i) => day(i));
+    const rows = [0, 2, 4, 6, 8, 10, 12, 14].map((i) => day(i));
 
     expect(compareLifeOutcomes(rows, plan).sleepHours).toEqual(
       insufficient(4, 4),
@@ -327,7 +320,7 @@ describe('compareLifeOutcomes', () => {
       ...period(0, 4),
       day(3),
       day(3),
-      ...period(7, 5),
+      ...period(8, 5),
     ];
 
     expect(compareLifeOutcomes(rows, plan).focus).toEqual(
@@ -338,7 +331,7 @@ describe('compareLifeOutcomes', () => {
   it('uses the last complete row for a date, including nulls', () => {
     const rows = [
       ...period(0, 5),
-      ...period(7, 5),
+      ...period(8, 5),
       day(0, { focus: null, sleepHours: 8 }),
       day(1, { focus: 5, sleepHours: 8 }),
       day(2, { focus: 5, sleepHours: 8 }),
@@ -350,9 +343,9 @@ describe('compareLifeOutcomes', () => {
     expect(result.sleepHours).toMatchObject({
       status: 'ok',
       preN: 5,
-      duringN: 5,
+      afterN: 5,
       preMedian: 8,
-      duringMedian: 7,
+      afterMedian: 7,
     });
   });
 
@@ -360,28 +353,28 @@ describe('compareLifeOutcomes', () => {
     const rows = [
       day(0, { focus: null }),
       ...period(1, 4),
-      ...period(7, 5),
+      ...period(8, 5),
       day(0, { focus: 4 }),
     ];
 
     expect(compareLifeOutcomes(rows, plan).focus).toMatchObject({
       status: 'ok',
       preN: 5,
-      duringN: 5,
+      afterN: 5,
     });
   });
 
   it('rounds sleep medians to five minutes and retains hours as units', () => {
     const rows = [
       ...period(0, 5, { sleepHours: 6.67 }),
-      ...period(7, 5, { sleepHours: 7.24 }),
+      ...period(8, 5, { sleepHours: 7.24 }),
     ];
 
     const result = compareLifeOutcomes(rows, plan).sleepHours;
 
     expect(result.status).toBe('ok');
     expect(result.preMedian).toBeCloseTo(6 + 40 / 60, 10);
-    expect(result.duringMedian).toBeCloseTo(7.25, 10);
+    expect(result.afterMedian).toBeCloseTo(7.25, 10);
   });
 
   it('rejects fractional input ratings while preserving other metrics on those dates', () => {
@@ -392,7 +385,7 @@ describe('compareLifeOutcomes', () => {
     );
     const result = compareLifeOutcomes(rows, plan);
     expect(result.focus).toEqual(insufficient(4, 4));
-    expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 5, duringN: 5 });
+    expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 5, afterN: 5 });
   });
 
   it('preserves half-point focus medians from integer ratings', () => {
@@ -405,7 +398,7 @@ describe('compareLifeOutcomes', () => {
     expect(compareLifeOutcomes(rows, plan).focus).toMatchObject({
       status: 'ok',
       preMedian: 2.5,
-      duringMedian: 3.5,
+      afterMedian: 3.5,
     });
   });
 
@@ -421,84 +414,38 @@ describe('compareLifeOutcomes', () => {
       expect(compareLifeOutcomes(rows, plan)[metric]).toMatchObject({
         status: 'ok',
         preMedian: 13,
-        duringMedian: 23,
+        afterMedian: 23,
       });
     },
   );
 
-  it('uses unrounded observations for Mann–Whitney wording', () => {
+  it('rounds a small difference to the shown unit', () => {
     const rows = [
       ...period(0, 5, { sleepHours: 7.01 }),
-      ...period(7, 5, { sleepHours: 7.02 }),
+      ...period(8, 5, { sleepHours: 7.02 }),
     ];
 
     expect(compareLifeOutcomes(rows, plan).sleepHours).toEqual({
       status: 'ok',
       preN: 5,
-      duringN: 5,
+      afterN: 5,
       preMedian: 7,
-      duringMedian: 7,
-      wording: 'higher',
+      afterMedian: 7,
     });
   });
 
-  it('uses higher at exactly +0.5 rank-biserial', () => {
-    // Three of four experiment values exceed every reference value.
-    // U = 12, r = 2 × 12 / 16 − 1 = +0.5.
-    const rows = values('focus', [3, 3, 3, 3], [2, 4, 4, 4]);
-
-    expect(compareLifeOutcomes(rows, plan, 4).focus.wording).toBe(
-      'higher',
-    );
-  });
-
-  it('uses lower at exactly -0.5 rank-biserial', () => {
-    // One of four experiment values exceeds every reference value.
-    // U = 4, r = 2 × 4 / 16 − 1 = −0.5.
-    const rows = values('focus', [3, 3, 3, 3], [2, 2, 2, 4]);
-
-    expect(compareLifeOutcomes(rows, plan, 4).focus.wording).toBe(
-      'lower',
-    );
-  });
-
-  it('uses overlap inside both wording thresholds', () => {
-    const pre = [3, 3, 3, 3, 3];
-    const positive = values('focus', pre, [2, 2, 4, 4, 4]);
-    const negative = values('focus', pre, [2, 2, 2, 4, 4]);
-
-    expect(compareLifeOutcomes(positive, plan).focus.wording).toBe(
-      'overlap',
-    );
-    expect(compareLifeOutcomes(negative, plan).focus.wording).toBe(
-      'overlap',
-    );
-  });
-
-  it('uses overlap for all ties', () => {
-    const rows = [...period(0, 7), ...period(7, 7)];
+  it('returns day counts and medians only, no direction and no test result', () => {
+    const rows = [...period(0, 5, { shortVideoMin: 60 }), ...period(8, 5, { shortVideoMin: 10 })];
     const result = compareLifeOutcomes(rows, plan);
 
     for (const metric of metrics) {
-      expect(result[metric].wording).toBe('overlap');
+      expect(Object.keys(result[metric]).sort()).toEqual(['afterMedian', 'afterN', 'preMedian', 'preN', 'status']);
     }
   });
 
-  it('uses raw direction for screen time and short video', () => {
-    const rows = [
-      ...period(0, 5, { screenTimeMin: 60, shortVideoMin: 10 }),
-      ...period(7, 5, { screenTimeMin: 90, shortVideoMin: 20 }),
-    ];
-
-    const result = compareLifeOutcomes(rows, plan);
-
-    expect(result.screenTimeMin.wording).toBe('higher');
-    expect(result.shortVideoMin.wording).toBe('higher');
-  });
-
-  it('accepts a custom minimum and enforces the statistical floor', () => {
-    const three = [...period(0, 3), ...period(7, 3)];
-    const two = [...period(0, 2), ...period(7, 2)];
+  it('accepts a custom minimum and enforces a floor of three days', () => {
+    const three = [...period(0, 3), ...period(8, 3)];
+    const two = [...period(0, 2), ...period(8, 2)];
 
     expect(compareLifeOutcomes(three, plan, 3).focus.status).toBe('ok');
     expect(compareLifeOutcomes(three, plan, 0).focus.status).toBe('ok');
@@ -511,7 +458,7 @@ describe('compareLifeOutcomes', () => {
   });
 
   it('falls back to five for a non-finite minimum', () => {
-    const rows = [...period(0, 4), ...period(7, 4)];
+    const rows = [...period(0, 4), ...period(8, 4)];
 
     for (const minimum of [Number.NaN, Infinity, -Infinity]) {
       expect(compareLifeOutcomes(rows, plan, minimum).focus).toEqual(
@@ -523,7 +470,7 @@ describe('compareLifeOutcomes', () => {
   it('is deterministic and does not mutate input', () => {
     const rows = Object.freeze([
       ...period(0, 7).map((row) => Object.freeze(row)),
-      ...period(7, 7, { focus: 4 }).map((row) => Object.freeze(row)),
+      ...period(8, 7, { focus: 4 }).map((row) => Object.freeze(row)),
     ]);
     const frozenPlan = Object.freeze({ ...plan });
     const before = JSON.stringify(rows);
@@ -539,7 +486,7 @@ describe('compareLifeOutcomes', () => {
   it('is independent of row order when dates are unique', () => {
     const rows = [
       ...period(0, 6),
-      ...period(7, 7, { shortVideoMin: 15 }),
+      ...period(8, 7, { shortVideoMin: 15 }),
     ];
 
     expect(compareLifeOutcomes([...rows].reverse(), plan)).toEqual(
@@ -550,14 +497,14 @@ describe('compareLifeOutcomes', () => {
   it('never returns NaN or Infinity for invalid numeric input', () => {
     const rows = [
       ...period(0, 5),
-      ...period(7, 5),
+      ...period(8, 5),
       day(5, {
         sleepHours: Number.NaN,
         focus: Infinity,
         screenTimeMin: -Infinity,
         shortVideoMin: Number.MAX_VALUE,
       }),
-      day(12, {
+      day(13, {
         sleepHours: Number.MAX_VALUE,
         focus: Number.NaN,
         screenTimeMin: Infinity,
@@ -572,7 +519,7 @@ describe('compareLifeOutcomes', () => {
 
       expect(outcome.status).toBe('ok');
       expect(outcome.preN).toBe(5);
-      expect(outcome.duringN).toBe(5);
+      expect(outcome.afterN).toBe(5);
 
       for (const value of Object.values(outcome)) {
         if (typeof value === 'number') {
@@ -583,18 +530,18 @@ describe('compareLifeOutcomes', () => {
   });
 });
 
-it('keeps current focus separate from legacy ratings in both experiment periods', () => {
-  const rows = [...period(0, 7), ...period(7, 7)].map((row, i) => ({
+it('keeps current focus separate from legacy ratings on both sides of a marker', () => {
+  const rows = [...period(0, 7), ...period(8, 7)].map((row, i) => ({
     ...row,
     focus: i < 3 || i === 7 ? null : i < 7 ? 0 : 10,
     legacyRatings: { focus: 5 },
   }));
   const result = compareLifeOutcomes(rows, plan);
   expect(result.focus).toEqual(insufficient(4, 6));
-  expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 7, duringN: 7 });
+  expect(result.sleepHours).toMatchObject({ status: 'ok', preN: 7, afterN: 7 });
 
   const sufficient = compareLifeOutcomes(rows, plan, 4);
   expect(sufficient.focus).toMatchObject({
-    status: 'ok', preN: 4, duringN: 6, preMedian: 0, duringMedian: 10, wording: 'higher',
+    status: 'ok', preN: 4, afterN: 6, preMedian: 0, afterMedian: 10,
   });
 });

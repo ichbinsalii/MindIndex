@@ -50,6 +50,7 @@ function Navigator() {
   const skipLaunch = useCallback(() => setStorageFailed(true), []);
   const fade = reduceMotion ? 'none' : 'fade';
   const slide = reduceMotion ? 'none' : 'slide_from_bottom';
+  const modal = { presentation: 'modal', animation: slide } as const;
   // Strings are read at render time; applying the language before render and keying the
   // navigator on it re-renders every screen in the new language.
   const languagePref = usePreferences((s) => s.language);
@@ -75,14 +76,14 @@ function Navigator() {
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="assessment/[mode]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: slide }} />
           <Stack.Screen name="result/[batteryId]" options={{ animation: fade }} />
-          <Stack.Screen name="lifestyle" options={{ presentation: "modal", animation: slide }} />
-          <Stack.Screen name="about" options={{ presentation: "modal", animation: slide }} />
-          <Stack.Screen name="experiments" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="lifestyle" options={modal} />
+          <Stack.Screen name="about" options={modal} />
+          <Stack.Screen name="change" options={modal} />
           <Stack.Screen name="task/[id]" />
-          <Stack.Screen name="guide" options={{ presentation: 'modal', animation: slide }} />
-          <Stack.Screen name="week" options={{ presentation: 'modal', animation: slide }} />
-          <Stack.Screen name="restore" options={{ presentation: 'modal', animation: slide }} />
-          <Stack.Screen name="data-checks" options={{ presentation: 'modal', animation: slide }} />
+          <Stack.Screen name="guide" options={modal} />
+          <Stack.Screen name="week" options={modal} />
+          <Stack.Screen name="restore" options={modal} />
+          <Stack.Screen name="data-checks" options={modal} />
         </Stack>
       </StorageGate>
       <LaunchReveal skip={storageFailed} />

@@ -8,7 +8,8 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { calendarHacSlope, linearResiduals, mulberry32, standardizedRanks } from '@/core/statistics';
+import { linearResiduals, mulberry32 } from '@/core/statistics';
+import { calendarHacSlope, standardizedRanks } from '@/core/statistics/dependent';
 
 const run = process.env.FIXED_B_GENERATE === '1' ? it : it.skip;
 const N = 200;

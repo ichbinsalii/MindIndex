@@ -1,0 +1,5 @@
+# Dev-only (scripts/reliability/analyze.py). Pingouin is GPL-3.0: use it, never copy it into the app.
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+pingouin==0.7.0

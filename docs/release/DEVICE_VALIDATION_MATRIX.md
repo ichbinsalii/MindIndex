@@ -65,7 +65,7 @@ outside the repository unless they contain synthetic data only.
 |---|---|---|---|---|---|
 | T1 | Frame timing, normal | `DEVICE_TIMING_PROTOCOL.md`, procedure 1–2 | Its table: median interval ≈ refresh; `longFrameRatio` ≤ 0.05 in ≥ 4 of 5 runs; `timing_unstable` ≤ 5 % | Export JSON (Profile → export); read the fields listed in the timing protocol. The `/dev/timing` screen exists only in development builds, which are not valid for timing | **Not passed.** AND-1: open finding F-S4A-1 (revision 1): session quality `good`, but trial-level `timing_unstable` flags invalidate all four reaction-time sessions. The monitor measures a JS timer loop, not displayed frames. Prospective ground-truth criteria AC1–AC6 (external 240 fps video; revised 2026-12-21; provisional engineering tolerances) are in `S4A_FINDING_RT_TIMING.md` §8, awaiting owner approval (D-064). R1 done and accepted as diagnostic only (finding §10: criterion (b) excluded on 141 of 159 flagged trials, (a) confirmed on 22). Criteria revision 3 (§8, no threshold changed) and R2-S for attention and working memory (§8.3) await approval. **R2 and R2-S deferred (D-065, 2026-12-21): not a waiver; release blocker stays.** Other slots Pending |
 | T2 | Degraded conditions detected | Same protocol, step 3 (Low Power, download) | Quality drops and the result screen says so | Screenshots + export | Pending |
-| T3 | Within-device RT spread | 5 normal runs, one rested person | Reaction median spread ≤ 40 ms | Export | **Not passed.** AND-1: blocked by F-S4A-1 (rejected runs give no median); its ground-truth measurement is deferred (D-065). Other slots Pending |
+| T3 | Within-device RT spread | 5 normal runs, one rested person | Reaction median spread ≤ 40 ms | Export | **Not passed.** AND-1: blocked by F-S4A-1 (rejected runs give no median); its ground-truth measurement is deferred (D-065). Reaction `1.1.0` (D-080): five runs in the `diagnosis` build stayed within 40 ms on 2026-12-28 (`RT_TIMING_DIAGNOSIS.md` §7); not read from an export, so this row is unchanged. Other slots Pending |
 | T4 | Interruption mid-trial | Start a task; switch app for 5 s; return | Run marked interrupted, not scored, no penalty copy | Screen recording | Pending |
 | T5 | Haptics and AppState | Run a battery with haptics on; lock the phone mid-task | Haptic on response; lock → interrupted | Notes | Pending |
 
@@ -132,7 +132,7 @@ rows measure it.
 ## 5. Out of scope for S4
 
 Scoring changes, new assessments, simulations, research data collection and merges are out of scope.
-Performance optimisation of analytics also stays out until the owner decides (§6).
+The one approved optimisation of analytics is described in §6; any other needs the owner.
 
 ## 6. Reference measurements (not device evidence)
 
@@ -152,3 +152,40 @@ numbers only show how the cost scales; a phone running Hermes will differ.
 - *Exposure.* This runs on the JavaScript thread whenever analytics are recomputed, for every user with a long history. It is not caused by the disclosure; the disclosure runs it twice, once per event.
 - *What remains open.* C2–C5 will show whether it matters on a phone.
 - *Possible fix.* An incremental baseline would not change any score. It would still touch the scoring path, so it needs owner authorisation and equivalence tests (goldens, r0/r1) before any change.
+
+**Built as D-071 (2026-12-22)** in `referencesBeforeEachDay`, with the same order guard. The trial
+below was made before that, on another branch.
+
+**Trial of a fix, 2026-12-22 (in a copy outside the repository).** Same kind of
+container, Node in Jest, median of 7 runs, sample histories marked as personal records.
+
+| Data | Sessions | Before D-067 (`294d84a`) | Now (`bfca7ef`) | With the trial fix |
+|---|---|---|---|---|
+| 30 days | 96 | 31 ms | 31 ms | 15 ms |
+| 90 days | 280 | 155 ms | 159 ms | 21 ms |
+| 180 days | 604 | 434 ms | 462 ms | 23 ms |
+| 360 days | 1,240 | 1,175 ms (1,049–1,398) | 1,321 ms (1,173–1,545) | 36 ms |
+| 720 days | 2,372 | 4,062 ms | 3,545 ms | 66 ms |
+
+- The simplification made no measurable difference: the ranges of the two versions overlap.
+- The fix is in `buildAnalytics.ts` only; no scoring function changes. An established reference is
+  frozen by definition, so later days can reuse it instead of building it again:
+
+  ```ts
+  const inOrder = points.every((p, i) => i === 0 || points[i - 1]!.localDate < p.localDate);
+  let frozen: BaselineResult | null = null;
+  const dailyScores = points.map((p, i) => {
+    const b: BaselineResult = frozen ?? computeTaskBaseline(id, inOrder ? points.slice(0, i) : points.filter((q) => q.localDate < p.localDate), cfg);
+    if (inOrder && b.status === 'established') frozen = b;
+    // … unchanged
+  ```
+
+  Without `inOrder` it would be wrong: a clock that was set back can put an earlier session behind a
+  later day. Such histories keep the present path.
+- **Equality.** The whole output was identical for 1,500 generated histories (5–90 days; limited,
+  invalid, unchecked and second-phone runs, shifted dates, recalibration, learning trends; 2,134 task
+  histories out of order) and for samples up to 400 days. The test fails when the order guard is
+  removed or a provisional reference is reused. The pinned digests and the r0 and r1 evaluations pass.
+- **Not shown:** the gain on a phone.
+- **Built on 2026-12-23** after the owner's approval, with
+  `tests/unit/analytics/frozen-baseline.test.ts` as the lasting equality test.

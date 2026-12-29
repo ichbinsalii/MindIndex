@@ -1,0 +1,8 @@
+# Dev-only reference oracle (scripts/oracle/generate_fixtures.py). Pinned so the fixtures are
+# reproducible; upgrade deliberately and review the fixture diff.
+numpy==2.5.5
+scipy==1.18.1
+statsmodels==0.15.0
+pandas==3.1.2
+patsy==1.0.3
+packaging==26.4

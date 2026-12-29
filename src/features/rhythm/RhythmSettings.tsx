@@ -16,18 +16,13 @@ import { usePreferences, type ReminderPrefs } from '@/stores/preferences';
 
 /**
  * Wake-up time, the suggested test time and the opt-in reminders (CHANGE_LOOP_PLAN §9.1–9.3).
- * Used in onboarding and in Profile, so both stay in step.
+ * Shown in Profile.
  */
-export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean }) {
+export function RhythmSettings() {
   const prefs = usePreferences();
   const [note, setNote] = useState<string | null>(null);
   const wake = prefs.wakeTime;
   const suggested = suggestTestTime(wake ?? DEFAULT_WAKE);
-  const explanation = (
-    <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.sm }}>
-      {wake === null ? t('rhythm.sameTime') : t('rhythm.suggest', { time: suggested })}
-    </Text>
-  );
 
   const enable = async (apply: () => void) => {
     setNote(null);
@@ -54,9 +49,11 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
         max={12 * 60}
         emptyLabel={t('rhythm.wakeUnset')}
       />
-      {showWeekly ? (
-        <Disclosure title={t('common.howItWorks')}>{explanation}</Disclosure>
-      ) : explanation}
+      <Disclosure title={t('common.howItWorks')}>
+        <Text variant="bodySm" tone="secondary" style={{ paddingBottom: space.sm }}>
+          {wake === null ? t('rhythm.sameTime') : t('rhythm.suggest', { time: suggested })}
+        </Text>
+      </Disclosure>
       {wake !== null && prefs.reminders.enabled && prefs.reminders.time !== suggested ? (
         <View style={{ alignItems: 'flex-start', paddingBottom: space.sm }}>
           <Button
@@ -69,7 +66,6 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
       <Divider />
       <ReminderBlock
         label={t('rhythm.testReminder')}
-
         value={prefs.reminders}
         onChange={prefs.setReminders}
         enable={enable}
@@ -77,22 +73,17 @@ export function RhythmSettings({ showWeekly = false }: { showWeekly?: boolean })
       <Divider />
       <ReminderBlock
         label={t('rhythm.eveningReminder')}
-
         value={prefs.eveningReminder}
         onChange={prefs.setEveningReminder}
         enable={enable}
       />
-      {showWeekly ? (
-        <>
-          <Divider />
-          <ToggleRow
-            label={t('rhythm.weeklyReminder')}
-            detail={t('rhythm.weeklyReminderBody')}
-            value={prefs.weeklyReminder}
-            onChange={(on) => (on ? void enable(() => prefs.setWeeklyReminder(true)) : prefs.setWeeklyReminder(false))}
-          />
-        </>
-      ) : null}
+      <Divider />
+      <ToggleRow
+        label={t('rhythm.weeklyReminder')}
+        detail={t('rhythm.weeklyReminderBody')}
+        value={prefs.weeklyReminder}
+        onChange={(on) => (on ? void enable(() => prefs.setWeeklyReminder(true)) : prefs.setWeeklyReminder(false))}
+      />
       {note ? (
         <Text variant="bodySm" tone="secondary" accessibilityLiveRegion="polite" style={{ paddingBottom: space.sm }}>
           {note}

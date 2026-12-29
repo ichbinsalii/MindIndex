@@ -8,9 +8,10 @@ import { Directory, File, Paths } from 'expo-file-system';
  * `<cache>/Print/` (random names, used only by the report), never user files or picked backups.
  */
 export const exportFileName = (localDate: string) => `mindindex-export-${localDate}.json`;
+export const timingFileName = (localDate: string) => `mindindex-timing-${localDate}.json`;
 export const reportFileName = (localDate: string) => `mindindex-report-${localDate}.pdf`;
 
-const SHARED = /^mindindex-(export-\d{4}-\d{2}-\d{2}\.json|report-\d{4}-\d{2}-\d{2}\.pdf)$/;
+const SHARED = /^mindindex-((?:export|timing)-\d{4}-\d{2}-\d{2}\.json|report-\d{4}-\d{2}-\d{2}\.pdf)$/;
 const PRINTED = /^[^/]+\.pdf$/i;
 
 /** Native only; call once per process start, before any share can run. Returns how many files went. */

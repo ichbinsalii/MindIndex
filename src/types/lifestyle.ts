@@ -8,7 +8,6 @@ export const DAILY_LOG_KEYS = [
   'sleepQuality', 'stress', 'fatigue', 'focus',
   'sleepHours', 'screenTimeMin', 'shortVideoMin', 'workHours',
 ] as const;
-export type DailyLogKey = (typeof DAILY_LOG_KEYS)[number];
 
 export const ACTIVE_ANALYSIS_KEYS = [...DAILY_LOG_KEYS, 'energy', 'mood'] as const;
 export type ActiveLifestyleVariable = (typeof ACTIVE_ANALYSIS_KEYS)[number];

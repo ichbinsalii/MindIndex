@@ -14,7 +14,8 @@ or "brain health", or compare you with other people. See [docs/SCIENCE.md](docs/
 ## Status
 
 Milestones 0–3 (foundation, product shell, assessment engine, local-first vertical slice) are
-implemented. See [PROGRESS.md](PROGRESS.md) for verified vs. unverified items and
+implemented. See [PROGRESS.md](PROGRESS.md) for the current state and open items,
+[docs/PROGRESS_ARCHIVE.md](docs/PROGRESS_ARCHIVE.md) for the history and
 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## Stack

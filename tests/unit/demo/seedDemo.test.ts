@@ -7,8 +7,9 @@ import { seedDemo } from '@/features/demo/seedDemo';
 import { getDb } from '@/services/database/db';
 import { DemoIsolationError, replaceDemoData, type DemoRecords } from '@/services/database/demo';
 import { migrate } from '@/services/database/migrations';
-import { experimentsRepo, exportAll, lifestyleRepo, sessionsRepo } from '@/services/database/repositories';
+import { exportAll, lifestyleRepo, sessionsRepo } from '@/services/database/repositories';
 import { toLocalDate, utcOffsetMinutes } from '@/utils/time';
+import { storedPlans } from '../../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -37,7 +38,8 @@ beforeEach(async () => {
 });
 afterEach(() => sql.close());
 
-const now = new Date('2026-12-18T15:30:00.000Z');
+// Local evening: after the simulated morning battery in every time zone.
+const now = new Date(2026, 11, 18, 18, 30);
 const today = toLocalDate(now);
 
 /** Demo records anchored at `date`; an earlier anchor is generated as if seeded on that day. */
@@ -57,12 +59,12 @@ async function addPersonal() {
   const sample = generateDemo(today, 3).sessions[0]!;
   await sessionsRepo.save({ ...sample, id: 'personal-1', batteryId: 'personal-b', isDemo: false });
   await lifestyleRepo.upsert({ localDate: today, updatedAtUtc: now.toISOString(), isDemo: false, sleepHours: 8, stress: 2 });
-  await experimentsRepo.create({
+  await storedPlans.create({
     id: 'personal-exp', kind: 'more_reading', durationDays: 7, referenceStart: today, startDate: today,
     endDate: today, status: 'active', createdAtUtc: now.toISOString(), endedAtUtc: null, ifThenPlan: null,
     setupDone: [], isDemo: false,
   });
-  await experimentsRepo.setDay('personal-exp', today, 'partly', now.toISOString());
+  await storedPlans.setDay('personal-exp', today, 'partly', now.toISOString());
 }
 
 const demoCounts = () => ({
@@ -86,8 +88,8 @@ it('writes the whole generated dataset and reads it back unchanged', async () =>
   expect(stored.map(({ trials: _t, ...s }) => s)).toEqual(
     [...data.sessions].sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc)).map(({ trials: _t, ...s }) => ({ ...s, provenance: null, consistency: null, consistencyReason: null })),
   );
-  expect(await experimentsRepo.get(DEMO_EXPERIMENT_ID, true)).toEqual(data.experiments[0]);
-  expect((await experimentsRepo.days(DEMO_EXPERIMENT_ID, true)).map((d) => [d.date, d.adherence])).toEqual(
+  expect(await storedPlans.get(DEMO_EXPERIMENT_ID, true)).toEqual(data.experiments[0]);
+  expect((await storedPlans.days(DEMO_EXPERIMENT_ID, true)).map((d) => [d.date, d.adherence])).toEqual(
     data.experimentDays.map((d) => [d.date, d.adherence]),
   );
 });
@@ -175,15 +177,15 @@ it('refuses a demo session id that a personal session already uses', async () =>
 it('refuses a demo experiment id that a personal experiment already uses', async () => {
   const data = records();
   // Only the experiment id clashes: no session id is shared.
-  await experimentsRepo.create({ ...data.experiments[0]!, kind: 'more_reading', isDemo: false });
-  await experimentsRepo.setDay(DEMO_EXPERIMENT_ID, today, 'partly', now.toISOString());
+  await storedPlans.create({ ...data.experiments[0]!, kind: 'more_reading', isDemo: false });
+  await storedPlans.setDay(DEMO_EXPERIMENT_ID, today, 'partly', now.toISOString());
   const personalBefore = await exportAll();
   await expect(replaceDemoData(data)).rejects.toBeInstanceOf(DemoIsolationError);
   expect(demoCounts()).toEqual({ sessions: 0, logs: 0, experiments: 0, days: 0 });
   expect(await exportAll()).toEqual(personalBefore);
-  expect(await experimentsRepo.get(DEMO_EXPERIMENT_ID, false)).toMatchObject({ kind: 'more_reading', isDemo: false });
-  expect(await experimentsRepo.days(DEMO_EXPERIMENT_ID, false)).toEqual([
-    { experimentId: DEMO_EXPERIMENT_ID, date: today, adherence: 'partly' },
+  expect(await storedPlans.get(DEMO_EXPERIMENT_ID, false)).toMatchObject({ kind: 'more_reading', isDemo: false });
+  expect(await storedPlans.days(DEMO_EXPERIMENT_ID, false)).toEqual([
+    { date: today, adherence: 'partly' },
   ]);
 });
 
@@ -211,7 +213,7 @@ describe('concurrent writes on the shared connection', () => {
     const results = await Promise.allSettled([
       replaceDemoData(failingDemo()),
       sessionsRepo.save(personal),
-      experimentsRepo.setDay('none', today, 'yes', now.toISOString()).catch(() => 'fk'),
+      storedPlans.setDay('none', today, 'yes', now.toISOString()).catch(() => 'fk'),
     ]);
     expect(results[0].status).toBe('rejected');
     expect(results[1].status).toBe('fulfilled');

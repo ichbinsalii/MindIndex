@@ -5,8 +5,8 @@
 // `ask_claude`, which runs Claude Code headless (`claude -p`) in this repository and returns
 // its answer. Pass the returned session_id back to continue the same Claude conversation.
 //
-// Registered in ~/.codex/config.toml as `mcp_servers.claude_code` (see AGENTS.md → "Working with
-// two agents"). The opposite direction (Claude → Codex) is the `codex` Claude Code plugin.
+// Registered in ~/.codex/config.toml as `mcp_servers.claude_code` (see
+// docs/agents/TWO_AGENTS.md). The opposite direction (Claude → Codex) is the `codex` Claude Code plugin.
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';

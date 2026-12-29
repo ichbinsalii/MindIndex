@@ -2,8 +2,11 @@
  * Pure statistics primitives for the MINDINDEX scoring engine.
  * No React, no I/O, no clock, no Math.random(). Functions return null instead
  * of NaN/Infinity when a statistic is undefined for the given data.
+ *
+ * The research prototype `dependent` (docs/STATISTICAL_ENGINE_SPEC.md §3) is not exported here:
+ * a barrel export would put it in the app bundle. Import its file directly.
  */
-export { mulberry32, hashStringToSeed, shuffle, randInt, pick } from './rng';
+export { mulberry32, hashStringToSeed, shuffle, randInt } from './rng';
 export {
   isFiniteNumber,
   finiteValues,
@@ -15,7 +18,6 @@ export {
   mad,
   scaledMad,
   coefficientOfVariation,
-  iqr,
   roundTo,
   clamp,
 } from './descriptive';
@@ -38,17 +40,3 @@ export {
 } from './distributions';
 export { benjaminiHochberg, benjaminiYekutieli, dPrime, mannWhitney } from './inference';
 export type { MannWhitneyResult } from './inference';
-// Prototype inference for dependent daily series (docs/STATISTICAL_ENGINE_SPEC.md §3).
-export {
-  bartlettWeight,
-  calendarAutocorrelation,
-  calendarBlockBootstrap,
-  calendarHacSlope,
-  calendarShiftTest,
-  effectiveSampleSize,
-  fixedBTwoSidedP,
-  normalTwoSidedP,
-  percentileInterval,
-  standardizedRanks,
-} from './dependent';
-export type { BlockBootstrapResult, HacSlope, ShiftTestResult } from './dependent';

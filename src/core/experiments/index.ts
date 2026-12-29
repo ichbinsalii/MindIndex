@@ -1,185 +1,64 @@
 /**
- * Personal experiments: an observational before/after comparison of the user's own data.
- * Pure TypeScript (no I/O, `today` passed in). NOT a randomized trial — see SCORING_SPEC §9.3.
+ * Change markers: the day from which a person changes a habit, with the everyday measures before and
+ * after it (D-073). They are stored as "experiments". The habit plans of earlier versions are the same
+ * records: each is read as a marker on its first day and keeps its own periods.
+ * Test results are not compared (D-067). Pure TypeScript (no I/O, `today` passed in).
+ * See SCORING_SPEC §9.3 and §9.7.
  */
-import {
-  DEFAULT_EXPERIMENT_CONFIG,
-  addDays,
-  compareExperimentPeriods,
-  daysBetween,
-  type ExperimentComparison,
-} from '../scoring-engine';
+import { addDays } from '../scoring-engine';
 
-export const EXPERIMENT_DURATIONS = [7, 14, 21, 28] as const;
-export type ExperimentDuration = (typeof EXPERIMENT_DURATIONS)[number];
-
+/** Only plans of earlier versions were completed or stopped. A marker stays "active". */
 export type ExperimentStatus = 'active' | 'completed' | 'cancelled';
-export type ExperimentPhase = 'reference' | 'running' | 'finished' | 'cancelled';
+/** Daily note of a plan of an earlier version. Stored, exported and restored, no longer asked. */
 export type Adherence = 'yes' | 'partly' | 'no';
 
 export interface ExperimentRecord {
   id: string;
-  /** Template key, e.g. "less_short_video". */
+  /** Habit key, e.g. "less_short_video". */
   kind: string;
   durationDays: number;
-  /** First day of the pre-experiment reference period (inclusive). */
+  /** First day of the period before (inclusive). It ends the day before `startDate`. */
   referenceStart: string;
-  /** First experiment day (inclusive). The reference period ends the day before. */
+  /** The marked day. For an earlier plan: its first day. */
   startDate: string;
-  /** Last experiment day (inclusive). */
+  /** Last day of the period after (inclusive). */
   endDate: string;
   status: ExperimentStatus;
   createdAtUtc: string;
   endedAtUtc: string | null;
-  /** Optional if–then plan written or accepted by the user. */
+  /** If–then sentence of an earlier plan. */
   ifThenPlan: string | null;
-  /** Stable ids of completed set-up steps for this experiment. */
+  /** Set-up steps ticked in an earlier plan. */
   setupDone: string[];
   isDemo: boolean;
 }
 
-export interface ExperimentPlan {
-  referenceStart: string;
-  startDate: string;
-  endDate: string;
-  /** Scored days already inside the look-back window. */
-  referenceDaysAvailable: number;
-  /** True when enough past data exists to start today; otherwise a reference period comes first. */
-  startsNow: boolean;
-}
+/** Days on each side of a new marker. Fixed when it is set, so nobody can choose them by the result. */
+export const MARKER_WINDOW_DAYS = 28;
 
-function req(d: string | null): string {
-  if (d === null) throw new Error('Invalid local date');
-  return d;
-}
+export type ChangePeriods = Pick<ExperimentRecord, 'referenceStart' | 'startDate' | 'endDate'>;
 
-/** Inclusive date-range membership on YYYY-MM-DD strings. */
-function inRange(date: string, from: string, to: string): boolean {
-  return date >= from && date <= to;
+/** The periods of a marker set on `today`: the 28 days before it and the 28 days after it. */
+export function markerPeriods(today: string): ChangePeriods & Pick<ExperimentRecord, 'durationDays'> {
+  const referenceStart = addDays(today, -MARKER_WINDOW_DAYS);
+  const endDate = addDays(today, MARKER_WINDOW_DAYS);
+  if (referenceStart === null || endDate === null) throw new Error('Invalid local date');
+  return { durationDays: MARKER_WINDOW_DAYS, referenceStart, startDate: today, endDate };
 }
 
 /**
- * Chooses the periods for a new experiment.
- * - If the `durationDays` before today already contain ≥ `minPerPeriod` scored days, that window is
- *   the reference and the experiment starts today.
- * - Otherwise a reference period of `durationDays` starts today and the experiment follows it.
+ * The periods a stored record covers. A plan stopped early ends on the day it was stopped
+ * (`endedOn`, the local date of `endedAtUtc`). One stopped on or before its first day has no day
+ * after it, so it marks no change: null.
  */
-export function planExperiment(
-  today: string,
-  durationDays: number,
-  scoredDates: readonly string[],
-  minPerPeriod: number = DEFAULT_EXPERIMENT_CONFIG.minPerPeriod,
-): ExperimentPlan {
-  if (!Number.isInteger(durationDays) || durationDays < 1) throw new Error('durationDays must be a positive integer');
-  const lookBackStart = req(addDays(today, -durationDays));
-  const yesterday = req(addDays(today, -1));
-  const available = new Set(scoredDates.filter((d) => inRange(d, lookBackStart, yesterday))).size;
-  if (available >= minPerPeriod) {
-    return {
-      referenceStart: lookBackStart,
-      startDate: today,
-      endDate: req(addDays(today, durationDays - 1)),
-      referenceDaysAvailable: available,
-      startsNow: true,
-    };
-  }
-  const startDate = req(addDays(today, durationDays));
-  return {
-    referenceStart: today,
-    startDate,
-    endDate: req(addDays(startDate, durationDays - 1)),
-    referenceDaysAvailable: available,
-    startsNow: false,
-  };
-}
-
-export function experimentPhase(e: Pick<ExperimentRecord, 'status' | 'startDate' | 'endDate'>, today: string): ExperimentPhase {
-  if (e.status === 'cancelled') return 'cancelled';
-  if (e.status === 'completed') return 'finished';
-  if (today < e.startDate) return 'reference';
-  if (today > e.endDate) return 'finished';
-  return 'running';
-}
-
-export interface ExperimentProgress {
-  phase: ExperimentPhase;
-  /** 1-based experiment day while running; null otherwise. */
-  day: number | null;
-  total: number;
-  /** Days until the experiment starts (reference phase only). */
-  daysUntilStart: number | null;
-}
-
-export function experimentProgress(e: ExperimentRecord, today: string): ExperimentProgress {
-  const phase = experimentPhase(e, today);
-  return {
-    phase,
-    day: phase === 'running' ? (daysBetween(e.startDate, today) ?? 0) + 1 : null,
-    total: e.durationDays,
-    daysUntilStart: phase === 'reference' ? daysBetween(today, e.startDate) : null,
-  };
-}
-
-export interface DayValue {
-  date: string;
-  /** Sign-adjusted: positive = better than the user's own reference. */
-  z: number;
-}
-
-export interface ExperimentAnalysis {
-  comparison: ExperimentComparison;
-  preDates: string[];
-  duringDates: string[];
-}
-
-/**
- * Splits daily values into the reference and experiment windows and compares them.
- * Values outside both windows are ignored. Days after `today` cannot exist, so a running
- * experiment is compared on the days observed so far.
- */
-export function analyzeExperiment(
-  e: Pick<ExperimentRecord, 'referenceStart' | 'startDate' | 'endDate'>,
-  values: readonly DayValue[],
-  minPerPeriod: number = DEFAULT_EXPERIMENT_CONFIG.minPerPeriod,
-): ExperimentAnalysis {
-  const refEnd = req(addDays(e.startDate, -1));
-  const pre = values.filter((v) => inRange(v.date, e.referenceStart, refEnd));
-  const during = values.filter((v) => inRange(v.date, e.startDate, e.endDate));
-  return {
-    comparison: compareExperimentPeriods(
-      pre.map((v) => v.z),
-      during.map((v) => v.z),
-      { minPerPeriod },
-    ),
-    preDates: pre.map((v) => v.date),
-    duringDates: during.map((v) => v.date),
-  };
-}
-
-export interface AdherenceSummary {
-  yes: number;
-  partly: number;
-  no: number;
-  /** Experiment days so far (today included), capped at the duration. */
-  elapsed: number;
-  logged: number;
-}
-
-export function summarizeAdherence(
-  e: Pick<ExperimentRecord, 'startDate' | 'endDate' | 'durationDays'>,
-  days: readonly { date: string; adherence: Adherence }[],
-  today: string,
-): AdherenceSummary {
-  const inWindow = days.filter((d) => inRange(d.date, e.startDate, e.endDate) && d.date <= today);
-  const sinceStart = daysBetween(e.startDate, today);
-  const elapsed = sinceStart === null || sinceStart < 0 ? 0 : Math.min(e.durationDays, sinceStart + 1);
-  return {
-    yes: inWindow.filter((d) => d.adherence === 'yes').length,
-    partly: inWindow.filter((d) => d.adherence === 'partly').length,
-    no: inWindow.filter((d) => d.adherence === 'no').length,
-    elapsed,
-    logged: inWindow.length,
-  };
+export function changePeriods(
+  e: ChangePeriods & Pick<ExperimentRecord, 'status'>,
+  endedOn: string | null,
+): ChangePeriods | null {
+  const { referenceStart, startDate, endDate } = e;
+  if (e.status !== 'cancelled' || endedOn === null) return { referenceStart, startDate, endDate };
+  if (endedOn <= startDate) return null;
+  return { referenceStart, startDate, endDate: endedOn < endDate ? endedOn : endDate };
 }
 
 export * from './lifeOutcomes';

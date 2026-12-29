@@ -18,7 +18,7 @@ export const fontFamily = {
 const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
 
 export const textVariants = {
-  /** Hero figure (MindIndex value). */
+  /** Hero figure. */
   figure: { fontFamily: fontFamily.display, fontSize: 88, lineHeight: 92, letterSpacing: -1.5 },
   /** Secondary large figure. */
   figureSm: { fontFamily: fontFamily.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.5 },

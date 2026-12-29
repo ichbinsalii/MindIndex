@@ -5,7 +5,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { getDb } from '@/services/database/db';
 import { migrate } from '@/services/database/migrations';
-import { experimentsRepo, exportAll, lifestyleRepo, questionRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
+import { exportAll, lifestyleRepo, questionRepo, runChecksRepo, sessionsRepo } from '@/services/database/repositories';
+import { storedPlans } from '../../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -39,15 +40,15 @@ it('scopes direct reads and export to the intended dataset and preserves persona
       await sessionsRepo.save({ ...fixture.sessions[0]!, id, batteryId: id, isDemo });
       await lifestyleRepo.upsert({ ...fixture.logs[0]!, isDemo, sleepHours: isDemo ? 5 : 8 });
       await runChecksRepo.save({ batteryId: id, localDate: date, focus: 'some', setting: null, createdAtUtc: date, isDemo });
-      await experimentsRepo.create({
+      await storedPlans.create({
         id, kind: 'more_reading', durationDays: 14, referenceStart: date, startDate: date, endDate: '2026-12-27',
         status: 'active', createdAtUtc: date, endedAtUtc: null, ifThenPlan: null, setupDone: [], isDemo,
       });
-      await experimentsRepo.setDay(id, date, 'yes', date);
-      expect(await experimentsRepo.get(id, !isDemo)).toBeNull();
-      expect(await experimentsRepo.days(id, !isDemo)).toEqual([]);
-      expect(await experimentsRepo.get(id, isDemo)).toMatchObject({ id, isDemo });
-      expect(await experimentsRepo.days(id, isDemo)).toHaveLength(1);
+      await storedPlans.setDay(id, date, 'yes', date);
+      expect(await storedPlans.get(id, !isDemo)).toBeNull();
+      expect(await storedPlans.days(id, !isDemo)).toEqual([]);
+      expect(await storedPlans.get(id, isDemo)).toMatchObject({ id, isDemo });
+      expect(await storedPlans.days(id, isDemo)).toHaveLength(1);
     }
     expect(await sessionsRepo.get('sample')).toBeNull();
     expect(await sessionsRepo.byBattery('sample')).toEqual([]);

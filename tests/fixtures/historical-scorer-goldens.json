@@ -649,7 +649,9 @@
    "commit": "d22257d",
    "scoringVersions": [
     "score-1.6.0",
-    "score-1.7.0"
+    "score-1.7.0",
+    "score-1.8.0",
+    "score-1.9.0"
    ],
    "runs": {
     "rt-usable": {

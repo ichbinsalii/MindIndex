@@ -8,7 +8,7 @@ import {
   snapScrubberValue,
 } from '@/design-system/Scrubber';
 import { ThemeProvider } from '@/design-system/themes/ThemeProvider';
-import { setLanguage, t } from '@/i18n';
+import { setLanguage } from '@/i18n';
 
 jest.mock('react-native-gesture-handler');
 jest.mock('@/stores/preferences', () => ({
@@ -86,11 +86,9 @@ describe('scrubber input arithmetic', () => {
   });
 });
 
-it('does not imply a value or offer Clear when unset', async () => {
+it('does not imply a value when unset', async () => {
   const { changed, control } = await mount();
-  expect(screen.getByText(t('common.notRecorded'))).toBeTruthy();
   expect(screen.queryByTestId('scrubber-thumb-Sleep')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Clear Sleep' })).toBeNull();
   expect(control().props.accessibilityValue).toEqual({
     min: 0,
     max: 600,
@@ -99,7 +97,7 @@ it('does not imply a value or offer Clear when unset', async () => {
   expect(changed).not.toHaveBeenCalled();
 });
 
-it('records a real zero by tapping the left edge, then clears it independently', async () => {
+it('records a real zero by tapping the left edge', async () => {
   const { changed, control } = await mount();
   await fireEvent(control(), 'scrubberTap', 0);
   expect(changed).toHaveBeenCalledWith(0);
@@ -110,31 +108,27 @@ it('records a real zero by tapping the left edge, then clears it independently',
     now: 0,
     text: '0 min',
   });
-  await fireEvent.press(screen.getByRole('button', { name: 'Clear Sleep' }));
-  expect(changed.mock.calls).toEqual([[0], [null]]);
-  expect(screen.getByText('Not recorded')).toBeTruthy();
-  expect(screen.queryByTestId('scrubber-thumb-Sleep')).toBeNull();
 });
 
 it('previews during horizontal input and commits exactly once on release', async () => {
   const { changed, control } = await mount(30);
   await fireEvent(control(), 'scrubberStart', 108);
-  expect(screen.getByText('300 min')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('300 min');
   await fireEvent(control(), 'scrubberMove', 157);
-  expect(screen.getByText('450 min')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('450 min');
   expect(changed).not.toHaveBeenCalled();
   await fireEvent(control(), 'scrubberEnd', 500);
   expect(changed.mock.calls).toEqual([[600]]);
-  expect(screen.getByText('600 min')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('600 min');
 });
 
 it('cancellation restores the original off-grid value without a write', async () => {
   const { changed, control } = await mount(47);
-  expect(screen.getByText('47 min')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('47 min');
   expect(control().props.accessibilityValue.now).toBe(47);
   await fireEvent(control(), 'scrubberStart', 108);
   await fireEvent(control(), 'scrubberCancel', 108);
-  expect(screen.getByText('47 min')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('47 min');
   expect(changed).not.toHaveBeenCalled();
 });
 
@@ -142,14 +136,13 @@ it('cancellation restores an unset control without inventing a zero', async () =
   const { changed, control } = await mount();
   await fireEvent(control(), 'scrubberStart', 108);
   await fireEvent(control(), 'scrubberCancel', 108);
-  expect(screen.getByText('Not recorded')).toBeTruthy();
+  expect(control().props.accessibilityValue.text).toBe('Not recorded');
   expect(screen.queryByTestId('scrubber-thumb-Sleep')).toBeNull();
   expect(changed).not.toHaveBeenCalled();
 });
 
 it('preserves above-range values until the field is deliberately edited', async () => {
   const { changed, control } = await mount(750);
-  expect(screen.getByText('750 min')).toBeTruthy();
   expect(control().props.accessibilityValue.text).toBe('750 min');
   expect(changed).not.toHaveBeenCalled();
   await fireEvent(control(), 'scrubberTap', 108);

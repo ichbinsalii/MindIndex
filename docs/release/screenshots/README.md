@@ -1,5 +1,7 @@
 # Store screenshots
 
+**Out of date since D-067 (2026-12-22): Today, Trends and Insights changed. Do not submit this set.**
+
 iPhone 18 Pro Max simulator, 1320×2868 px (App Store 6.9" size), light theme, status bar set to
 9:41 with full signal and battery. Taken on 2026-12-14 from build `score-1.2.0` with demo data on,
 so every data screen shows the "Demo data" / "Örnek veri" badge.

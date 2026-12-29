@@ -3,7 +3,6 @@ import {
   addDays,
   analyzeAssociations,
   buildDailySeries,
-  compareExperimentPeriods,
   daysBetween,
   dayNumberToLocalDate,
   isValidLocalDate,
@@ -198,36 +197,5 @@ describe('analyzeAssociations', () => {
 
   it('empty input', () => {
     expect(analyzeAssociations([])).toEqual({ tested: [], untested: [] });
-  });
-});
-
-describe('compareExperimentPeriods', () => {
-  it('insufficient data reasons', () => {
-    expect(compareExperimentPeriods([1, 2, 3], [1, 2, 3, 4, 5])).toEqual({
-      status: 'insufficient',
-      reason: 'too_few_pre',
-      nPre: 3,
-      nDuring: 5,
-      required: 5,
-    });
-    expect(compareExperimentPeriods([1, 2, 3, 4, 5], [1, NaN])).toMatchObject({ reason: 'too_few_during', nDuring: 1 });
-    expect(compareExperimentPeriods([], [])).toMatchObject({ reason: 'too_few_both' });
-  });
-
-  it('minPerPeriod is never below 3', () => {
-    expect(compareExperimentPeriods([1, 2], [3, 4], { minPerPeriod: 1 })).toMatchObject({ status: 'insufficient', required: 3 });
-  });
-
-  it('computes medians, difference and Mann–Whitney (during vs pre)', () => {
-    const r = compareExperimentPeriods([0, -0.2, 0.1, -0.1, 0.05], [0.5, 0.6, 0.4, 0.7, 0.55, 0.45]);
-    if (r.status !== 'ok') throw new Error('expected ok');
-    expect(r.preMedian).toBe(0);
-    expect(r.duringMedian).toBeCloseTo(0.525, 12);
-    expect(r.difference).toBeCloseTo(0.525, 12);
-    expect(r.nPre).toBe(5);
-    expect(r.nDuring).toBe(6);
-    expect(r.rankBiserial).toBe(1);
-    expect(r.mannWhitney.u).toBe(30);
-    expect(r.mannWhitney.p).toBeLessThan(0.05);
   });
 });

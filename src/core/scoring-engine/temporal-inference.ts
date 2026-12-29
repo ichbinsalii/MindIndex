@@ -14,20 +14,22 @@
  * normal critical values, the calendar shift test and an effective-sample-size correction.
  */
 import {
-  calendarBlockBootstrap,
-  calendarHacSlope,
-  calendarShiftTest,
   correlationPValue,
-  effectiveSampleSize,
-  fixedBTwoSidedP,
   hashStringToSeed,
   isFiniteNumber,
   linearResiduals,
+  spearman,
+} from '@/core/statistics';
+import {
+  calendarBlockBootstrap,
+  calendarHacSlope,
+  calendarShiftTest,
+  effectiveSampleSize,
+  fixedBTwoSidedP,
   normalTwoSidedP,
   percentileInterval,
-  spearman,
   standardizedRanks,
-} from '@/core/statistics';
+} from '@/core/statistics/dependent';
 import { FIXED_B_BARTLETT } from '@/core/statistics/fixed-b-table';
 
 export const INFERENCE_VERSION = 'inference-0.1.0' as const;

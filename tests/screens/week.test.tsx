@@ -3,11 +3,13 @@ import { router } from 'expo-router';
 
 import WeekScreen from '@/app/week';
 import { addDays } from '@/core/scoring-engine';
+import { ASSESSMENT_DOMAIN } from '@/core/assessment-engine/types';
+import { periodDetail, periodValue } from '@/features/analytics/results';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { formatLifestyle } from '@/features/analytics/format';
 import { buildWeeklySummary } from '@/features/analytics/weeklySummary';
 import { generateDemo } from '@/features/demo/generateDemo';
-import { formatDate, formatNumber, setLanguage, t } from '@/i18n';
+import { formatDate, setLanguage, t } from '@/i18n';
 import type { StoredSession } from '@/services/database/repositories';
 import { emptyLog, type LifestyleLog } from '@/types/lifestyle';
 
@@ -67,9 +69,8 @@ async function open() {
 }
 
 function expectNoScore() {
-  expect(screen.queryByText(t('week.index'))).toBeNull();
+  expect(screen.queryByText(/MindIndex|your usual/)).toBeNull();
   expect(screen.queryByText(t('week.byTask'))).toBeNull();
-  expect(screen.queryByText(/^\d+$/)).toBeNull();
 }
 
 it('shows the empty copy when there are no sessions or logs', async () => {
@@ -97,7 +98,7 @@ it('shows logged days without a score in a logs-only week', async () => {
   expectNoScore();
 });
 
-it('shows baseline progress without a score after one personal check-in', async () => {
+it('shows baseline progress and the raw task results after one personal check-in', async () => {
   mockSessions = demo.sessions.slice(-4).map((s) => ({
     ...s,
     isDemo: false, provenance: 'local' as const, consistency: 'consistent' as const, consistencyReason: null,
@@ -114,10 +115,12 @@ it('shows baseline progress without a score after one personal check-in', async 
   }))).toBeTruthy();
   expect(screen.getByText(t('week.calibrationSoFar'))).toBeTruthy();
   expect(screen.queryByText(t('common.demoBadge'))).toBeNull();
-  expectNoScore();
+  expect(screen.queryByText(/MindIndex|your usual/)).toBeNull();
+  expect(screen.getByText(t('week.byTask'))).toBeTruthy();
+  expect(screen.getAllByText(/^(1 usable day|0 usable days)/)).toHaveLength(4);
 });
 
-it('shows the scored figure for the completed week selected by start', async () => {
+it('shows the median, the days and the attempts of each task for the completed week selected by start', async () => {
   const start = '2026-12-07';
   mockParams = { start };
   mockIsDemo = true;
@@ -126,7 +129,6 @@ it('shows the scored figure for the completed week selected by start', async () 
   await open();
 
   const summary = buildWeeklySummary(mockAnalytics, mockSessions, mockLogs, start);
-  expect(summary.compositeMedian).not.toBeNull();
   expect(screen.getByText(t('common.demoBadge'))).toBeTruthy();
   expect(screen.getByText(t('week.weekOf', {
     date: formatDate(start, { month: 'long', day: 'numeric' }),
@@ -135,14 +137,17 @@ it('shows the scored figure for the completed week selected by start', async () 
     `${formatDate(start)} – ${formatDate('2026-12-13')}`,
   )).toBeTruthy();
   expect(mockWeekCalibration).toHaveBeenCalledWith('2026-12-13');
-  expect(screen.getByText(t('week.index'))).toBeTruthy();
-  expect(screen.getByText(formatNumber(summary.compositeMedian!))).toBeTruthy();
+  expect(screen.queryByText(/MindIndex|your usual/)).toBeNull();
   expect(screen.getByText(t('week.byTask'))).toBeTruthy();
+  for (const task of summary.tasks) {
+    expect(task.median).not.toBeNull();
+    const label = [t(`domains.${ASSESSMENT_DOMAIN[task.id]}`), periodValue(task.id, task), periodDetail(task)].join('. ');
+    expect(screen.getByLabelText(label)).toBeTruthy();
+  }
   expect(screen.getByText(t('rhythm.week.title'))).toBeTruthy();
   expect(screen.getAllByText(t('rhythm.week.caveat'))).toHaveLength(1);
   expect(screen.queryByText(/A week says more than a single day/)).toBeNull();
   expect(screen.queryByText(t('today.establishing'))).toBeNull();
-  expect(screen.queryByText(t('week.noIndex'))).toBeNull();
 
   await fireEvent.press(screen.getByLabelText(t('week.next')));
   expect(router.setParams).toHaveBeenCalledWith({ start: '2026-12-14' });
@@ -164,7 +169,7 @@ it('uses Sunday calibration for a dated week that was still calibrating', async 
   }))).toBeTruthy();
   expect(screen.getByText(t('week.calibrationAtEnd'))).toBeTruthy();
   expect(screen.queryByText(t('week.calibrationSoFar'))).toBeNull();
-  expectNoScore();
+  expect(screen.queryByText(/MindIndex|your usual/)).toBeNull();
 });
 
 

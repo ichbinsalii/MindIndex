@@ -7,9 +7,11 @@ import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { clamp, isFiniteNumber, mean, roundTo } from '@/core/statistics';
 import {
   computeBaseline,
+  referencesBeforeEachDay,
   DEFAULT_BASELINE_CONFIG,
   type BaselineConfig,
   type BaselinePoint,
+  type BaselineReference,
   type BaselineResult,
 } from './baseline';
 import { TASK_SCORING, type SessionQuality } from './task-scoring';
@@ -24,8 +26,18 @@ export function computeTaskBaseline(
   return computeBaseline(points, cfg, task.minScale, task.higherIsBetter);
 }
 
+/** The task's reference before each day (`referencesBeforeEachDay`), with the task's own floor. */
+export function taskReferencesBeforeEachDay(
+  assessmentId: AssessmentId,
+  points: readonly BaselinePoint[],
+  cfg: BaselineConfig = DEFAULT_BASELINE_CONFIG,
+): (BaselineReference | null)[] {
+  const task = TASK_SCORING[assessmentId];
+  return referencesBeforeEachDay(points, cfg, task.minScale, task.higherIsBetter);
+}
+
 export const Z_CLAMP = 4;
-export const BAND_THRESHOLD = 1;
+const BAND_THRESHOLD = 1;
 
 export type RelativeBand = 'above_usual' | 'within_usual' | 'below_usual';
 
@@ -64,8 +76,8 @@ export interface CompositeConfig {
 
 const DEFAULT_COMPOSITE_CONFIG: Readonly<CompositeConfig> = Object.freeze({ minDomains: 3 });
 
-export const COMPOSITE_MIN = 60;
-export const COMPOSITE_MAX = 140;
+const COMPOSITE_MIN = 60;
+const COMPOSITE_MAX = 140;
 
 export type CompositeResult =
   | {

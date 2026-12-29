@@ -6,6 +6,10 @@
       "ios": { "simulator": true },
       "android": { "buildType": "apk" }
     },
+    "diagnosis": {
+      "extends": "preview",
+      "env": { "EXPO_PUBLIC_TIMING_DIAGNOSIS": "1" }
+    },
     "production": {
       "distribution": "store",
       "autoIncrement": true,

@@ -90,7 +90,7 @@ function GroupLine({ label, n, median, q1, q3, format }: {
   );
 }
 
-export function ComparisonDays({ comparison, variableLabel, outcome }: {
+function ComparisonDays({ comparison, variableLabel, outcome }: {
   comparison: DayComparison;
   variableLabel: string;
   outcome: ComparisonOutcome;
@@ -120,12 +120,14 @@ export function ComparisonDays({ comparison, variableLabel, outcome }: {
  * One descriptive comparison (SCORING_SPEC §9.10): two fixed groups of the person's own days,
  * their medians and middle halves, and the difference of medians. No test, no strength label.
  */
-export function DayComparisonView({ title, comparison, variable, variableLabel, outcome }: {
+export function DayComparisonView({ title, comparison, variable, variableLabel, outcome, mixed = false }: {
   title: string;
   comparison: DayComparison | null;
   variable: ActiveLifestyleVariable;
   variableLabel: string;
   outcome: ComparisonOutcome;
+  /** See `mixedSetups`. Said only next to a difference; without one there is nothing to misread. */
+  mixed?: boolean;
 }) {
   if (!comparison) return null;
   const labels = bandLabels(variable);
@@ -149,6 +151,7 @@ export function DayComparisonView({ title, comparison, variable, variableLabel, 
             <Text variant="caption" tone="secondary">
               {t('compare.differenceHow', { high: labels.high, low: labels.low })}
             </Text>
+            {mixed ? <Text variant="bodySm" tone="secondary">{t('compare.mixed')}</Text> : null}
           </View>
         </>
       ) : (

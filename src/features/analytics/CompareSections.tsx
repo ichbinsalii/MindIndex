@@ -102,7 +102,7 @@ export function CompareSection({ source, initial }: { source: ComparisonSource; 
       <VariablePicker value={variable} onChange={setVariable} />
       <Divider />
       <ComparisonPreamble comparison={rows[0]?.comparison ?? null} task />
-      {rows.map(({ domain, comparison }, i) => (
+      {rows.map(({ domain, comparison, mixed }, i) => (
         <View key={domain}>
           {i > 0 ? <Divider /> : null}
           <DayComparisonView
@@ -111,6 +111,7 @@ export function CompareSection({ source, initial }: { source: ComparisonSource; 
             variable={variable}
             variableLabel={label}
             outcome={{ kind: 'task', label: t(`domains.${domain}`) }}
+            mixed={mixed}
           />
         </View>
       ))}

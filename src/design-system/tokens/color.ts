@@ -33,12 +33,10 @@ export const lightColors = {
   demo: '#3E566B',
   demoSoft: '#E3EAF0',
   warning: '#805207',
-  warningSoft: '#F9ECD4',
   destructive: '#913D30',
   destructiveSoft: '#F8E5DF',
 
   // Charts. Series colours identify tasks, never performance levels.
-  chartComposite: '#12161D',
   chartReaction: '#225C94',
   chartAttention: '#915509',
   chartMemory: '#5E6A1E',
@@ -46,7 +44,6 @@ export const lightColors = {
   chartLifestyle: '#4A5261',
   band: '#E1E6E9',
   bandEdge: '#777E85',
-  chartReference: '#4A5261',
   chartCursor: '#12161D',
   chartCursorFill: '#F6F4EF',
   chartEvent: '#4A5261',
@@ -59,13 +56,9 @@ export const lightColors = {
   progressEmpty: '#F6F4EF',
   controlTrack: '#777E85',
   controlFill: '#00675F',
-  controlThumb: '#00675F',
-  controlThumbEdge: '#FFFFFF',
   controlDot: '#777E85',
-  controlDotFilled: '#FFFFFF',
   switchThumbOn: '#FFFFFF',
   switchThumbOff: '#FFFFFF',
-  controlClear: '#4A5261',
 
   // Fixed assessment environment. Do not derive these from UI colours.
   stimulusGo: '#2D5BA8',
@@ -114,12 +107,10 @@ export const darkColors = {
   demo: '#BBD1E5',
   demoSoft: '#243649',
   warning: '#FFCB83',
-  warningSoft: '#402E18',
   destructive: '#FFB4A6',
   destructiveSoft: '#442721',
 
   // Charts
-  chartComposite: '#EEF2F8',
   chartReaction: '#91C7FF',
   chartAttention: '#F2B66E',
   chartMemory: '#C9D489',
@@ -127,7 +118,6 @@ export const darkColors = {
   chartLifestyle: '#A3AEC2',
   band: '#223349',
   bandEdge: '#77869D',
-  chartReference: '#A3AEC2',
   chartCursor: '#EEF2F8',
   chartCursorFill: '#0A1220',
   chartEvent: '#A3AEC2',
@@ -140,13 +130,9 @@ export const darkColors = {
   progressEmpty: '#0A1220',
   controlTrack: '#77869D',
   controlFill: '#85D7C8',
-  controlThumb: '#85D7C8',
-  controlThumbEdge: '#0A1220',
   controlDot: '#77869D',
-  controlDotFilled: '#0A1220',
   switchThumbOn: '#0A1220',
   switchThumbOff: '#0A1220',
-  controlClear: '#A3AEC2',
 
   // Fixed assessment environment
   stimulusGo: '#8CB7FF',

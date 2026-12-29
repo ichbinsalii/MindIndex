@@ -35,9 +35,3 @@ export function suggestTestTime(wakeTime: string): string {
   const rounded = Math.round(raw / 30) * 30;
   return fromMinutes(Math.min(REMINDER_MAX, Math.max(REMINDER_MIN, rounded)));
 }
-
-/** The 1–3 hour window after waking that the suggestion sits in, for display. */
-export function testWindow(wakeTime: string): { from: string; to: string } {
-  const w = toMinutes(wakeTime);
-  return { from: fromMinutes(w + 60), to: fromMinutes(w + 180) };
-}

@@ -8,7 +8,6 @@ import { migrate } from '@/services/database/migrations';
 import {
   baselineEventsRepo,
   consentRepo,
-  experimentsRepo,
   exportAll,
   lifestyleRepo,
   profileRepo,
@@ -20,6 +19,7 @@ import { RestoreRejectedError, restoreFromExport } from '@/services/database/res
 
 import { consistent } from '../../helpers/consistentSessions';
 import { dumpAllTables, wrapSqlite } from '../../helpers/testDb';
+import { storedPlans } from '../../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -45,12 +45,12 @@ async function seedExisting() {
   for (const s of sessions()) await sessionsRepo.save({ ...s, id: `own-${s.id}` });
   await sessionsRepo.save({ ...demo.sessions[0]!, isDemo: true });
   for (const l of demo.logs.slice(0, 4)) await lifestyleRepo.upsert({ ...l, isDemo: false });
-  await experimentsRepo.create({
+  await storedPlans.create({
     id: 'exp-1', kind: 'more_reading', durationDays: 14, referenceStart: '2026-12-01', startDate: '2026-12-08',
     endDate: '2026-12-21', status: 'active', createdAtUtc: '2026-12-01T08:00:00Z', endedAtUtc: null,
     ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a'], isDemo: false,
   });
-  await experimentsRepo.setDay('exp-1', '2026-12-09', 'partly', '2026-12-09T20:00:00Z');
+  await storedPlans.setDay('exp-1', '2026-12-09', 'partly', '2026-12-09T20:00:00Z');
   await baselineEventsRepo.add({ id: 'recal-1', kind: 'recalibration', atUtc: '2026-12-05T10:00:00Z', note: null });
   await runChecksRepo.save({ batteryId: 'b-1', localDate: date, focus: 'some', setting: 'quiet', createdAtUtc: date, isDemo: false });
   await profileRepo.save({ goals: ['focus'], habits: { sleepHours: 7 }, createdAtUtc: '2026-11-30T09:00:00Z' });

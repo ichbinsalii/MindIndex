@@ -117,7 +117,8 @@ Severity reflects impact × likelihood for this app today (offline, single user,
   allow_edits session wrote is executed later.
 - **Remediation:** run allow_edits sessions in a separate git worktree (`git worktree add`), or
   drop `npm test`/`npm run check` from the allow_edits tool set and run checks yourself; document
-  in AGENTS.md that the bridge is a code-execution capability.
+  in AGENTS.md that the bridge is a code-execution capability (since D-076 this stands in
+  `docs/agents/TWO_AGENTS.md`, which AGENTS.md names).
 - **Verification:** `npm run test:security` (F-02 test and the exact-rule test).
 
 #### F-07 · Medium · Codex answer applier writes outside the repository — **fixed in this branch**
@@ -302,7 +303,7 @@ Items 4–10 still await approval.
 | 2 | F-07 | **Done.** Path containment in the applier, protected paths behind a flag | `scripts/agents/apply-codex-answer.py` (dev tooling) | S |
 | 3 | F-02, S-02 | **F-02 done:** no npm scripts under allow_edits, exact check rules. S-02 open | bridge + AGENTS.md | S–M |
 | 4 | F-03, F-04 | `blockedPermissions`, `faceIDPermission: false`; re-introspect | `app.json` (native config) | S |
-| 5 | F-05, F-06 | Tighten `parseExport` validation | `src/features/backup/parseExport.ts` (**production**) | M |
+| 5 | F-05, F-06 | **Done** (2026-12-22). Tighten `parseExport` validation; metrics are not recomputed on restore | `src/features/backup/parseExport.ts` (**production**) | M |
 | 6 | F-08 | Correct PRIVACY.md **or** delete file + key on wipe (owner choice) | `docs/PRIVACY.md` or `src/services/database/db.ts` (**production**) | S / M |
 | 7 | F-09 | Privacy cover on background | `src/app/_layout.tsx` (**production**) | M |
 | 8 | F-13 | Lost-key recovery screen (destructive, owner decision) | `StorageGate.tsx` (**production**) | M |

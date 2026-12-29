@@ -25,7 +25,7 @@ sağlayan bir uygulamadır. Tıbbi bir cihaz değildir; teşhis koymaz, IQ veya 
 | Cihaz bilgisi | Platform, işletim sistemi sürümü, cihaz modeli, rastgele kurulum kimliği | Cihaz değişince ölçümlerin kaymasını fark etmek |
 | Test öncesi kontrol | Odak ve ortam (isteğe bağlı) | Sonucun yanında bağlam notu göstermek |
 | Günlük kayıtlar | Uyku, stres, ekran ve video süresi vb. (isteğe bağlı, kendi beyanın) | Kendi verindeki keşifsel ilişkileri göstermek |
-| Deneyler ve tercihler | Kişisel deney planları, dil, tema, hatırlatıcı saati | Uygulamanın çalışması |
+| Değişiklik işaretleri ve tercihler | İşaretlediğin alışkanlıklar ve günleri (eski sürümlerin planları dâhil), dil, tema, hatırlatıcı saati | Uygulamanın çalışması |
 
 Bu veriler SQLCipher ile şifrelenmiş bir veritabanında tutulur. Anahtar cihazda üretilir ve iOS
 Anahtar Zinciri / Android Keystore'da saklanır. Şifreleme; kilidi açık, ele geçirilmiş veya
@@ -43,7 +43,7 @@ kullanılmaz. Hatırlatıcıyı Profil'den ya da sistem ayarlarından kapatabili
 
 - **Dışa aktarma:** Profil → "Verilerimi dışa aktar", tüm verilerini bir JSON dosyası olarak
   oluşturur ve paylaşım ekranını açar. Dosyanın nereye gideceğini sen seçersin. Dosya şifrelenmemiştir.
-- **Silme:** Profil → "Bu cihazdaki tüm verileri sil" oturumlarını, kayıtlarını, deneylerini,
+- **Silme:** Profil → "Bu cihazdaki tüm verileri sil" oturumlarını, kayıtlarını, işaretlerini,
   profilini, onay kayıtlarını ve tercihlerini uygulamadan siler. Uygulama, çalışmaya devam
   edebilmek için boş ve şifreli veritabanını ve onu koruyan cihaz anahtarını tutar;
   anahtar silinmez. Bu, uygulamadaki kayıtların silinmesidir; her kopyanın geri dönüşsüz yok edildiğinin

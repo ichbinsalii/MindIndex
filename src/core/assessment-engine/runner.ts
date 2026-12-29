@@ -11,8 +11,9 @@ import { ANTICIPATION_THRESHOLD_MS, type PlannedTrial, type TaskDefinition, type
  *    state is committed. The pixel change appears on that frame or the next, so onset carries
  *    up to ~1 frame (8–17 ms) of uncertainty plus display latency.
  *  - Response = monotonic timestamp at the touch-down handler (onPressIn), which includes
- *    touchscreen + OS event latency. Neither is removed; within-person comparison on the same
- *    device keeps the bias roughly constant, which is why device changes are tracked.
+ *    touchscreen + OS event latency. The reaction test on Android passes the time that Android gave
+ *    the touch instead (D-080). The remaining latency is not removed; within-person comparison on the
+ *    same device keeps the bias roughly constant, which is why device changes are tracked.
  */
 export interface Scheduler {
   now(): number;
@@ -46,7 +47,7 @@ export interface RunnerOptions {
   stimulusVisibleMs?: number;
   /** Feedback duration after practice trials (and after false starts). */
   feedbackMs?: number;
-  /** Returns true when a long frame (jank) happened within ±1 frame of `onsetMs`. */
+  /** Returns true when the onset noted at `onsetMs` cannot be relied on. */
   isTimingUnstableAt?: (onsetMs: number) => boolean;
 }
 
@@ -60,6 +61,8 @@ export class TaskRunner<T> {
   private pos = 0;
   private onsetMs: number | null = null;
   private scheduledOnsetMs: number | null = null;
+  /** When the wait of the current trial began. */
+  private trialStartMs = 0;
   /** When the stimulus state was emitted (before the onset frame is confirmed). */
   private stimShownMs: number | null = null;
   /** The onset frame arrived well after the stimulus was emitted (render stall). */
@@ -119,27 +122,36 @@ export class TaskRunner<T> {
     this.beginPhase('scored');
   }
 
-  /** User response. `response` is a task-specific token, e.g. "tap", "match", "nomatch". */
-  respond(response: string): void {
+  /**
+   * User response. `response` is a task-specific token, e.g. "tap", "match", "nomatch".
+   * `touchedMs` is the system's own time of the touch on the scheduler's clock, if it is known: the
+   * touch may be handled much later, even after the stimulus has appeared.
+   */
+  respond(response: string, touchedMs?: number): void {
     const s = this.snapshot;
     if (s.phase !== 'practice' && s.phase !== 'scored') return;
-    if (s.stage === 'fore' && this.options.earlyResponse === 'false_start' && s.trial) {
-      const now = this.scheduler.now();
-      const rt = this.scheduledOnsetMs !== null ? now - this.scheduledOnsetMs : -1;
+    const now = this.scheduler.now();
+    const at = touchedMs === undefined ? now : Math.min(touchedMs, now);
+    // A touch of the trial before, handled only now. That trial is recorded; this one is not answered yet.
+    // Android dates a touch in whole milliseconds, rounded down.
+    if (at < Math.floor(this.trialStartMs)) return;
+    const beforeStimulus = s.stage === 'fore' || (s.stage === 'stim' && this.stimShownMs !== null && at < this.stimShownMs);
+    if (beforeStimulus && this.options.earlyResponse === 'false_start' && s.trial) {
+      const rt = this.scheduledOnsetMs !== null ? at - this.scheduledOnsetMs : -1;
+      this.onsetLate = false;
       this.clearTrialTimers();
-      this.record(s.trial, response, now, Math.min(rt, -1), null);
+      this.record(s.trial, response, at, Math.min(rt, -1), null);
       return;
     }
     if (s.stage !== 'stim' || this.responded || !s.trial) return;
     this.responded = true;
-    const now = this.scheduler.now();
     // The response beat the onset-frame callback (frame stall, throttled rendering). Fall back to
     // the moment the stimulus was emitted and mark the trial: its RT must not enter statistics,
     // and it must never be scored as an anticipation because of our own timing failure.
-    const onsetPending = this.onsetMs === null;
-    const onset = this.onsetMs ?? this.stimShownMs ?? now;
+    const onset = this.onsetMs !== null && at >= this.onsetMs ? this.onsetMs : null;
+    const from = onset ?? this.stimShownMs ?? at;
     this.clearTrialTimers();
-    this.record(s.trial, response, now, now - onset, onset, onsetPending ? ['timing_unstable'] : []);
+    this.record(s.trial, response, at, at - from, from, onset === null ? ['timing_unstable'] : []);
   }
 
   /** App backgrounded / focus lost. Stops everything; the session must not be scored. */
@@ -184,7 +196,8 @@ export class TaskRunner<T> {
     this.stimShownMs = null;
     this.onsetLate = false;
     this.responded = false;
-    this.scheduledOnsetMs = this.scheduler.now() + trial.foreperiodMs;
+    this.trialStartMs = this.scheduler.now();
+    this.scheduledOnsetMs = this.trialStartMs + trial.foreperiodMs;
     this.emit({ stage: 'fore', trial, stimulusVisible: false, feedback: null, timeLeftMs: this.timeLeft() });
     this.after(trial.foreperiodMs, () => this.showStimulus(trial));
   }

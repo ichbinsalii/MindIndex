@@ -1,4 +1,4 @@
-import { fromMinutes, suggestTestTime, testWindow, toMinutes } from './schedule';
+import { fromMinutes, suggestTestTime, toMinutes } from './schedule';
 
 describe('daily rhythm schedule', () => {
   it('suggests a test two hours after waking, on the half hour', () => {
@@ -10,11 +10,6 @@ describe('daily rhythm schedule', () => {
   it('keeps the suggestion inside the offered reminder hours', () => {
     expect(suggestTestTime('02:00')).toBe('06:00');
     expect(suggestTestTime('21:30')).toBe('22:00');
-  });
-
-  it('describes the 1 to 3 hour window, wrapping past midnight', () => {
-    expect(testWindow('07:30')).toEqual({ from: '08:30', to: '10:30' });
-    expect(testWindow('22:30')).toEqual({ from: '23:30', to: '01:30' });
   });
 
   it('parses and formats times defensively', () => {

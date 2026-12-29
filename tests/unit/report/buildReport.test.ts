@@ -1,3 +1,6 @@
+import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
+import { formatShown, periodDetail, periodValue } from '@/features/analytics/results';
+import { taskPeriods } from '@/features/analytics/weeklySummary';
 import { buildAnalytics } from '@/features/analytics/buildAnalytics';
 import { generateDemo } from '@/features/demo/generateDemo';
 import { buildReportHtml, escapeHtml } from '@/features/report/buildReport';
@@ -7,6 +10,9 @@ import { addDays } from '@/utils/time';
 
 const today = '2026-12-14';
 const generatedAtUtc = '2026-12-14T18:00:00.000Z';
+
+/** The value of a cell; notes below it are not captured. */
+const CELL = /<td>([^<]*)(?:<span[^>]*>[^<]*<\/span>)*<\/td>/g;
 
 function rows(html: string, section: string): string[] {
   const start = html.indexOf(section);
@@ -23,7 +29,7 @@ describe('personal report', () => {
     const gaps = new Set(['2026-12-10', '2026-12-11']);
     const s = sessions.filter((x) => !gaps.has(x.localDate));
     const l = logs.filter((x) => !gaps.has(x.localDate));
-    const html = buildReportHtml({ analytics: buildAnalytics(s, today, []), logs: l, today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics(s, today, []), sessions: s, logs: l, today, generatedAtUtc });
 
     const taskRows = rows(html, 'Daily results');
     const logRows = rows(html, 'Daily log');
@@ -39,13 +45,13 @@ describe('personal report', () => {
 
   it('names the consistency-check and backup-restore dates as context, in date order, in both languages (D-060 R1.4)', () => {
     const { sessions, logs } = generateDemo(today);
-    const plain = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });
+    const plain = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), sessions: sessions, logs, today, generatedAtUtc });
     expect(plain).not.toContain(t('report.context', { items: '' }).trim());
     for (const lang of ['en', 'tr'] as const) {
       setLanguage(lang);
       const analytics = buildAnalytics(sessions, today, [], ['2026-12-05'], ['2026-12-01', '2026-12-01']);
       expect(analytics.restoreDates).toEqual(['2026-12-01']);
-      const html = buildReportHtml({ analytics, logs, today, generatedAtUtc });
+      const html = buildReportHtml({ analytics, sessions, logs, today, generatedAtUtc });
       const day = (d: string) => formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
       const items = `${day('2026-12-01')} ${t('report.contextRestore')}; ${day('2026-12-05')} ${t('report.contextConsistency')}`;
       expect(html).toContain(escapeHtml(t('report.context', { items })));
@@ -54,16 +60,16 @@ describe('personal report', () => {
 
   it('never prints NaN, undefined, Infinity or a raw key', () => {
     const { sessions, logs } = generateDemo(today);
-    const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), sessions: sessions, logs, today, generatedAtUtc });
     expect(html).not.toMatch(/NaN|undefined|Infinity|null|report\.\w+/);
     expect(html).toContain('It is not a medical test and does not diagnose anything.');
     expect(html).toContain('score-');
   });
 
   it('works with no data at all and says what is missing', () => {
-    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), logs: [], today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), sessions: [], logs: [], today, generatedAtUtc });
     expect(html).toContain('Being established (0 of');
-    expect(html).toContain('Not available yet');
+    expect(html.match(/0 usable days/g)).toHaveLength(4);
     expect(html).toContain(t('report.noFindings'));
     expect(html).toContain('At least 3 logged days in each week');
     expect(html).not.toMatch(/NaN|undefined/);
@@ -71,7 +77,7 @@ describe('personal report', () => {
 
   it('uses the active language', () => {
     setLanguage('tr');
-    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), logs: [], today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), sessions: [], logs: [], today, generatedAtUtc });
     expect(html).toContain('<html lang="tr">');
     expect(html).toContain('Kişisel rapor');
     expect(html).toContain('teşhis koymaz');
@@ -80,14 +86,56 @@ describe('personal report', () => {
   it('is deterministic for the same input', () => {
     const { sessions, logs } = generateDemo(today);
     const a = buildAnalytics(sessions, today, []);
-    expect(buildReportHtml({ analytics: a, logs, today, generatedAtUtc })).toBe(
-      buildReportHtml({ analytics: a, logs, today, generatedAtUtc }),
+    expect(buildReportHtml({ analytics: a, sessions, logs, today, generatedAtUtc })).toBe(
+      buildReportHtml({ analytics: a, sessions, logs, today, generatedAtUtc }),
     );
+  });
+
+  it('shows the same results as the screens, per task, and no total score (D-067)', () => {
+    const demo = generateDemo(today).sessions;
+    const logs: LifestyleLog[] = [];
+    // The latest past day on which all four tasks have a usable result.
+    const back = Array.from({ length: 27 }, (_, i) => i + 1)
+      .find((i) => demo.filter((s) => s.localDate === addDays(today, -i) && s.quality === 'usable').length === 4)!;
+    const on = (id: string) => demo.find((s) => s.assessmentId === id && s.localDate === addDays(today, -back))!;
+    const lost = on('working_memory_nback');
+    const old = on('sustained_attention');
+    const sessions = demo.map((s) =>
+      s === lost ? { ...s, status: 'interrupted' as const, quality: 'invalid' as const, invalidReasons: ['interrupted'] }
+      : s === old ? { ...s, metrics: { dprime: s.metrics.dprime } } : s);
+    for (const lang of ['en', 'tr'] as const) {
+      setLanguage(lang);
+      const a = buildAnalytics(sessions, today, []);
+      const html = buildReportHtml({ analytics: a, sessions, logs, today, generatedAtUtc });
+      const body = html.slice(html.indexOf('</header>'), html.indexOf('<footer>'));
+      expect(body).not.toMatch(/MindIndex|d′|olağan|usual/);
+
+      const daily = rows(html, t('report.tasksTitle'));
+      daily.forEach((row, i) => {
+        const cells = [...row.matchAll(CELL)].map((m) => m[1]);
+        BATTERY_ORDER.forEach((id, k) => {
+          const point = a.tasks[id].shown.find((p) => p.localDate === addDays(today, -i));
+          if (point) expect(cells[k]!.replace(/([.,])0(?=\/)/, '')).toBe(formatShown(id, point.value));
+        });
+      });
+      // The interrupted run leaves a dash in its own column only; the record without counts is named.
+      const day = [...daily[back]!.matchAll(CELL)].map((m) => m[1]);
+      expect(day[1]).toBe(t('results.noCounts'));
+      expect(day[2]).toBe('—');
+      expect(day[3]).toMatch(/\d/);
+
+      const periods = rows(html, t('report.periodTitle'));
+      taskPeriods(a, sessions, addDays(today, -27), today).forEach((p, i) => {
+        expect(periods[i]).toContain(escapeHtml(periodDetail(p)));
+        expect(periods[i]!.replace(/([.,])0(?=\/)/, '')).toContain(`<td class="strong">${periodValue(p.id, p)}</td>`);
+        if (p.id === 'working_memory_nback') expect(p.unscored).toBeGreaterThanOrEqual(1);
+      });
+    }
   });
 
   function report(logs: LifestyleLog[], periodDays = 14) {
     return buildReportHtml({
-      analytics: buildAnalytics([], today, []), logs, today, generatedAtUtc, periodDays,
+      analytics: buildAnalytics([], today, []), sessions: [], logs, today, generatedAtUtc, periodDays,
     });
   }
 
@@ -195,7 +243,7 @@ describe('personal report', () => {
 
   it('reports the fixed day comparisons in a fixed order, descriptively, with no inferential figures', () => {
     const { sessions, logs } = generateDemo(today);
-    const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), logs, today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics(sessions, today, []), sessions: sessions, logs, today, generatedAtUtc });
     expect(html).toContain(`<h2>${t('report.findingsTitle')}</h2>`);
     expect(html).toContain('<table class="compare">');
     expect(html).toContain(t('compare.fixed'));
@@ -228,7 +276,7 @@ describe('personal report', () => {
         if (i <= 3) log.shortVideoMin = 10;
         return log;
       });
-      return buildReportHtml({ analytics: buildAnalytics([], today, []), logs, today, generatedAtUtc });
+      return buildReportHtml({ analytics: buildAnalytics([], today, []), sessions: [], logs, today, generatedAtUtc });
     }
     function row(html: string, variable: 'sleepHours' | 'shortVideoMin', outcome: 'focus'): string {
       const title = t('compare.pairTitle', { variable: t(`lifestyle.short.${variable}`), outcome: t(`lifestyle.short.${outcome}`) });
@@ -254,7 +302,7 @@ describe('personal report', () => {
       // Demo task scores with sleep logged on the 36 days before today, alternating 5 h and 8 h.
       const demo = generateDemo(today);
       const logs = Array.from({ length: 36 }, (_, k) => ({ ...emptyLog(addDays(today, -(k + 1)) as string, generatedAtUtc), sleepHours: k % 2 ? 8 : 5 }));
-      const html = buildReportHtml({ analytics: buildAnalytics(demo.sessions, today, []), logs, today, generatedAtUtc });
+      const html = buildReportHtml({ analytics: buildAnalytics(demo.sessions, today, []), sessions: demo.sessions, logs, today, generatedAtUtc });
       const title = t('compare.pairTitle', { variable: t('lifestyle.short.sleepHours'), outcome: t('domains.working_memory') });
       const start = html.indexOf(`<tr><td>${title}`);
       expect(start).toBeGreaterThan(-1);
@@ -308,7 +356,7 @@ describe('personal report', () => {
 
   it('shows ratings as entered and escapes HTML', () => {
     const log = { ...emptyLog(today, generatedAtUtc), focus: 4, mood: 2 };
-    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), logs: [log], today, generatedAtUtc });
+    const html = buildReportHtml({ analytics: buildAnalytics([], today, []), sessions: [], logs: [log], today, generatedAtUtc });
     expect(rows(html, 'Daily log')[0]).toContain('<td>4/10</td>');
     expect(escapeHtml(`<b>"x" & 'y'</b>`)).toBe('&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;');
   });

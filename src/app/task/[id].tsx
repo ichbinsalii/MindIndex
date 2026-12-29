@@ -4,8 +4,6 @@ import { View } from 'react-native';
 
 import { TASKS } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { TASK_SCORING, buildDailySeries } from '@/core/scoring-engine';
-import { CloseAction } from '@/components/CloseAction';
 import {
   Button,
   EmptyState,
@@ -14,17 +12,20 @@ import {
   Row,
   Screen,
   Section,
+  Tag,
   Text,
   TrendChart,
   space,
 } from '@/design-system';
-import { formatTaskValue } from '@/features/analytics/format';
+import { latestShown, recentBefore } from '@/features/analytics/buildAnalytics';
 import { MeasurementAnatomy } from '@/features/analytics/MeasurementAnatomy';
+import { useRunLines } from '@/features/analytics/ResultLines';
+import { chartPoints, directionHint, excludedReason, formatShown, highValuesUp, isLimited, reasonText, recentLine, resultValue } from '@/features/analytics/results';
 import { summarizeQuality } from '@/features/analytics/taskDetail';
 import { useAnalytics, useSessions } from '@/features/data/hooks';
-import { DemoBadge } from '@/features/demo/DemoBadge';
+import { DataCloseAction } from '@/features/demo/DataCloseAction';
 import { formatDate, t } from '@/i18n';
-import { en } from '@/i18n/en';
+import type { StoredSession } from '@/services/database/repositories';
 import { usePreferences } from '@/stores/preferences';
 import { addDays } from '@/utils/time';
 
@@ -47,12 +48,7 @@ export default function TaskDetail() {
     [taskId, sessions.data, a],
   );
   const latest = [...own].reverse().find((s) => s.status === 'completed') ?? own.at(-1) ?? null;
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <DemoBadge />
-      <CloseAction />
-    </View>
-  );
+  const header = <DataCloseAction />;
   if (!taskId) {
     return <Screen title={t('common.errorTitle')} accessory={header}><EmptyState title={t('common.errorBody')} /></Screen>;
   }
@@ -64,11 +60,12 @@ export default function TaskDetail() {
   }
 
   const task = a.tasks[taskId];
-  const scoring = TASK_SCORING[taskId];
-  const ref = task.baseline.status === 'calibrating' ? null : task.baseline.reference;
-  const series = buildDailySeries(task.points, addDays(a.today, -29), a.today);
+  const setup = latestShown(a, taskId);
+  const range = setup ? recentBefore(a, taskId, { ...setup, localDate: a.today }).range : null;
+  const earlier = recentLine(a, taskId, null);
+  const direction = directionHint(taskId);
+  const series = chartPoints(task.shown, addDays(a.today, -29), a.today);
   const quality = summarizeQuality(own);
-  const fmt = (v: number) => formatTaskValue(taskId, v);
   const title = t(`tasks.${taskId}.name`);
   const domainLabel = t(`domains.${task.domain}`);
 
@@ -79,15 +76,22 @@ export default function TaskDetail() {
         <TrendChart
           series={taskId}
           points={series}
-          band={ref ? { lo: ref.median - ref.scale, hi: ref.median + ref.scale, mid: ref.median } : null}
-          higherIsBetter={scoring.higherIsBetter}
+          band={range}
+          highValuesUp={highValuesUp(taskId)}
           height={150}
-          formatValue={fmt}
+          formatValue={(v) => formatShown(taskId, v)}
           formatDate={(d) => formatDate(d)}
           accessibilityLabel={`${t(`domains.${task.domain}`)}: ${series.filter((p) => p.value !== null).length}`}
           emptyLabel={t('trends.inspectEmpty')}
         />
-        <View style={{ marginTop: space.sm, gap: 2 }}>
+        <View style={{ marginTop: space.sm, gap: space.xxs }}>
+          <Text variant="caption" tone="tertiary">
+            {[t(`domainUnits.${task.domain}`), direction].filter(Boolean).join(' · ')}
+          </Text>
+          {earlier ? <Text variant="bodySm">{earlier}</Text> : null}
+          {range ? (
+            <Text variant="caption" tone="secondary">{`${t('trends.recentRange')} ${t('results.recentNote')}`}</Text>
+          ) : null}
           <Text variant="bodySm">{t(`task.baseline.${task.baseline.status}`)}</Text>
           {task.baseline.status !== 'calibrating' && task.baseline.learningTrend !== 'none' ? (
             <Text variant="caption" tone="secondary">
@@ -99,14 +103,6 @@ export default function TaskDetail() {
               {t('task.learning.familiarization', { n: task.baseline.familiarizationUsed })}
             </Text>
           ) : null}
-          {ref ? (
-            <Text variant="caption" tone="secondary">
-              {t('task.usualRange', {
-                lo: fmt(ref.median - ref.scale),
-                hi: fmt(ref.median + ref.scale),
-              })}
-            </Text>
-          ) : null}
         </View>
       </Section>
 
@@ -116,16 +112,17 @@ export default function TaskDetail() {
         </Text>
       ) : (
         <Section
-          title={t('task.latest')}
+          title={t(own.at(-1) === latest ? 'task.latest' : 'task.latestScored')}
           accessory={
             <Text variant="caption" tone="tertiary">
               {formatDate(latest.localDate)}
             </Text>
           }
         >
-          {demo || latest.status !== 'completed' || latest.quality === 'invalid' ? (
+          <LatestRun session={latest} />
+          {demo ? (
             <Text variant="bodySm" tone="secondary" style={{ paddingVertical: space.xs }}>
-              {t(demo ? 'task.demoTrials' : 'result.invalidTask')}
+              {t('task.demoTrials')}
             </Text>
           ) : (
             <MeasurementAnatomy key={latest.id} session={latest} initiallyExpanded />
@@ -171,7 +168,20 @@ export default function TaskDetail() {
   );
 }
 
-type Reason = keyof typeof en.result.invalidReason;
-function reasonText(reason: string): string {
-  return t(`result.invalidReason.${(reason in en.result.invalidReason ? reason : 'default') as Reason}`);
+/** The run itself: how it was taken and whether it counts. The history above states the earlier results. */
+function LatestRun({ session }: { session: StoredSession }) {
+  const excluded = excludedReason(session);
+  const lines = [
+    ...useRunLines(session),
+    ...(session.mode === 'single' ? [t('assess.singleBody')] : []),
+    ...(excluded ? [excluded] : []),
+  ];
+  return (
+    <View style={{ paddingVertical: space.xs, gap: 2 }}>
+      <Text variant="label" tone="tertiary">{t(`history.mode.${session.mode}`)}</Text>
+      <Text variant="metric">{resultValue(session)}</Text>
+      {isLimited(session) ? <Tag label={t('quality.limited')} tone="info" /> : null}
+      {lines.map((line) => <Text key={line} variant="bodySm" tone="secondary">{line}</Text>)}
+    </View>
+  );
 }

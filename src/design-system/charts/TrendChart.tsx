@@ -12,18 +12,22 @@ import { Text } from '../primitives/Text';
 export interface TrendPoint {
   date: string;
   value: number | null;
+  /** Said wherever this value is read out, e.g. a limited measurement. */
+  note?: string;
 }
 
 interface TrendChartProps {
   series: ChartSeries;
   cursor?: { index: number; select: (index: number) => void; showAxis: boolean };
   points: readonly TrendPoint[];
-  /** Personal usual range drawn as a band (same units as values). */
-  band?: { lo: number; hi: number; mid: number } | null;
-  /** When false, the y-axis is inverted so that "up" always means better (e.g. reaction time). */
-  higherIsBetter?: boolean;
-  /** Dates to mark with a thin vertical tick (device change, recalibration...). */
+  /** Range of recent results drawn as a band (same units as values). */
+  band?: { lo: number; hi: number } | null;
+  /** When false, the y-axis is inverted: smaller values are drawn higher. The screen says so. */
+  highValuesUp?: boolean;
+  /** Dates to mark with a thin dotted line (device change, recalibration...). */
   markers?: readonly string[];
+  /** Days on which the person marked a change of habit: a dashed line. */
+  changes?: readonly string[];
   height?: number;
   formatValue: (v: number) => string;
   formatDate: (d: string) => string;
@@ -40,7 +44,7 @@ interface TrendChartProps {
 export function TrendChart(props: TrendChartProps) {
   return (
     <ChartReadings key={`${props.series}-${props.points[0]?.date}-${props.points.length}`} label={props.accessibilityLabel}
-      points={props.points} formatValue={props.formatValue} markers={props.markers} band={props.band}>
+      points={props.points} formatValue={props.formatValue} markers={props.markers} changes={props.changes} band={props.band}>
       <TrendPlot {...props} />
     </ChartReadings>
   );
@@ -86,8 +90,9 @@ export function TrendPlot({
   series,
   points,
   band,
-  higherIsBetter = true,
+  highValuesUp = true,
   markers = [],
+  changes = [],
   height = 180,
   formatValue,
   formatDate,
@@ -132,7 +137,7 @@ export function TrendPlot({
   const y = (v: number) => {
     if (!domain) return height / 2;
     const t = (v - domain.lo) / (domain.hi - domain.lo);
-    const frac = higherIsBetter ? 1 - t : t;
+    const frac = highValuesUp ? 1 - t : t;
     return padY + frac * (height - 2 * padY);
   };
 
@@ -166,7 +171,7 @@ export function TrendPlot({
           {readout?.value != null ? formatValue(readout.value) : readout ? t('chartText.gap') : '—'}
         </Text>
         <Text variant="metricSm" tone="secondary">
-          {readout ? formatDate(readout.date) : ''}
+          {readout ? [formatDate(readout.date), readout.note].filter(Boolean).join(' · ') : ''}
         </Text>
       </View> : null}
       <View
@@ -214,14 +219,14 @@ export function TrendPlot({
                 />
                 <Line x1={0} x2={width} y1={y(band.lo)} y2={y(band.lo)} stroke={color.bandEdge} strokeWidth={1} />
                 <Line x1={0} x2={width} y1={y(band.hi)} y2={y(band.hi)} stroke={color.bandEdge} strokeWidth={1} />
-                <Line x1={0} x2={width} y1={y(band.mid)} y2={y(band.mid)} stroke={color.chartReference} strokeDasharray="3 4" strokeWidth={1} />
               </>
             ) : null}
-            {Array.from(new Set(markers)).map((m) => {
-              const i = points.findIndex((p) => p.date === m);
-              if (i < 0) return null;
-              return <Line key={`event-${m}`} x1={x(i)} x2={x(i)} y1={0} y2={height} stroke={color.chartEvent} strokeWidth={1} strokeDasharray="1 3" />;
-            })}
+            {values.length === 0 ? null : ([['event', markers, '1 3'], ['change', changes, '7 4']] as const).flatMap(([kind, dates, dash]) =>
+              Array.from(new Set(dates)).map((d) => {
+                const i = points.findIndex((p) => p.date === d);
+                if (i < 0) return null;
+                return <Line key={`${kind}-${d}`} x1={x(i)} x2={x(i)} y1={0} y2={height} stroke={color.chartEvent} strokeWidth={1} strokeDasharray={dash} />;
+              }))}
             {segments.map((d, i) => (
               <Path
                 key={i}

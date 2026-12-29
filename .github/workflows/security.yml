@@ -37,6 +37,44 @@ jobs:
       - name: Gate
         run: npm audit --package-lock-only --omit=dev --audit-level=high
 
+  osv-scanner:
+    name: 'OSV-Scanner (npm report, Python tooling gate)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Gate first: it also fails when the scanner cannot reach its database, so the report below
+      # cannot look clean because of a failed scan.
+      - name: Gate - Python packages of the research scripts (no other scanner covers them)
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --no-resolve
+            --lockfile=scripts/oracle/requirements.txt
+            --lockfile=scripts/reliability/requirements.txt
+      # npm audit above is the npm gate. This is a second database and never fails the job.
+      - name: Report - npm lockfile (informational, all severities, dev included)
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --lockfile=package-lock.json
+
+  zizmor:
+    name: 'zizmor (workflow audit, informational)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Quoted: the colon after "all" would otherwise make this file invalid YAML.
+      - run: 'pip install --require-hashes --only-binary :all: -r scripts/security/zizmor-requirements.txt'
+      # Findings are printed and do not fail the job. A crash of the tool or an unreadable file does.
+      - run: zizmor --offline --strict-collection --no-exit-codes .github
+
   secrets:
     name: Secret scanning
     runs-on: ubuntu-latest

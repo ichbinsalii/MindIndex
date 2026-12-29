@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DAY_COMPARISON_VERSION } from '@/core/scoring-engine';
-import { Disclosure, Divider, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
+import { Disclosure, ErrorState, LoadingState, Row, Screen, Section, Text, space } from '@/design-system';
 import { CompareSection, LogPairsSection } from '@/features/analytics/CompareSections';
 import { useComparisonSource } from '@/features/data/hooks';
 import { QuestionSection } from '@/features/research/QuestionSection';
@@ -87,8 +87,6 @@ function InsightsBody({ header }: { header: React.ReactNode }) {
             <Text variant="caption" tone="tertiary">{t('insights.methodVersion', { version: DAY_COMPARISON_VERSION })}</Text>
           </View>
         </Disclosure>
-        <Divider />
-        <Row label={t('insights.experiments')} onPress={() => router.push('/experiments')} />
       </Section>
     </Screen>
   );

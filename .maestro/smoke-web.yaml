@@ -1,0 +1,7 @@
+# The same steps in the web preview, to check the selectors without a simulator.
+# Start `npm run web -- --port 8081` first. Run: npm run e2e:web
+url: http://localhost:8081
+name: Smoke (web preview)
+---
+- launchApp
+- runFlow: subflows/onboarding-and-tabs.yaml

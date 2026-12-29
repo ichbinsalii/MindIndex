@@ -1,6 +1,6 @@
 import { BATTERY_ORDER } from '@/core/assessment-engine/registry';
 import type { AssessmentId } from '@/core/assessment-engine/types';
-import { isQualifiedForCalibration } from '@/core/scoring-engine';
+import { isQualifiedForCalibration, RUN_LENGTHS } from '@/core/scoring-engine';
 import type { StoredSession } from '@/services/database/repositories';
 import type { LifestyleLog } from '@/types/lifestyle';
 
@@ -10,7 +10,7 @@ import { COMPARISON_DOMAINS, COMPARISON_VARIABLES, comparisonSource, domainCompa
 /**
  * Mechanical effect of the consistency-eligibility filter (D-060, migration impact disclosure
  * spec revision 1, R1.3). The existing analytics rules are applied twice to the same personal
- * data: as counted (score-1.7.0), and without the additional consistency filter, every other
+ * data: as counted (since score-1.7.0), and without the additional consistency filter, every other
  * eligibility rule unchanged. The difference measures what the filter does to the numbers; the
  * second version is not a measurement and not an alternative estimate of performance. Pure.
  */
@@ -74,10 +74,10 @@ export function withoutConsistencyFilter(sessions: readonly StoredSession[]): St
 }
 
 function referenceKey(a: Analytics, id: AssessmentId): string {
-  const b = a.tasks[id].baseline;
-  return b.status === 'calibrating'
-    ? JSON.stringify([b.status])
-    : JSON.stringify([b.status, b.reference.sessionIds, b.reference.median, b.reference.scale]);
+  return JSON.stringify(RUN_LENGTHS.map((length) => {
+    const b = a.tasks[id].baselines[length];
+    return b.status === 'calibrating' ? [b.status] : [b.status, b.reference.sessionIds, b.reference.median, b.reference.scale];
+  }));
 }
 
 function countChanges<T>(
@@ -136,7 +136,7 @@ export function diffAnalytics(
  * (D-060 review R2): an excluded record counts only if it is a selected daily point there, so the
  * daily variant and the first-session-of-the-day rule apply exactly as in scoring.
  */
-export function recordCounts(sessions: readonly StoredSession[], without?: Analytics): RecordCounts & { otherwiseEligible: number } {
+function recordCounts(sessions: readonly StoredSession[], without?: Analytics): RecordCounts & { otherwiseEligible: number } {
   const personal = sessions.filter((s) => !s.isDemo);
   const selected = new Set(without ? BATTERY_ORDER.flatMap((id) => without.tasks[id].points.map((p) => p.sessionId)) : []);
   const counts = { total: personal.length, qualified: 0, excluded: 0, version: 0, malformed: 0, mismatch: 0, otherwiseEligible: 0 };

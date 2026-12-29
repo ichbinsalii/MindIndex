@@ -117,7 +117,7 @@ function runFor(id: AssessmentId, k: number): RunSpec {
 
 const installFor = (k: number) => (k < 14 ? 'install-a' : k < 28 ? 'install-b' : 'install-c');
 /** Days without a battery: real gaps, never filled. */
-export const GAP_DAYS: readonly number[] = [4, 9, 15, 22, 29, 36];
+const GAP_DAYS: readonly number[] = [4, 9, 15, 22, 29, 36];
 /** Days with one extra Single-task practice run before the battery. */
 const PRACTICE: Readonly<Record<number, AssessmentId>> = { 2: 'reaction_time', 11: 'working_memory_nback', 23: 'symbol_match', 35: 'sustained_attention' };
 

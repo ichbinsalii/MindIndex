@@ -42,14 +42,25 @@ export const MATCHING_SCORING_VERSIONS: readonly string[] = Object.freeze([
   'score-1.4.0',
   'score-1.5.0',
   'score-1.6.0',
-  // Same session scoring path as 1.6.0; 1.7.0 changed only which records enter a baseline (P0-4).
+  // Same session scoring path as 1.6.0: 1.7.0 changed only which records enter a baseline (P0-4),
+  // 1.8.0 and 1.9.0 only which of them share one (D-072, D-080).
   'score-1.7.0',
+  'score-1.8.0',
+  'score-1.9.0',
 ]);
-/** Task-module versions for which the current task modules are unchanged (protocol §2.1). */
-export const MATCHING_ASSESSMENT_VERSIONS: readonly string[] = Object.freeze(['1.0.0']);
+/**
+ * Task-module versions whose trials the current task modules classify and score alike (protocol §2.1).
+ * Reaction 1.1.0 changed how a trial is timed, not what is done with its times (D-080).
+ */
+export const MATCHING_ASSESSMENT_VERSIONS: Readonly<Record<AssessmentId, readonly string[]>> = Object.freeze({
+  reaction_time: ['1.0.0', '1.1.0'],
+  sustained_attention: ['1.0.0'],
+  working_memory_nback: ['1.0.0'],
+  symbol_match: ['1.0.0'],
+});
 
 /** Relative tolerance for non-count metrics (protocol §3.2). A comparison policy, not a guarantee. */
-export const METRIC_RELATIVE_TOLERANCE = 1e-9;
+const METRIC_RELATIVE_TOLERANCE = 1e-9;
 
 /** Metrics that are counts and must match exactly. */
 const COUNT_METRICS: ReadonlySet<MetricKey> = new Set<MetricKey>([
@@ -104,7 +115,7 @@ function trialProblem(t: unknown, i: number): string | null {
  * Structural problems that make a record unsafe to check (protocol §2.2, "structurally invalid").
  * Import rejects a backup with any; a pre-existing row is kept and labelled `malformed`.
  */
-export function structuralProblem(s: ConsistencyInput): string | null {
+function structuralProblem(s: ConsistencyInput): string | null {
   if (!ASSESSMENTS.has(s.assessmentId)) return 'assessmentId';
   if (typeof s.assessmentVersion !== 'string' || typeof s.scoringVersion !== 'string') return 'versions';
   if (!STATUSES.has(s.status)) return 'status';
@@ -184,7 +195,7 @@ export function reconstructedOutcome(status: SessionStatus): 'completed' | 'inte
 export function checkConsistency(s: ConsistencyInput): ConsistencyResult {
   const problem = structuralProblem(s);
   if (problem) return { state: 'not_verifiable', reason: 'malformed', detail: problem };
-  if (!MATCHING_SCORING_VERSIONS.includes(s.scoringVersion) || !MATCHING_ASSESSMENT_VERSIONS.includes(s.assessmentVersion)) {
+  if (!MATCHING_SCORING_VERSIONS.includes(s.scoringVersion) || !MATCHING_ASSESSMENT_VERSIONS[s.assessmentId].includes(s.assessmentVersion)) {
     return { state: 'not_verifiable', reason: 'version', detail: `${s.assessmentVersion} / ${s.scoringVersion}` };
   }
   const outcome = reconstructedOutcome(s.status);

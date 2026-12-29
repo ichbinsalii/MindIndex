@@ -43,7 +43,6 @@ const foregrounds = [
   'demo',
   'warning',
   'destructive',
-  'controlClear',
 ] as const satisfies readonly Token[];
 
 const boundaries = [
@@ -53,7 +52,6 @@ const boundaries = [
   'controlTrack',
   'controlFill',
   'controlDot',
-  'controlThumb',
   'progressComplete',
   'progressCurrent',
   'progressPending',
@@ -67,7 +65,6 @@ const textPairs = [
   ['textSecondary', 'accentSoft'],
   ['info', 'infoSoft'],
   ['demo', 'demoSoft'],
-  ['warning', 'warningSoft'],
   ['destructive', 'destructiveSoft'],
   ['disabledFg', 'disabledBg'],
   ['stimulusGo', 'stimulusBackground'],
@@ -84,8 +81,6 @@ const textPairs = [
 const graphicPairs = [
   ['switchThumbOn', 'controlFill'],
   ['switchThumbOff', 'controlTrack'],
-  ['controlDotFilled', 'controlFill'],
-  ['controlThumbEdge', 'controlThumb'],
   ['outline', 'accentSoft'],
   ['accent', 'accentSoft'],
   ['focusRing', 'focusGap'],
@@ -96,13 +91,11 @@ const graphicPairs = [
 ] as const satisfies readonly Pair[];
 
 const chartSeries = [
-  'chartComposite',
   'chartReaction',
   'chartAttention',
   'chartMemory',
   'chartSymbol',
   'chartLifestyle',
-  'chartReference',
   'chartCursor',
   'chartEvent',
 ] as const satisfies readonly Token[];

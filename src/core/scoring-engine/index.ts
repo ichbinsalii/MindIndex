@@ -2,9 +2,13 @@
  * MINDINDEX deterministic scoring engine. The ONLY source of performance
  * numbers in the app (LLMs never produce or modify scores). Every output is a
  * pure function of its input and SCORING_VERSION. See docs/SCORING_SPEC.md.
+ *
+ * The research prototypes `temporal-associations` and `temporal-inference` are not exported here:
+ * a barrel export would put them in the app bundle. Tests import their files directly.
  */
 export { SCORING_VERSION, TASK_SCORING } from './task-scoring';
-export { isEligibleForTrend, isQualifiedForCalibration } from './eligibility';
+export { isEligibleForTrend, isQualifiedForCalibration, runLengthOf, RUN_LENGTHS } from './eligibility';
+export type { RunLength } from './eligibility';
 export { nbackTally } from './nbackTally';
 export type { NBackTally } from './nbackTally';
 
@@ -19,10 +23,8 @@ export {
   checkConsistency,
   metricValuesEqual,
   reconstructedOutcome,
-  structuralProblem,
   MATCHING_ASSESSMENT_VERSIONS,
   MATCHING_SCORING_VERSIONS,
-  METRIC_RELATIVE_TOLERANCE,
 } from './consistency';
 export type { ConsistencyInput, ConsistencyReason, ConsistencyResult, ConsistencyState, Provenance } from './consistency';
 
@@ -42,17 +44,14 @@ export type {
 
 export {
   computeTaskBaseline,
+  taskReferencesBeforeEachDay,
   relativeScore,
   computeComposite,
   dataState,
   Z_CLAMP,
-  BAND_THRESHOLD,
-  COMPOSITE_MIN,
-  COMPOSITE_MAX,
 } from './scores';
 export type {
   RelativeScore,
-  RelativeBand,
   CompositeResult,
   DataState,
 } from './scores';
@@ -62,15 +61,27 @@ export {
   MAX_SERIES_DAYS,
   analyzeAssociations,
   analyzeAssociationsWithLifestyle,
-  compareExperimentPeriods,
   DEFAULT_ASSOCIATION_CONFIG,
-  DEFAULT_EXPERIMENT_CONFIG,
 } from './analytics';
 export type {
   AssociationDay,
   AssociationAnalysis,
-  ExperimentComparison,
 } from './analytics';
+
+export {
+  RECENT_MINIMUM,
+  RECENT_WINDOW,
+  SHOWN_RESULTS_VERSION,
+  answerCounts,
+  periodResults,
+  dailyTrials,
+  recentResults,
+  resultCounts,
+  roundShown,
+  shownValue,
+  trialDesign,
+} from './shown-results';
+export type { PeriodResults, RecentAnchor, RecentResults, ShownPoint } from './shown-results';
 
 export {
   localDateToDayNumber,
@@ -98,48 +109,8 @@ export {
   compareDays,
 } from './day-comparison';
 export type {
-  Band,
   ComparisonBands,
-  ComparisonInput,
   DayComparison,
   ExposureEntry,
-  GroupSummary,
 } from './day-comparison';
-export type { EarlyObservation, WeekComparison } from './observations';
-
-// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §2).
-export {
-  analyzeTemporalAssociations,
-  buildLaggedPairs,
-  calendarLag1Autocorrelation,
-  isValidWindow,
-  SHORT_VIDEO_WINDOWS,
-  TEMPORAL_ANALYSIS_VERSION,
-  TEMPORAL_FAMILY,
-} from './temporal-associations';
-export type {
-  ExposureWindow,
-  LaggedPairs,
-  TemporalAnalysis,
-  TemporalRow,
-  TemporalTest,
-  TemporalTested,
-  TemporalUntested,
-} from './temporal-associations';
-
-// Prototype, not used by any screen (docs/STATISTICAL_ENGINE_SPEC.md §3).
-export {
-  DEVELOPMENT_CANDIDATES,
-  detrendedSpearman,
-  inferAssociation,
-  INFERENCE_PARAMETERS,
-  INFERENCE_VERSION,
-} from './temporal-inference';
-export type {
-  InferenceInput,
-  InferenceOptions,
-  InferenceParameters,
-  InferenceResult,
-  Insufficient,
-  InsufficientReason,
-} from './temporal-inference';
+export type { WeekComparison } from './observations';

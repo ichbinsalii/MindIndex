@@ -12,13 +12,16 @@ const SQRT_2PI = 2.5066282746310002;
  * Hart (1968) algorithm 5666 as given by West (2005), double precision
  * (~1e-15 absolute). Computes the lower tail directly for x < 0 so very small
  * tail probabilities do not lose precision to 1 − Φ cancellation.
+ * Relative error in the far tail is larger, about 1e-8 at worst (docs/KNOWN_ISSUES.md).
  * Returns null for non-finite input.
  */
 export function normCdf(x: number): number | null {
   if (!isFiniteNumber(x)) return null;
   const ax = Math.abs(x);
   let tail: number;
-  if (ax > 37) {
+  // Beyond 37.5 the tail is no longer a normal double. A cut at 37 zeroed values near 1e-300 and
+  // misled the refinement step in invNormCdf.
+  if (ax > 37.5) {
     tail = 0;
   } else {
     const e = Math.exp((-ax * ax) / 2);

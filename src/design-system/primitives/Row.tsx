@@ -14,17 +14,13 @@ interface RowProps {
   value?: ReactNode;
   onPress?: () => void;
   leading?: ReactNode;
-  trailing?: ReactNode;
-
   accessibilityHint?: string;
   /** Shown but not actionable, e.g. while a save is pending. */
   disabled?: boolean;
-  /** Spoken form of `value` (defaults to `value` when it is a string). */
-  valueLabel?: string;
 }
 
 /** A list row separated by hairlines. Used for settings, metrics and navigation lists. */
-export function Row({ label, detail, value, onPress, leading, trailing, accessibilityHint, valueLabel, disabled = false }: RowProps) {
+export function Row({ label, detail, value, onPress, leading, accessibilityHint, disabled = false }: RowProps) {
   const { color } = useTheme();
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 8, paddingVertical: space.sm, gap: space.sm }}>
@@ -46,16 +42,14 @@ export function Row({ label, detail, value, onPress, leading, trailing, accessib
       ) : (
         value
       )}
-      {trailing ?? (onPress ? <ChevronRight size={18} color={disabled ? color.disabledFg : color.textTertiary} /> : null)}
+      {onPress ? <ChevronRight size={18} color={disabled ? color.disabledFg : color.textTertiary} /> : null}
     </View>
   );
   if (!onPress) return content;
   return (
     <FocusPressable
       accessibilityRole="button"
-      accessibilityLabel={[label, valueLabel ?? (typeof value === 'string' ? value : undefined), detail]
-        .filter(Boolean)
-        .join('. ')}
+      accessibilityLabel={[label, typeof value === 'string' && value, detail].filter(Boolean).join('. ')}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}

@@ -103,7 +103,6 @@ class Invalid extends Error {
   }
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TASKS: readonly AssessmentId[] = ['reaction_time', 'sustained_attention', 'working_memory_nback', 'symbol_match'];
 // Records keyed by the union types, so adding a member to a type without listing it here fails to compile.
 const OUTCOMES = Object.keys({
@@ -128,7 +127,7 @@ function strOrNull(o: Obj, k: string, at: string): string | null {
 }
 function date(o: Obj, k: string, at: string): string {
   const v = str(o, k, at);
-  if (!DATE.test(v) || !isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
+  if (!isValidLocalDate(v)) throw new Invalid('invalid_records', `${at}.${k}`);
   return v;
 }
 /**

@@ -10,7 +10,6 @@ export function WeekOverWeekSection({ weeks }: { weeks: readonly WeekComparison[
   if (!ok.length) return null;
   return (
     <Section title={t('rhythm.week.title')}>
-
       {ok.map((w, i) => (
         <View key={w.variable}>
           {i > 0 ? <Divider /> : null}

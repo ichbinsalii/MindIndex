@@ -1,6 +1,10 @@
 # Change cycle: plan
 
-Status: proposal, 2026-12-15. Nothing here is built yet. Owner decisions are marked **Owner**.
+Status: superseded on 2026-12-22 by D-067 and D-073. Plans with a duration, a daily answer and a
+comparison of test scores are no longer part of the app; a change marker in Trends took their place.
+Kept as a record of the proposal.
+
+Original status: proposal, 2026-12-15. Nothing here is built yet. Owner decisions are marked **Owner**.
 
 ## 1. Goal
 

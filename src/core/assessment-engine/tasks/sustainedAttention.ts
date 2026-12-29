@@ -11,7 +11,7 @@ import { classifyGoNoGo } from './shared';
  */
 export type AttentionStimulus = 'go' | 'nogo';
 
-const ATTENTION_CONFIG = {
+export const ATTENTION_CONFIG = {
   practice: { go: 6, nogo: 2 },
   scored: {
     daily: { go: 48, nogo: 12 },

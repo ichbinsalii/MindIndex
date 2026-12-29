@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type ViewStyle } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../themes/ThemeProvider';
@@ -12,10 +12,8 @@ interface ScreenProps {
   kicker?: ReactNode;
   /** Right side of the title row. */
   accessory?: ReactNode;
-  scroll?: boolean;
+  /** Pull to refresh. */
   onRefresh?: () => void;
-  refreshing?: boolean;
-  contentStyle?: ViewStyle;
   /** Set false inside tab screens where the tab bar already handles the bottom inset. */
   bottomInset?: boolean;
 }
@@ -24,10 +22,7 @@ export function Screen({
   title,
   kicker,
   accessory,
-  scroll = true,
   onRefresh,
-  refreshing = false,
-  contentStyle,
   bottomInset = true,
   children,
 }: PropsWithChildren<ScreenProps>) {
@@ -53,30 +48,16 @@ export function Screen({
     </View>
   ) : null;
 
-  const padding: ViewStyle = {
-    paddingTop: scroll ? 0 : insets.top,
-    paddingHorizontal: gutter,
-    paddingBottom: bottomInset ? insets.bottom + space.xl : space.xl,
-  };
-
-  if (!scroll) {
-    return (
-      <View style={[{ flex: 1, backgroundColor: color.bg }, padding, contentStyle]}>
-        {header}
-        {children}
-      </View>
-    );
-  }
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[padding, contentStyle]}
+        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: bottomInset ? insets.bottom + space.xl : space.xl }}
         contentInsetAdjustmentBehavior="never"
         refreshControl={
           onRefresh ? (
             <RefreshControl
-              refreshing={refreshing}
+              refreshing={false}
               onRefresh={onRefresh}
               tintColor={color.textSecondary}
               colors={[color.textSecondary]}

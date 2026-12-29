@@ -3,7 +3,6 @@ import {
   clamp,
   coefficientOfVariation,
   finiteValues,
-  iqr,
   isFiniteNumber,
   mad,
   mean,
@@ -79,7 +78,7 @@ describe('median / quantile', () => {
   });
 });
 
-describe('mad / scaledMad / iqr / cv', () => {
+describe('mad / scaledMad / cv', () => {
   it('mad is raw (no constant)', () => {
     // median 3, deviations [2,1,0,1,2] → 1
     expect(mad([1, 2, 3, 4, 5])).toBe(1);
@@ -95,11 +94,6 @@ describe('mad / scaledMad / iqr / cv', () => {
   it('null for empty', () => {
     expect(mad([])).toBeNull();
     expect(scaledMad([NaN])).toBeNull();
-    expect(iqr([])).toBeNull();
-  });
-  it('iqr', () => {
-    expect(iqr([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toBeCloseTo(4.5, 12);
-    expect(iqr([4])).toBe(0);
   });
   it('coefficientOfVariation', () => {
     expect(coefficientOfVariation([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(2.138089935 / 5, 8);

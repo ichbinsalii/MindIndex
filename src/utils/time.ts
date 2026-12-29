@@ -9,6 +9,12 @@ export function toLocalDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** The calendar date of an instant in the user's current timezone; null when it cannot be read. */
+export function localDateOf(instant: string): string | null {
+  const d = new Date(instant);
+  return Number.isNaN(d.getTime()) ? null : toLocalDate(d);
+}
+
 export function todayLocal(): string {
   return toLocalDate(new Date());
 }

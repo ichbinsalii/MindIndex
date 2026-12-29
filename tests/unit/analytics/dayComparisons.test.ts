@@ -19,9 +19,10 @@ const today = '2026-12-16';
 
 type Day = { date: string; z: number | null; quality?: 'usable' | 'flagged' | 'invalid' };
 
-/** A minimal Analytics value: only `today` and each task's dailyScores are read here. */
+/** A minimal Analytics value: only `today` and each task's dailyScores and scoreSetups are read here. */
 function analytics(days: Partial<Record<AssessmentId, Day[]>>): Analytics {
   const tasks = Object.fromEntries(BATTERY_ORDER.map((id) => [id, {
+    scoreSetups: new Map(),
     dailyScores: (days[id] ?? []).map((d, i) => ({
       date: d.date,
       sessionId: `${id}-${i}`,

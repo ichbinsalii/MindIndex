@@ -10,17 +10,18 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
+import { localDateToDayNumber, type AssociationDay } from '@/core/scoring-engine';
 import {
   buildLaggedPairs,
+  SHORT_VIDEO_WINDOWS,
+  type ExposureWindow,
+} from '@/core/scoring-engine/temporal-associations';
+import {
   DEVELOPMENT_CANDIDATES,
   inferAssociation,
   INFERENCE_PARAMETERS,
-  localDateToDayNumber,
-  SHORT_VIDEO_WINDOWS,
-  type AssociationDay,
-  type ExposureWindow,
   type InferenceResult,
-} from '@/core/scoring-engine';
+} from '@/core/scoring-engine/temporal-inference';
 import { benjaminiHochberg } from '@/core/statistics';
 
 import {

@@ -48,11 +48,6 @@ export function setLanguage(pref: LanguagePreference): Language {
   return activeLang;
 }
 
-/** Locale-aware lower-casing (Turkish dotted/dotless i: "İşlem" → "işlem", not "i̇şlem"). */
-export function lower(s: string): string {
-  return s.toLocaleLowerCase(activeLang);
-}
-
 function lookup(key: string): string | undefined {
   let node: unknown = active;
   for (const part of key.split('.')) {

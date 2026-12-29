@@ -3,7 +3,8 @@ import { View } from 'react-native';
 
 import { Button, Section, Text, space } from '@/design-system';
 import { isMateriallyRelevant, type ImpactSummary } from '@/features/analytics/consistencyImpact';
-import { useAcknowledgeNotice, useIntegrityNotices, type DisplayNotice } from '@/features/data/hooks';
+import { useAcknowledgeNotice, useIntegrityNotices } from '@/features/data/hooks';
+import type { DisplayNotice } from '@/features/data/integrityNotices';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { toLocalDate } from '@/utils/time';
 

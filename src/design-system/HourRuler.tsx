@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Platform,
   ScrollView,
   View,
   useWindowDimensions,
@@ -13,6 +12,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { formatNumber, t } from '@/i18n';
 
+import { adjustableProps } from './adjustable';
 import { FocusPressable } from './primitives/Focus';
 import { Text } from './primitives/Text';
 import { useTheme } from './themes/ThemeProvider';
@@ -39,17 +39,15 @@ const baseHeight = 64;
 const SETTLE_MS = 140;
 
 /** Pixels per grid step: half hours get more room than quarter hours. */
-export function rulerStepWidth(step: number) {
+function rulerStepWidth(step: number) {
   return step >= 30 ? 28 : 18;
 }
 
 /** The grid index under the centre marker for a scroll offset. */
-export function rulerIndexAt(offset: number, step: number, max: number) {
+function rulerIndexAt(offset: number, step: number, max: number) {
   const index = Math.round(offset / rulerStepWidth(step));
   return Math.max(0, Math.min(Math.round(max / step), index));
 }
-
-type ArrowEvent = { key: string; preventDefault: () => void };
 
 /**
  * A strip of hour numerals that slides under a fixed petrol marker.
@@ -165,38 +163,17 @@ export function HourRuler({ label, value, max, min = 0, step, rest, format, onCh
     onChange(index * step);
   };
 
-  const webProps: object = Platform.OS === 'web'
-    ? {
-        tabIndex: disabled ? -1 : 0,
-        onKeyDown: (event: ArrowEvent) => {
-          if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            adjust(1);
-          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
-            event.preventDefault();
-            adjust(-1);
-          }
-        },
-      }
-    : {};
-
-  const displayText = value === null ? t('common.notRecorded') : format(value);
   const side = Math.max(0, width / 2 - stepPx / 2);
 
   return (
     <View
-      {...webProps}
-      accessible
-      accessibilityRole="adjustable"
+      {...adjustableProps({
+        min, max, disabled, adjust,
+        now: inRange ? value : null,
+        text: value === null ? t('common.notRecorded') : format(value),
+      })}
       accessibilityLabel={label}
       accessibilityHint={t('lifestyle.rulerHint')}
-      accessibilityState={{ disabled }}
-      accessibilityValue={{ min, max, ...(inRange ? { now: value } : {}), text: displayText }}
-      accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'increment') adjust(1);
-        if (nativeEvent.actionName === 'decrement') adjust(-1);
-      }}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       style={{
         height,

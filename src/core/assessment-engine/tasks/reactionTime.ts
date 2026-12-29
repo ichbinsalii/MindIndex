@@ -19,7 +19,8 @@ export const REACTION_CONFIG = {
 
 export const reactionTime: TaskDefinition<ReactionStimulus> = {
   id: 'reaction_time',
-  version: '1.0.0',
+  // 1.1.0 (D-080): the onset is checked against its frame and Android dates the touch. The trials are unchanged.
+  version: '1.1.0',
   domain: 'reaction',
   primaryMetric: 'rt_median_ms',
   higherIsBetter: false,

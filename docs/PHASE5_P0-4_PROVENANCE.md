@@ -503,3 +503,25 @@ changes in performance. They depend on choices that bound their generality:
 
 The release of P0-4 stays stopped pending independent review, the owner's decision and S4
 device validation.
+
+### 5.7 `score-1.8.0` (appended 2026-12-22, D-072; sections 1–4 unchanged)
+
+- **Matching scorer: yes, all four fields**, like `score-1.7.0`. The version changes only which sessions
+  share a baseline. `session-metrics.ts` is unchanged since `d22257d`.
+- One function the scorer uses did change: the normal tail cut in `normCdf` moved from 37 to 37.5
+  (D-068), and `invNormCdf` refines with it. d′ calls it with (k + 0.5) / (n + 1). For every k ≤ n up to
+  n = 1,000 (501,500 inputs) the result has the same bits as at `d22257d`.
+- The goldens were regenerated; only the version list changed. The r0 and r1 evaluations are compared
+  with their pinned output after mapping the version back (`asEvaluated`); every number is identical.
+
+### 5.8 `score-1.9.0` and reaction `1.1.0` (appended 2026-12-27, D-080; sections 1–4 unchanged)
+
+- **Matching scorer: yes, all four fields.** The version changes only which sessions share a baseline: each task
+  version has its own. `session-metrics.ts` is unchanged since `d22257d`.
+- **Assessment versions are now listed per task.** Reaction time has two, `1.0.0` and `1.1.0`. The second times a
+  trial differently; the classification and the scoring of the recorded trial are the same code, so the
+  recomputation covers both. Every other version of any task stays `not_verifiable`.
+- The goldens were regenerated; only the version list changed. The r0 and r1 evaluations are compared with
+  their unchanged pinned output. They hold three sessions of a made-up task version (D5), which now leave the
+  baseline without the policy too. The side without the policy therefore reads them as the current version
+  (`withoutPolicy`), so that the comparison still shows the policy alone; every number is identical.

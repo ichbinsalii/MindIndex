@@ -4,18 +4,20 @@ import fc from 'fast-check';
 import {
   addDays,
   analyzeAssociations,
+  localDateToDayNumber,
+  type AssociationDay,
+} from '@/core/scoring-engine';
+import {
   analyzeTemporalAssociations,
   buildLaggedPairs,
   calendarLag1Autocorrelation,
   isValidWindow,
-  localDateToDayNumber,
   SHORT_VIDEO_WINDOWS,
   TEMPORAL_ANALYSIS_VERSION,
   TEMPORAL_FAMILY,
-  type AssociationDay,
   type ExposureWindow,
   type TemporalTest,
-} from '@/core/scoring-engine';
+} from '@/core/scoring-engine/temporal-associations';
 import { DOMAIN_IDS } from '@/core/assessment-engine/types';
 import { benjaminiHochberg, benjaminiYekutieli } from '@/core/statistics';
 

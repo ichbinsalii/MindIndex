@@ -110,7 +110,7 @@ HealthKit / Health Connect integration, StoreKit / in-app purchase or cloud sync
 | T3 | Delete-all | Repudiation / disclosure of deleted data | A1 | rows deleted, `VACUUM` | Key kept although PRIVACY.md says it is removed (F-08) |
 | T4 | C6 preferences | Disclosure | A2 | none (by design, non-sensitive) | Wake time and reminder times are mildly personal (info) |
 | T5 | App switcher snapshot / screenshots | Disclosure | A1 | none | No privacy overlay on sensitive screens (F-09) |
-| T6 | Import (TB2) | Tampering, DoS | A4 | strict validator, size and count limits, single transaction | Free-text question accepted (F-05); several fields not shape-checked; imported metrics drive scores (F-06) |
+| T6 | Import (TB2) | Tampering, DoS | A4 | strict validator, size and count limits, single transaction | Imported metrics drive scores (F-06, rest closed 2026-12-22) |
 | T7 | SQL layer | Tampering (injection) | A4 | parameters everywhere; template SQL only with constant identifiers | none found; covered by tests |
 | T8 | Deep links (TB3) | Spoofing / elevation | A3 | per-screen param validation; restore needs file pick + destructive confirm | Any app can open any route (info, F-14) |
 | T9 | Notifications (C8) | Disclosure on lock screen | A1 | generic copy, no values | none found |

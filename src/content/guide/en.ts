@@ -66,7 +66,7 @@ export const guideEn: GuideContent = {
           body: 'Aim for enough sleep on most nights. In one study, two weeks of four or six hours in bed each night added up to steadily slower responses, and people underrated how much it showed.',
           evidence: 'moderate',
           refs: ['vandongen2003', 'lim2010'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'reaction-consistent-time',
@@ -81,7 +81,7 @@ export const guideEn: GuideContent = {
           body: 'In one controlled study, reading on a light-emitting screen before bed made people take longer to fall asleep and left them less alert the next morning than reading a printed book.',
           evidence: 'limited',
           refs: ['chang2015'],
-          experimentKind: 'less_late_screen',
+          changeKind: 'less_late_screen',
         },
         {
           id: 'reaction-move',
@@ -99,7 +99,7 @@ export const guideEn: GuideContent = {
       domain: 'attention',
       intro: 'Shows how well you distinguish targets from other signals.',
       measures:
-        'How well you keep responding to frequent circles while holding back on the rarer diamonds. The score (d′) separates telling the two apart from simply tapping more or less often.',
+        'How well you keep responding to frequent circles while holding back on the rarer diamonds. The app shows the number of mistakes. The day comparisons use a score (d′) that separates telling the two apart from simply tapping more or less often.',
       doesNotMeasure:
         'It does not measure how attentive you are in daily life, and it says nothing about any condition. It reflects this task compared with your own earlier sessions.',
       factors: [
@@ -155,7 +155,7 @@ export const guideEn: GuideContent = {
           body: 'Getting enough sleep is the most direct way to avoid the sleep-loss effects seen in research. Several short nights tend to add up.',
           evidence: 'moderate',
           refs: ['lowe2017', 'vandongen2003'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'attention-silence',
@@ -163,7 +163,7 @@ export const guideEn: GuideContent = {
           body: 'Put the phone on silent during the session and, if you like, during focused work. Notifications alone disrupted an attention task in one study.',
           evidence: 'limited',
           refs: ['stothart2015'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'attention-consistent-time',
@@ -188,7 +188,7 @@ export const guideEn: GuideContent = {
       domain: 'working_memory',
       intro: 'Shows how well you recognise the letter from two steps back.',
       measures:
-        'How well you notice when a letter matches the one shown two steps earlier, while the sequence keeps moving. The score (d′) balances matches caught against false alarms.',
+        'How well you notice when a letter matches the one shown two steps earlier, while the sequence keeps moving. The app shows the number of mistakes. The day comparisons use a score (d′) that balances matches caught against false alarms.',
       doesNotMeasure:
         'It is not a measure of memory in general, intelligence or any condition. It reflects this 2-back task compared with your own earlier sessions.',
       factors: [
@@ -244,7 +244,7 @@ export const guideEn: GuideContent = {
           body: 'Getting enough sleep avoids the sleep-loss effects seen in research on tasks like this one.',
           evidence: 'moderate',
           refs: ['lim2010', 'lowe2017'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'wm-phone-away',
@@ -252,7 +252,7 @@ export const guideEn: GuideContent = {
           body: 'Silencing notifications removes a known interruption. Putting the phone out of sight costs nothing, though the evidence that its mere presence matters is mixed.',
           evidence: 'mixed',
           refs: ['stothart2015', 'parry2024'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'wm-consistent-time',
@@ -325,7 +325,7 @@ export const guideEn: GuideContent = {
           body: 'Getting enough sleep avoids the slowing seen after sleep loss in research.',
           evidence: 'moderate',
           refs: ['lim2010', 'vandongen2003'],
-          experimentKind: 'consistent_sleep',
+          changeKind: 'consistent_sleep',
         },
         {
           id: 'ps-consistent-time',
@@ -340,7 +340,7 @@ export const guideEn: GuideContent = {
           body: 'Notifications disrupted performance on a demanding task in one study. A quiet moment also makes sessions more alike.',
           evidence: 'limited',
           refs: ['stothart2015'],
-          experimentKind: 'focused_work',
+          changeKind: 'focused_work',
         },
         {
           id: 'ps-move',
@@ -365,7 +365,7 @@ export const guideEn: GuideContent = {
     {
       id: 'baseline',
       title: 'What your baseline is',
-      body: 'Your baseline is the middle of your early sessions, after a first practice session that is set aside because scores rise quickly at the start. Each result is then compared with your own usual range, never with other people.',
+      body: 'Your baseline is the middle of your early sessions, after a first practice session that is set aside because scores rise quickly at the start. It is the zero point of the day comparisons in Insights. It is made only from your own sessions, never from other people’s.',
       refs: ['bartels2010', 'leys2013'],
     },
     {

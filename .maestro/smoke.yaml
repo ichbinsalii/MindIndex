@@ -1,0 +1,10 @@
+# First launch to the tab bar, on an iOS simulator or Android emulator with a build installed.
+# clearState deletes the app's data on that device: never run this on a device with real records.
+# Run: npm run e2e        Setup and limits: docs/TESTING.md, "Maestro".
+appId: app.mindindex.client
+name: Smoke (native)
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: subflows/onboarding-and-tabs.yaml

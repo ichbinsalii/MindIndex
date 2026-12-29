@@ -48,7 +48,6 @@ import {
   baselineEventsRepo,
   consentRepo,
   consistencyCheckDates,
-  experimentsRepo,
   exportAll,
   lifestyleRepo,
   migrationEventsRepo,
@@ -65,7 +64,8 @@ import { addDays } from '@/utils/time';
 import { projectAnalytics } from '../../scripts/provenance/analyticsProjection';
 import { FIXTURE_DAYS, FIXTURE_TODAY, personalLogs, personalSessions, type FixtureSession } from '../helpers/personalFixture';
 import { dumpAllTables as dumpEveryTable, wrapSqlite } from '../helpers/testDb';
-import { D5_DECLARED, D6_DECLARED } from './p0-4-declared';
+import { asEvaluated, D5_DECLARED, D6_DECLARED, withoutPolicy } from './p0-4-declared';
+import { storedPlans } from '../helpers/storedPlans';
 
 jest.mock('@/services/database/db', () => ({ getDb: jest.fn() }));
 
@@ -134,13 +134,13 @@ async function seedOtherTables(): Promise<void> {
   for (const l of personalLogs()) await lifestyleRepo.upsert(l);
   const demo = generateDemo(FIXTURE_TODAY, 5);
   for (const l of demo.logs.slice(0, 2)) await lifestyleRepo.upsert({ ...l, isDemo: true });
-  await experimentsRepo.create({
+  await storedPlans.create({
     id: 'exp-eval', kind: 'more_reading', durationDays: 14, referenceStart: '2026-11-20', startDate: '2026-11-27',
     endDate: '2026-12-10', status: 'completed', createdAtUtc: '2026-11-20T08:00:00Z', endedAtUtc: '2026-12-10T21:00:00Z',
     ifThenPlan: 'If I finish dinner, then I read.', setupDone: ['a'], isDemo: false,
   });
-  await experimentsRepo.setDay('exp-eval', '2026-11-28', 'yes', '2026-11-28T20:00:00Z');
-  await experimentsRepo.setDay('exp-eval', '2026-11-29', 'partly', '2026-11-29T20:00:00Z');
+  await storedPlans.setDay('exp-eval', '2026-11-28', 'yes', '2026-11-28T20:00:00Z');
+  await storedPlans.setDay('exp-eval', '2026-11-29', 'partly', '2026-11-29T20:00:00Z');
   await baselineEventsRepo.add({ id: 'recal-eval', kind: 'recalibration', atUtc: '2026-10-01T10:00:00Z', note: null });
   await runChecksRepo.save({ batteryId: `battery-${addDays(FIXTURE_TODAY, -1)}`, localDate: addDays(FIXTURE_TODAY, -1) as string, focus: 'some', setting: 'quiet', createdAtUtc: NOW, isDemo: false });
   await profileRepo.save({ goals: ['focus'], habits: { sleepHours: 7 }, createdAtUtc: '2026-11-01T09:00:00Z' });
@@ -178,9 +178,6 @@ function c1(before: Record<string, Record<string, unknown>[]>, after: Record<str
   const emptyTables = Object.entries(before).filter(([, rows]) => rows.length === 0).map(([t]) => t);
   return { rowsDeleted: deleted, rowsAdded: added, historicalFieldsChanged: changedFields, rowsCompared: rowCounts(before), emptyTables, exceeded: deleted + added + changedFields > 0 };
 }
-
-const qualifyAll = (list: readonly StoredSession[]) =>
-  list.map((s) => (s.isDemo ? s : { ...s, consistency: 'consistent' as const, consistencyReason: null }));
 
 interface Declared {
   expected: Map<string, { state: ConsistencyState; reason: ConsistencyReason }>;
@@ -408,7 +405,7 @@ async function viaMigration(name: string, stored: readonly StoredSession[], toda
   const events = await migrationEventsRepo.list();
   const sessions = await sessionsRepo.list({ isDemo: demo });
   const markers = demo ? [] : consistencyCheckDates(events);
-  const beforeAnalytics = buildAnalytics(qualifyAll(sessions), today, []);
+  const beforeAnalytics = buildAnalytics(withoutPolicy(sessions), today, []);
   return {
     c1: c1(before, after),
     event: events.map((e) => ({ kind: e.kind, schemaVersion: e.schemaVersion, scoringVersion: e.scoringVersion, counts: e.counts })),
@@ -582,7 +579,7 @@ describe('P0-4 evaluation r1: D1–D6 against C1–C9 (review round 2)', () => {
     results.blockingDefects = blocking;
     expect(blocking).toEqual([]);
     if (process.env.P0_4_WRITE !== '1') {
-      expect(JSON.parse(JSON.stringify(results))).toEqual(JSON.parse(fs.readFileSync(RESULTS, 'utf8')));
+      expect(asEvaluated(results)).toEqual(JSON.parse(fs.readFileSync(RESULTS, 'utf8')));
     }
   });
 });

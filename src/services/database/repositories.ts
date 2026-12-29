@@ -513,12 +513,6 @@ const rowToExperiment = (r: ExperimentRow): ExperimentRecord => ({
   isDemo: r.is_demo === 1,
 });
 
-export interface ExperimentDay {
-  experimentId: string;
-  date: string;
-  adherence: Adherence;
-}
-
 export async function writeExperiment(db: Writer, e: ExperimentRecord): Promise<void> {
   await db.runAsync(
     `INSERT INTO personal_experiments
@@ -557,6 +551,7 @@ export async function writeExperimentDay(
   );
 }
 
+/** Change markers and the plans of earlier versions (D-073). */
 export const experimentsRepo = {
   async list(opts: { isDemo: boolean }): Promise<ExperimentRecord[]> {
     const db = await getDb();
@@ -566,43 +561,31 @@ export const experimentsRepo = {
     );
     return rows.map(rowToExperiment);
   },
-  async get(id: string, isDemo: boolean): Promise<ExperimentRecord | null> {
-    const db = await getDb();
-    const r = await db.getFirstAsync<ExperimentRow>('SELECT * FROM personal_experiments WHERE id = ? AND is_demo = ?', id, isDemo ? 1 : 0);
-    return r ? rowToExperiment(r) : null;
-  },
-  async create(e: ExperimentRecord): Promise<void> {
-    await serializeWrite(async () => writeExperiment(await getDb(), e));
-  },
-  async setStatus(id: string, status: ExperimentStatus, endedAtUtc: string | null): Promise<void> {
-    await serializeWrite(async () => {
+  /**
+   * Stores a marker. False, and nothing stored, when its day already has one. Only `shownKinds` take
+   * the day: a restored habit that no screen shows could neither be seen nor taken back.
+   */
+  async mark(e: ExperimentRecord, shownKinds: readonly string[]): Promise<boolean> {
+    return serializeWrite(async () => {
       const db = await getDb();
-      await db.runAsync('UPDATE personal_experiments SET status = ?, ended_at_utc = ? WHERE id = ?', status, endedAtUtc, id);
-    });
-  },
-  async setPlan(id: string, ifThenPlan: string | null, setupDone: readonly string[]): Promise<void> {
-    await serializeWrite(async () => {
-      const db = await getDb();
-      await db.runAsync(
-        'UPDATE personal_experiments SET if_then_plan = ?, setup_done = ? WHERE id = ? AND is_demo = 0',
-        ifThenPlan,
-        JSON.stringify(setupDone),
-        id,
+      const taken = await db.getFirstAsync<{ id: string }>(
+        `SELECT id FROM personal_experiments WHERE start_date = ? AND is_demo = ? AND status <> 'cancelled'
+         AND kind IN (${shownKinds.map(() => '?').join(', ')})`,
+        e.startDate,
+        e.isDemo ? 1 : 0,
+        ...shownKinds,
       );
+      if (taken) return false;
+      await writeExperiment(db, e);
+      return true;
     });
   },
-  async days(experimentId: string, isDemo: boolean): Promise<ExperimentDay[]> {
-    const db = await getDb();
-    const rows = await db.getAllAsync<{ experiment_id: string; local_date: string; adherence: Adherence }>(
-      `SELECT d.experiment_id, d.local_date, d.adherence FROM experiment_days d
-       JOIN personal_experiments e ON e.id = d.experiment_id
-       WHERE d.experiment_id = ? AND e.is_demo = ? ORDER BY d.local_date`,
-      experimentId, isDemo ? 1 : 0,
-    );
-    return rows.map((r) => ({ experimentId: r.experiment_id, date: r.local_date, adherence: r.adherence }));
-  },
-  async setDay(experimentId: string, date: string, adherence: Adherence, atUtc: string): Promise<void> {
-    await serializeWrite(async () => writeExperimentDay(await getDb(), experimentId, date, adherence, atUtc));
+  /** Takes a personal marker back, only while its day has not passed. */
+  async takeBack(id: string, today: string): Promise<void> {
+    await serializeWrite(async () => {
+      const db = await getDb();
+      await db.runAsync('DELETE FROM personal_experiments WHERE id = ? AND is_demo = 0 AND start_date >= ?', id, today);
+    });
   },
 };
 

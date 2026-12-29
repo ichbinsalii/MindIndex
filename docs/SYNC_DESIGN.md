@@ -103,8 +103,8 @@ Never sum duplicate durations or average conflicting ratings.
 
 For experiment set-up steps, track changes using stable step IDs.
 An explicit unchecked step must survive synchronization.
-Two independently started experiments may violate the active-experiment rule.
-Preserve both histories and ask which experiment should remain active.
+Two devices may each place a change marker on the same day (D-073 allows one a day).
+Preserve both and ask which one should remain.
 
 Keep recalibration events in deterministic chronological order.
 Break equal timestamps by stable event ID.
